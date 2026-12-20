@@ -6,6 +6,14 @@ Fireline is a research prototype for wildfire risk ranking, spread simulation, a
 
 In the recorded local evaluation, the spread simulator and CVaR crew planner did not beat simple baselines; use the greedy crew plan for demonstrations and label spread outputs as scenarios.
 
+## Documentation
+
+- [Submission dossier](docs/SUBMISSION_DOSSIER.md): summary, results, plan and limits in one place
+- [Problem statement](docs/PROBLEM_STATEMENT_CONCRETE_FINAL.md)
+- [Solution approach](docs/SOLUTION_APPROACH_CONCRETE_FINAL.md)
+- [Pipeline and datasets](docs/PIPELINE_DIAGRAM.md)
+- [Dataset and analysis summary](docs/DATASET_INFO.md)
+
 ## Setup
 
 Use Python 3.12 and install the pinned dependencies:
