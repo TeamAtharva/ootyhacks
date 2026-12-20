@@ -29,7 +29,7 @@
 - [ ] OSM roads and weather for the five transfer patches (running in the background; check `~/fireline-data/raw/patches/*/`)
 - [ ] Write `app/data/dataset.py` (unified xarray Dataset) and a shape/unit test
 - [ ] Write `app/eval/lobo.py` and run the LightGBM leave-one-biome-out folds
-- [ ] Check MCD64A1 access (Earthdata login) for U-Net labels
+- [x] MCD64A1 access checked 20 Dec: works with no login through the Planetary Computer (`../../research/fetch_burned_area.py`); full 2012-2016 fetch and FIRMS match still to verify
 - [ ] U-Net leave-one-biome-out fine-tuning on Kaggle
 
 ## Next

@@ -1,132 +1,175 @@
 # Problem Statement (Concrete, Final): Mission 01 "The Fireline"
 
-Team 0TY141. Written 20 Dec 2026, expanded the same day. This is our working statement. The official statement is classified until kickoff, so its wording is `TODO: confirm`.
+Team 0TY141. Status date: 20 December 2026. Every number below comes from a result file in `research/results/` or from `research/FINDINGS.md`. Anything we could not verify is marked `TODO: confirm`.
 
-## 1. Statement
+## 1. The problem in one paragraph
 
-> Fire models are trained where fire records are plentiful and then used in forests where they are not, such as the Nilgiris. Given today's weather, terrain and fuel for a forest region, where is a fire most likely to start, where will it spread in the next 6 to 24 hours, and how should a fixed number of crews be placed and routed to protect the most people and forest? How far can each prediction be trusted in a forest the model has never seen, can the system flag when it cannot be trusted, and how should crews be placed when the forecast is uncertain?
+Forest-fire agencies have a fixed number of crews and a fixed number of hours. Each morning an officer must decide where to send patrols, which areas to watch, and where to stage crews so that a fire which starts anywhere in the district can be reached in time. Today that decision rests on a weather-only danger index (such as the Fire Weather Index, FWI), on local memory of where fires burned before, and on judgement. We ask three connected questions. First, can a model rank every 1 km cell of a district by the chance that a fire is detected there tomorrow, better than those two habits, including in districts that have little or no fire history of their own? Second, once a fire starts, can we show the officer how far it could spread, and be honest about how little we trust that picture? Third, given a risk map and a fire scenario, can we choose crew positions that reach the most fires, and can an AI agent explain the plan so that a human officer stays in charge?
 
-## 2. Why this problem
+## 2. Why this matters
 
-### 2.1 The operational need
-A forest officer has to decide each morning where to watch, where to pre-position crews, and where to send them once a fire starts. Three predictions feed that decision: where fire may start, how it will grow, and how much to rely on both. A forecast without the third item is not usable, because the officer cannot tell a sound forecast from a guess.
+**The operational need.** A crew that is 45 minutes from a fire front can contain it. A crew that is three hours away cannot. Staging decisions made the evening before decide which of those happens. Rankings that are only slightly better than "patrol where it burned last year" save real hours, because fires are rare and patrols are expensive. In our main test region, only 0.03% of wildland cell-days contain a fire (1,409 fire cell-days among 4,837,824). With a base rate that low, a model that moves the hit rate from 28% to 46% inside a 5% patrol budget changes what an officer does on the ground.
 
-### 2.2 The transfer problem
-Most published fire models are trained and tested inside one region. A model trained on one forest usually scores far worse on another. One study reports random cross-validation 0.997 against spatial cross-validation 0.62 (arXiv:2511.11680; abstract only, `TODO: confirm`). The cause is that random splits put neighbouring cells of the same fire on both sides of the split, so the test measures memory of the place, not skill.
+**The data problem.** Most districts have a short or noisy fire record. A model that needs ten years of local history cannot serve them. Whether a model trained elsewhere can rank risk in a new district is therefore the question that decides whether this work is useful beyond one place. A recent preprint (arXiv:2511.11680) reports strong cross-region transfer, but we have read only its abstract and have not reproduced the claim. We treat it as a lead, not a result.
 
-### 2.3 The label problem
-Satellite detections (NASA FIRMS) are the only fire record available for every region we use. They are sparse in time, they do not show fire size or end date, and they include crop and land-clearing burns. India has few clean labelled fire records for the Nilgiris, so a model cannot simply be trained there.
+**The trust problem.** A risk score without a calibration check invites misuse. An officer who sees "0.8" must know whether that means 80% of such cells burn, or merely that the cell ranks high. We therefore treat calibration and uncertainty as part of the product, not an extra.
 
-### 2.4 The decision problem
-Crew planning is normally done on one forecast. When that forecast is wrong the plan fails with it. A plan that stays acceptable across many possible forecasts costs a little in the average case and gains a lot in the bad case. That is the reason to plan on the tail of the loss (CVaR) and not on the mean.
+## 3. What we are not claiming
 
-## 3. What our own data already shows
+We do not claim to predict ignition. Our labels are satellite fire detections (NASA FIRMS VIIRS), which include agricultural burns, are missed under cloud, and arrive only on satellite overpass. The product supports **patrol prioritisation**: where should limited attention go tomorrow. We do not claim to forecast the final perimeter of a particular fire. We do not claim that our spread simulation beats simple baselines, because on our held-out events it does not (section 8). A human officer makes every decision.
 
-These are measurements from `../../research/profile_data.py` and `../../research/results/`, not claims from papers. The early profile was month-level only; later risk and spread experiments use gridded FIRMS detections. See [FINDINGS.md](../../research/FINDINGS.md) for the measured results and current label caveats.
+## 4. Study regions and our own data
 
-- **Six patches, six climates.** Simlipal, Kumaon, Kutai, Blue Mountains and Wood Buffalo are on disk with terrain, land cover, roads and weather. Nilgiris was fetched on 20 Dec (terrain, cover, roads, weather). Median slope runs from 0.7 degrees (Wood Buffalo) to 22 degrees (Kumaon). Tree cover is 57 to 78 percent in all patches except where water or grass takes a large share.
-- **Fire seasons differ.** Fire cell-days peak in Feb to Apr at Simlipal, Apr to May at Kumaon, Sep to Nov at Kutai, Oct to Jan at Blue Mountains, Jun to Aug at Wood Buffalo, and Dec to Apr at Nilgiris. A model that learns "dry month" in one patch cannot copy that calendar to another.
-- **Weather tracks fire.** Month by month, drier soil goes with more fire in all five profiled patches (Spearman -0.53 to -0.85), and lower humidity does too (-0.31 to -0.77). A higher vapour pressure deficit goes with more fire in four of five (+0.49 to +0.77; Blue Mountains is 0.16). Each patch has only about 50 to 70 months, so this is a rough screen, not proof.
-- **Spike years dominate some patches.** Wood Buffalo holds 90 percent of its detections in four years, Blue Mountains 86 percent in two. A calendar split is fragile there.
-- **Weather coverage is not complete.** Weather months cover only 68 percent of Kutai fire cell-days (fires in every month, weather June to November).
-- **Roads are not equal.** Wood Buffalo has 44 mapped road segments and no places, so road features carry no information there.
+We built a profile of six patches, each about 1° × 1° (roughly 100 km square), chosen to span climates, vegetation, and fire seasons. They are the evidence base for the transfer question.
 
-These facts are why the problem is about transfer and trust, not only accuracy.
+| Patch | Country | Bounding box (lat, lon) | UTM zone | Main fire season |
+|---|---|---|---|---|
+| Nilgiris (main region) | India | 11.10–12.00 N, 76.00–77.20 E | EPSG:32643 | Dec–Apr |
+| Kumaon | India | 29.15–30.05 N, 79.18–80.22 E | EPSG:32644 | Apr–May |
+| Simlipal | India | 21.38–22.28 N, 85.85–86.82 E | EPSG:32645 | Feb–Apr |
+| Kutai | Indonesia | −0.08–0.82 N, 116.82–117.72 E | EPSG:32650 | Sep–Nov |
+| Blue Mountains | Australia | −34.07 to −33.17, 149.92–151.00 E | EPSG:32756 | Oct–Jan |
+| Wood Buffalo | Canada | 58.93–59.83 N, 113.87–112.10 W | EPSG:32612 | Jun–Aug |
 
-## 4. The three questions
+Fire detections per patch, 2012–2025 (cell-days with at least one detection): Nilgiris 6,680; Kutai 16,711; Simlipal 15,585; Blue Mountains 17,124; Wood Buffalo 20,190; Kumaon 39,535.
 
-1. **Transfer.** How much accuracy do risk and spread models lose when moved to a forest biome they were not trained on, and how many local labels recover it?
-2. **Trust.** Can the system say, cell by cell, "do not trust this prediction", and is that statement itself reliable in an unseen forest?
-3. **Decision.** Given that trust signal, how should a fixed number of crews be placed so the plan stays good when the forecast is wrong?
+Findings from profiling this data that shape the problem:
+
+- **Weather drivers are consistent in sign, not in size.** Soil moisture correlates negatively with fire-day frequency (Spearman −0.53 to −0.85 across patches), minimum relative humidity negatively (−0.31 to −0.77), and vapour pressure deficit positively (+0.49 to +0.77, with the Blue Mountains weakest at 0.16). Because the sign is stable, a model can carry across regions. Because the size varies, it cannot carry unchanged.
+- **Fire years are episodic.** In Wood Buffalo, 90% of detections fall in four spike years. In the Blue Mountains, 86% fall in two. A naive random train/test split would leak a whole bad season into training. Our evaluation therefore splits by year.
+- **Coverage is uneven.** Kutai weather covers only 68% of the cell-days. Wood Buffalo has 44 road segments and no named places in OpenStreetMap, so travel-time features there are weak.
+- **The Nilgiris grid.** Elevation spans 0–2,632 m (mean 831 m). Land cover is 63% trees, 19% grass, 14% cropland, 2% built-up. The 1 km grid is 98 × 129 cells, of which 10,656 are wildland. Weather has 22,842 rows. OpenStreetMap supplies 67,753 ways and 1,032 places.
 
 ## 5. Formal definition
 
-Let a region be a grid of cells `c` and let `t` be a day.
+Let a region be a grid of cells *c* at 1 km resolution and let *t* be a day.
 
-- **Inputs.** Static features `s_c` (elevation, slope, aspect, land cover, distance to road, settlement, water). Dynamic features `w_c(t)` (weather and fire danger indices). Current fire mask `F(t)`.
-- **Risk.** `r(c,t) = P(ignition in c within the next day | s_c, w_c(t))`.
-- **Spread.** `p(c, t+h | F(t), s, w)` for horizon `h` between 6 and 24 hours.
-- **Trust.** A calibrated probability and a conformal set for each prediction, with a flag `u(c,t) = 1` when calibration or coverage cannot be relied on in that region.
-- **Dispatch.** Choose crew positions `x` from a feasible set to minimise `CVaR_alpha[ L(x, w) ]`, where `L` is loss (area burned and people at risk) and `w` ranges over spread scenarios. When `u = 1`, the scenario set is widened.
-- **Transfer gap.** `gap = metric(in-biome) - metric(held-out biome)`, plus the curve of `metric` against the share (10%, 25%, 100%) of local labels used.
+- **Task A, risk ranking.** For each wildland cell-day (*c*, *t*), output a score *s*(*c*, *t*) using only information available at the end of day *t*−1. The label is 1 if FIRMS records at least one detection in cell *c* on day *t*. Cells that are not wildland (water, built-up) are excluded.
+- **Task B, spread scenario.** Given an ignition cell and the day's weather, output a set of cells likely to burn within the next day, with uncertainty.
+- **Task C, crew placement.** Given *K* crews, a road network, travel speeds, and either a risk map or a set of fire scenarios, choose *K* staging cells. Minimise expected damage and, as a second objective, the average of the worst 10% of scenarios (CVaR).
 
-### 5.1 Evaluation protocol
-- **Risk.** Leave-one-biome-out. Train on five patches, test on the sixth. Time split inside each patch (train 2012 to 2020, validation 2021 to 2022, test 2023 to 2025). Metric: PR-AUC, because fires are rare, with the base rate printed beside it. Baselines: fire-history rate, weather index alone, and a persistence rule.
-- **Trust.** Reliability curve and expected calibration error before and after calibration. Conformal coverage measured on the held-out biome and compared with the target. Coverage that fails is reported as a result.
-- **Spread.** Intersection-over-union at a stated distance tolerance against a persistence baseline and a simple buffer baseline. Checked against NDWS and a satellite replay.
-- **Dispatch.** Expected loss and CVaR against do-nothing and greedy, scored on a simulator that was not used to build the plan.
-- **Honesty rule.** If a baseline wins, we say so and keep the table.
+**Primary metric for Task A:** the share of actual fire cell-days that fall inside the top 5% of ranked cells ("top-5% capture"), reported alongside PR-AUC and ROC-AUC. PR-AUC matters because the base rate is 0.03%.
+
+**Baselines that must be beaten:** (1) FWI alone, (2) fire history of the cell, (3) weather plus FWI, with no static features.
+
+**Splits:**
+- *Time split:* train 2012–2020, validate 2021–2022, test 2023–2025.
+- *Leave-one-region-out (LORO):* train on the other regions, test on the held-out one, compared against a model trained only on the held-out region.
 
 ## 6. Objectives
 
-1. Build the same grid format for six forest patches, one of them the Nilgiris.
-2. Train an ignition risk model and measure the transfer gap with leave-one-biome-out testing.
-3. Add calibration and a conformal "untrusted" flag. Report whether coverage holds in an unseen biome.
-4. Build a spread model that combines physics (Rothermel-style cellular automaton) with a learned residual (U-Net), and check it against NDWS and a satellite replay.
-5. Plan crew positions with a CVaR mixed-integer program and compare with do-nothing and greedy.
-6. Wrap the stages in an agent and a map an officer can read.
+1. Build a unified 1 km grid for each patch with static terrain, land-cover, and road features, plus daily weather and FWI.
+2. Train a gradient-boosted risk model and show, feature group by feature group, what each adds.
+3. Measure cross-region transfer honestly, against a local-only model and a history-only model.
+4. Build a spread simulator, test it against held-out fire events, and report whether it beats simple baselines.
+5. Build a crew planner that uses travel time over the road network and test it on real fires, not only simulated ones.
+6. Present the result through a decision-support agent that explains each recommendation and leaves the choice to the officer.
 
 ## 7. Research questions
 
-- **RQ1.** What is the transfer gap for each held-out biome?
-- **RQ2.** How many local labels (10%, 25%, 100%) close the gap?
-- **RQ3.** Does conformal coverage hold on an unseen biome, or does it fail?
-- **RQ4.** Does CVaR dispatch beat greedy and do-nothing, especially when the trust flag is raised?
-- **RQ5.** Which features drive risk in each region, and do they differ?
+- **RQ1.** Does a model trained on other regions rank risk in a new region better than that region's own fire history? *Answered: yes in all four regions tested (section 8).*
+- **RQ2.** How much does each feature group add: weather, terrain, land cover, roads and villages, past seasons, recent detections? *Answered for Nilgiris (section 8).*
+- **RQ3.** Can a physics-based cellular automaton, with or without a learned correction, beat a simple buffer for next-day spread? *Answered: not on our events.*
+- **RQ4.** Does optimising crews against many sampled scenarios (CVaR) beat placing them greedily on today's risk map? *Answered: not once enough scenarios are used.*
+- **RQ5.** Are the risk scores calibrated, and can we give a coverage guarantee? *Open. Calibration and conformal intervals are planned and not built.*
 
-## 8. Constraints
+## 8. What we have measured so far
 
-- Two-person team. Build time about 48 hours or more. Submission planned for Tuesday 22 Dec night, exact time `TODO: confirm`.
-- Free and open data only. Secrets only in `.env`.
-- Hardware: RTX 5060 8 GB and 24 GB RAM, plus Kaggle GPU (30 h per week, 12 h per session).
-- Fire detections are sparse and include crop and land-clearing burns.
-- No real crew data exists. Crew numbers and speeds are assumed and stated as assumptions.
-- LLM access is hosted inference only. No fine-tuning.
+All results are on the Nilgiris test period 2023–2025 unless stated.
 
-## 9. Assumptions we state openly
+**Risk model, top-5% capture and ROC-AUC, adding one feature group at a time**
 
-- A FIRMS detection inside a cell on a day counts as fire in that cell. This over-counts crop burns and under-counts small or cloudy fires.
-- A cell is one fixed size across all patches. The size is `TODO: confirm` and is the first design decision after data inspection.
-- Crew count, speed, and the reachable road network are assumed, because no real crew data exists.
-- Weather comes from a reanalysis product on a coarse grid (9 points per patch), so local wind and humidity are smoothed.
-- Land cover is a single year (2021), so burn or regrowth after that date is not seen.
+| Model | Top-5% capture | ROC-AUC |
+|---|---|---|
+| FWI only | 6% | 0.690 |
+| Fire history of the cell | 28% | 0.774 |
+| Weather + FWI | 15% | 0.794 |
+| + terrain | 16% | 0.797 |
+| + land cover | 27% | 0.837 |
+| + roads and villages | 29% | 0.852 |
+| + past seasons | 32% | 0.867 |
+| + fires in the last 3 days | 46% | 0.892 |
 
-## 10. Risks to the plan
+The full model reaches PR-AUC 0.0163 against a base rate of 0.0003. FWI alone, a tool many agencies use today, captures 6% of fire cell-days within a 5% patrol budget. Without the last-three-day detections, the model captures 32%. Those recent detections therefore carry a large share of the skill, and an honest reading is that the model is strongest at saying where fire is likely to recur in the next days, not at saying where a first ignition will happen.
+
+**Cross-region transfer (top-5% capture / PR-AUC)**
+
+| Test region | Trained on the region itself | Trained on other regions only | History only |
+|---|---|---|---|
+| Nilgiris | 46% / 0.0163 | 36% / 0.0180 | 28% / 0.0015 |
+| Uttarakhand | 25% / 0.0267 | 20% / 0.0128 | 10% / 0.0022 |
+| Central India | 24% / 0.0159 | 25% / 0.0146 | 14% / 0.0018 |
+| Mizoram | 21% / 0.0253 | 20% / 0.0145 | 18% / 0.0040 |
+
+In all four regions, a model that never saw a day of the region's own data beats that region's fire history on top-5% capture. In central India it matches the locally trained model. This is the central finding of the work. These four tests come from the India-wide experiment. The six-patch profile in section 4 has not yet been run through the transfer experiment, so we make no transfer claim for Kutai, the Blue Mountains, or Wood Buffalo (`TODO: confirm` after the re-run).
+
+**Spread, 40 held-out events, intersection-over-union at 400 m**
+
+| Method | IoU |
+|---|---|
+| Cellular automaton (CA) | 0.155 |
+| Persistence (yesterday's burned area) | 0.167 |
+| Buffer of 200 m around the burned area | 0.172 |
+| LightGBM correction on the CA | 0.113 |
+| LightGBM correction plus simulation | 0.106 |
+
+The physics simulator does not beat a simple buffer here, and a learned correction made it worse. The CA's fitted spread rate also hit its lower bound (5 m/h), which suggests the model is mis-specified for these events. We report this as a negative result. It tells us that **the spread layer must be presented as a scenario, not a forecast**.
+
+**Crew placement, 5 crews, 60 fire days, 348 real fire cells, 45-minute response radius**
+
+| Strategy | Real fires reached | Mean simulated damage | Worst-10% damage |
+|---|---|---|---|
+| Greedy on today's risk | 47% | 94.0 | 286.5 |
+| CVaR, 60 scenarios per day | 41% | 107.2 | 287.4 |
+| CVaR, 300 scenarios per day | 34% | 103.9 | 286.6 |
+| Fixed hotspots | 39% | 113.2 | 299.4 |
+| Random | 10% | 136.6 | 305.5 |
+| No crews | 0% | 150.5 | 309.6 |
+
+Any sensible placement beats random and beats no crews. Greedy on the risk map is the best method we have. The CVaR optimiser looked better in sample at 60 scenarios (damage 75.6 against greedy 96.3), then lost the advantage as scenarios grew (94.5 against 95.4 at 300), which is the signature of overfitting to a small scenario set. We therefore do not claim a CVaR benefit.
+
+## 9. Constraints
+
+- A small team with about three days of build time between the finalised plan and submission.
+- One laptop GPU (RTX 5060, 8 GB), 24 GB RAM, and free Kaggle GPU quota. All models must train on this hardware.
+- Free and open data only. The weather provider is Open-Meteo, using its default model, because the ERA5-Land option returned null wind, rain, and evapotranspiration for our requests.
+- The crew travel speeds (road 25 km/h, foot 3 km/h) and the 45-minute response radius are assumptions, not measured values. Distances are straight-line multiplied by 1.4, not routed.
+- Secrets live only in `.env` and are never logged or committed.
+
+## 10. Risks and how we handle them
 
 | Risk | Effect | Handling |
 |---|---|---|
-| FIRMS labels are incomplete and may require source-specific access for fresh retrieval | Missed overpasses, clouds, and non-wildfire detections affect cell-level evaluation | Preserve the current gridded-FIRMS results as observational; document access and label limits in the data card |
-| Spike years dominate a patch | Metrics driven by one season | Report with and without spike years |
-| Conformal guarantee assumes exchangeable data | Breaks on a held-out biome | Measure coverage on the held-out biome; report failure |
-| Dispatch score uses the same simulator as the plan | Over-optimistic gain | Score on a separate simulator |
-| Time (about 48 hours) | Not all stages finish | Cut rule: drop to four patches at noon on Sunday |
+| FIRMS labels include crop burns and miss cloud-covered days | Precision looks worse than it is, recall looks better | State it in `research/LIMITATIONS.md`; cross-check against burned-area products (MCD64A1) |
+| Reanalysis weather is coarse | Misses local wind and slope effects | Rely on terrain features for local detail; state the limit |
+| Episodic fire years | A test period may contain one outlier year | Split by year; report per-year results |
+| Spread layer unreliable | Officer over-trusts a scenario | Label as scenario; show uncertainty; never show a single perimeter |
+| Time | Agent and interface not built | Freeze scope at the stages listed in the solution document |
 
 ## 11. Success criteria
 
-- A transfer-gap table and a label-recovery curve across six patches.
-- A coverage table showing where the trust flag holds and where it fails. A failure is reported, not hidden.
-- Expected loss and CVaR of the crew plan against do-nothing and greedy, scored on a simulator that was not used to build the plan.
-- Every number in the demo traceable to a table.
+We count the work as successful if all of the following hold when we submit:
+
+1. The risk model's top-5% capture beats the FWI-only and fire-history baselines on the Nilgiris test period. **Met** (46% against 6% and 28%).
+2. Cross-region transfer beats local history in the regions tested. **Met** in four of four.
+3. Every negative result is reported with its numbers. **Met** (spread, CVaR).
+4. An end-to-end demonstration runs from region and date selection to a map, patrol cells, drivers, scenario, and crew staging. **Not met yet.**
+5. Calibration is shown, and uncertainty is reported with a stated coverage. **Not met yet.**
 
 ## 12. Out of scope
 
-Multi-agent reinforcement learning. Fine-tuning a language model. Ignition-cause classifier. Sentinel-2 imagery. WildfireSpreadTS. Smoke and drone detection. ERA5 hourly and CHIRPS rainfall.
+Predicting the exact ignition location or cause; real-time satellite ingest; automatic dispatch of crews; legal or insurance use; regions outside the six patches.
 
-## 13. Terms
+## 13. Open items
 
-- **Biome.** A type of forest and climate (here: each patch).
-- **Transfer gap.** Score inside the training region minus score in a region the model never saw.
-- **Calibration.** Whether "30 percent" forecasts come true about 30 percent of the time.
-- **Conformal set.** A prediction set built to contain the truth at a chosen rate, under stated assumptions.
-- **CVaR.** The average loss in the worst share of scenarios.
-- **FIRMS.** NASA satellite fire detections.
-- **NDWS.** Next Day Wildfire Spread, a public benchmark for next-day spread.
+- Burned-area cross-check (MCD64A1 and the Global Fire Atlas). The MCD64A1 monthly rasters for Nilgiris, 2012–2016, are downloaded. The Atlas layers are only partly downloaded and the match against FIRMS has not been measured. We make no claim from it yet.
+- Submission deadline: Tuesday night, 22 December 2026. The exact time is `TODO: confirm` against the official portal.
+- Re-running the transfer experiment across all six patches.
+- Calibration and conformal coverage (stage 2).
+- The agent and interface (stage 5).
 
-## 14. Open items
+## 14. Terms
 
-- Official problem statement, rubric, and exact submission time: `TODO: confirm`.
-- Read in full before citing: arXiv 2603.22331, 2609.34602, 2606.11676, 2605.04510. Survey in `../../research/PRIOR_WORK.md` is from abstracts only.
-- Nilgiris bounding box and the minimum number of fire cell-days for the data gate (500 used): `TODO: confirm`.
-- Current risk/spread results use gridded FIRMS detections. Confirm reproducible retrieval/access and any burned-area supplement before expanding the experiments; the application uses 1 km risk cells and a 100 m spread grid.
+**FWI:** the Fire Weather Index, a weather-only danger rating. **FIRMS:** NASA's Fire Information for Resource Management System; we use the VIIRS SNPP detections. **Top-5% capture:** the fraction of real fire cell-days that fall in the highest-ranked 5% of cell-days. **PR-AUC:** area under the precision-recall curve, which is informative when positives are rare. **CVaR:** conditional value at risk, the mean of the worst fraction of outcomes. **IoU:** intersection over union of predicted and actual burned cells. **LORO:** leave-one-region-out.
 
-Solution: [`SOLUTION_APPROACH_CONCRETE_FINAL.md`](SOLUTION_APPROACH_CONCRETE_FINAL.md). Pipeline, datasets, and storage: [`../../DATA_AND_PIPELINE.md`](../../DATA_AND_PIPELINE.md).
+Solution: [`SOLUTION_APPROACH_CONCRETE_FINAL.md`](SOLUTION_APPROACH_CONCRETE_FINAL.md). Pipeline, datasets, storage: [`PIPELINE_DIAGRAM.md`](../../DATA_AND_PIPELINE.md).

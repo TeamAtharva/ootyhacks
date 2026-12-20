@@ -37,3 +37,6 @@ Submit this with the project. Add a row when you start using anything. Times are
 Libraries installed but not used yet are listed in [`../reference/DEPENDENCIES.md`](../reference/DEPENDENCIES.md); add each here when first used.
 | Library | pandas, numpy, scipy, shapely, matplotlib (versions TODO: confirm) | PyPI | Per package, TODO: confirm | `../../research/profile_data.py` read-only profile of patch data | Sai Reddy | 20 Dec |
 | Library | pyarrow 25.0.1 | PyPI | Per package, TODO: confirm | Parquet read/write test of our weather CSVs, OSM JSON and a synthetic table (scratch files, not committed); planned format for processed tables | Sai Reddy | 20 Dec |
+| Dataset | MODIS MCD64A1 v061 burned area, Nilgiris clip 2012-2016 | Microsoft Planetary Computer STAC (`modis-64A1-061`), anonymous signed URLs | Per source, TODO: confirm | Independent cross-check of FIRMS labels, `../../research/fetch_burned_area.py` | Praneeth | 20 Dec |
+| Dataset | Global Fire Atlas, Nilgiris clip 2012-2016 (day of burn, speed, direction, fire line) | Zenodo record 17669692 | Per record, TODO: confirm | Independent cross-check and spread-speed reference. Ignition table not downloaded yet | Praneeth | 20 Dec |
+| Library | matplotlib (version TODO: confirm) | PyPI | PSF-based | Figures in `../../research/make_dataset_report.py` | Praneeth | 20 Dec |

@@ -1,201 +1,176 @@
 # Solution Approach (Concrete, Final): Mission 01 "The Fireline"
 
-Team 0TY141. Written 20 Dec 2026. This is a technical design proposal for [`PROBLEM_STATEMENT_CONCRETE_FINAL.md`](PROBLEM_STATEMENT_CONCRETE_FINAL.md), not a claim that every planned stage is implemented. Current measured scope and results are summarized in [`../../PROJECT_OVERVIEW.md`](../../PROJECT_OVERVIEW.md). Working title: **Fireline Copilot**.
+Team 0TY141. Status date: 20 December 2026. Working title: **Fireline Copilot**. This document solves [`PROBLEM_STATEMENT_CONCRETE_FINAL.md`](PROBLEM_STATEMENT_CONCRETE_FINAL.md). Every stage is marked **built**, **partly built**, or **planned**. Numbers come from `research/results/` and `research/FINDINGS.md`. Items marked `TODO: confirm` are not verified.
 
-## Claim
+## 1. The claim
 
-We measure how far fire risk and spread models transfer to an unseen forest, flag where they cannot be trusted, and place crews so the plan stays good when the forecast is wrong. The three parts feed each other: the trust flag from Stage 2 changes the plan in Stage 4.
+A gradient-boosted risk model built on open data ranks patrol cells far better than a weather-only index or a district's own fire history, and it keeps most of that advantage in districts it has never seen. Around that model we build the layers an officer needs to act: a trust layer, a clearly labelled spread scenario, a crew-staging planner tested on real fires, and an agent that explains the plan. We report every layer's failures next to its successes.
 
-## Flow
+## 2. System flow
 
 ```
-INPUT
-  6 forest patches (about 100 km box each), one is Nilgiris
-  Static:  terrain (GLO-30), land cover (WorldCover), roads/settlements/water (OSM)
-  Dynamic: weather (Open-Meteo), fire danger indices (FWI, computed by us)
-  Labels:  fire detections (FIRMS VIIRS 375 m), burned area (MCD64A1), NDWS
-
-STAGE 1  RISK   where will fire start?
-  LightGBM classifier + SHAP
-  Leave-one-biome-out split, never random
-  Add 10/25/100% of local labels, plot recovery curve
-  -> ignition probability per cell, transfer gap per patch
-
-STAGE 2  TRUST  can we believe it here?
-  Temperature scaling, then split conformal prediction
-  -> calibrated probability, prediction set with stated error rate
-  -> "untrusted" flag where calibration or coverage fails
-
-STAGE 3  SPREAD where will an active fire go in 6 to 24 h?
-  Rothermel-style cellular automaton (wind, slope, fuel), Monte Carlo wind ensemble
-  U-Net residual: logit(p) = logit(p_CA) + f(x)
-  Check on NDWS and a FIRMS replay
-  -> spread probability map and scenario samples
-
-STAGE 4  DISPATCH where do crews wait?
-  Two-stage CVaR mixed-integer program, OR-Tools
-  Build plan on CA scenarios, score on U-Net and FIRMS replay
-  If Stage 2 says "untrusted", widen the scenario set
-  -> crew positions and routes
-
-STAGE 5  AGENT + MAP
-  Tool-calling agent calls Stages 1 to 4 and explains the numbers it got
-  FastAPI (one endpoint per stage) + Streamlit/pydeck map
-  -> plan an officer can read
-
-OUTPUT
-  Transfer-gap table, label curve, coverage table, loss vs baselines
+Open data (FIRMS, weather, terrain, land cover, roads)
+        |
+        v
+Unified 1 km grid per region, static + daily features
+        |
+        v
+Stage 1  Risk ranker (LightGBM + SHAP)          -> risk map, top patrol cells, drivers
+        |
+        v
+Stage 2  Trust layer (calibration + conformal)  -> probabilities with stated coverage
+        |
+        v
+Stage 3  Spread scenario (CA + optional U-Net)  -> labelled scenario, never a forecast
+        |
+        v
+Stage 4  Crew planner (greedy / CVaR)           -> staging cells, response-time coverage
+        |
+        v
+Stage 5  Agent + interface (FastAPI, Streamlit) -> explanation; officer decides
 ```
 
-## Data
+One FastAPI endpoint serves each stage. See `hackathon/ARCHITECTURE.md`.
 
-| Source | Use | Note |
-| --- | --- | --- |
-| NASA FIRMS VIIRS 375 m | Ignition labels | Type 0, not low confidence. Includes crop and clearing burns. Key `FIRMS_MAP_KEY` in `.env`. |
-| Open-Meteo archive | Daily weather | Default model. The `era5_land` model returned null wind, rain and ET0, so it is not used. |
-| FWI | Fire danger | Computed by us in `app/data/fwi.py`. |
-| Copernicus GLO-30 | Elevation, slope, aspect | |
-| ESA WorldCover 2021 v200 | Fuel and land class | |
-| OpenStreetMap (Geofabrik) | Roads, settlements, water | Completeness differs by country. |
-| Global Fire Atlas | Fit spread speed per land class | |
-| NDWS (Kaggle) | U-Net pretraining | US data, temperate and boreal bias, no tropical forest. Stated next to every spread result. |
-| MCD64A1 | Spread labels (500 m, noisy) | Needs Earthdata login, `TODO: confirm`. |
+## 3. Status at a glance
 
-### Patches
+| Stage | What it does | Status | Evidence |
+|---|---|---|---|
+| Data and grid | Fetch, align, and store features for six patches | Built | `app/data/`; six patches in `data/raw/patches` (git-ignored) |
+| 1. Risk ranker | Daily ranking of wildland cells | Built | Top-5% capture 46% against 6% (FWI) and 28% (history) |
+| 2. Trust layer | Temperature scaling and split-conformal coverage | **Planned** | Not built |
+| 3. Spread scenario | Cellular automaton, learned correction | Built, negative result | IoU 0.155 against buffer 0.172 |
+| 4. Crew planner | Reach-based staging, CVaR variant | Built, negative result for CVaR | Greedy reaches 47% of real fires, CVaR 34–41% |
+| 5. Agent and interface | Natural-language explanation, map, demo | **Planned** | Not built |
 
-| Patch | Biome | Box (S, N, W, E) | CRS | FIRMS country |
-| --- | --- | --- | --- | --- |
-| nilgiris | Mountain tropical moist deciduous | 11.10, 12.00, 76.00, 77.20 | EPSG:32643 | India |
-| kutai | Tropical evergreen, Borneo | -0.08, 0.82, 116.82, 117.72 | EPSG:32650 | Indonesia |
-| simlipal | Tropical deciduous, Odisha | 21.38, 22.28, 85.85, 86.82 | EPSG:32645 | India |
-| blue_mountains | Temperate, NSW | -34.07, -33.17, 149.92, 151.00 | EPSG:32756 | Australia |
-| wood_buffalo | Boreal conifer, Alberta/NWT | 58.93, 59.83, -113.87, -112.10 | EPSG:32612 | Canada |
-| kumaon | Himalayan foothills, Uttarakhand | 29.15, 30.05, 79.18, 80.22 | EPSG:32644 | India |
+The test suite (11 tests) passes.
 
-Biome labels are our choice: one 100 km box stands in for one biome. Code in `app/data/patches.py`.
+## 4. Data
 
-FIRMS cell-days 2012 to 2025: nilgiris 6,680; kutai 16,711; simlipal 15,585; blue_mountains 17,124; wood_buffalo 20,190; kumaon 39,535. All pass the data gate (500, `TODO: confirm`). Years are episodic: Wood Buffalo had 13,269 in 2023, Blue Mountains 11,254 in 2019, so a calendar-year split fails for both. Blue Mountains uses fire year 1 Jul to 30 Jun.
+| Data | Source | Use | Licence or access |
+|---|---|---|---|
+| Fire detections | NASA FIRMS, VIIRS SNPP, India 2012–2025 and the other patches | Labels | Free download; terms `TODO: confirm` |
+| Weather | Open-Meteo archive, default model | Daily temperature, humidity, wind, rain, soil moisture | Free, open API. The ERA5-Land option returned null wind, rain, and evapotranspiration, so we use the default model |
+| Fire Weather Index | Computed by us in `app/data/fwi.py` | Baseline and feature | Our code |
+| Terrain | Copernicus GLO-30 elevation | Elevation, slope, aspect | Free; terms `TODO: confirm` |
+| Land cover | ESA WorldCover 2021 v200 | Fuel type proxy (one year only) | CC BY 4.0 |
+| Roads and places | OpenStreetMap | Travel time, distance to villages | ODbL |
+| Burned area | MODIS MCD64A1 via Microsoft Planetary Computer; Global Fire Atlas via Zenodo (record 17669692) | Cross-check of FIRMS labels | Anonymous access works; Atlas download incomplete |
+| Spread benchmark | Next Day Wildfire Spread (NDWS) | Pretraining for spread correction | CC BY 4.0 |
 
-### Unified grid
+**Six patches**, each about 100 km square. The Nilgiris bounding box is 11.10–12.00 N, 76.00–77.20 E, UTM EPSG:32643. The other five (Kumaon, Simlipal, Kutai, Blue Mountains, Wood Buffalo) and their detection counts are listed in the problem statement.
 
-One `xarray.Dataset` per patch. Dims: `y, x` at 100 m, `yc, xc` at 1 km, `time` daily. Statics: `dem, slope, aspect, worldcover, dist_road_km, dist_settlement_km, dist_water_km`. Dailies: `weather, ffmc, dmc, dc, isi, bui, fwi`. Labels: `fire_day, burn_date`. File format NetCDF or Zarr, `TODO: confirm`. Data folder set by `FIRELINE_DATA`.
+**Unified grid.** Each patch is projected to its UTM zone and resampled to 1 km cells (100 m kept for spread). Static layers (elevation, slope, land cover, road distance, village distance) are stored once. Daily layers (weather, FWI, recent detections) are stored per day. Large tables use Parquet: weather shrank from 9.8 MB to 1.4 MB and OpenStreetMap from 29.3 MB to 11.9 MB, and loading is faster.
 
-## Stage details
+## 5. Stage 1: Risk ranker (built)
 
-### Stage 1: risk
+**Model.** LightGBM classifier, one row per wildland cell-day, label is a FIRMS detection that day. **Explainability.** TreeSHAP gives, for each top cell, the features pushing its score up or down. **Features,** added in groups so that each group's contribution can be measured: weather and FWI, terrain, land cover, roads and villages, past-season fire counts, and detections in the last three days.
 
-- Model: LightGBM with SHAP. Baselines: FWI-threshold logistic regression, climatology (in-biome only).
-- Negatives sampled 20:1 with weights (`TODO: confirm`), with a per-patch cap.
-- Biome name, latitude and longitude are never features.
-- Ablation: FWI, then add terrain, then land cover, then OSM. Run with and without per-patch FWI standardisation.
-- Metrics: PR-AUC, Brier score, expected calibration error.
+**Result on Nilgiris, test 2023–2025** (4,837,824 wildland cell-days, 1,409 fires):
 
-### Splits
+| Features | Top-5% capture | ROC-AUC |
+|---|---|---|
+| FWI only | 6% | 0.690 |
+| Fire history | 28% | 0.774 |
+| Weather + FWI | 15% | 0.794 |
+| + terrain | 16% | 0.797 |
+| + land cover | 27% | 0.837 |
+| + roads and villages | 29% | 0.852 |
+| + past seasons | 32% | 0.867 |
+| + last 3 days of fires | 46% | 0.892 |
 
-| Split | Train | Validate | Test |
-| --- | --- | --- | --- |
-| In-biome | 2012-2020 | 2021-2022 | 2023-2025, pooled |
-| Leave-one-biome-out (6 folds) | Five patches | Pooled over training patches, never per patch | Held-out patch, all years and 2023-2025 |
-| Nilgiris only | Nilgiris | Nilgiris | Nilgiris |
+The full model's PR-AUC is 0.0163, 54 times its base rate of 0.0003. The biggest single step is the recent-fires feature (32% to 46%); land cover is the biggest static step (16% to 27%).
 
-Transfer gap is in-biome minus leave-one-biome-out. Test years are never used for scalers or conformal quantiles. CA calibration is refit per fold on training patches only.
+**Transfer.** We trained on other regions only and tested on the held-out region. Top-5% capture against fire history alone: Nilgiris 36% against 28%; Uttarakhand 20% against 10%; Central India 25% against 14%; Mizoram 20% against 18%. In every case the model that never saw the region beat its fire history. The full table is in the problem statement.
 
-### Stage 2: trust
+**Limits we state openly.** Labels are detections, not ignitions. The recent-fires feature means the model partly learns "where fire was just seen". The transfer test covers four Indian regions. The other five patches have not been through it yet (`TODO: confirm`).
 
-- Temperature scaling on the validation set, then split conformal on a held-out calibration set.
-- Target coverage 90%. Report observed coverage per held-out patch.
-- Exchangeability breaks on a new biome, so under-coverage there is expected. It is a result to report, not a bug.
-- The flag also fires for inputs outside the training range (shift flag).
-- Reference: arXiv:2603.22331 (abstract only, read in full before citing).
+## 6. Stage 2: Trust layer (planned)
 
-### Stage 3: spread
+The risk ranker orders cells well, but its raw scores are not probabilities. We plan two steps, each cheap.
 
-- **Physics (CA).** NumPy cellular automaton. Slope factor `tan^2(theta)`, wind power law, base rate per WorldCover class fitted to Global Fire Atlas. Fit error reported per class. Wind ensemble gives Monte Carlo scenarios.
-- **Residual U-Net.** Pretrained on NDWS. Channels: elevation, wind speed and direction, min and max temperature, humidity, precipitation, previous fire mask, `p_CA`. Dropped: PDSI, ERC, population, NDVI. 64x64 tiles fit 8 GB VRAM. Train on Kaggle or the RTX 5060.
-- **Open checks.** NDWS humidity (specific?) and temperature (Kelvin?) against Open-Meteo relative humidity and degrees C, `TODO: confirm`. Tolerance window for MCD64A1 labels, `TODO: confirm`. Prior clamp `[1e-4, 1-1e-4]` before the logit.
-- **Baselines.** Persistence, CA alone, U-Net alone. Fallback if the U-Net does not help: report CA alone.
-- **Label-efficiency curve.** 10%, 25%, 100% of NDWS.
-- **Unit tests.** No wind gives isotropic spread. Upslope is faster. Non-burnable cells never burn. A crew cell blocks spread.
+1. **Temperature scaling** on the validation years, so a score of 0.8 means roughly that share of such cells burn. We report a reliability curve before and after.
+2. **Split-conformal intervals** with a 90% coverage target, computed per region, so the interface can say "the true rate for this cell lies in this range, with the stated coverage". We check the realised coverage on the test years and report it even if it falls short.
 
-### Stage 4: dispatch
+This stage answers research question RQ5. Until it is built and measured we do not claim calibrated probabilities.
 
-- Two-stage stochastic program. First stage: crew positions. Second stage: loss per scenario. Objective: CVaR (Rockafellar-Uryasev, linear) over K = 30 to 50 CA scenarios, solved in OR-Tools CP-SAT.
-- The plan is then re-scored in the nonlinear simulator and on the U-Net and FIRMS replay, so the in-sample and out-of-sample gap is visible.
-- Baselines: do nothing, greedy nearest, static hotspot.
-- Metrics: expected loss, CVaR, value of the stochastic solution, tail loss.
-- Sensitivity: plus or minus 20% on CA parameters.
-- When the trust flag is raised, add worst-case scenarios.
-- Crew numbers and speeds are assumed (no data), stated in every result.
+## 7. Stage 3: Spread scenario (built, negative result)
 
-### Stage 5: agent and interface
+**Method.** A cellular automaton with a Rothermel-style rate of spread (wind, slope, fuel) at 100 m. A learned correction (LightGBM on the CA output) was tested against it. A neural residual on the CA logit, pretrained on NDWS, is a planned extension that would use the GPU.
 
-- Planned FastAPI endpoints `/risk`, `/simulate`, `/plan`, `/agent`. See [`../../PROJECT_OVERVIEW.md`](../../PROJECT_OVERVIEW.md) for the current implementation distinction.
-- Tool-calling agent. It reports only numbers a tool returned. LLM model ID `TODO: confirm`. Key `OPENROUTER_API_KEY` in `.env`.
-- Streamlit with pydeck map.
-- "Multi-agent" here means an LLM orchestrator with tool agents (risk, spread, crew). It does not mean multi-agent reinforcement learning ([DECISIONS.md](../rules/DECISIONS.md)).
+**Result on 40 held-out events** (IoU at 400 m): CA 0.155; persistence 0.167; 200 m buffer 0.172; LightGBM correction 0.113; correction plus simulation 0.106. The simulator did not beat a buffer, and our correction made it worse. The fitted spread rate hit its lower bound (5 m/h), so the physics is mis-specified for these events.
 
-## What is new, and what is not
+**Decision this drives.** The interface shows spread as a **scenario**: a shaded range with the label "illustrative, does not beat a simple buffer on our tests", never a single predicted perimeter. If the neural residual is not built and tested in time, the scenario stays as the labelled CA. We will not present it as a forecast.
 
-| # | Novelty | How we show it |
-| --- | --- | --- |
-| N1 | Physics-residual spread, `logit(p) = logit(p_CA) + f(x)` | Label-efficiency curve on NDWS |
-| N2 | Temperature scaling plus split conformal as an "untrusted" flag under biome shift | ECE and coverage per held-out patch |
-| N3 | CVaR two-stage MIP over K spread scenarios | VSS and tail loss against baselines |
-| N4 | Optimise on CA scenarios, score on U-Net and FIRMS replay | In-sample vs out-of-sample gap |
-| N5 | Rothermel-style slope and wind terms with base rate per WorldCover class | Fit error per class |
+## 8. Stage 4: Crew planner (built)
 
-Not new: the LLM agent, SHAP, the word "multi-agent". The prior-work survey ([PRIOR_WORK.md](../../research/PRIOR_WORK.md)) found no single work that combines measured cross-biome transfer, an untrusted flag and robust crew placement. This is from abstracts only.
+**Model.** For each candidate staging cell we compute travel time to every wildland cell over the OpenStreetMap road network, with road speed 25 km/h and foot speed 3 km/h, straight-line distances multiplied by 1.4, and a 45-minute response radius. These speeds are assumptions, not measurements. Two optimisers are compared: **greedy**, which places crews to cover the most risk-weighted cells, and **CVaR**, a two-stage mixed-integer programme (OR-Tools) that optimises against sampled fire scenarios and the worst 10% of outcomes.
 
-## Build order
+**Result,** 5 crews, 60 fire days, 348 real fire cells:
 
-1. Venv, fetch, OSM, grid, FWI test.
-2. Data gate and unit check.
-3. Labels and risk model, baselines first.
-4. CA and its calibration.
-5. Residual U-Net (Kaggle or RTX 5060).
-6. CVaR placement and the N4 evaluation.
-7. One evaluation script that produces every table.
-8. API, agent, UI.
+| Strategy | Real fires reached | Mean damage | Worst-10% damage |
+|---|---|---|---|
+| Greedy on risk | 47% | 94.0 | 286.5 |
+| CVaR, 60 scenarios | 41% | 107.2 | 287.4 |
+| CVaR, 300 scenarios | 34% | 103.9 | 286.6 |
+| Fixed hotspots | 39% | 113.2 | 299.4 |
+| Random | 10% | 136.6 | 305.5 |
+| No crews | 0% | 150.5 | 309.6 |
 
-Freeze rule: finish the baseline of each stage before upgrading it. Cut rule: if datasets for all six patches are not done by Sunday 20 Dec noon, drop to four patches.
+Greedy on the risk map is best. The CVaR gain appears only in sample (75.6 against greedy 96.3 at 60 scenarios) and disappears with more scenarios (94.5 against 95.4 at 300), so we ship greedy and report CVaR as a tested alternative that did not pay off. The optimiser has a 20-second limit and we did not log whether it finished within it (`TODO: confirm`).
 
-### Module map
+## 9. Stage 5: Agent and interface (planned)
 
-| Module | Status |
-| --- | --- |
-| `app/config.py`, `app/data/{fetch,osm,grid,fwi,patches,firms_check,fetch_patches}.py` | Built |
-| `tests/test_fwi.py`, `tests/test_patches.py` | Built |
-| `app/data/dataset.py`, `app/data/labels.py`, `app/data/fetch_extra.py` | To do |
-| `app/risk/model.py`, `app/eval/lobo.py` | To do |
-| `app/spread/{ca,calibrate,unet}.py` | To do |
-| `app/crew/cvar.py` | To do |
-| `app/agent/`, `app/api/`, `ui/`, `app/eval/` | To do |
+**Interface.** A Streamlit page with a pydeck map: choose the region, the date, and the number of crews. It shows the risk map, the top patrol cells, the SHAP drivers for each cell, the labelled spread scenario, and crew staging with response-time coverage.
 
-## Time plan
+**Agent.** A language-model agent calls the stage endpoints as tools (one FastAPI endpoint per stage) and writes the explanation. It is constrained in three ways. It may quote only numbers returned by a tool. It must show the validation figures (46% capture, spread did not beat a buffer) when asked about confidence. It never dispatches anything: the officer confirms every action. The model key lives in `.env` and is never logged or committed.
 
-Hour 0 is 4 AM Sunday 20 Dec. Submission Tuesday night, about hour 64 to 68, exact time `TODO: confirm`. Day-by-day schedule in [TIMELINE.md](../planning/TIMELINE.md).
+**Fallback.** If the language-model service is unreachable, the interface falls back to a fixed text template with the same numbers, and the demo works from recorded outputs. We test missing data, runtime, and this offline path before the demonstration.
 
-| Hours | Person A (data and ML) | Person B (CA, optimiser, UI) |
-| --- | --- | --- |
-| 0-4 | FIRMS check, fetch | CA core and tests |
-| 4-12 | xarray datasets | CA calibration |
-| 12-20 | LightGBM leave-one-biome-out | CVaR |
-| 20-32 | NDWS pretrain, MCD64A1, U-Net folds | N4 evaluation harness |
-| 32-40 | Calibration, conformal, transfer tables | Agent and Streamlit |
-| 40-48 | Freeze | Demo, backup, submission |
+## 10. What is new about this approach
 
-## Risks and limitations
+1. **Transfer-first evaluation.** We judge the risk model on regions it has not seen and against the region's own history, not just on a random split.
+2. **Fire-reach test for crews.** Crew plans are scored on whether they reach real past fires within a response radius, not only on simulated damage.
+3. **Feature-by-feature ablation.** We show what each data source adds, so a district can decide which data is worth collecting.
+4. **Published negative results.** We state plainly that the spread simulator and the CVaR optimiser did not beat simple baselines, and design the product around that (a labelled scenario; greedy placement).
+5. **Human in command.** The agent explains, the officer decides.
 
-- One box per biome is one sample of that biome. Findings do not generalise to all of a biome.
-- FIRMS includes crop and land-clearing fires (Odisha, Borneo), so labels are not all wildfires.
-- Peat and crown fires are not in the CA.
-- Reanalysis weather at 9 to 25 km hides mountain wind.
-- OSM completeness differs between countries.
-- Season windows are a modelling choice.
-- Conformal exchangeability breaks on a held-out biome. We test and report it.
-- Dispatch scored on the same scenario family it was built on would be unfair. A separate simulator and replay are needed.
-- Crew numbers and speeds are assumed.
-- The 0.997 vs 0.62 figure (arXiv:2511.11680) is unverified.
-- Papers cited are abstract-only until read in full: arXiv 2603.22331, 2609.34602, 2606.11676, 2605.04510.
+## 11. Evaluation plan
 
-Also record observations in [FINDINGS.md](../../research/FINDINGS.md) and weaknesses in [LIMITATIONS.md](../../research/LIMITATIONS.md). Tools, datasets and libraries are listed in [DISCLOSURE.md](DISCLOSURE.md) and [DEPENDENCIES.md](../reference/DEPENDENCIES.md).
+| Question | Test | Pass condition |
+|---|---|---|
+| Does the risk ranker beat baselines? | Nilgiris 2023–2025, top-5% capture, PR-AUC | Beats FWI and fire history. **Met** |
+| Does it transfer? | Leave-one-region-out against local history | Beats history in the held-out region. **Met** in four of four |
+| Does it transfer to the other five patches? | Same test, six patches | `TODO: confirm` after the re-run |
+| Are scores calibrated? | Reliability curve, conformal coverage | Realised coverage near 90%. **Not run** |
+| Do FIRMS labels agree with burned-area maps? | MCD64A1 match with a shuffled-date null | Match rate above null. **Not run** |
+| Does spread help? | IoU against persistence and buffer | Beats buffer. **Not met** |
+| Do crew plans help? | Share of real fires reached | Beats fixed hotspots and random. **Met** |
+
+## 12. Build order and time plan
+
+Done: data and grid, risk ranker, transfer test, spread and crew experiments, the submission documents. Remaining, in order:
+
+1. Confirm the submission deadline and format on the official portal. The deadline is Tuesday night, 22 December 2026; the exact time is `TODO: confirm`.
+2. Trust layer (stage 2): temperature scaling, then conformal coverage.
+3. Agent and interface (stage 5) with the recorded-output fallback, planned for Tuesday 2 PM (`TODO: confirm`).
+4. Burned-area cross-check and the six-patch transfer re-run, if time allows. These must not block the demonstration.
+5. Package the repository, results, and disclosure; submit Tuesday night.
+
+## 13. Module map
+
+Built: `app/config.py`; `app/data/` (features, fetch, fetch_patches, firms_check, fwi, grid, osm, patches); `app/risk/` (metrics, model, transfer); `app/spread/` (ca, correct, evaluate); `app/crew/` (evaluate, plan). Not yet created: `app/api/`, `app/agent/`, `app/eval/`, `ui/`. Results are written to `research/results/` as JSON and CSV.
+
+## 14. Risks
+
+| Risk | Handling |
+|---|---|
+| Agent and interface not finished | Ship the recorded-output demonstration and the documents; the research results stand alone |
+| Language-model service unavailable | Fixed text template and recorded outputs |
+| Over-trust in the spread scenario | Permanent label, shaded range, validation figure on screen |
+| Label noise (crop burns, cloud gaps) | State in `research/LIMITATIONS.md`; cross-check with burned-area data when complete |
+| Assumed crew speeds | Disclose as assumptions; show sensitivity if time allows |
+
+## 15. Disclosure
+
+Every tool, dataset, model, and library we used is listed in `hackathon/DISCLOSURE.md`. Findings are in `research/FINDINGS.md`, weaknesses in `research/LIMITATIONS.md`, and the dataset cards in `research/DATA_CARDS.md`. The pipeline diagram and storage notes are in [`PIPELINE_DIAGRAM.md`](../../DATA_AND_PIPELINE.md).
