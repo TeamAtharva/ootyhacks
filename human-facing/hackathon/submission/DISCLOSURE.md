@@ -1,0 +1,39 @@
+# Disclosure log
+
+Submit this with the project. Add a row when you start using anything. Times are IST.
+
+| Type | Name and version | Source | Licence | Used for | Added by | Time |
+|---|---|---|---|---|---|---|
+| AI assistant | GitHub Copilot (GPT-6 Luna) | VS Code | Terms: TODO: confirm | Corpus classification, editorial consolidation, folder organization, and repository-path updates | TODO: confirm | 20 Dec 2026 |
+| AI model | Claude Sonnet 5.5 (`claude-sonnet-5-5`) | Anthropic | Proprietary; terms TODO: confirm | Repo docs and config; code | Sai Reddy | 19 Dec 19:50 |
+| AI model | Claude Opus, version TODO: confirm | Anthropic | Proprietary; terms TODO: confirm | Plans, repeated errors, final checks | TODO: confirm | TODO: confirm |
+| AI model | Claude Haiku 5.5 (`claude-haiku-5-5`) | Anthropic | Proprietary; terms TODO: confirm | GitHub repo creation; file and code search | Sai Reddy | 19 Dec, TODO: confirm |
+| AI model | DeepSeek, version TODO: confirm | DeepSeek via OpenRouter | TODO: confirm | Planned: coding help and the in-app agent | TODO: confirm | TODO: confirm |
+| AI tool | Claude Code (run through T3 Code), versions TODO: confirm | Anthropic; T3 Code | TODO: confirm | Coding assistant | Sai Reddy | 19 Dec, TODO: confirm |
+| Document | OOTY HACKS Resource Bank | Team prep file; how it was made TODO: confirm | TODO: confirm | Candidate datasets and tools | TODO: confirm | 19 Dec |
+| Dataset | NASA FIRMS VIIRS active fire, 2012-2025 | NASA | NASA open data; TODO: confirm terms | Fire labels | Sai Reddy | 19-20 Dec |
+| Dataset | Open-Meteo historical weather | open-meteo.com | TODO: confirm | Weather features | Sai Reddy | 19-20 Dec |
+| Dataset | Copernicus DEM GLO-30 | AWS open data | Copernicus licence; TODO: confirm | Terrain | Sai Reddy | 19-20 Dec |
+| Dataset | ESA WorldCover 2021 v200 | AWS open data | CC BY 4.0 | Fuel map | Sai Reddy | 19-20 Dec |
+| Dataset | OpenStreetMap India zone extracts | Geofabrik | ODbL 1.0 | Roads and villages | Sai Reddy | 19-20 Dec |
+| Dataset | Next Day Wildfire Spread | Hugging Face | CC BY 4.0 | Downloaded; not used yet | Sai Reddy | 19-20 Dec |
+| Method | Canadian Fire Weather Index (Van Wagner 1987) | Canadian Forest Service publication | TODO: confirm | Weather feature and baseline | Sai Reddy | 19-20 Dec |
+| Library | numpy 2.5.5 | PyPI | BSD-3-Clause and others | Data and model pipeline | Sai Reddy | 19-20 Dec |
+| Library | pandas 3.1.2 | PyPI | BSD-3-Clause | Data and model pipeline | Sai Reddy | 19-20 Dec |
+| Library | scipy 1.18.1 | PyPI | BSD-3-Clause; TODO: confirm | Data and model pipeline | Sai Reddy | 19-20 Dec |
+| Library | scikit-learn 1.10.0 | PyPI | BSD-3-Clause | Data and model pipeline | Sai Reddy | 19-20 Dec |
+| Library | lightgbm 4.7.0 | PyPI | MIT | Data and model pipeline | Sai Reddy | 19-20 Dec |
+| Library | rasterio 1.5.2 | PyPI | BSD-3-Clause | Data and model pipeline | Sai Reddy | 19-20 Dec |
+| Library | osmium 4.4.0 | PyPI | BSD-2-Clause | Data and model pipeline | Sai Reddy | 19-20 Dec |
+| Library | pyarrow 26.0.1 | PyPI | Apache-2.0 | Data and model pipeline | Sai Reddy | 19-20 Dec |
+| Library | httpx 0.29.0 | PyPI | BSD-3-Clause | Data and model pipeline | Sai Reddy | 19-20 Dec |
+| Library | python-dotenv 1.2.4 | PyPI | BSD-3-Clause | Data and model pipeline | Sai Reddy | 19-20 Dec |
+| Library | pytest 9.2.0 | PyPI | MIT | Data and model pipeline | Sai Reddy | 19-20 Dec |
+| Research | Literature and repository survey, see `../../research/PRIOR_WORK.md` (arXiv, PubMed, GitHub, Hugging Face). Read from abstracts and READMEs only | arXiv, PubMed, GitHub, Hugging Face via Claude Code search tools | Per source, TODO: confirm | Design ideas and baselines. No code copied yet | Sai Reddy | 20 Dec |
+| Dataset | Mesogeos datacube, arXiv:2306.05144, doi 10.5281/zenodo.7473331 | https://github.com/orion-ai-lab/mesogeos | TODO: confirm | Candidate extra transfer region and datacube template. Not downloaded | TODO: confirm | 20 Dec |
+| Model | Candidate U-Net checkpoint sfsu-wildfire-spread/ndws-next-day-fire-spread | Hugging Face | TODO: confirm | Candidate spread baseline. Not downloaded | TODO: confirm | 20 Dec |
+| Code | Candidate references: orion-ai-lab/wildfirespread, orion-ai-lab/mesogeos, jonasvilhofunk/WildfireUQ-FCER, google-research/simulation_research (NDWS, Apache-2.0), jfitzg7/paying-attention-to-wildfire (MIT), sweta-sahu/next-day-wildfire-spread-prediction-and-reporting | GitHub | Per repo, TODO: confirm | Reference only. Nothing copied. Record the licence here before any code is reused | TODO: confirm | 20 Dec |
+
+Libraries installed but not used yet are listed in [`../reference/DEPENDENCIES.md`](../reference/DEPENDENCIES.md); add each here when first used.
+| Library | pandas, numpy, scipy, shapely, matplotlib (versions TODO: confirm) | PyPI | Per package, TODO: confirm | `../../research/profile_data.py` read-only profile of patch data | Sai Reddy | 20 Dec |
+| Library | pyarrow 25.0.1 | PyPI | Per package, TODO: confirm | Parquet read/write test of our weather CSVs, OSM JSON and a synthetic table (scratch files, not committed); planned format for processed tables | Sai Reddy | 20 Dec |

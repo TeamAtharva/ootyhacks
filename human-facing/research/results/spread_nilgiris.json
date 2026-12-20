@@ -1,0 +1,14 @@
+{
+  "region": "nilgiris",
+  "fit_events": 20,
+  "test_events": 40,
+  "base_rate_m_per_h": 5,
+  "threshold": 0.4,
+  "buffer_cells": 2,
+  "iou_at_400m": {
+    "simulator": 0.15472606150210627,
+    "persistence": 0.16676742952052548,
+    "circle buffer": 0.17176858839137715
+  },
+  "simulator_beats_buffer_share": 0.15
+}

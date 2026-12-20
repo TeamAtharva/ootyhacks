@@ -1,0 +1,1397 @@
+=== SKILLS: ~/.claude/skills ===
+.trash
+a11y-audit
+ab-test-analysis
+ab-test-setup
+account-executive
+activation-funnel
+ad-creative
+aeo
+agent-designer
+agent-harness
+agent-protocol
+agent-workflow-designer
+agenthub
+agentic-evaluation-framework
+agile-coach
+agile-product-owner
+ai-act-readiness
+ai-feature-prd
+ai-security
+ai-seo
+aims-audit
+amazon-returns-recovery
+analytics
+analytics-engineer
+analytics-tracking
+analyze-feature-requests
+android-app-factory
+ansoff-matrix
+api-and-interface-design
+api-design-reviewer
+api-test-suite-builder
+app-store-optimization
+apple-hig-expert
+arxiv-mcp-server
+ask-matt
+aso
+atlassian-admin
+atlassian-templates
+aws-solution-architect
+azure-cloud-architect
+backlog-refinement
+batch-api-orchestrator
+beachhead-segment
+beta-program
+board-deck-builder
+board-meeting
+brainstorm-experiments
+brainstorm-experiments-existing
+brainstorm-experiments-new
+brainstorm-ideas
+brainstorm-ideas-existing
+brainstorm-ideas-new
+brainstorm-okrs
+brainstorming
+brand-guidelines
+brand-strategist
+browser-automation
+browser-testing-with-devtools
+business-intelligence
+business-investment-advisor
+business-model
+business-model-canvas
+calendar-prep
+campaign-analytics
+capa-officer
+capacity-planner
+capture
+ccpa-cpra-privacy-expert
+ceo-advisor
+cfo-advisor
+change-management
+changelog-generator
+channel-economics
+chaos-engineering
+chief-ai-officer-advisor
+chief-customer-officer-advisor
+chief-data-officer-advisor
+chief-of-staff
+chro-advisor
+churn-prevention
+ci-cd-and-automation
+ci-cd-pipeline-builder
+ciso-advisor
+claude-handoff
+climate-tech-advisor
+clinical-research
+cloud-security
+cmo-advisor
+co-marketing
+code-review
+code-review-and-quality
+code-reviewer
+code-simplification
+code-tour
+codebase-design
+codebase-onboarding
+codex-cli-specialist
+cohort-analysis
+cold-email
+commercial-policy
+company-os
+competitive-battlecard
+competitive-intel
+competitive-teardown
+competitor-alternatives
+competitor-analysis
+compliance-readiness
+computer-use-automation
+confluence-expert
+content-creator
+content-humanizer
+content-production
+content-strategy
+context-engine
+context-engineering
+contract-and-proposal-writer
+contract-review
+coo-advisor
+copy-editing
+copywriting
+cpo-advisor
+create-prd
+cro-advisor
+cs-onboard
+cto-advisor
+culture-architect
+customer-feedback-triage
+customer-interview-script
+customer-journey-map
+customer-research
+customer-success-manager
+cycle-time-analyzer
+daci-framework
+data-analyst
+data-breach-response
+data-quality-auditor
+data-scientist
+database-designer
+database-schema-designer
+deal-desk
+debugging-and-error-recovery
+decision-logger
+deep-work
+delivery-manager
+dependency-auditor
+dependency-map
+deprecation-and-migration
+design-auditor
+design-system
+design-system-lead
+detect-ai
+devops-workflow-engineer
+diagnosing-bugs
+dispatching-parallel-agents
+doc-drift-detector
+docker-development
+documentation-and-adrs
+docx-toolkit
+domain-modeling
+domain-name-brainstormer
+dora-compliance-expert
+dossier
+doubt-driven-development
+dpia-assessment
+draft-nda
+dummy-dataset
+ecommerce-advisor
+edtech-advisor
+ego-browser
+email-sequence
+email-template-builder
+email-triage
+env-secrets-manager
+eol-communication
+eu-ai-act-specialist
+executing-plans
+executive-mentor
+extended-thinking-architect
+fda-consultant-specialist
+fda-qsr-audit-prep
+feature-flag-strategy
+feature-flags-architect
+financial-analyst
+find-skills
+finishing-a-development-branch
+fintech-advisor
+focused-fix
+follow-up
+form-cro
+founder-coach
+free-tool-strategy
+frontend-ui-engineering
+gcp-cloud-architect
+gdpr-audit-prep
+gdpr-dsgvo-expert
+general-counsel-advisor
+geng-academic-fraud-detector
+git-guardrails-claude-code
+git-workflow-and-versioning
+git-worktree-manager
+google-workspace-cli
+grammar-check
+grants
+grill-me
+grill-with-docs
+grilling
+growth-loops
+growth-marketer
+gstack
+gtm-motions
+gtm-strategy
+hallmark
+handoff
+healthtech-advisor
+helm-chart-builder
+higgsfield-brandkit
+higgsfield-faceless-video
+higgsfield-generate
+higgsfield-marketplace-cards
+higgsfield-product-photoshoot
+higgsfield-soul-id
+higgsfield-video-explainer
+higgsfield-websites
+higgsfield-youtube-thumbnail
+hr-business-partner
+humanizer
+idea-refine
+ideal-customer-profile
+identify-assumptions
+identify-assumptions-existing
+identify-assumptions-new
+implement
+implement-spec
+improve-animations
+improve-codebase-architecture
+incident-commander
+incremental-implementation
+information-security-manager-iso27001
+infrastructure-compliance-auditor
+intended-vs-implemented
+internal-comms
+internal-narrative
+interview-me
+interview-script
+interview-synthesis
+interview-system-designer
+intl-expansion
+investor-update-generator
+invoice-organizer
+isms-audit-expert
+iso42001-ai-management
+jira-expert
+job-stories
+johnny-suede-design
+johnny-suede-write
+jtbd-workshop
+knowledge-ops
+kubernetes-operator
+landing-page-generator
+latex-detector
+launch
+launch-playbook
+launch-strategy
+lead-researcher
+lean-canvas
+learned
+legal-canned-responses
+legal-meeting-briefing
+legal-red-team
+legal-risk-assessment
+linear-expert
+litreview
+llm-cost-optimizer
+loop-me
+ma-playbook
+market-research
+market-segments
+market-sizing
+marketing-analyst
+marketing-context
+marketing-demand-acquisition
+marketing-ideas
+marketing-ops
+marketing-psychology
+marketing-strategy-pmm
+marketplace-advisor
+mcp-server-builder
+md-document
+md-review
+md-slides
+mdr-745-specialist
+mediation-analysis
+meeting-analyzer
+meeting-insights
+metrics-dashboard
+migrate-to-shoehorn
+migration-architect
+ml-ops-engineer
+mobile-app-ui-design
+monetization-strategy
+monorepo-navigator
+ms365-tenant-manager
+nda-review
+nda-triage
+nis2-directive-specialist
+nist-csf-specialist
+north-star-metric
+notion-pm
+observability-and-instrumentation
+observability-designer
+offers
+officecli
+onboarding-cro
+operations-manager
+opportunity-solution-tree
+org-health-diagnostic
+outcome-roadmap
+page-cro
+paid-ads
+partnerships-architect
+patent
+paywall-upgrade-cro
+pci-dss-specialist
+pdf-toolkit
+people-analytics
+performance-optimization
+performance-profiler
+pestle-analysis
+pitch-deck-reviewer
+planning-and-task-breakdown
+playwright-pro
+pm-1on1s
+pm-career-ladder
+pm-interview-prep
+pm-onboarding
+ponytail
+ponytail-audit
+ponytail-debt
+ponytail-gain
+ponytail-help
+ponytail-review
+popup-cro
+porters-five-forces
+positioning-ideas
+post-mortem
+pptx-toolkit
+pr-review-expert
+pre-mortem
+prfaq
+pricing
+pricing-prd
+pricing-strategy
+prioritization-frameworks
+prioritize-assumptions
+prioritize-features
+privacy-compliance
+privacy-notice-generator
+privacy-policy
+process-mapper
+procurement-optimizer
+product-analytics
+product-designer
+product-manager-toolkit
+product-name
+product-research
+product-strategist
+product-strategy
+product-vision
+productboard-expert
+program-manager
+programmatic-seo
+prompt-engineer-toolkit
+prompt-governance
+proptech-advisor
+prototype
+qa-browser-automation
+qms-audit-expert
+quality-documentation-manager
+quality-manager-qmr
+quality-manager-qms-iso13485
+quarterly-planning
+rag-architect
+readability
+receiving-code-review
+red-team
+referral-program
+referrals
+reflect
+regulatory-affairs-head
+release-manager
+release-notes
+release-orchestrator
+requesting-code-review
+research
+research-finance
+research-summarizer
+resolving-merge-conflicts
+resume-tailor
+retro
+revenue-operations
+review-resume
+risk-management-specialist
+roadmap-communication
+roadmap-communicator
+runbook-generator
+saas-metrics-coach
+saas-scaffolder
+sales-enablement
+sales-engineer
+sales-operations
+sample-text-processor
+scaffold-exercises
+scenario-war-room
+schema-markup
+scrum-master
+secrets-vault-manager
+security-and-hardening
+self-improving-agent
+semantic-scholar-mcp
+senior-architect
+senior-backend
+senior-computer-vision
+senior-data-engineer
+senior-devops
+senior-frontend
+senior-fullstack
+senior-ml-engineer
+senior-pm
+senior-prompt-engineer
+senior-qa
+senior-secops
+senior-security
+sentiment-analysis
+seo-audit
+seo-specialist
+setup-matt-pocock-skills
+setup-pre-commit
+setup-ts-deep-modules
+shipping-and-launch
+shipping-artifacts
+signup-flow-cro
+site-architecture
+site-to-ios-app
+skill-router
+skill-security-auditor
+skill-tester
+snowflake-development
+soc2-audit-prep
+soc2-compliance-expert
+social-content
+social-media-analyzer
+social-media-manager
+solutions-architect
+source-driven-development
+spec-driven-development
+spec-driven-workflow
+spec-to-repo
+sprint-plan
+sprint-retrospective
+sql-database-assistant
+sql-queries
+stakeholder-map
+startup-canvas
+statistical-analyst
+status-update-generator
+statute-analysis
+story-mapping
+story-splitting
+strategic-alignment
+strategy-red-team
+stripe-integration-expert
+subagent-driven-development
+subscription-recovery
+suede-ab-testing
+suede-ad-creative
+suede-ads
+suede-agent-teams
+suede-ai-eval
+suede-analytics
+suede-aso
+suede-campaign-in-a-box
+suede-churn-prevention
+suede-ci-gate
+suede-clip-to-guide
+suede-co-marketing
+suede-code
+suede-code-grader
+suede-code-review
+suede-codex-fleet
+suede-cold-email
+suede-community-marketing
+suede-competitor-profiling
+suede-competitors
+suede-content-strategy
+suede-copy
+suede-customer-research
+suede-design
+suede-deslop
+suede-directory-submissions
+suede-emails
+suede-free-tools
+suede-full-send
+suede-image
+suede-instagram-growth
+suede-launch-packaging
+suede-lead-magnets
+suede-marketing-council
+suede-marketing-ideas
+suede-marketing-loops
+suede-marketing-plan
+suede-marketing-psychology
+suede-mcp-qa
+suede-offers
+suede-onboarding
+suede-paywalls
+suede-pricing
+suede-product-marketing
+suede-programmatic-seo
+suede-prospecting
+suede-public-relations
+suede-recommend-next-action
+suede-referrals
+suede-release-linter
+suede-revops
+suede-rights-audit
+suede-rights-passport
+suede-sales-enablement
+suede-seo-audit
+suede-ship
+suede-ship-copy
+suede-signup
+suede-site-alchemy
+suede-sms
+suede-social
+suede-sync-packaging
+suede-video
+suede-visibility-grader
+suede-workflow-skills
+summarize-interview
+summarize-meeting
+supabase
+supabase-postgres-best-practices
+swot-analysis
+synced
+systematic-debugging
+tabular-document-review
+talent-acquisition
+tdd
+tdd-guide
+teach
+team-communications
+tech-contract-negotiation
+tech-debt-tracker
+tech-stack-evaluator
+terraform-patterns
+test-driven-development
+test-scenarios
+threat-detection
+to-questionnaire
+to-spec
+to-tickets
+triage
+ui-design-system
+ui-ux-pro-max
+user-personas
+user-segmentation
+user-stories
+using-agent-skills
+using-git-worktrees
+using-superpowers
+ux-researcher-designer
+value-prop-statements
+value-proposition
+value-proposition-canvas
+vendor-due-diligence
+vendor-management
+verification-before-completion
+video-content-strategist
+vpe-advisor
+wait-what
+wayfinder
+weekly-review
+whistleblower-compliance
+wizard
+word-stats
+write-a-skill
+writing-beats
+writing-for-agents
+writing-fragments
+writing-plans
+writing-shape
+writing-skills
+wwas
+x-twitter-growth
+xlsx-toolkit
+zotero-mcp
+
+=== SKILLS: ~/.agents/skills ===
+a11y-audit
+ab-test-analysis
+ab-test-setup
+account-executive
+activation-funnel
+ad-creative
+aeo
+agent-designer
+agent-harness
+agent-protocol
+agent-workflow-designer
+agenthub
+agentic-evaluation-framework
+agile-coach
+agile-product-owner
+ai-act-readiness
+ai-feature-prd
+ai-security
+ai-seo
+aims-audit
+amazon-returns-recovery
+analytics
+analytics-engineer
+analytics-tracking
+analyze-feature-requests
+android-app-factory
+ansoff-matrix
+api-and-interface-design
+api-design-reviewer
+api-test-suite-builder
+app-store-optimization
+apple-hig-expert
+ask-matt
+aso
+atlassian-admin
+atlassian-templates
+aws-solution-architect
+azure-cloud-architect
+backlog-refinement
+batch-api-orchestrator
+beachhead-segment
+beta-program
+better-auth-best-practices
+board-deck-builder
+board-meeting
+brainstorm-experiments
+brainstorm-experiments-existing
+brainstorm-experiments-new
+brainstorm-ideas
+brainstorm-ideas-existing
+brainstorm-ideas-new
+brainstorm-okrs
+brainstorming
+brand-guidelines
+brand-strategist
+browser-automation
+browser-testing-with-devtools
+business-intelligence
+business-investment-advisor
+business-model
+business-model-canvas
+calendar-prep
+campaign-analytics
+capa-officer
+capacity-planner
+capture
+ccpa-cpra-privacy-expert
+ceo-advisor
+cfo-advisor
+change-management
+changelog-generator
+channel-economics
+chaos-engineering
+chief-ai-officer-advisor
+chief-customer-officer-advisor
+chief-data-officer-advisor
+chief-of-staff
+chro-advisor
+churn-prevention
+ci-cd-and-automation
+ci-cd-pipeline-builder
+ciso-advisor
+claude-handoff
+climate-tech-advisor
+clinical-research
+cloud-security
+cmo-advisor
+co-marketing
+code-review
+code-review-and-quality
+code-reviewer
+code-simplification
+code-tour
+codebase-design
+codebase-onboarding
+codex-cli-specialist
+cohort-analysis
+cold-email
+commercial-policy
+company-os
+competitive-battlecard
+competitive-intel
+competitive-teardown
+competitor-alternatives
+competitor-analysis
+compliance-readiness
+computer-use-automation
+confluence-expert
+content-creator
+content-humanizer
+content-production
+content-strategy
+context-engine
+context-engineering
+contract-and-proposal-writer
+contract-review
+coo-advisor
+copy-editing
+copywriting
+cpo-advisor
+create-prd
+cro-advisor
+cs-onboard
+cto-advisor
+culture-architect
+customer-feedback-triage
+customer-interview-script
+customer-journey-map
+customer-research
+customer-success-manager
+cycle-time-analyzer
+daci-framework
+data-analyst
+data-breach-response
+data-quality-auditor
+data-scientist
+database-designer
+database-schema-designer
+deal-desk
+debugging-and-error-recovery
+decision-logger
+deep-work
+delivery-manager
+dependency-auditor
+dependency-map
+deprecation-and-migration
+design-auditor
+design-system
+design-system-lead
+detect-ai
+devops-workflow-engineer
+diagnosing-bugs
+dispatching-parallel-agents
+doc-drift-detector
+docker-development
+documentation-and-adrs
+docx-toolkit
+domain-modeling
+domain-name-brainstormer
+dora-compliance-expert
+dossier
+doubt-driven-development
+dpia-assessment
+draft-nda
+dummy-dataset
+ecommerce-advisor
+edtech-advisor
+ego-browser
+email-sequence
+email-template-builder
+email-triage
+env-secrets-manager
+eol-communication
+eu-ai-act-specialist
+executing-plans
+executive-mentor
+extended-thinking-architect
+fda-consultant-specialist
+fda-qsr-audit-prep
+feature-flag-strategy
+feature-flags-architect
+financial-analyst
+find-skills
+finishing-a-development-branch
+fintech-advisor
+focused-fix
+follow-up
+form-cro
+founder-coach
+free-tool-strategy
+frontend-ui-engineering
+gcp-cloud-architect
+gdpr-audit-prep
+gdpr-dsgvo-expert
+general-counsel-advisor
+geng-academic-fraud-detector
+git-guardrails-claude-code
+git-workflow-and-versioning
+git-worktree-manager
+google-workspace-cli
+grammar-check
+grants
+grill-me
+grill-with-docs
+grilling
+growth-loops
+growth-marketer
+gtm-motions
+gtm-strategy
+handoff
+healthtech-advisor
+helm-chart-builder
+higgsfield-brandkit
+higgsfield-faceless-video
+higgsfield-generate
+higgsfield-marketplace-cards
+higgsfield-product-photoshoot
+higgsfield-soul-id
+higgsfield-video-explainer
+higgsfield-websites
+higgsfield-youtube-thumbnail
+hr-business-partner
+humanizer
+idea-refine
+ideal-customer-profile
+identify-assumptions
+identify-assumptions-existing
+identify-assumptions-new
+implement
+implement-spec
+improve-animations
+improve-codebase-architecture
+incident-commander
+incremental-implementation
+information-security-manager-iso27001
+infrastructure-compliance-auditor
+intended-vs-implemented
+internal-comms
+internal-narrative
+interview-me
+interview-script
+interview-synthesis
+interview-system-designer
+intl-expansion
+investor-update-generator
+invoice-organizer
+isms-audit-expert
+iso42001-ai-management
+jira-expert
+job-stories
+johnny-suede-design
+johnny-suede-write
+jtbd-workshop
+knowledge-ops
+kubernetes-operator
+landing-page-generator
+launch
+launch-playbook
+launch-strategy
+lead-researcher
+lean-canvas
+legal-canned-responses
+legal-meeting-briefing
+legal-red-team
+legal-risk-assessment
+linear-expert
+litreview
+llm-cost-optimizer
+loop-me
+ma-playbook
+market-research
+market-segments
+market-sizing
+marketing-analyst
+marketing-context
+marketing-demand-acquisition
+marketing-ideas
+marketing-ops
+marketing-psychology
+marketing-strategy-pmm
+marketplace-advisor
+mcp-server-builder
+md-document
+md-review
+md-slides
+mdr-745-specialist
+mediation-analysis
+meeting-analyzer
+meeting-insights
+metrics-dashboard
+migrate-to-shoehorn
+migration-architect
+ml-ops-engineer
+mobile-app-ui-design
+monetization-strategy
+monorepo-navigator
+ms365-tenant-manager
+nda-review
+nda-triage
+nis2-directive-specialist
+nist-csf-specialist
+north-star-metric
+notion-pm
+observability-and-instrumentation
+observability-designer
+offers
+officecli
+onboarding-cro
+operations-manager
+opportunity-solution-tree
+org-health-diagnostic
+outcome-roadmap
+page-cro
+paid-ads
+partnerships-architect
+patent
+paywall-upgrade-cro
+pci-dss-specialist
+pdf-toolkit
+people-analytics
+performance-optimization
+performance-profiler
+pestle-analysis
+pitch-deck-reviewer
+planning-and-task-breakdown
+playwright-pro
+pm-1on1s
+pm-career-ladder
+pm-interview-prep
+pm-onboarding
+ponytail
+ponytail-audit
+ponytail-debt
+ponytail-gain
+ponytail-help
+ponytail-review
+popup-cro
+porters-five-forces
+positioning-ideas
+post-mortem
+pptx-toolkit
+pr-review-expert
+pre-mortem
+prfaq
+pricing
+pricing-prd
+pricing-strategy
+prioritization-frameworks
+prioritize-assumptions
+prioritize-features
+privacy-compliance
+privacy-notice-generator
+privacy-policy
+process-mapper
+procurement-optimizer
+product-analytics
+product-designer
+product-manager-toolkit
+product-name
+product-research
+product-strategist
+product-strategy
+product-vision
+productboard-expert
+program-manager
+programmatic-seo
+prompt-engineer-toolkit
+prompt-governance
+proptech-advisor
+prototype
+qa-browser-automation
+qms-audit-expert
+quality-documentation-manager
+quality-manager-qmr
+quality-manager-qms-iso13485
+quarterly-planning
+rag-architect
+readability
+receiving-code-review
+red-team
+referral-program
+referrals
+reflect
+regulatory-affairs-head
+release-manager
+release-notes
+release-orchestrator
+requesting-code-review
+research
+research-finance
+research-summarizer
+resolving-merge-conflicts
+resume-tailor
+retro
+revenue-operations
+review-resume
+risk-management-specialist
+roadmap-communication
+roadmap-communicator
+runbook-generator
+saas-metrics-coach
+saas-scaffolder
+sales-enablement
+sales-engineer
+sales-operations
+sample-text-processor
+scaffold-exercises
+scenario-war-room
+schema-markup
+scrum-master
+secrets-vault-manager
+security-and-hardening
+self-improving-agent
+senior-architect
+senior-backend
+senior-computer-vision
+senior-data-engineer
+senior-devops
+senior-frontend
+senior-fullstack
+senior-ml-engineer
+senior-pm
+senior-prompt-engineer
+senior-qa
+senior-secops
+senior-security
+sentiment-analysis
+seo-audit
+seo-specialist
+setup-matt-pocock-skills
+setup-pre-commit
+setup-ts-deep-modules
+shipping-and-launch
+shipping-artifacts
+signup-flow-cro
+site-architecture
+site-to-ios-app
+skill-router
+skill-security-auditor
+skill-tester
+snowflake-development
+soc2-audit-prep
+soc2-compliance-expert
+social-content
+social-media-analyzer
+social-media-manager
+solutions-architect
+source-driven-development
+spec-driven-development
+spec-driven-workflow
+spec-to-repo
+sprint-plan
+sprint-retrospective
+sql-database-assistant
+sql-queries
+stakeholder-map
+startup-canvas
+statistical-analyst
+status-update-generator
+statute-analysis
+story-mapping
+story-splitting
+strategic-alignment
+strategy-red-team
+stripe-integration-expert
+subagent-driven-development
+subscription-recovery
+suede-ab-testing
+suede-ad-creative
+suede-ads
+suede-agent-teams
+suede-ai-eval
+suede-analytics
+suede-aso
+suede-campaign-in-a-box
+suede-churn-prevention
+suede-ci-gate
+suede-clip-to-guide
+suede-co-marketing
+suede-code
+suede-code-grader
+suede-code-review
+suede-codex-fleet
+suede-cold-email
+suede-community-marketing
+suede-competitor-profiling
+suede-competitors
+suede-content-strategy
+suede-copy
+suede-customer-research
+suede-design
+suede-deslop
+suede-directory-submissions
+suede-emails
+suede-free-tools
+suede-full-send
+suede-image
+suede-instagram-growth
+suede-launch-packaging
+suede-lead-magnets
+suede-marketing-council
+suede-marketing-ideas
+suede-marketing-loops
+suede-marketing-plan
+suede-marketing-psychology
+suede-mcp-qa
+suede-offers
+suede-onboarding
+suede-paywalls
+suede-pricing
+suede-product-marketing
+suede-programmatic-seo
+suede-prospecting
+suede-public-relations
+suede-recommend-next-action
+suede-referrals
+suede-release-linter
+suede-revops
+suede-rights-audit
+suede-rights-passport
+suede-sales-enablement
+suede-seo-audit
+suede-ship
+suede-ship-copy
+suede-signup
+suede-site-alchemy
+suede-sms
+suede-social
+suede-sync-packaging
+suede-video
+suede-visibility-grader
+suede-workflow-skills
+summarize-interview
+summarize-meeting
+supabase
+supabase-postgres-best-practices
+swot-analysis
+systematic-debugging
+tabular-document-review
+talent-acquisition
+tdd
+tdd-guide
+teach
+team-communications
+tech-contract-negotiation
+tech-debt-tracker
+tech-stack-evaluator
+terraform-patterns
+test-driven-development
+test-scenarios
+threat-detection
+to-questionnaire
+to-spec
+to-tickets
+triage
+ui-design-system
+ui-ux-pro-max
+user-personas
+user-segmentation
+user-stories
+using-agent-skills
+using-git-worktrees
+using-superpowers
+ux-researcher-designer
+value-prop-statements
+value-proposition
+value-proposition-canvas
+vendor-due-diligence
+vendor-management
+verification-before-completion
+video-content-strategist
+vpe-advisor
+wait-what
+wayfinder
+weekly-review
+whistleblower-compliance
+wizard
+word-stats
+write-a-skill
+writing-beats
+writing-for-agents
+writing-fragments
+writing-plans
+writing-shape
+writing-skills
+wwas
+x-twitter-growth
+xlsx-toolkit
+
+=== CLAUDE CODE PLUGINS ===
+Installed plugins:
+
+  Γ¥» arxiv-mcp-server@arxiv-mcp
+    Version: 0.6.3
+    Scope: user
+    Status: Γ£ö enabled
+
+  Γ¥» caveman@caveman
+    Version: 5.1.0
+    Scope: user
+    Status: Γ£ö enabled
+    Note: The packages it lists were not installed, because it uses a yarn or pnpm lockfile, which plugin installs do not support
+
+  Γ¥» claude-code-setup@claude-plugins-official
+    Version: 1.0.1
+    Scope: user
+    Status: Γ£ö enabled
+
+  Γ¥» code-review@claude-plugins-official
+    Version: 1.0.1
+    Scope: user
+    Status: Γ£ö enabled
+
+  Γ¥» code-simplifier@claude-plugins-official
+    Version: 1.0.0
+    Scope: user
+    Status: Γ£ö enabled
+
+  Γ¥» cognee-memory@cognee
+    Version: 1.6.6
+    Scope: user
+    Status: Γ£ö enabled
+
+  Γ¥» context7@claude-plugins-official
+    Version: 03ee161f621d
+    Scope: user
+    Status: Γ£ö enabled
+
+  Γ¥» ecc@ecc
+    Version: 2.2.3
+    Scope: user
+    Status: Γ£ö enabled
+    Note: The packages it lists were not installed, because its package.json sets overrides, which this install does not apply
+
+  Γ¥» feature-dev@claude-plugins-official
+    Version: 1.0.1
+    Scope: user
+    Status: Γ£ö enabled
+
+  Γ¥» firecrawl@claude-plugins-official
+    Version: 2.0.0
+    Scope: user
+    Status: Γ£ö enabled
+
+  Γ¥» frontend-design@claude-plugins-official
+    Version: 1.1.1
+    Scope: user
+    Status: Γ£ö enabled
+
+  Γ¥» goldfish@goldfish
+    Version: 7.9.0
+    Scope: user
+    Status: Γ£ö enabled
+    Note: The packages it lists are not installed. Run `claude plugin update goldfish@goldfish` to install them
+
+  Γ¥» hookify@claude-code-plugins
+    Version: 0.1.1
+    Scope: user
+    Status: Γ£ÿ disabled
+
+  Γ¥» playwright@claude-plugins-official
+    Version: 03ee161f621d
+    Scope: user
+    Status: Γ£ö enabled
+
+  Γ¥» security-guidance@claude-plugins-official
+    Version: 2.0.27
+    Scope: user
+    Status: Γ£ö enabled
+
+  Γ¥» skill-creator@claude-plugins-official
+    Version: 03ee161f621d
+    Scope: user
+    Status: Γ£ö enabled
+
+  Γ¥» supabase@claude-plugins-official
+    Version: 0.1.16
+    Scope: user
+    Status: Γ£ö enabled
+
+  Γ¥» superpowers@claude-plugins-official
+    Version: 7.0.2
+    Scope: user
+    Status: Γ£ö enabled
+
+  Γ¥» ui-ux-pro-max@ui-ux-pro-max-skill
+    Version: 2.11.0
+    Scope: user
+    Status: Γ£ö enabled
+
+Synced from claude.ai:
+
+  Γ¥» small-business@synced
+    Version: 1.35.4
+    Path: C:\Users\Som Praneeth\.claude\plugins\synced\4d460daa-8821-4dfc-9688-0431ccd8169a_ebb43074-66ab-4053-93ed-68a6559652ec\small-business~g2
+    Status: Γ£ö loaded
+
+  Γ¥» exa@synced
+    Version: 3.5.2
+    Path: C:\Users\Som Praneeth\.claude\plugins\synced\4d460daa-8821-4dfc-9688-0431ccd8169a_ebb43074-66ab-4053-93ed-68a6559652ec\83ca143a-e37a-4529-84ac-a9585e36dc1d~g2
+    Status: Γ£ö loaded
+
+  Γ¥» desktop-commander@synced
+    Version: 0.2.0
+    Path: C:\Users\Som Praneeth\.claude\plugins\synced\4d460daa-8821-4dfc-9688-0431ccd8169a_ebb43074-66ab-4053-93ed-68a6559652ec\desktop-commander~g2
+    Status: Γ£ö loaded
+
+  Γ¥» pdf-viewer@synced
+    Version: 0.2.0
+    Path: C:\Users\Som Praneeth\.claude\plugins\synced\4d460daa-8821-4dfc-9688-0431ccd8169a_ebb43074-66ab-4053-93ed-68a6559652ec\pdf-viewer~g2
+    Status: Γ£ö loaded
+
+  Γ¥» searchfit-seo@synced
+    Version: 1.0.0
+    Path: C:\Users\Som Praneeth\.claude\plugins\synced\4d460daa-8821-4dfc-9688-0431ccd8169a_ebb43074-66ab-4053-93ed-68a6559652ec\searchfit-seo~g2
+    Status: Γ£ö loaded
+
+  Γ¥» operations@synced
+    Version: 1.3.0
+    Path: C:\Users\Som Praneeth\.claude\plugins\synced\4d460daa-8821-4dfc-9688-0431ccd8169a_ebb43074-66ab-4053-93ed-68a6559652ec\operations~g4
+    Status: Γ£ö loaded
+
+  Γ¥» design@synced
+    Version: 1.2.0
+    Path: C:\Users\Som Praneeth\.claude\plugins\synced\4d460daa-8821-4dfc-9688-0431ccd8169a_ebb43074-66ab-4053-93ed-68a6559652ec\design
+    Status: Γ£ö loaded
+
+  Γ¥» engineering@synced
+    Version: 1.2.1
+    Path: C:\Users\Som Praneeth\.claude\plugins\synced\4d460daa-8821-4dfc-9688-0431ccd8169a_ebb43074-66ab-4053-93ed-68a6559652ec\engineering
+    Status: Γ£ö loaded
+
+  Γ¥» sales@synced
+    Version: 2.1.0
+    Path: C:\Users\Som Praneeth\.claude\plugins\synced\4d460daa-8821-4dfc-9688-0431ccd8169a_ebb43074-66ab-4053-93ed-68a6559652ec\sales~g2
+    Status: Γ£ö loaded
+
+  Γ¥» legal@synced
+    Version: 1.3.0
+    Path: C:\Users\Som Praneeth\.claude\plugins\synced\4d460daa-8821-4dfc-9688-0431ccd8169a_ebb43074-66ab-4053-93ed-68a6559652ec\legal
+    Status: Γ£ö loaded
+
+  Γ¥» product-management@synced
+    Version: 1.2.0
+    Path: C:\Users\Som Praneeth\.claude\plugins\synced\4d460daa-8821-4dfc-9688-0431ccd8169a_ebb43074-66ab-4053-93ed-68a6559652ec\product-management
+    Status: Γ£ö loaded
+
+  Γ¥» productivity@synced
+    Version: 1.3.1
+    Path: C:\Users\Som Praneeth\.claude\plugins\synced\4d460daa-8821-4dfc-9688-0431ccd8169a_ebb43074-66ab-4053-93ed-68a6559652ec\productivity
+    Status: Γ£ö loaded
+
+  Γ¥» finance@synced
+    Version: 1.3.0
+    Path: C:\Users\Som Praneeth\.claude\plugins\synced\4d460daa-8821-4dfc-9688-0431ccd8169a_ebb43074-66ab-4053-93ed-68a6559652ec\finance
+    Status: Γ£ö loaded
+
+  Γ¥» cowork-plugin-management@synced
+    Version: 0.2.2
+    Path: C:\Users\Som Praneeth\.claude\plugins\synced\4d460daa-8821-4dfc-9688-0431ccd8169a_ebb43074-66ab-4053-93ed-68a6559652ec\cowork-plugin-management
+    Status: Γ£ö loaded
+
+Skills-directory plugins (.claude/skills/*):
+
+  Γ¥» humanizer@skills-dir
+    Version: 3.0.0
+    Scope: user
+    Path: ~\.claude\skills\humanizer
+    Status: Γ£ö loaded
+
+  Γ¥» arxiv-mcp-server@skills-dir: Γ£ÿ Not loaded ΓÇö the name "arxiv-mcp-server" is already taken by an installed plugin (arxiv-mcp-server@arxiv-mcp), which takes precedence. Give the plugin at ~\.claude\skills\arxiv-mcp-server a different "name" (in plugin.json or SKILL.md frontmatter) to load this copy.
+
+Built-in plugins:
+
+  Γ¥» cc-plugin-agents-md@builtin
+    Status: Γ£ö enabled
+
+  Γ¥» cc-plugin-flag-gate@builtin
+    Status: Γ£ö enabled
+
+  Γ¥» cc-plugin-flag@builtin
+    Status: Γ£ö enabled
+
+  Γ¥» cc-plugin-plugin-authoring@builtin
+    Status: Γ£ö enabled
+
+  Γ¥» cc-plugin-privacy@builtin
+    Status: Γ£ö enabled
+
+  Γ¥» cc-plugin-telemetry@builtin
+    Status: Γ£ö enabled
+
+  Γ¥» cc-plugin-verbs@builtin
+    Status: Γ£ö enabled
+
+
+=== CLAUDE CODE MCPs ===
+Checking MCP

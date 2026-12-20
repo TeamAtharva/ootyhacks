@@ -1,0 +1,94 @@
+{
+  "regions": [
+    "nilgiris",
+    "uttarakhand",
+    "central",
+    "mizoram"
+  ],
+  "results": {
+    "nilgiris": {
+      "own region": {
+        "pr_auc": 0.016319056645809824,
+        "roc_auc": 0.8924562308892543,
+        "caught_top5": 0.46202980837473384,
+        "base_rate": 0.0002912466431188898
+      },
+      "other regions only": {
+        "pr_auc": 0.018025651967866287,
+        "roc_auc": 0.8157700063466131,
+        "caught_top5": 0.36266855926188785,
+        "base_rate": 0.0002912466431188898
+      },
+      "fire history only": {
+        "pr_auc": 0.001470790684574584,
+        "roc_auc": 0.7739914721820369,
+        "caught_top5": 0.2803406671398155,
+        "base_rate": 0.0002912466431188898
+      },
+      "fire_cell_days": 1409
+    },
+    "uttarakhand": {
+      "own region": {
+        "pr_auc": 0.026665906519017575,
+        "roc_auc": 0.870633500722011,
+        "caught_top5": 0.254871395167576,
+        "base_rate": 0.0014291449324503453
+      },
+      "other regions only": {
+        "pr_auc": 0.012826919932450704,
+        "roc_auc": 0.7861617876203341,
+        "caught_top5": 0.19610288386593921,
+        "base_rate": 0.0014291449324503453
+      },
+      "fire history only": {
+        "pr_auc": 0.0021769136764023863,
+        "roc_auc": 0.6397947407830618,
+        "caught_top5": 0.10257209664848012,
+        "base_rate": 0.0014291449324503453
+      },
+      "fire_cell_days": 6415
+    },
+    "central": {
+      "own region": {
+        "pr_auc": 0.01589713330200396,
+        "roc_auc": 0.8969909529863181,
+        "caught_top5": 0.23959044368600682,
+        "base_rate": 0.0008948619652512577
+      },
+      "other regions only": {
+        "pr_auc": 0.01458008469363822,
+        "roc_auc": 0.8382944697596676,
+        "caught_top5": 0.24641638225255974,
+        "base_rate": 0.0008948619652512577
+      },
+      "fire history only": {
+        "pr_auc": 0.0018291058384766199,
+        "roc_auc": 0.6790171655917323,
+        "caught_top5": 0.1440273037542662,
+        "base_rate": 0.0008948619652512577
+      },
+      "fire_cell_days": 2930
+    },
+    "mizoram": {
+      "own region": {
+        "pr_auc": 0.0252544147324889,
+        "roc_auc": 0.926576884671105,
+        "caught_top5": 0.21234119782214156,
+        "base_rate": 0.001617848994888067
+      },
+      "other regions only": {
+        "pr_auc": 0.014536734883428284,
+        "roc_auc": 0.787794119617748,
+        "caught_top5": 0.20493042952208107,
+        "base_rate": 0.001617848994888067
+      },
+      "fire history only": {
+        "pr_auc": 0.003988573423358484,
+        "roc_auc": 0.6772176920060546,
+        "caught_top5": 0.1780096793708409,
+        "base_rate": 0.001617848994888067
+      },
+      "fire_cell_days": 6612
+    }
+  }
+}
