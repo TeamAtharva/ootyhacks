@@ -2,17 +2,28 @@
 
 Fireline is a research prototype for wildfire risk ranking, spread simulation, and crew-placement evaluation. It is decision-support research, not an operational fire forecast.
 
+This private repository combines the runnable submission code with the team's research, planning, event context, reference materials, and experiment outputs. Keep it private unless the team has reviewed the internal materials and confirmed redistribution permissions for every included attachment and dataset.
+
 ## Status
 
 In the recorded local evaluation, the spread simulator and CVaR crew planner did not beat simple baselines; use the greedy crew plan for demonstrations and label spread outputs as scenarios.
 
 ## Documentation
 
+Submission and implementation:
+
 - [Submission dossier](docs/SUBMISSION_DOSSIER.md): summary, results, plan and limits in one place
 - [Problem statement](docs/PROBLEM_STATEMENT_CONCRETE_FINAL.md)
 - [Solution approach](docs/SOLUTION_APPROACH_CONCRETE_FINAL.md)
 - [Pipeline and datasets](docs/PIPELINE_DIAGRAM.md)
 - [Dataset and analysis summary](docs/DATASET_INFO.md)
+
+Team research and planning:
+
+- [Current issue status](ISSUE_STATUS.md)
+- [Research conclusion](RESEARCH_CONCLUSION.md)
+- [Roadmap](ROADMAP.md)
+- [Research, event, and project notes](human-facing/README.md)
 
 ## Setup
 
@@ -42,6 +53,12 @@ python -m pytest tests
 
 Select a region with `FIRELINE_REGION`: `nilgiris` (default), `uttarakhand`, `central`, or `mizoram`. Some commands require their input data to have been downloaded and processed first.
 
+## Repository layout
+
+- `app/`, `tests/`: runnable application and tests
+- `docs/`: submission-facing documentation and figures
+- `human-facing/`: internal project, event, research, planning, attachments, and experiment materials
+
 ## Data and claims
 
-Inputs include NASA FIRMS, Open-Meteo historical weather, Copernicus DEM GLO-30, ESA WorldCover, and OpenStreetMap. Check each source's terms and attribution requirements before redistribution. Raw datasets and experiment artifacts are not included here; do not describe planned interfaces or models as implemented.
+Inputs include NASA FIRMS, Open-Meteo historical weather, Copernicus DEM GLO-30, ESA WorldCover, and OpenStreetMap. Raw and processed source datasets remain outside the repository; selected reference attachments and experiment results are retained under `human-facing/research/`. Check each source's terms and attribution requirements before redistribution, and do not describe planned interfaces or models as implemented.

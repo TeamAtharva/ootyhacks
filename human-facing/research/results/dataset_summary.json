@@ -1,0 +1,151 @@
+{
+ "landcover_pct": {
+  "nilgiris": {
+   "tree": 63.3,
+   "shrub": 0.9,
+   "grass": 19.1,
+   "crop": 13.6,
+   "built": 1.9,
+   "bare": 0.1,
+   "water": 1.2,
+   "wetland": 0.0,
+   "mangrove": 0.0,
+   "moss": 0.0
+  },
+  "kumaon": {
+   "tree": 77.3,
+   "shrub": 0.1,
+   "grass": 16.8,
+   "crop": 4.4,
+   "built": 1.0,
+   "bare": 0.4,
+   "water": 0.1,
+   "wetland": 0.0,
+   "mangrove": 0.0,
+   "moss": 0.0
+  },
+  "simlipal": {
+   "tree": 56.7,
+   "shrub": 0.3,
+   "grass": 9.1,
+   "crop": 32.4,
+   "built": 0.4,
+   "bare": 0.3,
+   "water": 0.6,
+   "wetland": 0.0,
+   "mangrove": 0.0,
+   "moss": 0.0
+  },
+  "kutai": {
+   "tree": 74.8,
+   "shrub": 0.1,
+   "grass": 6.6,
+   "crop": 0.4,
+   "built": 0.5,
+   "bare": 1.3,
+   "water": 15.0,
+   "wetland": 0.1,
+   "mangrove": 1.3,
+   "moss": 0.0
+  },
+  "blue_mountains": {
+   "tree": 78.2,
+   "shrub": 0.0,
+   "grass": 15.1,
+   "crop": 0.4,
+   "built": 4.7,
+   "bare": 0.3,
+   "water": 1.1,
+   "wetland": 0.1,
+   "mangrove": 0.0,
+   "moss": 0.0
+  },
+  "wood_buffalo": {
+   "tree": 60.1,
+   "shrub": 9.7,
+   "grass": 24.2,
+   "crop": 0.0,
+   "built": 0.0,
+   "bare": 0.0,
+   "water": 3.9,
+   "wetland": 1.5,
+   "mangrove": 0.0,
+   "moss": 0.5
+  }
+ },
+ "elevation_m": {
+  "nilgiris": {
+   "min": 2.5,
+   "p50": 797.96240234375,
+   "p95": 2003.0641418457008,
+   "max": 2628.757080078125
+  },
+  "kumaon": {
+   "min": 152.70716857910156,
+   "p50": 1410.2835083007812,
+   "p95": 2120.9404418945314,
+   "max": 3338.06005859375
+  },
+  "simlipal": {
+   "min": 3.912867307662964,
+   "p50": 310.94883728027344,
+   "p95": 871.8785003662111,
+   "max": 1178.871337890625
+  },
+  "kutai": {
+   "min": -129.48422241210938,
+   "p50": 52.28108596801758,
+   "p95": 153.37251739501954,
+   "max": 384.8017272949219
+  },
+  "blue_mountains": {
+   "min": -46.953975677490234,
+   "p50": 468.1949005126953,
+   "p95": 1129.513006591797,
+   "max": 1366.979736328125
+  },
+  "wood_buffalo": {
+   "min": 140.2498016357422,
+   "p50": 277.5938262939453,
+   "p95": 317.95875396728513,
+   "max": 578.4063720703125
+  }
+ },
+ "firms_cell_days_total": {
+  "nilgiris": 6680,
+  "kumaon": 39535,
+  "simlipal": 15585,
+  "kutai": 16711,
+  "blue_mountains": 17124,
+  "wood_buffalo": 20190
+ },
+ "firms_detections_total": {
+  "nilgiris": 9722,
+  "kumaon": 56090,
+  "simlipal": 20804,
+  "kutai": 23178,
+  "blue_mountains": 53362,
+  "wood_buffalo": 69747
+ },
+ "peak_month": {
+  "nilgiris": 3,
+  "kumaon": 4,
+  "simlipal": 3,
+  "kutai": 10,
+  "blue_mountains": 12,
+  "wood_buffalo": 7
+ },
+ "nilgiris_firms_2012_16_detections": 4450,
+ "burned_area_check": {
+  "detections_checked": 4450,
+  "share_on_or_next_to_mcd64a1_burn_same_month": 0.158,
+  "shuffled_month_null_mean": 0.0043,
+  "mcd64a1_burned_pixels_total_2012_16": 883,
+  "note": "preliminary: 1-pixel (463 m) tolerance, same calendar month; null = random month"
+ },
+ "atlas_speed_2012_16": {
+  "pixels": 898,
+  "median": 1.23,
+  "max": 6.89
+ }
+}
