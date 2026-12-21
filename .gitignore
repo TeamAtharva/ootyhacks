@@ -8,3 +8,5 @@ __pycache__/
 /data/
 /models/
 .claude/settings.local.json
+*.db*
+

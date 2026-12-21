@@ -21,6 +21,7 @@ Submission and implementation:
 Team research and planning:
 
 - [Current issue status](ISSUE_STATUS.md)
+- [Issue workflow](ISSUE_WORKFLOW.md): Mermaid dependency map showing parallel workstreams and integration order
 - [Research conclusion](RESEARCH_CONCLUSION.md)
 - [Roadmap](ROADMAP.md)
 - [Research, event, and project notes](human-facing/README.md)
