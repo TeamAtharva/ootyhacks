@@ -6,6 +6,8 @@ Canonical summary of the Fireline data path and storage conventions. Executable 
 
 The currently configured application regions are `nilgiris`, `uttarakhand`, `central`, and `mizoram` in `app/config.py`. They are the four regions used in the reported Indian transfer results. `app/data/patches.py` separately defines six broader biome patches (Nilgiris, Kutai, Simlipal, Blue Mountains, Wood Buffalo, and Kumaon) for cross-biome experiments. Do not mix the six-patch inventory with the four-region evaluation results.
 
+For a Kaggle or team-machine handoff, use [research/KAGGLE_DATASETS.txt](research/KAGGLE_DATASETS.txt), which lists FIRMS, weather, DEM, WorldCover, OSM, NDWS, MODIS, Fire Atlas, and the six exact patch boxes. Downloaded data belongs under `FIRELINE_DATA`, outside Git. Source licences remain to be confirmed where marked.
+
 ## Data flow
 
 1. Fetch public terrain, land-cover, OpenStreetMap, weather, and FIRMS inputs.

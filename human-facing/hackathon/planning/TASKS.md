@@ -18,6 +18,9 @@
 - [ ] Team: choose between the four-region and six-biome plans, and one problem statement
 - [x] Learned correction on the simulator output (did not help)
 - [ ] Confirm end time, Round 1 time, Adaption credits (Sai, Praneeth)
+- [ ] Verify Adaption platform terms, live model IDs and minimum rows before any paid Adaptive Data or AutoScientist run
+- [ ] If the platform gate passes, build a grounded JSONL seed from tool outputs and add calibration/adversarial cases
+- [ ] If time remains, run Tiny AutoScientist SFT and benchmark base vs adapted vs hosted stack on held-out prompts
 
 ## Cross-biome expansion (20 Dec)
 - [x] Literature and repository survey written to `../../research/PRIOR_WORK.md` (abstracts only)

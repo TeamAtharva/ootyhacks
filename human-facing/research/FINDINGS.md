@@ -81,6 +81,11 @@ A negative result for the optimiser: it does not beat the greedy plan. Its advan
 - 20 Dec: Wood Buffalo OSM has 44 ways and no places, so road features carry no information there.
 - 20 Dec: Nilgiris fetched (box 11.1-12.0 N, 76.0-77.2 E). DEM 0-2632 m, mean 831 m. WorldCover: tree 63%, grass 19%, crop 14%, built 2%. Weather 9 points, Nov-Apr (months 11,12,1-4), 2011-11 to 2025-04, 22,842 rows, no nulls. OSM 67,753 ways, 1,032 places. Not yet profiled against the five patches.
 
+## Added visual evidence
+
+- The canonical submission figure set includes land-cover/terrain, FIRMS by year, fire season, weather correlations, Nilgiris FIRMS/MODIS coverage, risk ablation, regional transfer, and spread comparison.
+- Additional inventory plots retain a WorldCover-only bar chart and a six-patch fire calendar. Both are in `docs/figures/`; neither adds a measured benchmark beyond the findings above.
+
 ## Parquet vs CSV/JSON on our data (20 Dec)
 
 - Weather, 84 CSVs, 141,516 rows: 9.8 MB to 1.4 MB (zstd), read about 10x faster.

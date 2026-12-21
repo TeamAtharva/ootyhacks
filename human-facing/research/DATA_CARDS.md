@@ -10,6 +10,7 @@ Downloaded 19-20 Dec 2026 by `python -m app.data.fetch`. Raw files are kept outs
 | ESA WorldCover 10 m 2021 v200 | AWS open data | CC BY 4.0 | Land cover as fuel type | Majority class per 100 m cell | Single year |
 | OpenStreetMap, India zone extracts | download.geofabrik.de | ODbL 1.0 | Roads and settlements | Distance to nearest, in km | Mapping completeness varies |
 | Next Day Wildfire Spread (zarr copy) | huggingface.co/datasets/TheRootOf3/next-day-wildfire-spread | CC BY 4.0 (dataset card) | Planned: neural correction of the spread model | Not processed yet | US data, 1 km |
+| Kaggle/other patch inventory | Retained at `KAGGLE_DATASETS.txt` | Per source; many items TODO: confirm | Candidate links and six-patch boxes for training/test handoff | Not the canonical local data path | Licence and download status must be checked before reuse |
 
 ## Sizes (Nilgiris)
 - 98 x 129 cells at 1 km, 10,656 of them wildland (at least half tree, shrub or grass)

@@ -123,6 +123,15 @@ Greedy on the risk map is best. The CVaR gain appears only in sample (75.6 again
 
 **Interface.** A Streamlit page with a pydeck map: choose the region, the date, and the number of crews. It shows the risk map, the top patrol cells, the SHAP drivers for each cell, the labelled spread scenario, and crew staging with response-time coverage.
 
+**Adaption implementation proposal (requires confirmation).** The proposed command path is an offline-capable language-model fallback, not a replacement for the deterministic risk/spread/crew stages:
+
+- Build a grounded JSONL seed from real tool outputs, validation numbers, and adversarial safety cases. Do not invent fire causes or coordinates.
+- Use Adaptive Data only to rephrase and evaluate grounded examples, with a strict command policy, reasoning traces, deduplication, and before/after custom-rubric evaluation.
+- Use SFT for a small hosted or exported model only if the live model minimum and credit estimate fit the run. DPO is not the default because it has a higher stated pair minimum.
+- Use the hosted stack as optional live assistance with registered tool endpoints and officer approval; the officer confirms every proposed dispatch or re-staging action.
+- Keep a fixed template and recorded outputs as the offline fallback. A custom checkpoint, if downloaded and tested, must not add credibility to spread forecasts or crew automation.
+- Record model IDs, dataset IDs, stack slugs, credit estimates, benchmarks, and licence checks in `DISCLOSURE.md`.
+
 **Agent.** A language-model agent calls the stage endpoints as tools (one FastAPI endpoint per stage) and writes the explanation. It is constrained in three ways. It may quote only numbers returned by a tool. It must show the validation figures (46% capture, spread did not beat a buffer) when asked about confidence. It never dispatches anything: the officer confirms every action. The model key lives in `.env` and is never logged or committed.
 
 **Fallback.** If the language-model service is unreachable, the interface falls back to a fixed text template with the same numbers, and the demo works from recorded outputs. We test missing data, runtime, and this offline path before the demonstration.

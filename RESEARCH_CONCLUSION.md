@@ -15,6 +15,18 @@ Keep the current LightGBM risk model as the reference baseline while reproducing
 
 The six-patch request is a proposed expansion, not evidence that cross-biome performance has been measured. Before claiming generalization, complete the shared data grid and biome-stratified/leave-one-biome-out evaluation, report weak-label and seasonal-coverage limits, and keep Nilgiris as the primary hilly testbed.
 
+## Model-combination decision
+
+The system should chain stages, pool regional training only with care, and avoid unsupported ensembles:
+
+- **Do combine data columns** in the daily risk table: weather/FWI, terrain, land cover, roads/villages, and recent fire history.
+- **Do combine regional rows** for a transfer baseline, while reporting per-region and local-history comparisons.
+- **Do chain stages**: risk informs crew placement and the observed fire mask informs spread scenarios.
+- **Do not ship an ensemble by default.** Tested LightGBM/XGBoost blends improved average precision in a pilot but did not improve patrol recall enough to justify doubling inference cost.
+- **Do not promote a physics/ML spread hybrid until measured fairly.** The automaton-plus-LightGBM correction scored 0.106 IoU and was below persistence and the 200 m buffer.
+
+The full comparison and decision table are in [research/MODEL_COMBINATION.md](human-facing/research/MODEL_COMBINATION.md).
+
 ## Confidence boundaries
 
 FIRMS is an overpass sample, weather inputs are historical reanalysis, and the recorded risk task predicts detections rather than verified ignition. Results use different datasets, label definitions, and metrics; do not combine them into a single leaderboard. The exact event deadline, rubric, and permission/licensing details remain unconfirmed in the source documents.

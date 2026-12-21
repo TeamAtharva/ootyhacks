@@ -26,6 +26,8 @@
 | 20 Dec | Sources: FIRMS, Open-Meteo, GLO-30, WorldCover, OSM, NDWS | All open, no keys needed | Decided |
 
 | 20 Dec | Demo uses the greedy crew plan; CVaR optimiser is reported as a comparison | Greedy scored better on fresh and real fires | Proposed |
+| 21 Dec | Keep model combinations stage-specific and reproduce them on matched splits | A single ensemble or hybrid should not hide stage-level failures | Proposed |
+| 21 Dec | Treat Adaption Labs as proposed, gated by platform terms and measured benchmarks | The strategy can improve interface and offline capability, but no credit or model result is earned yet | Proposed |
 
 ## Open
 - DeepSeek and Adaption model IDs

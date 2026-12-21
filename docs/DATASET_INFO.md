@@ -52,6 +52,8 @@ Each patch is about 1,000 km2 (roughly 100 km x 100 km). Fire season, climate an
 
 ![Land cover and terrain per patch](figures/01_landcover_terrain.png)
 
+An alternate WorldCover-only summary is retained as [WorldCover mix](figures/landcover_bars.png).
+
 ## 3. What the data shows
 
 ### 3.1 Fire detections: how much, when
@@ -70,6 +72,8 @@ A "cell-day" is one grid cell with at least one detection on one day. Wood Buffa
 ![Fire cell-days per year](figures/02_firms_by_year.png)
 
 ![Fire season by month](figures/03_fire_season.png)
+
+The month-by-month fire-calendar view for the six-patch inventory is retained as [fire calendar](figures/fire_calendar.png).
 
 ### 3.2 Weather: what predicts fire
 

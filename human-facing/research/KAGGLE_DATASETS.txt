@@ -1,0 +1,50 @@
+OOTY HACKS - Team 0TY141 - Mission 01 "The Fireline"
+DATASETS AND LINKS FOR TRAINING AND TESTING ON KAGGLE
+Licences marked "TODO: confirm" have not been checked.
+
+A. DATASETS
+
+1. NASA FIRMS VIIRS (S-NPP) active fire, 2012-2025.
+   https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/{YEAR}/viirs-snpp_{YEAR}_{COUNTRY}.csv
+   Keep type == 0. Licence: NASA open data, TODO: confirm terms.
+
+2. Open-Meteo historical weather.
+   https://archive-api.open-meteo.com/v1/archive
+   Licence: TODO: confirm.
+
+3. Copernicus DEM GLO-30.
+   https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_{TILE}_00_DEM/
+   Licence: Copernicus licence, TODO: confirm attribution.
+
+4. ESA WorldCover 2021 v200.
+   https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/
+   Licence: CC BY 4.0.
+
+5. OpenStreetMap roads and villages.
+   https://overpass-api.de/api/interpreter
+   https://download.geofabrik.de/asia/india/{ZONE}-latest.osm.pbf
+   Licence: ODbL 1.0.
+
+6. Next Day Wildfire Spread.
+   https://huggingface.co/datasets/TheRootOf3/next-day-wildfire-spread
+   Licence: CC BY 4.0. US-only and no location/biome metadata.
+
+7. MODIS MCD64A1 v061 burned area.
+   https://planetarycomputer.microsoft.com/api/stac/v1/search
+   Licence: per source, TODO: confirm.
+
+8. Global Fire Atlas.
+   https://zenodo.org/records/17669692
+   Licence: TODO: confirm.
+
+B. STUDY PATCHES
+
+Nilgiris: 11.1, 12.0, 76.0, 77.2
+Kutai: -0.08, 0.82, 116.82, 117.72
+Simlipal: 21.38, 22.28, 85.85, 86.82
+Blue Mountains: -34.07, -33.17, 149.92, 151.0
+Wood Buffalo: 58.93, 59.83, -113.87, -112.1
+Kumaon: 29.15, 30.05, 79.18, 80.22
+
+Train 2012-2020, validate 2021-2022, test 2023-2025.
+Cross-biome scope: leave one patch out, train on the other five.
