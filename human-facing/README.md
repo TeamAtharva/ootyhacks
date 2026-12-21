@@ -6,6 +6,7 @@ Internal team documentation for Mission 01 "The Fireline": forest-fire risk rank
 - Data and pipeline: [`DATA_AND_PIPELINE.md`](DATA_AND_PIPELINE.md)
 - Model combination: [`research/MODEL_COMBINATION.md`](research/MODEL_COMBINATION.md)
 - Kaggle source inventory: [`research/KAGGLE_DATASETS.txt`](research/KAGGLE_DATASETS.txt)
+- Received 22 Dec 2026 materials: [`archive/received_20261222/`](archive/received_20261222/)
 
 - Hackathon documents: [`hackathon/README.md`](hackathon/README.md)
 - Problem statement: [`hackathon/submission/PROBLEM_STATEMENT_CONCRETE_FINAL.md`](hackathon/submission/PROBLEM_STATEMENT_CONCRETE_FINAL.md)

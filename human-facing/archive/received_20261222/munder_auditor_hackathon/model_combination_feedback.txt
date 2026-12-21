@@ -1,0 +1,125 @@
+FEEDBACK ON MODEL_COMBINATION.md (Team 0TY141, Mission 01 "The Fireline")
+From: the hackathon auditor. Deadline: Tuesday night, 22 Dec 2026.
+
+Read this first: the doc is honest and mostly right. The decision to ship ONE LightGBM and keep blends as benchmark-only is correct. Do not change it. The problems below are about claims the doc cannot yet support, and about work that is still missing. Fix those. Do not add new models.
+
+Every number below that is not from your own doc is my estimate, not a measurement. TODO: confirm by running it.
+
+========================================================
+A. THINGS THAT WILL HURT YOU WITH JUDGES (fix these first)
+========================================================
+
+A1. Line 87: removing local fire inputs drops mean recall from 26.9% to 12.0%.
+This is your most important number and the doc treats it as a side note.
+It says the model leans on recent fire history. That means the headline 46% (line 73, "+last 3 days") is mostly "a fire was already burning nearby", not "a fire will start". A judge will ask this in the first minute.
+Fix: report the ladder twice, once for continuation (cells near a fire in the last 3 days) and once for ignition (cells with no detection in the last 3 days and no neighbour detection). Put both numbers in the doc and on the slide. Lead with the lower one.
+Time: 3 hours. File: the evaluation code that produces the ladder, plus this doc's table at lines 63-73.
+
+A2. Line 75 rule vs the code.
+The rule says "only use information that existed before the day being predicted". But the weather features in app/data/features.py use same-day ERA5 (lines 51-59 in the version I read). Either the rule is broken or the code must shift weather by one day.
+Fix: shift all weather features to day t-1 and re-run the ladder, OR rewrite the rule to say what the code really does and call the result a "same-day nowcast", not a next-day forecast. Pick one. Do not leave the contradiction.
+Time: 1 hour to decide and relabel, 2 hours more if you re-run.
+
+A3. Line 48: "Temperature scaling + split conformal", and lines 182-186 say neither was run.
+Docs describe a trust layer that does not exist. The judges can read this.
+Fix: either build it or move line 48 to a clearly labelled "Not built" section. Do not leave it in the stage table as if it were part of the system.
+Recommended method if you build it (fits your setup):
+  - Calibration: Platt scaling (intercept and slope) fitted on the full, un-undersampled validation set. Reason: undersampling the negatives only shifts the logit intercept, and Platt corrects that exactly. Temperature scaling only rescales, so it cannot fix an offset. Isotonic on about 1k positives gives a jagged step function.
+  - Conformal: conformal risk control with a false-negative-rate loss ("the flagged set holds at least 90% of real fires"). Standard split-conformal on a 0.03% base rate returns "no fire" almost always and is useless.
+  - Expect the flagged set to be large at 90% coverage. Print that number. It is the honest answer.
+  - Report empirical coverage on 2023-2025 even if it misses 90%. The validation and test years are not exchangeable.
+Time: Platt 1.5 hours, conformal 4-6 hours. Cut conformal first if time runs out. Do not cut the reliability diagram.
+
+A4. The code does not match line 48 either.
+The last repo state I read uses isotonic regression in app/risk/model.py, not temperature scaling. Whatever you build, make the doc and the code say the same thing.
+
+========================================================
+B. NUMBERS THAT ARE OVER-STATED OR NOT YET SUPPORTED
+========================================================
+
+B1. Blend tables (lines ~95-120). "The gain vanished when pooled" is a conclusion drawn from point estimates with no confidence intervals.
+Examples: LGBM 0.02430 vs XGB 0.02523 vs LGBM+XGB 0.02507 mean AP. These differences are almost certainly inside noise. The single-region "LGBM+logistic recall 39.9 vs 37.6" is about 7 fire cell-days, which you already noted.
+Your decision (ship one LightGBM) is still right, because there is no proven gain. But say it as "no measurable difference", not as "blends lose". Add day-block bootstrap confidence intervals to every row. Where the intervals overlap, say so.
+Time: 2-3 hours with a shared bootstrap helper.
+
+B2. Pooled vs Nilgiris-only (34.7% vs 37.6%).
+The doc notes pooling costs local accuracy but still recommends the pooled model for transfer. That is a defensible choice, but state it as a trade-off with a CI, and say which number the demo uses. Right now a reader cannot tell if the demo shows 34.7 or 37.6 or 46.
+
+B3. The 46% headline versus the pooled numbers.
+The ladder's 46% is one region, one test period (Nilgiris 2023-2025). The pooled table (lines 80-85) scores a different window (2021-2022) and shows 34.7%, 24.2%, 27.3%, 21.5%. Put the two windows side by side in one table, with the window labelled. A reader should not have to work out why 46 and 34.7 disagree.
+
+B4. Crew table (lines 152-157): greedy 47% vs CVaR 41/41/34%.
+Two issues. (1) The damage column comes from the cellular-automaton simulator, which your own spread table (lines 135-144) shows is worse than a plain 200 m buffer (IoU 0.155 vs 0.172). So "damage 94 vs 107" is measured with a tool you have shown to be weak. Say so next to the column, or drop damage and keep only "real fires reached". (2) 348 fire cells means a very wide interval on 47% vs 41%. Add a bootstrap CI. If they overlap, write "greedy is at least as good as CVaR", not "greedy wins".
+Also: speeds (25 km/h road, 3 km/h foot) and the 45 minute delay are assumptions. You already say so. Add a sensitivity row: halve and double the speeds and show whether greedy still ranks first.
+
+B5. Spread table. You correctly mark the automaton + U-Net hybrid as not measured. Good. Keep that wording. One addition: the 400 m IoU threshold (and the 200 m buffer) were chosen by you. Show one more threshold (for example 200 m and 800 m) so nobody can say it was picked to look good.
+
+B6. NDWS numbers (AP 0.159 Neighborhood LightGBM, 0.148 U-Net, 0.143 distance-to-fire). These are small gaps on a different dataset and a different label (active fire at the next overpass). Do not present them as evidence that your Indian-patch spread model works. Label them "NDWS benchmark only, different region and label".
+
+========================================================
+C. MISSING EXPERIMENTS (lines 182-186 list some; here is the order)
+========================================================
+
+Run in this order. Stop when time runs out.
+
+1. (1 h) Dump the current LightGBM config and model, and add a "days since last detection" persistence baseline and a logistic baseline, both with CIs. Reason: your FWI-only baseline (6%) is a weak opponent, because it ties on only 9 weather points. A persistence baseline is the fair opponent for a "fire tomorrow" claim. If LightGBM only barely beats persistence, you need to know that now.
+2. (3 h) Ignition-only evaluation (A1).
+3. (1.5 h) Platt calibration plus a reliability diagram (A3).
+4. (3 h) LORO with local fire inputs removed (listed at lines 182-186). This is the cleanest test of whether the model has learned weather and terrain at all. Report it next to the full-feature LORO.
+5. (3 h) Run transfer on the five hackathon patches that have never been transferred. If it breaks there, you need to know before the judges do.
+6. (optional) Six-biome transfer. Only after 1-5. If an agent is already running it, let it finish but add nothing new.
+7. (optional, last) Hybrid automaton + U-Net on NDWS. It needs the CA ported to the 1 km NDWS grid. This is a research side-quest. Skip it unless everything else is finished. You will not miss it on demo day.
+
+Do NOT add: TabNet, FT-Transformer, NODE, DANet, LSTM, 1D-CNN, SMOTE, focal loss, stacking. Reason: Grinsztajn, Oyallon and Varoquaux (NeurIPS 2022, "Why do tree-based models still outperform deep learning on typical tabular data?") found that tree models beat deep models on medium-sized tabular data. Their benchmark is mostly about 10k rows, and you have millions, so the gap may be smaller. Even so, you cannot prove a deep model beats LightGBM here in 36 hours, and none of them gives exact SHAP, which your explain stage needs.
+
+Small MLP row in the stage table ("weaker, hit epoch cap"): an epoch cap means it did not converge, so the comparison is not fair. Either rerun to convergence or write "not converged, no conclusion". Do not write "weaker" as a result.
+
+========================================================
+D. TREATMENT OF THE LIGHTGBM MODEL ITSELF
+========================================================
+
+Keep one global LightGBM. Small, low-risk changes only:
+- Keep the existing 30:1 negative undersampling (it speeds training and only shifts the logit intercept, which Platt fixes).
+- Early-stop on the full un-undersampled validation set. If it currently stops on a sampled validation set, PR-AUC is inflated. Check this in app/risk/model.py.
+- Keep the year splits (train 2012-2020, validation 2021-2022, test 2023-2025). Do not tune on the test years.
+- Tuning: Optuna TPE, 40-60 trials, optimise PR-AUC on the validation set. Use a narrow space (num_leaves, min_child_samples, feature_fraction, lambda_l2, learning rate). Two validation years with about 1k fires will overfit a wide search. Run it on Kaggle CPU in the background (data licences for FIRMS, Open-Meteo and MCD64A1: TODO: confirm before uploading).
+- Seed-bagging: average 5 seeds in logit space. SHAP values average linearly, so explanations stay exact.
+- Feature ideas, keep one only if its CI beats the current model: (1) days since last fire within 3x3 and 5x5 neighbourhoods plus 7- and 14-day counts, (2) rolling 7/14/30-day rainfall, days since rain, rolling max temperature and min humidity, (3) neighbourhood past-season fire aggregates. Skip interaction features (trees learn them) and target encoding of land cover (leaks).
+- XGBoost and CatBoost: one challenger run each, benchmark only. Your blend table already shows no clear winner. Do not spend more than 1 hour here.
+
+Explanation stage (app/risk/explain.py): TreeSHAP is exact for LightGBM. For the 100 ms inference budget, compute SHAP only for the top 20 cells per request. State that on the slide.
+
+========================================================
+E. DEMO WARNING (the thing that matters most)
+========================================================
+
+Every stage in the doc is a table of numbers. Judges open a URL and click. In the version of the repo I audited there was no app/api, no app/agent, no ui/. If that is still true, nothing in this doc can be shown. Nothing here matters as much as a map page that loads, shows risk cells, shows the top 3 SHAP reasons for a clicked cell, and suggests crew positions, even on precomputed results.
+Build that before any extra experiment (about 8-10 hours). Run it cold, offline, on a clean clone. If it needs data from a folder that is not in the repo (for example ~/fireline-data), it will fail in front of the judges. Ship a small precomputed sample inside the repo for the demo. Check the data licences first (TODO: confirm).
+
+========================================================
+F. DOC HYGIENE (30 minutes)
+========================================================
+
+- Every claim of the form "X is weaker/better" needs a number and a CI in the same sentence, or the word "unmeasured".
+- Put the weakest number first in every table summary.
+- Every table row says which test window it uses.
+- Remove or relabel anything planned but not built (line 48; the hybrid).
+- Add to research/LIMITATIONS.md: continuation vs ignition (A1), same-day weather (A2), assumed crew speeds (B4), automaton as damage oracle (B4).
+- Disclosure: record any new tool, dataset or library in hackathon/DISCLOSURE.md.
+
+========================================================
+G. SUGGESTED ORDER FOR THE NEXT 36 HOURS (about 23-27 hours of work, the rest is buffer)
+========================================================
+
+1. 1 h    baselines with CIs, freeze the model (C1)
+2. 8-10 h API plus map demo (E)
+3. 3 h    ignition-only number (A1, C2)
+4. 1.5 h  Platt plus reliability diagram (A3, C3)
+5. 1-2 h  decide A2 (weather shift or relabel)
+6. 2-3 h  bootstrap CIs across blend and crew tables (B1, B4)
+7. 3 h    LORO without local fire inputs (C4)
+8. 3 h    transfer on the five untouched patches (C5)
+9. 1 h    doc hygiene (F)
+10. 4-6 h conformal risk control (A3), only if time remains
+
+Rules that stay in force: no new model families, no AI attribution lines in commits or pull requests, push only to the TeamAtharva organisation repositories (never to Saireddy21072007/ooty_hacks), and write "TODO: confirm" instead of inventing any rule, deadline or licence.

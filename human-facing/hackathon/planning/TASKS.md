@@ -1,6 +1,7 @@
 # Tasks
 
 ## Done
+- [x] Organized the 22 Dec 2026 PS1 datasets, app scripts, model/dataset spreadsheets, pipeline notes and supplied hackathon/research archive into purpose-based repository locations
 - [x] Private GitHub repo, docs and config
 - [x] Organized human-facing documents into archive, research and purpose-based hackathon folders; corrected repository-relative paths and preserved the original brainstorming notes as an archive (20 Dec)
 - [x] Narrowed problem statement (`PROBLEM_STATEMENT_CONCRETE_FINAL.md`)

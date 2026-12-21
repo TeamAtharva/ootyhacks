@@ -1,0 +1,32 @@
+# PS1 "The Blackout": results (CAL01, as of 2026-12-21)
+
+Source: `app/ps1/cal01_results.csv`, produced by `python app/ps1/pipeline.py`. Blind predictions: `app/ps1/blind_predictions.csv` (BLIND01, BLIND02; 5 cutoffs; 4096 cells each; no NaN).
+
+## Protocol
+- Leave-one-cutoff-out (LOCO) on CAL01 only: train on 4 cutoffs, test on the 5th.
+- Eval cells: burnable and not yet affected for `new_affected_*`; burnable for `burning_now`, `affected_now`.
+- Metric: PR-AUC (average precision) and ROC-AUC. The official scoring metric is `TODO: confirm`.
+- Leakage guard: every packet filtered by `available_step <= cutoff`.
+
+## Mean over 5 cutoffs
+| Target | Base rate | Naive (thermal x quality, neighbourhood max) PR | Physics prior only PR | Our pipeline PR | Our ROC |
+|---|---|---|---|---|---|
+| burning_now | 0.074 | 0.177 | 0.321 | 0.400 | 0.895 |
+| affected_now | 0.356 | 0.713 | 0.950 | 0.950 | 0.974 |
+| new_affected_3 | 0.103 | 0.166 | 0.434 | 0.438 | 0.892 |
+| new_affected_6 | 0.187 | 0.259 | 0.602 | 0.639 | 0.900 |
+
+## Per cutoff, new_affected_6 PR-AUC (pipeline / naive / base)
+18: 0.690 / 0.091 / 0.046. 30: 0.695 / 0.200 / 0.083. 42: 0.495 / 0.230 / 0.155. 54: 0.520 / 0.302 / 0.231. 66: 0.793 / 0.472 / 0.422.
+
+## Honest reading
+- Beats the naive baseline on every target and cutoff, by 2x to 7x PR-AUC.
+- The physics prior (simulate from the known ignition cell using visible wind) is almost as good as the full pipeline for `affected_now` and `new_affected_3`. The packets add little there; the gain is for `burning_now` (0.32 to 0.40) and `new_affected_6`.
+- Weakest area: `burning_now` at cutoffs 54 and 66 (PR 0.26 and 0.28).
+
+## Caveats (do not hide these)
+1. Only one calibration scenario. All five cutoffs come from the same fire, so LOCO folds are correlated. The training cutoffs of the same fire show the model what the held-out cutoff looks like. Real generalisation to BLIND01/02 is unmeasured.
+2. Spread scale (0.5) and persistence (0.9) were tuned on CAL01 itself.
+3. Blind predicted mass looks high: summed `p_new_affected_6` is about 1,400 at cutoff 66, against 409 true new cells in CAL01. Probabilities are not calibrated; ranking is fine, absolute counts are not. Calibration is not built.
+4. Crew planner and GUI are not built. No ensemble filter; beliefs come from LightGBM stage A plus a deterministic noisy-OR simulator.
+5. No robustness test (injected duplicates, flipped wind, failing sensor) has been run.
