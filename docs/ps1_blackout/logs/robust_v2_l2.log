@@ -1,0 +1,2 @@
+corruption (lose, dup, garbage): (0.5, 0.3, 0.25)
+blend v2 CORRUPTED (0.5, 0.3, 0.25) {'burning_now': 0.331, 'affected_now': 0.946, 'new_affected_3': 0.384, 'new_affected_6': 0.585} brier {'new_affected_3': 0.073, 'new_affected_6': 0.102}

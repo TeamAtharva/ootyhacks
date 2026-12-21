@@ -55,3 +55,6 @@ Gain over non-augmented blend+CNN (.547/.698 at 0.3) is within noise. One fire, 
 
 ## Robustness, blend v2 (m2_robust.py level 1: 30% packets lost, 15% duplicated, 10% garbage readings)
 Corrupted PR burning .393 (clean .450), affected .954 (.956), new3 .464 (.522), new6 .632 (.666). Brier new3 .069, new6 .094. One seed, one scenario.
+
+## Robustness, blend v2, heavy (m2_robust.py level 2: 50% packets lost, 30% duplicated, 25% garbage readings)
+Corrupted PR burning .331 (clean .450, 74%), affected .946 (.956), new3 .384 (.522, 74%), new6 .585 (.666, 88%). Brier new3 .073, new6 .102. New3 still well above naive .166. One seed, one scenario.
