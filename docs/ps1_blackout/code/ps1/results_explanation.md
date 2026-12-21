@@ -1,0 +1,27 @@
+# PS1 results explained (as of 2026-12-22)
+
+## What the pipeline does
+1. **Clean** (`clean.py`): thermal percent values divided by 100; out-of-range and duplicate packets dropped (60,533 to 54,167); wind in km/h converted to m/s, impossible directions dropped (4,087 to 3,187); terrain feet converted to metres, -999 fuel set to missing, duplicates dropped (4,186 to 4,096 cells).
+2. **Guard** (`visible()`): a packet counts only if `available_step <= cutoff`. This stops late packets leaking the future.
+3. **Stage A, belief**: per sensor (DRONE_A, DRONE_B, SAT_A, GROUND_A) we build recent and all-time heat features per cell, plus evidence time-profile features (`m2/m2_boost.py`). Models learn which sensors to trust and output P(burning now) and P(already affected).
+4. **Physics prior** (`prior.py`): fire starts at the known ignition cell and spreads with a LightGBM ignition model trained on `historical_transitions.csv`, using visible wind, slope and fuel. Gated thermal assimilation pulls the simulated state toward strong evidence.
+5. **Stage B, forecast**: simulate spread 3 and 6 steps from the belief, then a blend of LightGBM (5 seeds), a GPU MLP bag and ExtraTrees (weights 0.5/0.3/0.2, `m2/m2_blend.py`) combines simulation, belief and features into P(new affected in 3 or 6 steps).
+6. **Calibration**: cross-fitted isotonic regression on the forecast probabilities.
+7. **Crew** (`crew.py`): greedy assignment of the 6 units in `resources.csv` to the highest forecast mass.
+
+## How to read the numbers
+- **PR-AUC** asks: when we rank cells by risk, how many of the top ones are truly new fire? A random ranking scores the base rate (0.10 for new_affected_3). Blend v2 scores 0.52, about 5x chance and 3x the naive thermal baseline.
+- **ROC-AUC** about 0.89 (v1) means a true new-fire cell is ranked above a non-fire cell 89% of the time.
+- Late cutoffs have a high base rate (0.42 at cutoff 66 for 6 steps) because much of the map is already burning, so PR-AUC rises there without the task getting easier.
+- Mean PR over 5 cutoffs, burning / affected / new3 / new6: naive .177/.713/.166/.259, v1 .417/.954/.448/.632, blend v2 .450/.956/.522/.666. Full table in `results.md`.
+
+## Why not trust it blindly
+- One training fire, five correlated cutoffs. The score is likely optimistic for BLIND01 and BLIND02, and no blind truth exists.
+- Scale 0.5, stay 0.9, the assimilation gate and blend weights were chosen on the same data.
+- Calibrated mass on blind is still 5-25% high at some cutoffs.
+- Crew unit semantics, scoring metric and output format are unconfirmed.
+
+## What to do next
+1. Confirm with organizers: scoring metric, output file format, unit action semantics, whether a model may use the CAL01 ignition cell for blind scenarios (we do).
+2. Re-run the corruption test (`robust.py`) on the v2 blend.
+3. Build the adapter and registry for unknown input formats.
