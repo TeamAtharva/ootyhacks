@@ -42,7 +42,7 @@ def frames(FA, cols):
     return X, Y, M
 
 
-def train_predict(Xtr, Ytr, Mtr, Xte, seeds=5, steps=250, crop=40, bs=16):
+def train_predict(Xtr, Ytr, Mtr, Xte, seeds=5, steps=250, crop=40, bs=16, aug=False):
     cin = Xte.shape[0]; P = []
     Xt = torch.tensor(np.stack(Xtr), device=DEV); Yt = torch.tensor(np.stack(Ytr), device=DEV); Mt = torch.tensor(np.stack(Mtr), device=DEV)
     rate = [((Yt[:, h] * Mt[:, h]).sum() / Mt[:, h].sum()).item() for h in range(len(HEADS))]
@@ -54,6 +54,10 @@ def train_predict(Xtr, Ytr, Mtr, Xte, seeds=5, steps=250, crop=40, bs=16):
         for _ in range(steps):
             net.train(); idx = np.random.randint(0, len(Xt), bs); i0, j0 = np.random.randint(0, N - crop + 1, 2)
             x = Xt[idx, :, i0:i0 + crop, j0:j0 + crop]; y = Yt[idx, :, i0:i0 + crop, j0:j0 + crop]; m = Mt[idx, :, i0:i0 + crop, j0:j0 + crop]
+            if aug:  # random dihedral flip/rotate (feature channels are all non-directional scalars)
+                k, f = np.random.randint(4), np.random.randint(2)
+                T = lambda t: torch.rot90(torch.flip(t, [3]) if f else t, k, [2, 3])
+                x, y, m = T(x), T(y), T(m)
             l = Fn.binary_cross_entropy_with_logits(net(x), y, reduction="none", pos_weight=pw)
             loss = (l * m).sum() / m.sum().clamp(min=1); opt.zero_grad(); loss.backward(); opt.step()
         net.eval()

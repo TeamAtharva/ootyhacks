@@ -42,3 +42,16 @@ CAL01 leave-one-cutoff-out mean PR-AUC (burning / new3 / new6):
 | 1.0 (CNN alone) | .375 | .468 | .668 |
 
 Rule set beforehand: join only if gain > +.02. At w=0.3: new3 +.025, new6 +.032 -> rule met, CNN joins at 0.3 (burning -.004). The earlier "CNN alone does not beat blend" still holds; the gain comes from ensembling. Caveats: one fire, params tuned on CAL01, no true test set.
+
+## Augmented CNN blend (flip/rot90, 600 steps) - CAL01 LOCO mean PR (burning/new3/new6)
+| CNN weight | PR |
+|---|---|
+| 0 (blend v2) | .450/.522/.666 |
+| 0.3 | .448/.554/.696 |
+| 0.5 | .441/.545/.693 |
+| 0.7 | .427/.526/.683 |
+| 1.0 | .392/.479/.658 |
+Gain over non-augmented blend+CNN (.547/.698 at 0.3) is within noise. One fire, params tuned on it.
+
+## Robustness, blend v2 (m2_robust.py level 1: 30% packets lost, 15% duplicated, 10% garbage readings)
+Corrupted PR burning .393 (clean .450), affected .954 (.956), new3 .464 (.522), new6 .632 (.666). Brier new3 .069, new6 .094. One seed, one scenario.
