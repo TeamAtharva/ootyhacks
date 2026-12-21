@@ -165,7 +165,6 @@ Predicting the exact ignition location or cause; real-time satellite ingest; aut
 ## 13. Open items
 
 - Burned-area cross-check (MCD64A1 and the Global Fire Atlas). The MCD64A1 monthly rasters for Nilgiris, 2012–2016, are downloaded. The Atlas layers are only partly downloaded and the match against FIRMS has not been measured. We make no claim from it yet.
-- Submission deadline: Tuesday night, 22 December 2026. The exact time is `TODO: confirm` against the official portal.
 - Re-running the transfer experiment across all six patches.
 - Calibration and conformal coverage (stage 2).
 - The agent and interface (stage 5).

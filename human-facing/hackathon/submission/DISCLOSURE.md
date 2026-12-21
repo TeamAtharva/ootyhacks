@@ -8,7 +8,6 @@ Submit this with the project. Add a row when you start using anything. Times are
 | AI model | Claude Sonnet 5.5 (`claude-sonnet-5-5`) | Anthropic | Proprietary; terms TODO: confirm | Repo docs and config; code | Sai Reddy | 19 Dec 19:50 |
 | AI model | Claude Opus, version TODO: confirm | Anthropic | Proprietary; terms TODO: confirm | Plans, repeated errors, final checks | TODO: confirm | TODO: confirm |
 | AI model | Claude Haiku 5.5 (`claude-haiku-5-5`) | Anthropic | Proprietary; terms TODO: confirm | GitHub repo creation; file and code search | Sai Reddy | 19 Dec, TODO: confirm |
-| AI model | DeepSeek, version TODO: confirm | DeepSeek via OpenRouter | TODO: confirm | Planned: coding help and the in-app agent | TODO: confirm | TODO: confirm |
 | AI tool | Claude Code (run through T3 Code), versions TODO: confirm | Anthropic; T3 Code | TODO: confirm | Coding assistant | Sai Reddy | 19 Dec, TODO: confirm |
 | Document | OOTY HACKS Resource Bank | Team prep file; how it was made TODO: confirm | TODO: confirm | Candidate datasets and tools | TODO: confirm | 19 Dec |
 | Dataset | NASA FIRMS VIIRS active fire, 2012-2025 | NASA | NASA open data; TODO: confirm terms | Fire labels | Sai Reddy | 19-20 Dec |

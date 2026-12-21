@@ -205,6 +205,5 @@ Every planner beats random and no crews by a wide margin. The optimiser's appare
 - Fires are extremely rare per cell-day, so precision is low even when ranking is good.
 - A few extreme years dominate several regions, so every test splits by year.
 - Crew speeds and response time are assumptions.
-- The exact submission deadline is `TODO: confirm`.
 
 Full list: `research/LIMITATIONS.md`. Raw findings: `research/FINDINGS.md`. Source cards: `research/DATA_CARDS.md`.

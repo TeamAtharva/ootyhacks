@@ -1,4 +1,4 @@
-# Secret mission (released 12:00 AM, 20 Dec; submission Tuesday night, 22 Dec)
+# Secret mission
 
 Optional, bonus points, extends our existing system.
 

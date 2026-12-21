@@ -29,4 +29,4 @@ The full comparison and decision table are in [research/MODEL_COMBINATION.md](hu
 
 ## Confidence boundaries
 
-FIRMS is an overpass sample, weather inputs are historical reanalysis, and the recorded risk task predicts detections rather than verified ignition. Results use different datasets, label definitions, and metrics; do not combine them into a single leaderboard. The exact event deadline, rubric, and permission/licensing details remain unconfirmed in the source documents.
+FIRMS is an overpass sample, weather inputs are historical reanalysis, and the recorded risk task predicts detections rather than verified ignition. Results use different datasets, label definitions, and metrics; do not combine them into a single leaderboard. Licensing and other legal-use details remain to be confirmed.

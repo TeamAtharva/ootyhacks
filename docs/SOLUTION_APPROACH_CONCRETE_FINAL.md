@@ -153,11 +153,10 @@ Greedy on the risk map is best. The CVaR gain appears only in sample (75.6 again
 
 Done: data and grid, risk ranker, transfer test, spread and crew experiments, the submission documents. Remaining, in order:
 
-1. Confirm the submission deadline and format on the official portal. The deadline is Tuesday night, 22 December 2026; the exact time is `TODO: confirm`.
-2. Trust layer (stage 2): temperature scaling, then conformal coverage.
-3. Agent and interface (stage 5) with the recorded-output fallback, planned for Tuesday 2 PM (`TODO: confirm`).
-4. Burned-area cross-check and the six-patch transfer re-run, if time allows. These must not block the demonstration.
-5. Package the repository, results, and disclosure; submit Tuesday night.
+1. Trust layer (stage 2): temperature scaling, then conformal coverage.
+2. Agent and interface (stage 5) with the recorded-output fallback.
+3. Burned-area cross-check and the six-patch transfer re-run, if time allows. These must not block the demonstration.
+4. Package the repository, results, and disclosure.
 
 ## 13. Module map
 

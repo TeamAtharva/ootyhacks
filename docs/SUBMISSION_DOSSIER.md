@@ -145,7 +145,7 @@ First measurement (`research/make_dataset_report.py`): of 4,450 Nilgiris FIRMS d
 5. **Dispatch.** Re-run the optimiser over the whole risk map, not a sample, and log the solver gap.
 6. **Agent and map.** Wrap the stages in FastAPI and an agent with a map. Every number it shows must trace to a table.
 
-Cut rule: if time runs short, we ship stages 1, 3 and 4 with honest status for the rest. Round 1 submission is planned for Tuesday night, 22 Dec 2026; the exact time and portal are `TODO: confirm`.
+Cut rule: if time runs short, we ship stages 1, 3 and 4 with honest status for the rest.
 
 ## 9. Limitations we acknowledge
 

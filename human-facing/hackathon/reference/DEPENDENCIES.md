@@ -54,4 +54,4 @@ OPENROUTER_MODEL=
 FIRMS_MAP_KEY=
 ```
 
-`OPENROUTER_MODEL` is the DeepSeek model ID. TODO: confirm.
+`OPENROUTER_MODEL` is set to the selected OpenRouter model ID. TODO: confirm the exact live model identifier.

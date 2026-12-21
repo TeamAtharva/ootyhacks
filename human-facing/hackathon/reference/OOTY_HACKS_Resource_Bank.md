@@ -98,14 +98,11 @@ Biodiversity and wildlife patterns from camera traps and sound. Keywords from th
 
 An agentic decision-support demo: an LLM agent that calls our own tools (`get_risk(area)`, `simulate_spread(cell, hours, wind)`, `plan_crews(n)`) through a small MCP or function-calling layer. That ticks "autonomous decision-making" in a way judges can see.
 
-## C2. AI coding and local models (for weak wifi)
+## C2. Cloud AI coding and agent models
 
 | Need | Tool |
 |---|---|
 | Coding agents | Claude Code, GitHub Copilot, Cursor, Aider, Continue |
-| Local LLM runtime | Ollama |
-| Local coding model (8 GB VRAM) | `qwen2.5-coder:7b` |
-| Local vision model | `gemma3` or `llava` / `llama3.2-vision` via Ollama (check size per GPU) |
 | Agent frameworks | LangGraph, smolagents, or plain function calling |
 
 ## C3. Demo and UI stack
@@ -148,7 +145,6 @@ Allowed now (tools, data, weights):
 - [ ] One conda or venv per mission with: `torch torchvision torchaudio lightgbm xgboost shap scikit-learn rasterio rioxarray xarray zarr geopandas folium pydeck streamlit gradio fastapi uvicorn ortools segmentation-models-pytorch` and `PytorchWildlife speciesnet birdnet_analyzer open_clip_torch opensoundscape librosa grad-cam captum laion-clap`
 - [ ] Cache weights: MegaDetector MDV6-mit-yolov9-c, SpeciesNet, BioCLIP 2, BirdNET, Perch 2.0 (or its ONNX copy), DINOv2 ViT-S/14, CLAP
 - [ ] Download small data: UCI Forest Fires, Next Day Wildfire Spread (1.58 GB), D-Fire, ESC-50, a small LILA set (ENA24 or Missouri), FIRMS CSV for Tamil Nadu
-- [ ] `ollama pull qwen2.5-coder:7b` and one vision model
 - [ ] Offline docs: library docs saved locally
 - [ ] Empty repo, `.gitignore`, README skeleton, this disclosure log
 
@@ -207,7 +203,6 @@ Pre-filled with everything this bank recommends. At the venue, delete the rows w
 | 32 | Library | open_clip | pip install open_clip_torch | MIT | Loading BioCLIP 2 | 02 | | |
 | 33 | Library | Streamlit / Gradio / FastAPI / pydeck / folium | pip | Apache-2.0 / Apache-2.0 / MIT / Apache-2.0 / MIT | Demo app and maps | Both | | |
 | 34 | AI tool | Claude Code / GitHub Copilot / Cursor | vendor sites | Commercial terms | Coding help | Both | | |
-| 35 | AI tool | Ollama + qwen2.5-coder:7b | ollama.com | Ollama MIT; model licence (check) | Offline coding help | Both | | |
 | 36 | AI tool | Hugging Face MCP, gis-mcp, gdal-mcp | huggingface.co/docs/hub/hf-mcp-server ; pypi gis-mcp ; pypi gdal-mcp | (check) | Agent tools | Both | | |
 
 ## D. What to do in the first 30 minutes after the mission is revealed

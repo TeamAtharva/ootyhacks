@@ -17,9 +17,7 @@
 - [x] Crew planner scored (greedy beats the CVaR optimiser)
 - [ ] Team: choose between the four-region and six-biome plans, and one problem statement
 - [x] Learned correction on the simulator output (did not help)
-- [ ] Confirm end time, Round 1 time, Adaption credits (Sai, Praneeth)
-- [ ] Verify Adaption platform terms, live model IDs and minimum rows before any paid Adaptive Data or AutoScientist run
-- [ ] If the platform gate passes, build a grounded JSONL seed from tool outputs and add calibration/adversarial cases
+- [ ] Build a grounded JSONL seed from tool outputs and add calibration/adversarial cases
 - [ ] If time remains, run Tiny AutoScientist SFT and benchmark base vs adapted vs hosted stack on held-out prompts
 
 ## Cross-biome expansion (20 Dec)
@@ -27,7 +25,6 @@
 - [ ] Read in full: arXiv:2603.22331, 2609.34602, 2606.11676, 2605.04510; record the licence of any repo before reusing code
 - [x] Choose six patches and write `app/data/patches.py` with tests
 - [x] Check FIRMS availability per patch (`app/data/firms_check.py`, `../../research/results/firms_patch_counts.csv`)
-- [ ] Confirm with organisers that submission is Tuesday night 22 Dec (earlier plan was 24 h)
 - [x] DEM and WorldCover clips for the five transfer patches (`app/data/fetch_patches.py`)
 - [ ] OSM roads and weather for the five transfer patches (running in the background; check `~/fireline-data/raw/patches/*/`)
 - [ ] Write `app/data/dataset.py` (unified xarray Dataset) and a shape/unit test
@@ -43,3 +40,17 @@
 - [ ] Demo practice
 - [x] Consolidated project and data-pipeline references: `../../PROJECT_OVERVIEW.md` and `../../DATA_AND_PIPELINE.md` (20 Dec)
 - [x] Problem statement elaborated (`PROBLEM_STATEMENT_CONCRETE_FINAL.md`, 20 Dec)
+
+## GitHub implementation issues
+
+- [#1 Existing AdaptionAI tailoring issue](https://github.com/TeamAtharva/ootyhacks/issues/1)
+- [#2 Tactical 64x64 mode](https://github.com/TeamAtharva/ootyhacks/issues/2)
+- [#3 Crew capacity, travel, cooldown and re-staging](https://github.com/TeamAtharva/ootyhacks/issues/3)
+- [#4 Leave-one-biome-out risk evaluation](https://github.com/TeamAtharva/ootyhacks/issues/4)
+- [#5 Unified six-patch dataset](https://github.com/TeamAtharva/ootyhacks/issues/5)
+- [#6 Risk calibration and conformal trust](https://github.com/TeamAtharva/ootyhacks/issues/6)
+- [#7 NDWS spread benchmark](https://github.com/TeamAtharva/ootyhacks/issues/7)
+- [#8 Grounded AdaptionAI dataset and rubric](https://github.com/TeamAtharva/ootyhacks/issues/8)
+- [#9 Streamlit/pydeck interface](https://github.com/TeamAtharva/ootyhacks/issues/9)
+- [#10 Tiny AutoScientist benchmark](https://github.com/TeamAtharva/ootyhacks/issues/10)
+- [#11 FastAPI tools and officer confirmation](https://github.com/TeamAtharva/ootyhacks/issues/11)

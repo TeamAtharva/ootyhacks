@@ -17,7 +17,7 @@ Wildfire management is not a single prediction task; it is a **closed-loop spati
 
 ## 2. Winning AI/ML System vs. Superficial Code-and-UI Wrapper
 
-The OOTY HACKS evaluation portal explicitly filters out thin UI wrappers and generic LLM outputs, advancing only the Top 40 teams from Round 1 (early Dec 20) to live presentations.
+The retained hackathon notes considered thin UI wrappers and generic LLM outputs weaker than measured, end-to-end implementations.
 
 | Judging Criterion | Superficial Wrapper (Eliminated in Round 1) | Winning AI/ML Submission (Top 40 & Finals) |
 | --- | --- | --- |
@@ -38,13 +38,13 @@ The OOTY HACKS evaluation portal explicitly filters out thin UI wrappers and gen
 
 ### Quick Comparison Matrix
 
-| Project Angle | Primary Datasets | Core Engine | 24h Feasibility | Compute Needs | Round 1 Readiness (Early Dec 20) | Midnight Twist Resilience | Portal "Anti-Wrapper" Score |
+| Project Angle | Primary Datasets | Core Engine | Few-day Feasibility | Compute Needs | Submission Readiness | Twist Resilience | Evidence Quality |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **1. Probabilistic Hybrid Spread Forecaster** | NASA FIRMS, GLO-30 DEM, Open-Meteo ERA5 | `pyforefire` (Monte Carlo) + LightGBM | **Very High** | CPU-only | Fast baseline in 4–5 hrs | **High / Excellent** (weather/ignition JSON) | Very High |
 | **2. Counterfactual Firebreak & Crew Optimizer** | NASA FIRMS, GLO-30 DEM, Open-Meteo, OSM | `pyforefire` / `SimFire` + Google OR-Tools | **High** | CPU-only | Fast baseline in 5–6 hrs | **Very High / Excellent** (fleet/road sliders) | Very High |
 | **3. Spatio-Temporal Neural Forecaster + Nilgiris Transfer** | Next Day Wildfire Spread / WildfireSpreadTS + GLO-30 | ResUNet / ConvLSTM + Physics Priors | **Medium** | 1× GPU (T4 / RTX, 8–16 GB) | Risky if training stalls | **Moderate** (fast inference; slow retraining) | Very High |
 | **4. Multi-Agent Containment Simulator (MARL)** | GLO-30 DEM + Synthetic/Historical Ignitions | `SimFire` + PettingZoo + CleanRL (MAPPO) | **Low–Medium (Risky)** | 1× GPU (T4 / RTX, 1–3h train) | High risk of poor convergence | **Mixed** (strong wind-reversal demo; fragile OOD) | High (if converged) |
-| **5. Grounded Incident Command Co-Pilot** | FIRMS, GLO-30, Open-Meteo (in DuckDB Spatial) | Tool-calling LLM + `GIS-MCP` + `pyforefire` + OR-Tools | **Medium–High** | CPU + AI Credits (optional 8 GB local Ollama) | Fast if tool surface stays tight | **Very High / Excellent** (add 1 tool/param) | High (if physics/OR leads) |
+| **5. Grounded Incident Command Co-Pilot** | FIRMS, GLO-30, Open-Meteo (in DuckDB Spatial) | Tool-calling LLM + `GIS-MCP` + `pyforefire` + OR-Tools | **Medium–High** | Cloud/Adaption AI credits | Fast if tool surface stays tight | **Very High / Excellent** (add 1 tool/param) | High (if physics/OR leads) |
 
 ---
 
@@ -83,8 +83,8 @@ The OOTY HACKS evaluation portal explicitly filters out thin UI wrappers and gen
 ### Angle 5: Tool-Grounded Incident Command Co-Pilot (Agentic Decision Support)
 
 * **Core Technical Challenge:** Forest rangers cannot write Python scripts or GIS queries during an active fire, yet standard LLMs hallucinate coordinates, distances, and fire behavior. The goal is forcing every spatial query, spread forecast, and dispatch plan through deterministic physics and OR tools.
-* **End-to-End Architecture:** `DuckDB Spatial` (storing Nilgiris `FIRMS`, `GLO-30` stats, `Open-Meteo` forecasts) $\rightarrow$ Agent orchestrator (**LangGraph / PydanticAI** using mandatory AI credits, with local `Ollama` / `Qwen3` / `Gemma 3` fallback) issuing structured tool calls to **`GIS-MCP`**, **`pyforefire`/`SimFire`**, and **`OR-Tools`** $\rightarrow$ Split-screen UI where natural-language ranger queries (*"What if wind shifts NW at 30 km/h and Highway 67 closes?"*) update the 3D map and dispatch table live.
-* **24-Hour Feasibility & Compute:** **Medium–High.** Fast to wire if you keep the tool surface tight (3–4 deterministic Python tools). Runs on CPU with cloud AI credits (+ optional 8 GB GPU for local Ollama fallback).
+* **End-to-End Architecture:** `DuckDB Spatial` (storing Nilgiris `FIRMS`, `GLO-30` stats, `Open-Meteo` forecasts) $\rightarrow$ Agent orchestrator (**LangGraph / PydanticAI** using Adaption-hosted AI or OpenRouter model access) issuing structured tool calls to **`GIS-MCP`**, **`pyforefire`/`SimFire`**, and **`OR-Tools`** $\rightarrow$ Split-screen UI where natural-language ranger queries (*"What if wind shifts NW at 30 km/h and Highway 67 closes?"*) update the 3D map and dispatch table live.
+* **Few-day Feasibility & Compute:** **Medium–High.** Fast to wire if you keep the tool surface tight (3–4 deterministic Python tools). Runs on CPU with cloud/Adaption AI credits.
 * **Primary Limitations:** Tool-calling latency; risk of being misperceived as a "chatbot wrapper" if the underlying physics/OR outputs and ablations are not front-and-center in the UI.
 * **Judging Differentiator:** **Zero-hallucination agentic decision support** that naturally utilizes mandatory AI credits while remaining backed by verifiable physics and OR math.
 

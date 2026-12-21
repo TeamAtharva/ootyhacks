@@ -1,6 +1,6 @@
 # Fireline Copilot — project overview
 
-Team 0TY141's working project for Mission 01, “The Fireline.” The official problem wording, rubric, and deadline have not been verified; this is a team working brief, not an official statement.
+Team 0TY141's working project for Mission 01, “The Fireline.” The attached [`problemStatement.pdf`](research/attachments/problemStatement.pdf) defines the official problem scope for this few-day hackathon.
 
 ## Purpose
 
@@ -42,7 +42,7 @@ See the [human-facing README](README.md) for the current run commands and setup 
 
 ## Open confirmations
 
-- Official problem statement, judging rubric, secret-mission timing, and submission portal/deadline.
+- Official judging rubric and secret-mission details, if separate from the problem statement.
 - Whether the active evaluation scope should remain the implemented four Indian regions or expand to the six-patch design.
 - Data-source licensing/attribution items marked `TODO: confirm` in the data cards and disclosure log.
 - Consistent evaluation and label definitions across risk, spread, and transfer experiments.

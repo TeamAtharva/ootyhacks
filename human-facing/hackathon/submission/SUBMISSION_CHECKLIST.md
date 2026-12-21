@@ -1,6 +1,5 @@
-# Round 1 checklist
+# Submission package checklist
 
-- [ ] Portal address confirmed. Deadline: Tuesday night, 22 Dec 2026, exact time TODO: confirm
 - [ ] Submitted under Team ID 0TY141
 - [ ] Git repo link works for judges. Repo is private now: TODO: confirm how they get access
 - [ ] All research data included, also what is git-ignored in `/data/` (upload format and size limit: TODO: confirm)
@@ -13,4 +12,3 @@
 - [ ] Fresh clone installs and runs
 - [ ] No `.env` or keys in the repo or its history
 - [ ] Secret mission work included, or marked not attempted
-- [ ] Screenshot of the portal confirmation saved

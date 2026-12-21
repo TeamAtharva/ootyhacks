@@ -14,14 +14,13 @@ Praneeth proposed this split in issue #1: Sai writes the research and code, Pran
 | Secret mission | Whoever is ahead when the text is pasted (decide by Mon 21 Dec morning) |
 
 ## Claude accounts
-- Accounts: Praneeth (Claude Pro), Sai Reddy (Claude Pro).
-- **Active now:** TODO: confirm.
+- Claude Sonnet writes code by default.
+- Claude Opus is for plans, repeated errors, architecture, and final checks.
 
-## When to switch
-- The active account hits, or is close to, its usage limit.
-- At a milestone, so the other account starts with a clean context.
+## OpenRouter
+Use it for implementation, drafting, debugging, and second opinions. Never send it keys.
 
-Before switching: update `TASKS.md` with what is half done, then commit and push. The next person pulls first.
-
-## DeepSeek (OpenRouter)
-Use it for boilerplate, drafts and second opinions, or when both Claude accounts are limited. It follows `AGENTS.md`. Never send it keys.
+- Heavy planning/architecture/review: `GLM 5.3:Heavy - Opus tier`.
+- Moderate implementation/debugging: `DeepSeek Flash: Moderate - somewhere between Opus & Sonnet`.
+- Cost-sensitive implementation alternatives:
+  `Deepseek v4.1 flash > GLM 5.3 Flash >> Hy4 flash ~ Solar Mini 4.5`, based on $.

@@ -1,6 +1,6 @@
 # Roadmap
 
-Priorities are ordered to reduce uncertainty before adding model complexity. Recheck the live issues and event deadline before scheduling; the dates in the older planning notes may be stale.
+Priorities are ordered to reduce uncertainty before adding model complexity. Recheck the live issues as work evolves.
 
 ## 1. Reproduce the latest CPU handoff
 

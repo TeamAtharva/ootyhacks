@@ -5,11 +5,10 @@ These are defaults, not limits. The latest instruction from the team wins.
 ## Event
 - Team 0TY141 (odd) takes Problem Statement 1, Mission 01 "The Fireline".
 - Strictly AI/ML.
-- Build started 4:00 PM 19 Dec. The organisers changed the timings: we now have more than 48 hours. Exact end: TODO: confirm.
+- This is a few-day hackathon.
 - The main project must be built inside the build window.
 - Secret mission: optional, bonus points, extends our existing system. Release time after the change: TODO: confirm.
-- Round 1: submit the Git repo and all research data on the official portal under our Team ID, date and time TODO: confirm.
-- Team plan (Sai, 20 Dec): submit Tuesday night, 22 Dec 2026. Exact time and whether the organisers allow it: TODO: confirm.
+- Prepare the Git repo and research data as a reproducible submission package.
 - Top 40 go to a live Round 2.
 - All tools, datasets and models used must be disclosed.
 - Code plus a pretty UI alone is not enough.
@@ -24,8 +23,11 @@ These are defaults, not limits. The latest instruction from the team wins.
 - Secret mission
 
 ## How we work
-- Sonnet writes code.
-- Opus only for plans, repeated errors and final checks.
+- Claude Sonnet writes code by default.
+- Claude Opus is for plans, repeated errors, architecture, and final checks.
+- Use `GLM 5.3:Heavy - Opus tier` for heavy planning, architecture, repeated failures, and final review.
+- Use `DeepSeek Flash: Moderate - somewhere between Opus & Sonnet` for moderate implementation and debugging.
+- For cost-sensitive implementation alternatives: `Deepseek v4.1 flash > GLM 5.3 Flash >> Hy4 flash ~ Solar Mini 4.5`, based on $.
 - Use the `explore` agent for searches.
 - Small modules.
 - One FastAPI endpoint per stage.

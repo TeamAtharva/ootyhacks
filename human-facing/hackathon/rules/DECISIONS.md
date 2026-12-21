@@ -17,8 +17,8 @@
 | 20 Dec | Validation and conformal calibration pooled across training patches; Blue Mountains uses a July to June fire year | Wood Buffalo has 1 cell-day in 2021 to 2022; Blue Mountains peaks in December | Proposed |
 | 20 Dec | Problem statement widened from the Nilgiris alone to any forest biome; Nilgiris stays the primary demo region | Team does not want the project confined to one region (user request) | Proposed |
 | 20 Dec | Problem statement merged: chain (risk, spread, dispatch) plus a trust question (transfer gap, when not to trust, safe crew placement). Replaces the 'any biome' wording | Earlier statement was the default pipeline and not distinctive (user concern) | Proposed |
-| 20 Dec | Final submission moves to Tuesday night, 22 Dec 2026 (was a 24 h window ending 4 PM 20 Dec) | Team instruction. Gives about 68 hours; exact time unconfirmed | Proposed |
-| 20 Dec | Final working problem statement and solution were summarized in the then-current mission summary; that framing is now consolidated in `../../PROJECT_OVERVIEW.md` | Data check showed Nilgiris has few labelled cells (348 cell-days in validation) and NDWS has no geo data, so transfer and trust were the strongest measurable claims at that point | Accepted, official text TODO: confirm |
+| 20 Dec | Treat the attached [problem statement](../../research/attachments/problemStatement.pdf) as the official technical scope | It defines the required simulation, predictive, multi-agent, optimisation, interface, and offline constraints | Accepted |
+| 20 Dec | Final working problem statement and solution were summarized in the then-current mission summary; that framing is now consolidated in `../../PROJECT_OVERVIEW.md` | Data check showed Nilgiris has few labelled cells and NDWS has no geo data, so transfer and trust were the strongest measurable claims at that point | Accepted |
 
 | 20 Dec | Narrow to one question: risk today, 24 h spread, crew waiting positions | Team was overwhelmed by scope | Decided |
 | 20 Dec | A pipeline of models, not stacking | Each stage answers a different question | Decided |
@@ -27,10 +27,9 @@
 
 | 20 Dec | Demo uses the greedy crew plan; CVaR optimiser is reported as a comparison | Greedy scored better on fresh and real fires | Proposed |
 | 21 Dec | Keep model combinations stage-specific and reproduce them on matched splits | A single ensemble or hybrid should not hide stage-level failures | Proposed |
-| 21 Dec | Treat Adaption Labs as proposed, gated by platform terms and measured benchmarks | The strategy can improve interface and offline capability, but no credit or model result is earned yet | Proposed |
+| 21 Dec | Use Adaption Labs for the command/data/training implementation, subject to measured benchmarks | Credits are available; compare live hosted and adapted results before promotion | Proposed |
+| 21 Dec | Keep Claude Sonnet/Opus routing and add OpenRouter model routing | Claude is used for code and heavy review; OpenRouter provides the cost/complexity alternatives requested by the team | Decided |
 
 ## Open
-- DeepSeek and Adaption model IDs
+- Adaption model IDs and live stack/model identifiers
 - Exact bounding box
-- Exact submission time and portal (team plan: Tuesday night, 22 Dec)
-- Official problem statement text
