@@ -25,5 +25,5 @@
 ## What to do next
 1. Confirm with organizers: scoring metric, and whether a model may use the known ignition cell for blind scenarios (we do).
 2. Done: corruption test re-run on the final model (blend v2 + 30% CNN); new_affected_3 PR .554 -> .394 at heavy corruption, still well above naive .166. See `results.md`, final-model section.
-3. Done: detector, registry JSON, router and image reader (`app/ps1/mm/`). Not scored: no image data in PS1. Note: the M5 image reader writes unit `"norm"`, which cleaning rejects, so image input does not work end to end yet; the router is not used by `replay.py`.
+3. Done: detector, registry JSON, router and image reader (`app/ps1/mm/`). Not scored: no image data in PS1. Note: M5 writes `fraction`, so image readings pass cleaning; `replay.py` takes no image files and no image input is scored; the router is not used by `replay.py`.
 4. Open: unseen synthetic-fire run, router integration or removal, crew re-score/improvement, blind-total rescale, any second fire to test on. See `../../ROADMAP.md`.

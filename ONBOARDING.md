@@ -17,9 +17,9 @@ This repository combines **two distinct tracks**. Do not mix their numbers.
 
 **Current PS1 state at a glance (22 Dec 2026):**
 - The supported offline path uses saved weights in `app/ps1/weights/` (Blend + 30% CNN) with physics fallback, input adaptation, output constraints, stateful crew planning, read-only API and offline map.
-- Fresh-clone offline run is **reported by the team**; in the earlier audit environment the partial test run gave **22 passed, 1 skipped**. After installing `lightgbm`/`torch`/`rasterio`/`pyarrow` here on 22 Dec, `tests/test_ps1_tactical.py` gave **14 passed**, `tests/test_features.py tests/test_dataset.py` gave **7 passed**, and `tests/test_ps1_input.py tests/test_ps1_tactical.py tests/test_ui/test_map.py tests/test_ps1_forecast.py` gave **41 passed**; full-suite collection is still blocked by missing `ortools` (`test_crew.py`) and `fastapi` (`test_api/test_api.py`).
+- Fresh-clone offline run is **reported by the team**; in the earlier audit environment the partial test run gave **22 passed, 1 skipped**. After installing `lightgbm`/`torch`/`rasterio`/`pyarrow` here on 22 Dec, `tests/test_ps1_tactical.py` gave **14 passed**, `tests/test_features.py tests/test_dataset.py` gave **7 passed**, and `tests/test_ps1_input.py tests/test_ps1_tactical.py tests/test_ui/test_map.py tests/test_ps1_forecast.py` gave **41 passed**. On 22 Dec `python -m pytest tests -q --ignore=tests/test_crew.py` gave **94 passed** (before the M5 image test was added); only `tests/test_crew.py` was not run (`ortools` missing).
 - Crew policies were re-scored on CAL01 (`docs/ps1_blackout/outputs/crew_policies.json`): physics-only Adaptive reaches 125 of 1,693 newly affected cells (~7%); saved-model (in-sample, weights trained/tuned on CAL01) Adaptive reaches 219 (~13%). A new uncertainty-aware CVaR policy (200 sampled Bernoulli futures) reached 120.8 and 210.6 respectively and **did not beat Adaptive** (negative result kept).
-- `app/ps1/mm/` router is an experiment, **not used by `replay.py`**. Its M2 plugin looks up stored rows in `app/ps1/blind_predictions_v3.csv`, and its M5 image reading writes `thermal_unit="norm"`, which `clean.py` rejects — so image input does **not** work end to end.
+- `app/ps1/mm/` router is an experiment, **not used by `replay.py`**. Its M2 plugin looks up stored rows in `app/ps1/blind_predictions_v3.csv`, and M5 writes `fraction`, so image readings pass cleaning; `replay.py` takes no image files and no image input is scored.
 - `source_trust.py` and `wind.py` are implemented but **not used** by the saved forecast model.
 - Unseen synthetic-fire scores: measured 22 Dec on synthetic fires only; see `docs/ps1_blackout/README.md`.
 - Organizer answers received 22 Dec: deadline **24 December 2026**, no fixed input/output format, use provided datasets, own crew logic allowed, core simulation offline. Still `TODO: confirm`: scoring metric and whether the known ignition cell may be used for blind scenarios. See [`docs/ps1_blackout/ORGANIZER_QUESTIONS.md`](docs/ps1_blackout/ORGANIZER_QUESTIONS.md).
@@ -95,7 +95,7 @@ ootyhacks/                          # git repo root
 | [#21](https://github.com/TeamAtharva/ootyhacks/issues/21) | Calibrated trust & uncertainty | `app/risk/trust.py`, `tests/test_risk_trust.py`, `human-facing/research/results/trust_report.json` (six patches), `trust_nilgiris.json` (single patch) | **Implemented & fixture-tested; real-data measurement blocked**: validation-only prior-shift + Platt calibration, reliability/ECE/Brier vs no-skill, split-conformal sets/intervals at 0.90/0.95, feature-distance OOD and low-support/`untrusted` flags, trusted/untrusted coverage for both calibrators. **16 tests pass** on synthetic fixtures. `lightgbm`/`rasterio`/`pyarrow` installed here, but real six-patch measurement still blocked: `FIRELINE_DATA/processed_patches` absent and 60/60 expected FIRMS country files missing under `FIRELINE_DATA/raw/firms_country`; reports record explicit `insufficient_data` for all six patches |
 | [#22](https://github.com/TeamAtharva/ootyhacks/issues/22) | Typed offline stage APIs | `app/api/main.py` | **Implemented & tested** (FastAPI; read-only; 4 endpoints + `/v1/stages` + `/v1/checkpoints`) |
 | [#23](https://github.com/TeamAtharva/ootyhacks/issues/23) | Grounded explanation evaluation | `eval/grounded/` planned | **Not built** |
-| [#18](https://github.com/TeamAtharva/ootyhacks/issues/18) | Satellite/CV evidence fusion | `app/ps1/mm/m5_image.py` (partial) | **Not built end to end**: M5 can read an image but its `"norm"` unit is dropped by cleaning; no satellite data used |
+| [#18](https://github.com/TeamAtharva/ootyhacks/issues/18) | Satellite/CV evidence fusion | `app/ps1/mm/m5_image.py` (partial) | Partial: M5 writes `fraction`, so image readings pass cleaning; `replay.py` takes no image files and no image input is scored; no satellite data used |
 | [#17](https://github.com/TeamAtharva/ootyhacks/issues/17) | Transparent 2D map UI | `app/ui/{build_map.py,map.html}` | **Implemented & tested**: one offline HTML page from a replay run |
 
 ### 3.3 Closed Issues & Replacements (traceability)
@@ -125,7 +125,7 @@ python app/ps1/replay.py --data <folder> --out <folder>
 ### 4.1 Where we are (22 December 2026)
 
 - Commits `126985a` to `c68f4e5` implemented the plan tasks: snapshot adapter/clean (`S1`/`S2`), saved weights (`P2`), snapshot prediction (`P3`), output constraints (`P4`), edge-wrap fix (`P5`), stateful crews (`S4`/`S5`), replay (`N2`/`N3`), and tests (`N4`). Router/detector and M5 reader came in `c96c46e`.
-- The full dependency-aware test suite is **not** verified in this audit environment: `torch`, `lightgbm`, `rasterio` and `pyarrow` were installed here on 22 Dec and their tests passed, but `ortools` and `fastapi` are missing, so `test_crew.py` and `test_api/test_api.py` could not run. The team reports a fresh-copy offline run with a renamed scenario, moved cutoffs, no GPU and no internet; treat that as reported, not checked here.
+- The full dependency-aware test suite is **not** verified in this audit environment: `torch`, `lightgbm`, `rasterio` and `pyarrow` were installed here on 22 Dec and their tests passed, `fastapi` tests also run; only `ortools` is missing, so `test_crew.py` was not run. The team reports a fresh-copy offline run with a renamed scenario, moved cutoffs, no GPU and no internet; treat that as reported, not checked here.
 - Current per-issue state and missing items are in [ISSUE_STATUS.md](ISSUE_STATUS.md). Remaining work is listed in 4.9.
 - Every real-fire score comes from one fire (CAL01) that was also used for tuning. Treat scores as optimistic.
 
@@ -195,7 +195,7 @@ Scenarios, cutoffs and ignition cells come from `scenario_catalog.csv` and `chec
 
 - Return stored predictions as if a model had just run (`predict.py --mode cached` and `mm/plugins.m2_blend_cnn` do this; `replay.py` does not).
 - Describe the router as live: `app/ps1/replay.py` does not use `app/ps1/mm/`.
-- Claim image input works: M5 writes `thermal_unit="norm"` and cleaning drops it.
+- Claim image input is part of the replay or scored: M5 readings only pass cleaning.
 - Quote saved-model `.525/.665` without saying "counted only on cells truly not affected yet", and do not mix it with experiment `.448/.554/.696`.
 - Quote CAL01 scores without saying they come from one fire that was also used for tuning.
 - Start new model families or large dataset downloads before the remaining core gaps are closed.
@@ -205,7 +205,7 @@ Scenarios, cutoffs and ignition cells come from `scenario_catalog.csv` and `chec
 
 Order recorded in `SUMMARYOFWORK.TXT` (22 Dec 2026):
 1. **Trust and wind in the forecast** — `source_trust.py` and `wind.py` are not used; test on held-out synthetic fires before keeping either (each full run takes about 15 minutes).
-2. **Fix M5 image unit bug** — accept `"norm"` (or change M5 to write `"fraction"`) and test one image through `detector` → cleaning → model.
+2. **M5 image unit bug** — fixed; detector → cleaning is tested in `tests/test_ps1_input.py`.
 3. **Connect the router to replay or stop presenting it** — currently `mm/` is a separate path; `m2_blend_cnn` is a CSV lookup.
 4. **Crew re-score and improvement** — re-scored on CAL01 with physics-only and saved-model forecasts (`docs/ps1_blackout/outputs/crew_policies.json`); Adaptive reaches 125/1,693 (~7%) physics-only and 219 (~13%) saved-model in-sample. New uncertainty-aware CVaR policy reached 120.8 / 210.6 (loses to Adaptive); no held-out fire yet.
 5. **Clean-install test and demo rehearsal**; `tests/test_crew.py` also needs `ortools`.
@@ -261,7 +261,7 @@ python -m app.risk.trust                 # all six patches -> human-facing/resea
 python -m app.risk.trust nilgiris        # single patch -> human-facing/research/results/trust_nilgiris.json
 ```
 
-**Tests:** `python -m pytest tests` (fixtures need no organizer data). In the earlier checkout environment, `tests/test_ps1_input.py`, `tests/test_ps1_tactical.py`, `tests/test_ui/test_map.py` passed; `tests/test_risk_trust.py` passed on synthetic fixtures. After installing `lightgbm` and `torch` here on 22 Dec, `python -m pytest tests/test_ps1_tactical.py -q` gave **14 passed**, and `python -m pytest tests -q --ignore=tests/test_crew.py --ignore=tests/test_dataset.py --ignore=tests/test_features.py --ignore=tests/test_api/test_api.py` gave **78 passed in 97.04s**. After installing `rasterio`/`pyarrow` here on 22 Dec, `tests/test_risk_trust.py tests/test_fwi.py tests/test_patches.py` gave **22 passed** and `tests/test_features.py tests/test_dataset.py` gave **7 passed**. Full `python -m pytest tests -q` is still interrupted at collection by `test_crew.py` (`ortools` missing), and `test_api` needs `fastapi`; those files could not run/collect in this environment. See each component's `ARCHITECTURE.md`.
+**Tests:** `python -m pytest tests` (fixtures need no organizer data). On 22 Dec `python -m pytest tests -q --ignore=tests/test_crew.py` gave **94 passed** (before the M5 image test was added); only `tests/test_crew.py` was not run (`ortools` missing). See each component's `ARCHITECTURE.md`.
 
 ---
 

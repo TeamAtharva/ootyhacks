@@ -65,7 +65,7 @@ flowchart LR
 | [#21](https://github.com/TeamAtharva/ootyhacks/issues/21) | `app/risk/trust.py`, `tests/test_risk_trust.py`, `human-facing/research/results/trust_report.json`, `human-facing/research/results/trust_nilgiris.json` | **Implemented & fixture-tested; real-data measurement blocked** (16 synthetic tests pass; `trust_report.json`/`trust_nilgiris.json` record `insufficient_data` and exact missing inputs: `FIRELINE_DATA/processed_patches` absent and 60/60 expected FIRMS country files missing under `FIRELINE_DATA/raw/firms_country`; `lightgbm`/`rasterio`/`pyarrow` are installed here). Not wired into the PS1 API. |
 | [#22](https://github.com/TeamAtharva/ootyhacks/issues/22) | `app/api/main.py`, `tests/test_api/test_api.py` | Implemented: read-only endpoints over replay output, provenance on every response, no dispatch endpoint, trust stage unavailable |
 | [#23](https://github.com/TeamAtharva/ootyhacks/issues/23) | `eval/grounded/` (planned) | Not built |
-| [#18](https://github.com/TeamAtharva/ootyhacks/issues/18) | `app/ps1/mm/m5_image.py` (partial) | Not built end to end: M5 emits `thermal_unit="norm"` which `clean.py` rejects, so image readings are dropped |
+| [#18](https://github.com/TeamAtharva/ootyhacks/issues/18) | `app/ps1/mm/m5_image.py` (partial) | Partial: M5 writes `fraction`, so image readings pass cleaning; `replay.py` takes no image files and no image input is scored |
 | [#17](https://github.com/TeamAtharva/ootyhacks/issues/17) | `app/ui/build_map.py`, `app/ui/map.html`, `tests/test_ui/test_map.py` | Implemented: one offline HTML page from a replay run; no imagery layer |
 
 ## PS1 build order (the 22 Dec plan; status now recorded)
@@ -88,7 +88,7 @@ flowchart LR
 - S1–S5, P1–P5, N1–N4 are implemented (commits `126985a`–`c68f4e5`). Tests exist; in the audit environment after installing `torch`/`lightgbm`/`rasterio`/`pyarrow`, `tests/test_ps1_input.py tests/test_ps1_tactical.py tests/test_ui/test_map.py tests/test_ps1_forecast.py` gave **41 passed** and `tests/test_features.py tests/test_dataset.py` gave **7 passed**; full `tests` remains blocked by missing `ortools` (`test_crew.py`) and `fastapi` (`test_api/test_api.py`).
 - C1-C5 are implemented in `synthetic.py` and `forecast_eval.py`; the synthetic unseen-fire run was measured on 22 Dec (`docs/ps1_blackout/synthetic_scores.json`, synthetic-only evidence). Truth from a second real fire is still missing.
 - C6 (`wind.py`) is implemented but not used in the saved model.
-- M5 image reader was added in `c96c46e`, but its unit bug means image input does not work end to end.
+- M5 image reader was added in `c96c46e`; its unit bug is fixed. M5 writes `fraction`, so image readings pass cleaning; `replay.py` takes no image files and no image input is scored.
 - Organizer questions were answered on 22 Dec (deadline 24 Dec, no fixed format, own crew logic allowed, offline core). Scoring metric and ignition-cell use remain `TODO: confirm`.
 
 ## How each member's agent continues

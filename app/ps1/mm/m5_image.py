@@ -21,4 +21,4 @@ def grid_to_packets(g, step, thresh=0.6, source_id="IMG", delay=0) -> pd.DataFra
     idx = np.flatnonzero(g.ravel() >= thresh)
     return pd.DataFrame({"packet_id": [f"{source_id}_{step}_{i}" for i in idx], "source_id": source_id,
                          "cell_id": [f"C{i:04d}" for i in idx], "event_step": step, "available_step": step + delay,
-                         "thermal_value": g.ravel()[idx], "thermal_unit": "norm", "quality_hint": "image"})
+                         "thermal_value": g.ravel()[idx], "thermal_unit": "fraction", "quality_hint": "image"})

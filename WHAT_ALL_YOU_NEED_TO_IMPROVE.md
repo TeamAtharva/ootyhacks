@@ -17,7 +17,7 @@ Labels: **[Tested]** means it was run or measured in this audit. **[Read]** mean
 > | Synthetic fires and held-out evaluation | **Built and measured** (synthetic only, 22 Dec): see `docs/ps1_blackout/README.md` |
 > | Local wind / source reliability | **Built, not used**: `wind.py`, `source_trust.py` are not consumed by the forecast model |
 > | Router / `mm/` as a live path | **Still open**: `replay.py` does not use `mm/`; `mm/plugins.py::m2_blend_cnn` is a stored-CSV lookup |
-> | M5 image input | **Still broken**: `mm/m5_image.py` writes `thermal_unit="norm"`, which `clean.py` rejects and drops |
+> | M5 image input | **Unit fixed**: M5 writes `fraction`, so image readings pass cleaning; `replay.py` takes no image files and no image input is scored |
 > | `predict.py` cached mode / hardcoded cutoffs / blind-only filter | **Still true for `predict.py`**, which is now explicitly an experiment record; use `replay.py` |
 > | Clean-install test on another machine | **Not verified in this audit** (team reports a fresh-copy offline run) |
 > | Test suite | **Partial in the audit environment**: 22 passed, 1 skipped; `torch`, `lightgbm`, `rasterio`, `ortools`, `fastapi` were missing |

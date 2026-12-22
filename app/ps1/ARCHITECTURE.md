@@ -19,7 +19,7 @@ This directory is the **runnable PS1 implementation**. The supported entry point
 | Synthetic fires and unseen-fire scoring (`synthetic.py`, `forecast_eval.py`) | Implemented and measured (synthetic only, not the shipped weights) | `docs/ps1_blackout/synthetic_scores.json`; `docs/ps1_blackout/README.md` |
 | Earlier v1 LightGBM + isotonic experiment (`pipeline.py`, `predict_blind.py`, `robust.py`, etc.) | Implemented experiment; superseded as the main entry point by `replay.py` | `docs/ps1_blackout/reports/` |
 
-**Not built:** a live multi-model router inside `replay.py`, an agent, image input working end to end, a Mission 01 trust endpoint in the PS1 API (the Mission 01 trust layer exists separately in `app/risk/trust.py` but is not integrated here), and real blind-scenario accuracy evidence (no blind truth).
+**Not built:** a live multi-model router inside `replay.py`, an agent, image input wired into `replay.py`, a Mission 01 trust endpoint in the PS1 API (the Mission 01 trust layer exists separately in `app/risk/trust.py` but is not integrated here), and real blind-scenario accuracy evidence (no blind truth).
 
 ## Task and data contract
 
@@ -200,7 +200,7 @@ Saved-model forecasts on CAL01 are **in-sample/optimistic** because the saved we
 
 - **One calibration fire:** every trained score comes from CAL01, which was also used for tuning. The five cutoffs are correlated. Treat scores as optimistic, not held-out evidence.
 - **Unseen fires:** measured 22 Dec on synthetic fires only; see `docs/ps1_blackout/README.md`. The fires come from our own simulator on the same terrain, so this is not evidence about real fires.
-- **M5 image input does not work end to end:** `mm/m5_image.grid_to_packets` writes `thermal_unit = "norm"`, but `clean.THERMAL_UNITS` accepts only `fraction` and `pct`; every image-derived reading is dropped as an unknown unit.
+- **M5 image input is not wired in:** M5 writes `fraction`, so image readings pass cleaning; `replay.py` takes no image files and no image input is scored.
 - **Router/replay are separate paths:** `replay.py` does not call `mm/`. `mm/plugins.py::m2_blend_cnn` looks up stored rows in `blind_predictions_v3.csv`; it is not a live model. Do not describe the router as live.
 - **Not integrated:** `source_trust.source_scores` and `wind.local_wind` are implemented and tested but are not consumed by `features.build`/`forecast.predict_snapshot`.
 - **`predict.py` is old:** hardcoded `CUTOFFS`, blind scenarios only, `cached` mode returns stored rows. Use `replay.py`.

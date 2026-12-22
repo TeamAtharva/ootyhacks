@@ -111,3 +111,20 @@ def test_too_large_grid_is_refused_clearly():
                                  "y_m": [i // 70 * 100 for i in range(4900)]})
     with pytest.raises(ValueError, match="at most 64x64"):
         adapt.adapt(t)
+
+
+def test_image_thermal_packets_survive_cleaning(tmp_path):
+    Image = pytest.importorskip("PIL.Image")
+    from mm.detector import detect
+
+    png = tmp_path / "thermal.png"
+    img = Image.new("L", (64, 64), 0)
+    img.paste(255, (10, 10, 14, 14))
+    img.save(png)
+    found = detect(png)
+    packets = found["df"].assign(scenario_id="TEST_A")
+    tables = make_tables()
+    tables["thermal_packets"] = pd.concat([tables["thermal_packets"], packets], ignore_index=True)
+    snap = build_snapshot(tables, "TEST_A", 6)
+    assert (snap["thermal"].source_id == "IMG").sum() == len(packets) > 0
+    assert not snap["report"]["unknown_thermal_units"]

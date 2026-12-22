@@ -63,7 +63,7 @@ Files in `ooty_hacks/data/ps1/`: `thermal_packets.csv` (60,533 rows, ~5,012 inva
 | M2 | LightGBM + isotonic | Gradient-boosted trees, GOSS + EFB | Ke et al., NeurIPS 2017 | trained by us | built (`app/ps1/pipeline.py`) |
 | M3 | ASUFM | Swin U-net + spatial attention + focal modulation | IEEE CAI 2024 pp.1536-1541; github.com/bronteee/fire-asufm | Kaggle token needed | not run |
 | M4 | fire-spread-forecast-v1-small | U-Net, 1.94M params, from scratch on 258 western-US fires | Hugging Face eitanlebras | public | not run |
-| M5 | Image-to-grid reader | resize + threshold to 64x64 | ours | none | not built |
+| M5 | Image-to-grid reader | resize + threshold to 64x64 | ours | none | built, passes cleaning, unscored |
 | M6 | Greedy crew planner | Greedy over forecast probabilities | ours | none | built (`app/ps1/crew.py`) |
 
 ## Measured so far (CAL01 only, M1+M2)

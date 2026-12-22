@@ -16,7 +16,7 @@ It reads any organizer-style folder through the adapter, predicts with saved wei
 
 1. **Verify the full test suite and a clean offline run** in a fresh environment with all packages from `requirements.txt`; in the current environment `tests/test_ps1_tactical.py` gave 14 passed, `tests/test_risk_trust.py tests/test_fwi.py tests/test_patches.py` gave 22 passed and `tests/test_features.py tests/test_dataset.py` gave 7 passed after installing `lightgbm`/`torch`/`rasterio`/`pyarrow`, while `ortools` and `fastapi` are still missing, blocking `test_crew.py` and `test_api/test_api.py`.
 2. **Confirm the scoring metric and whether the known ignition cell may be used for blind scenarios** with the organizers. Deadline is answered: **24 December 2026**. See `docs/ps1_blackout/ORGANIZER_QUESTIONS.md`.
-3. **Fix M5 image unit mismatch** (`thermal_unit="norm"` is rejected by `clean.py`) if image input will be shown as working end to end.
+3. **M5 image input:** unit fix done (M5 writes `fraction`, so image readings pass cleaning; `replay.py` takes no image files and no image input is scored). Wire it into `replay.py` only if image input will be shown.
 4. **Decide the role of `app/ps1/mm/` router**: wire it into `replay.py`, or stop presenting it as live. Its `m2_blend_cnn` plugin currently looks up stored rows in `blind_predictions_v3.csv`.
 5. **Rehearse the offline demo** (`replay.py` → `app/ui/build_map.py` → `app/api/main.py`) and keep all scores labelled with the CAL01 caveat.
 
@@ -34,7 +34,7 @@ Explicitly not planned unless the team decides otherwise: more M2/physics tuning
 ## Mission 01 extensions status
 
 - **#21 Calibrated trust & uncertainty** (`app/risk/trust.py`): **implemented and fixture-tested; real-data measurement blocked**. Validation-only prior-shift + Platt/logit calibration, reliability/ECE/Brier vs no-skill, split-conformal sets/intervals at 0.90/0.95, robust feature-distance OOD and low-support/`untrusted` flags, and trusted/untrusted coverage for both calibrators; `tests/test_risk_trust.py` **16 passed**. `results/trust_report.json` (all six patches) and `results/trust_nilgiris.json` (single patch) are `not_run_insufficient_data`: `lightgbm`/`rasterio`/`pyarrow` are installed here, but `FIRELINE_DATA/processed_patches` is absent and 60/60 expected FIRMS country files are missing under `FIRELINE_DATA/raw/firms_country` (repo `data/raw/firms/` only has 5 India 2012-2016 files, not renamed/copied). **Next:** obtain the missing FIRMS files, build `processed_patches`, then run `python -m app.risk.trust` to measure real held-out calibration/coverage/OOD/low-support rates and trusted/untrusted breakdowns. Its synthetic selftest block is labelled non-evidence.
-- **#18 Satellite/CV evidence fusion**: not built end to end; M5 image reader is partial and currently unusable due to the unit mismatch.
+- **#18 Satellite/CV evidence fusion**: partial; M5 writes `fraction`, so image readings pass cleaning; `replay.py` takes no image files and no image input is scored.
 - **#23 Grounded explanation evaluation** (`eval/grounded/`): not built.
 - **#19 Multi-biome data foundation**: partially implemented (`app/data/dataset.py`); no `app/data/unified.py`.
 - **#20 Cross-biome transfer evaluation**: implemented and evaluated on six patches; results are mixed and low-power for Blue Mountains/Wood Buffalo.

@@ -156,7 +156,7 @@ All policies share the same 6 units, travel/arrival window, capacity, cooldown a
 - The older v1 greedy result (`157 of 1,693` vs `42` random) used a different pipeline; the current table supersedes it.
 
 **Other 22 Dec results and audit findings (from `SUMMARYOFWORK.TXT`, `WHAT_ALL_YOU_NEED_TO_IMPROVE.md`, and code inspection):**
-- M5 image input does **not** work end to end: `mm/m5_image.grid_to_packets` sets `thermal_unit="norm"`; `clean.THERMAL_UNITS` accepts only `fraction`/`pct`, so every image reading is dropped and reported as an unknown unit.
+- M5 image input: M5 writes `fraction`, so image readings pass cleaning; `replay.py` takes no image files and no image input is scored (fixed 22 Dec; detector → cleaning test added).
 - Router/replay are separate paths: `replay.py` does not use `app/ps1/mm/`; `mm/plugins.py::m2_blend_cnn` looks up stored rows in `app/ps1/blind_predictions_v3.csv`.
 - Unseen synthetic-fire scores (6 train, 4 test fires, one test fire had almost no fire): mean PR-AUC burning .339 / affected .695 / new in 30 min .093 / new in 60 min .189, against .068 / .641 / .018 / .036 for the physics fallback. Synthetic only, never to be mixed with CAL01 numbers.
 - `source_trust.py` and `wind.py` are implemented and tested but not consumed by the saved forecast model.

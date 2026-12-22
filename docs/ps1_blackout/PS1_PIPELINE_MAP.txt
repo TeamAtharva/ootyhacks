@@ -2,7 +2,7 @@ PS1 "THE BLACKOUT" - PIPELINE MAP (what each piece contributes)
 Team 0TY141. Planning record, written 2026-12-22. docs/FINAL_ARCHITECTURE.md stays as the model list.
 Since then: a first version of runs 4 and 5 is in app/ps1/mm (not yet used by app/ps1/replay.py), and runs 6 and 7 are done.
 Status note (22 Dec, HEAD 3f2b558): the supported command is app/ps1/replay.py with saved weights in app/ps1/weights/.
-The M5 image reader exists but writes thermal_unit="norm", which app/ps1/clean.py rejects, so image input is NOT working end to end.
+The M5 image reader writes thermal_unit="fraction" and passes cleaning, but replay.py takes no image files and no image input is scored.
 The mm/ router is an experiment only; mm/plugins.py::m2_blend_cnn reads stored rows from app/ps1/blind_predictions_v3.csv.
 Scores below count only cells that are truly not yet affected.
 

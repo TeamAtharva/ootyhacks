@@ -204,7 +204,7 @@ Status as of 22 Dec 2026: this list mixes the Mission 01 prototype with newer PS
 - NDWS data download and neural spread model on the RTX 5060.
 - Burned-area cross-check on the other five patches.
 - Unseen-fire score on a second real fire for the PS1 saved model (the synthetic-fire score is measured on synthetic fires only (22 Dec), see docs/ps1_blackout/README.md).
-- M5 image input end to end (currently blocked by `"norm"` unit being rejected).
+- M5 image input wired into `replay.py` and scored (readings pass cleaning only).
 
 ## 7. Limits to remember
 

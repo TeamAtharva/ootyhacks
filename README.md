@@ -23,7 +23,7 @@ This needs no internet and no GPU. It writes `forecasts.csv`, `crew_plan.csv` an
 - Saved model used by `replay.py` (`train.py --check`): burning `.454`, affected `.957`; new-fire `.525 / .665` with `given_unaffected=True` on truly unaffected cells, `.365 / .521` default on truly unaffected cells, `.257 / .411` default on all burnable cells, `.132 / .236` on all burnable cells without the `(1 - affected_now)` factor.
 - **All real-fire scores come from one calibration fire (CAL01) that was also used for tuning.** Expect lower scores on unseen data; blind truth is unavailable.
 
-**Known gaps:** unseen-fire score measured on synthetic fires only (22 Dec), see docs/ps1_blackout/README.md; router (`app/ps1/mm/`) not used by replay; M5 image input broken end to end (`"norm"` unit rejected by cleaning); organizer scoring metric still `TODO: confirm`. Status: [ISSUE_STATUS.md](ISSUE_STATUS.md), priorities: [ROADMAP.md](ROADMAP.md).
+**Known gaps:** unseen-fire score measured on synthetic fires only (22 Dec), see docs/ps1_blackout/README.md; router (`app/ps1/mm/`) not used by replay; M5 image input passes cleaning but is not wired into replay or scored; organizer scoring metric still `TODO: confirm`. Status: [ISSUE_STATUS.md](ISSUE_STATUS.md), priorities: [ROADMAP.md](ROADMAP.md).
 
 ## Mission 01 "The Fireline" prototype
 

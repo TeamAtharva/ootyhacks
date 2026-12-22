@@ -167,7 +167,7 @@ Scores are Burning / 30 min / 60 min PR-AUC. "-" = never scored on its own.
 5.10 M5 image reader (rule, not trained)
     Input : PNG, JPG or TIF picture.
     Gives : 64 x 64 heat grid.
-    Adds  : nothing yet. Its unit name is rejected by cleaning (section 10).
+    Adds  : nothing yet. Its readings pass cleaning but replay takes no images.
 
 5.11 M6 crew planner (rules, not trained)
     Input : forecast, unit start cell, speed, capacity, rest time.
@@ -301,8 +301,8 @@ Not finished
  2. The five checkpoints come from the same fire, so they are not independent.
  3. On BLIND fires our predicted number of new cells runs 5-35% above what CAL01
     showed. Nobody can check it.
- 4. Image input: M5 writes unit "norm", cleaning accepts only "fraction" and "pct",
-    so every image reading is thrown away.
+ 4. Image input: the unit bug is fixed, so image readings pass cleaning.
+    The replay command still takes no image files, and no image input is scored.
  5. Router and replay are two separate paths. Do not describe the router as live.
  6. Weakest cutoffs: "burning now" drops to about .27 late in the fire (54, 66).
  7. Grids larger than 64 x 64 are not supported.
@@ -352,7 +352,7 @@ M1                       NO        Keep as record.
 Unseen-fire evaluation   YES       Synthetic fires measured 22 Dec; add a second real fire if available.
                                   Judges score predictive accuracy.
 Router                   YES       Connect it to replay, or stop presenting it.
-Image reader (M5)        YES       Accept unit "norm"; test one image through.
+Image reader (M5)        PARTIAL   Passes cleaning; not wired into replay.
 Crew planner             YES       Re-scored on CAL01 (physics-only and saved-model
                                   in-sample); CVaR lost to Adaptive; validate on
                                   an unseen fire.

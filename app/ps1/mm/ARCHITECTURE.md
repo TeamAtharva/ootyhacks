@@ -5,7 +5,7 @@ This package is an **experimental multi-model router** for PS1. It is **not** ca
 ## Scope and status
 
 - **Implemented:** input detection/column mapping (`detector.py`), output contract validation (`contract.py`), model registry (`registry.json`), weighted router/ensemble with fallback (`router.py`), M5 image-to-grid reader (`m5_image.py`), plugin shims (`plugins.py`), Wildfire-FM zero-shot adapter (`wfm_adapter.py`), and a manual test (`test_mm.py`).
-- **Not implemented / not live:** `replay.py` does not import this package; M3/M4 weights are not present (`skip` in registry); M6 is not a plugin here; image input does not survive cleaning (see limitations).
+- **Not implemented / not live:** `replay.py` does not import this package; M3/M4 weights are not present (`skip` in registry); M6 is not a plugin here; image input is not wired into replay (see limitations).
 
 ## Flow
 
@@ -15,7 +15,7 @@ This package is an **experimental multi-model router** for PS1. It is **not** ca
 4. **`plugins.py`** provides:
    - `plugins:m1_ca` — physics-only prior/simulation from `pipeline.py`, `stages.py`, `prior.py` (the fallback; registry weight 0.0).
    - `plugins:m2_blend_cnn` — **reads stored rows from `app/ps1/blind_predictions_v3.csv`** for the requested scenario/cutoff and raises `LookupError` if absent. This is a lookup of precomputed predictions, not a model run.
-5. **`m5_image.py`** converts an image (PNG/JPG/TIFF) to grayscale, resizes to 64x64, min-max normalises, and turns cells above 0.6 into thermal packet rows.
+5. **`m5_image.py`** converts an image (PNG/JPG/TIFF) to grayscale, resizes to 64x64, min-max normalises, and turns cells above 0.6 into thermal packet rows (unit `fraction`; the caller must add `scenario_id`).
 6. **`wfm_adapter.py`** (copied from the 22 Dec handover) is a Wildfire-FM zero-shot adapter: our 64x64 grid → 16-channel tensor → 5 seed U-Nets → per-cell score. It imports weights from a hardcoded Windows path `C:\Users\Som Praneeth\Documents\sota_models\weights\RAI-Lab__Wildfire-FM` which is not in this repository, so it does not run out of the box. It is not registered in `registry.json` and not used by `replay.py`.
 
 ## Inputs and outputs
@@ -46,7 +46,7 @@ The manual test checks detection on real and messy inputs (renamed columns JSON,
 
 ## Known limitations
 
-- **M5 image input is dropped by cleaning:** `grid_to_packets` sets `thermal_unit = "norm"`, while `app/ps1/clean.py` accepts only `"fraction"` and `"pct"`. Every image-derived reading is reported as an unknown unit and discarded. Image input is therefore not working end to end.
+- **M5 image input stops at cleaning:** M5 writes `fraction`, so image readings pass cleaning; `replay.py` takes no image files and no image input is scored. It assumes brighter means hotter and that the image covers the whole 64x64 grid (`TODO: confirm`).
 - **M2 plugin is not a model:** `m2_blend_cnn` performs a CSV lookup keyed only by `scenario_id` and `cutoff_step`; it cannot generalise to renamed scenarios or new checkpoints, and will fail over to M1 in the router.
 - **Router is not wired into replay:** the supported command uses saved weights directly (`app/ps1/forecast.py`), not this registry/router.
 - **M5 assumptions:** brighter = hotter, whole image = whole 64x64 grid, `event_step = 0`; `TODO: confirm`.

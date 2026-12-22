@@ -45,7 +45,7 @@
 - [x] Build patch-aware six-patch tables: `app/data/dataset.py` (planned name was `app/data/unified.py`) and `tests/test_dataset.py` ([#19](https://github.com/TeamAtharva/ootyhacks/issues/19)) — 22 Dec
 - [x] Build matched held-out patch evaluation and baselines: `app/risk/evaluate.py` and `app/risk/transfer.py` ([#20](https://github.com/TeamAtharva/ootyhacks/issues/20)) — 22 Dec; results mixed
 - [x] MCD64A1 access checked 20 Dec: works with no login through the Planetary Computer (`../../research/fetch_burned_area.py`); 2012-2016 fetched (60 months); 16.1% of FIRMS detections match a burn date within 8 days, 5.9% by chance; older month-shuffle 15.8%/0.4% retired
-- [ ] Assess imagery/CV evidence only after source, latency, license, and coverage checks ([#18](https://github.com/TeamAtharva/ootyhacks/issues/18)) — M5 image reader exists but `"norm"` unit is rejected by cleaning, so image input does not work end to end
+- [ ] Assess imagery/CV evidence only after source, latency, license, and coverage checks ([#18](https://github.com/TeamAtharva/ootyhacks/issues/18)) — M5 image readings pass cleaning; not wired into replay
 
 ## Next
 - [x] Calibration, uncertainty, conformal and trust code ([#21](https://github.com/TeamAtharva/ootyhacks/issues/21)) — `app/risk/trust.py` implemented and fixture-tested (`tests/test_risk_trust.py`, **16 passed**)
@@ -55,7 +55,7 @@
 - [x] Unseen synthetic-fire score measured 22 Dec (`docs/ps1_blackout/synthetic_scores.json`)
 - [ ] Decide whether to connect `app/ps1/mm/` router to replay or remove it from the pitch
 - [x] Re-score crew planner on CAL01 with physics-only and saved-model forecasts (#2) — `docs/ps1_blackout/outputs/crew_policies.json`: Adaptive 125/1,693 (~7%) physics-only, 219 (~13%) saved-model in-sample; new CVaR policy 120.8/210.6 loses to Adaptive (negative result kept). Remaining: unseen-fire validation
-- [ ] Fix M5 image unit handling and test one image end to end
+- [x] Fix M5 image unit handling and test one image through detector and cleaning
 - [ ] Clean-install test on another machine (`tests/test_crew.py` needs `ortools`; `tests/test_api` needs `fastapi`; `torch`/`lightgbm`/`rasterio`/`pyarrow` installed here)
 - [x] Data cards, findings, limitations, disclosure updated through 22 Dec
 - [ ] Demo practice and final offline rehearsal

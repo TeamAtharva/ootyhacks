@@ -84,7 +84,7 @@ All dates are commit dates from the local Git history (2026). "Implemented" mean
   - M1 (cellular-automaton physics prior/simulator): built in `app/ps1/prior.py`, later GPU ensemble in `docs/ps1_blackout/m1_cellular_automaton/`.
   - M2 (LightGBM + isotonic; later blend/MLP/ExtraTrees and CNN experiments): built in `app/ps1/pipeline.py` and `docs/ps1_blackout/m2_ml_blend/`; the saved-model version is now `app/ps1/{models,train,forecast}.py`.
   - M6 (greedy crew planner): built in `app/ps1/crew.py`; the current stateful planner is `app/ps1/tactical.py`.
-  - M3 (ASUFM), M4 (`eitanlebras` U-Net): **not run**; no weights present. M5 (image-to-grid reader): implemented in `app/ps1/mm/m5_image.py` but its `thermal_unit="norm"` output is rejected by cleaning, so image input does not work end to end.
+  - M3 (ASUFM), M4 (`eitanlebras` U-Net): **not run**; no weights present. M5 (image-to-grid reader): implemented in `app/ps1/mm/m5_image.py` and M5 writes `fraction`, so image readings pass cleaning; `replay.py` takes no image files and no image input is scored.
   - The detector, registry and router were later built as an **experiment** in `app/ps1/mm/` (`c96c46e`), but `replay.py` does **not** use them; `mm/plugins.py::m2_blend_cnn` is a stored-CSV lookup, not a live model.
   - **Current reality:** supported PS1 execution (`app/ps1/replay.py`) calls the saved-weight pipeline directly, not the router.
 - **References to old paths:** the document mentions `ooty_hacks/data/ps1` and `../../m2` layouts from before the `dab7a7a` reorganization. Those are historical paths, not current run commands.
@@ -152,4 +152,4 @@ For the runnable repository:
 2. **Mission 01 six-patch extension:** `app/data/dataset.py` builds patch-aware tables → `app/risk/evaluate.py` and `app/risk/transfer.py` produce six-patch risk and LOBO results.
 3. **PS1 Blackout:** `app/ps1/replay.py` runs `clean/adapt → features/prior → saved Blend+CNN forecast → constraints → tactical crew planner` and writes forecasts, crew plan and run info; `app/api` serves the run read-only; `app/ui` builds an offline map. Experimental M1/M2 variants and retained outputs are under `docs/ps1_blackout/`.
 
-The live router, image input working end to end, and Mission 01 agent/UI are not complete. Synthetic unseen-fire evaluation for the trained recipe is measured (synthetic only); Mission 01 Stage 2 trust code is in `app/risk/trust.py` (fixture-tested; real six-patch measurement blocked), separate from PS1 calibration.
+The live router, image input wired into the replay, and Mission 01 agent/UI are not complete. Synthetic unseen-fire evaluation for the trained recipe is measured (synthetic only); Mission 01 Stage 2 trust code is in `app/risk/trust.py` (fixture-tested; real six-patch measurement blocked), separate from PS1 calibration.
