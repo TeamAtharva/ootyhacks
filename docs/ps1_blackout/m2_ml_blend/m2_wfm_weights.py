@@ -1,7 +1,7 @@
-"""Wildfire-FM zero-shot (via mm/wfm_adapter.py) instead of M1; same metric. Score router weight of M1 (physics) mixed into M2 blend, CAL01 leave-one-cutoff-out. Rank-average, same metric as m2_cnn_blend.py.
-Run: cd app/ps1 && python ../../m2/m2_router_weights.py. Linked from FINAL_WORKFLOW_PLAN.md run 2 follow-up. Prints stdout only."""
+"""Wildfire-FM zero-shot (via app/ps1/mm/wfm_adapter.py) instead of M1; same metric as m2_router_weights.py. CAL01 leave-one-cutoff-out, rank-average.
+Run: cd app/ps1 && python ../../docs/ps1_blackout/m2_ml_blend/m2_wfm_weights.py. Needs external Wildfire-FM weights (see wfm_adapter.py) and is not runnable out of the box. Prints stdout only."""
 import sys, os, numpy as np, pandas as pd
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "..", "app", "ps1"))
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "app", "ps1"))
 import m2_boost as B, m2_blend as BL, m2_cnn as C
 from m2_cnn_blend import blend_preds
 from scipy.stats import rankdata
