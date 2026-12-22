@@ -52,12 +52,22 @@ def ignition_model():
     return lgb.LGBMClassifier(n_estimators=200, learning_rate=0.05, num_leaves=15, verbose=-1).fit(X, h.ignited_next_step)
 
 
+def neighbour(g, dr, dc, fill=0.0):
+    """Value of cell (r+dr, c+dc) at (r, c). Off-grid neighbours get `fill`, so nothing wraps."""
+    out = np.full(g.shape, fill, dtype=float)
+    r, c = g.shape
+    out[max(0, -dr):r - max(0, dr), max(0, -dc):c - max(0, dc)] = \
+        g[max(0, dr):r - max(0, -dr), max(0, dc):c - max(0, -dc)]
+    return out
+
+
 def pair_probs(ign, ter, wu, wv):
     elev = grid(ter, "elevation"); fuel = np.nan_to_num(grid(ter, "fuel_density"), nan=0.3); moist = grid(ter, "fuel_moisture")
     P = np.zeros((len(OFFS), N, N))
     for k, (dr, dc) in enumerate(OFFS):  # source cell j = target + (dr,dc)... p[k][i] = prob j->i
         dist = 100 * np.hypot(dr, dc)
-        src_elev = np.roll(elev, (-dr, -dc), (0, 1))
+        src_elev = neighbour(elev, dr, dc, np.nan)
+        src_elev = np.where(np.isnan(src_elev), elev, src_elev)
         slope = np.degrees(np.arctan2(elev - src_elev, dist))
         # direction j->i is (-dr,-dc) in (row,col); rows grow with y
         dx, dy = -dc, -dr
@@ -73,7 +83,7 @@ def simulate(b0, a0, P, steps, scale, stay):
     for _ in range(steps):
         surv = np.ones((N, N))
         for k, (dr, dc) in enumerate(OFFS):
-            bj = np.roll(b, (-dr, -dc), (0, 1))
+            bj = neighbour(b, dr, dc)
             surv *= 1 - np.clip(scale * P[k], 0, 1) * bj
         new = (1 - a) * (1 - surv)
         b = b * stay + new; a = np.clip(a + new, 0, 1); new_tot += new

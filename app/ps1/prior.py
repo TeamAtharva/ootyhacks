@@ -18,7 +18,7 @@ def prior_state(ign, ter, wx, scn, cutoff, ign_cell, scale, stay, block=3):
             P = pair_probs(ign, ter, *wind_at(wx, scn, cutoff, t))
         surv = np.ones((N, N))
         for k, (dr, dc) in enumerate(OFFS):
-            surv *= 1 - np.clip(scale * P[k], 0, 1) * np.roll(b, (-dr, -dc), (0, 1))
+            surv *= 1 - np.clip(scale * P[k], 0, 1) * neighbour(b, dr, dc)
         new = (1 - a) * (1 - surv)
         b = b * stay + new; a = np.clip(a + new, 0, 1)
     return b, a
@@ -41,7 +41,7 @@ def prior_assim(ign, ter, wx, th, scn, cutoff, ign_cell, scale, stay, w=0.5, thr
             P = pair_probs(ign, ter, *wind_at(wx, scn, cutoff, t))
         surv = np.ones((N, N))
         for k, (dr, dc) in enumerate(OFFS):
-            surv *= 1 - np.clip(scale * P[k], 0, 1) * np.roll(b, (-dr, -dc), (0, 1))
+            surv *= 1 - np.clip(scale * P[k], 0, 1) * neighbour(b, dr, dc)
         new = (1 - a) * (1 - surv)
         b = b * stay + new; a = np.clip(a + new, 0, 1)
         from scipy.ndimage import maximum_filter
