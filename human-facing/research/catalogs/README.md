@@ -21,6 +21,9 @@ These catalogs consolidate and de-duplicate:
 - `human-facing/hackathon/reference/OOTY_HACKS_Resource_Bank.md` (Parts A, B, C1-C7)
 - `human-facing/research/attachments/problemStatement.pdf` and `PS1_THE_BLACKOUT_Participant_Release.pdf`
 - `human-facing/research/attachments/Fireline_Ignition_Causes_100.docx`
+- `human-facing/hackathon/inputs/Fireline_Datasets_1.xlsx` (22 Dec handover update)
+- `human-facing/hackathon/reference/PS2_THE_GHOST_POPULATION_Participant_Mission.pdf` (22 Dec handover extra)
+- `data/` local checkout (git-ignored; see `human-facing/research/catalogs/DATASETS.md` section G)
 - `human-facing/research/PRIOR_WORK.md`, `MODEL_COMBINATION.md`, `ARCHITECTURE_OVERHAUL.md`
 - Code inspection of `app/data/`, `app/risk/`, `app/spread/`, `app/crew/`, `app/ps1/`, `docs/ps1_blackout/`
 

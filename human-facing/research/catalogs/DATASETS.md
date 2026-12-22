@@ -100,4 +100,22 @@ Licences marked `TODO: confirm` have not been verified on the source page; do no
 - Data cards (per-dataset details): `human-facing/research/DATA_CARDS.md`
 - Findings and limitations: `human-facing/research/FINDINGS.md`, `human-facing/research/LIMITATIONS.md`
 - Disclosure log (what was actually used): `human-facing/hackathon/submission/DISCLOSURE.md`
-- Source spreadsheets: `human-facing/research/attachments/Wildfire_Datasets_Master.xlsx` (28 rows), `human-facing/hackathon/inputs/Fireline_Datasets.xlsx` (22 + starter pack), `docs/ps1_blackout/Fireline_Benchmark_Model_Downloads.xlsx` (17 benchmark rows)
+- Source spreadsheets: `human-facing/research/attachments/Wildfire_Datasets_Master.xlsx` (28 rows), `human-facing/hackathon/inputs/Fireline_Datasets.xlsx` (22 + starter pack), `human-facing/hackathon/inputs/Fireline_Datasets_1.xlsx` (updated 22 Dec handover copy: 23 rows, adds "How the size was found"), `docs/ps1_blackout/Fireline_Benchmark_Model_Downloads.xlsx` (17 benchmark rows)
+
+## G. Local dataset checkout (22 Dec 2026)
+
+The local, git-ignored `data/` folder now holds the deduplicated dataset handover from Praneeth's `ooty_hacks_PENDRIVE` copy (320 original files plus `data/README.md`):
+
+| Folder | Contents |
+|---|---|
+| `data/labels/` | `firms_patch_counts.csv` |
+| `data/raw/firms/` | 5 India FIRMS VIIRS-SNPP CSVs (2012-2016) + `.done` |
+| `data/raw/patches/` | 6 patches × (`dem.tif`, `worldcover.tif`, `osm_roads.json`, `weather/2012..2025.csv`) |
+| `data/raw/mcd64a1/nilgiris/` | 180 monthly GeoTIFFs (2012-2016) |
+| `data/raw/atlas/nilgiris/` | 21 files (day_of_burn, direction, fire_line, speed, ignitions.csv) |
+| `data/ps1/` | PS1 organizer packet: `calibration_truth.csv`, `checkpoints.csv`, `scenario_catalog.csv`, `sensor_sources.csv`, `thermal_packets.csv`, `weather_packets.csv`, `core_reference/{historical_transitions,resources,terrain,weather}.csv` |
+| `data/ps2/` | 6 CSVs extracted from `FINAL_ALL_DATASETS.zip` (`detector_outputs.csv`, `habitat_by_wave.csv`, `reference_occupancy.csv`, `sites.csv`, `species.csv`, `surveys.csv`); not used by current Fireline/PS1 code |
+
+`data/` is git-ignored (`/data/` in `.gitignore`) and is not part of commits. The handover archives `datasets_all.zip` and `FINAL_ALL_DATASETS.zip`, the duplicate `_team_repo_latest_code/` copy, and duplicate `m1/`, `m2/`, `hackathon/`, `research/` folders were **not** copied. Unique extras from the handover were placed outside `data/`: `app/ps1/mm/wfm_adapter.py`, `docs/ps1_blackout/m2_ml_blend/m2_wfm_weights.py`, `human-facing/hackathon/inputs/Fireline_Datasets_1.xlsx`, and `human-facing/hackathon/reference/PS2_THE_GHOST_POPULATION_Participant_Mission.pdf`. The nested `PS2_THE_GHOST_POPULATION_Datasets_Final.zip` was not copied because its 6 CSVs are extracted as `data/ps2/`.
+
+Path gaps in the handover: `app/data/dataset.py` expects `data/raw/firms_country/viirs-snpp_{year}_{country}.csv`, but the handover has only `data/raw/firms/viirs-snpp_{2012..2016}_India.csv` (no Indonesia/Australia/Canada, no 2017-2025). The earlier `app/data/features.py` expects `data/raw/firms/india_{year}.csv`. Nothing was renamed or copied twice; see `data/README.md`.

@@ -22,6 +22,7 @@ All modules import PS1 data/helpers through `app/ps1` and read organizer PS1 CSV
 | `m2_robust_final.py` | Reruns the corruption test on the final blend + 30% augmented CNN at corruption levels 1 and 2; retained logs `robust_final_l1.log`, `robust_final_l2.log`. |
 | `m2_router_weights.py` | Sweeps M1 physics weight mixed into the blend; confirms M1 weight 0 (at 0.1 only +.013/+.014, below the +.02 bar). |
 | `m2_seed_spread.py` | Repeats the CNN+blend LOCO experiment with different seed offsets (seed 0/1/2); retained logs `seed_spread_1.log`, `seed_spread_2.log`. |
+| `m2_wfm_weights.py` | Wildfire-FM zero-shot variant of `m2_router_weights.py` (copied from the 22 Dec handover). It imports `app/ps1/mm/wfm_adapter.py`, which needs external Wildfire-FM weights not present in this repository. `wfm_weights.log` in the handover was empty (not copied). |
 | `m2_eval.py` also serves as the baseline harness for later scripts; imports use the original flat layout. |
 
 ## Results

@@ -112,6 +112,10 @@ Canonical inventory of papers, models, repositories and benchmarks referenced in
 | Fireline_Benchmark_Model_Downloads.xlsx | `docs/ps1_blackout/` | 17 benchmark rows; checked 21 Dec |
 | OOTY_HACKS_Resource_Bank.docx / .md | `human-facing/hackathon/reference/` and `human-facing/hackathon/inputs/` | Part A Mission 01, Part B Mission 02, C1-C7 rules/prep/attribution |
 | Fireline_Ignition_Causes_100.docx | `human-facing/research/attachments/` | 100 causes, 8 categories, 30/47/23 verification; FIRMS has no cause labels |
+| Fireline_Datasets_1.xlsx | `human-facing/hackathon/inputs/` | Updated 22 Dec handover dataset inventory (23 rows, adds "How the size was found") |
+| PS2_THE_GHOST_POPULATION_Participant_Mission.pdf | `human-facing/hackathon/reference/` | Mission 02 briefing received in the 22 Dec handover; not part of current Fireline/PS1 scope |
+| Wildfire-FM adapter | `app/ps1/mm/wfm_adapter.py` | Copied from 22 Dec handover; needs external weights and is not wired into `replay.py` |
+| m2_wfm_weights.py | `docs/ps1_blackout/m2_ml_blend/` | Wildfire-FM weight sweep variant; not run |
 | problemStatement.pdf | `human-facing/research/attachments/` | Mission 01 official constraints |
 | PS1_THE_BLACKOUT_Participant_Release.pdf | `docs/ps1_blackout/` | PS1 bonus mission briefing |
 | PS1_THE_BLACKOUT_Wind_Shift_Datasets.zip | `docs/ps1_blackout/` | Organizer data packet (11 CSVs) |

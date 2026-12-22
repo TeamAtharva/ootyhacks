@@ -4,7 +4,7 @@ This package is an **experimental multi-model router** for PS1. It is **not** ca
 
 ## Scope and status
 
-- **Implemented:** input detection/column mapping (`detector.py`), output contract validation (`contract.py`), model registry (`registry.json`), weighted router/ensemble with fallback (`router.py`), M5 image-to-grid reader (`m5_image.py`), plugin shims (`plugins.py`), and a manual test (`test_mm.py`).
+- **Implemented:** input detection/column mapping (`detector.py`), output contract validation (`contract.py`), model registry (`registry.json`), weighted router/ensemble with fallback (`router.py`), M5 image-to-grid reader (`m5_image.py`), plugin shims (`plugins.py`), Wildfire-FM zero-shot adapter (`wfm_adapter.py`), and a manual test (`test_mm.py`).
 - **Not implemented / not live:** `replay.py` does not import this package; M3/M4 weights are not present (`skip` in registry); M6 is not a plugin here; image input does not survive cleaning (see limitations).
 
 ## Flow
@@ -16,6 +16,7 @@ This package is an **experimental multi-model router** for PS1. It is **not** ca
    - `plugins:m1_ca` — physics-only prior/simulation from `pipeline.py`, `stages.py`, `prior.py` (the fallback; registry weight 0.0).
    - `plugins:m2_blend_cnn` — **reads stored rows from `app/ps1/blind_predictions_v3.csv`** for the requested scenario/cutoff and raises `LookupError` if absent. This is a lookup of precomputed predictions, not a model run.
 5. **`m5_image.py`** converts an image (PNG/JPG/TIFF) to grayscale, resizes to 64x64, min-max normalises, and turns cells above 0.6 into thermal packet rows.
+6. **`wfm_adapter.py`** (copied from the 22 Dec handover) is a Wildfire-FM zero-shot adapter: our 64x64 grid → 16-channel tensor → 5 seed U-Nets → per-cell score. It imports weights from a hardcoded Windows path `C:\Users\Som Praneeth\Documents\sota_models\weights\RAI-Lab__Wildfire-FM` which is not in this repository, so it does not run out of the box. It is not registered in `registry.json` and not used by `replay.py`.
 
 ## Inputs and outputs
 
