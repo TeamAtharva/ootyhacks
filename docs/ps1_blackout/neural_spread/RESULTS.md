@@ -1,5 +1,178 @@
 # M7 synthetic spread comparison
 
+## Expanded evaluation · #25
+
+**Keep M7 experimental.** On standard packets, raw M7 ranked spread better than the size control and the refitted blend at both horizons. This time no single positive fire explains the mean advantage. The blend still ranked active burning better (0.371450 versus 0.356437). Under heavy damage, M7's spread Brier was worse than simply predicting no new spread. No registry entry is proposed.
+
+[Full per-fire tables, means, win counts and ranges](EXPANDED.md) · [Protocol](ARCHITECTURE.md) · [Machine-readable results](../outputs/neural_spread_expanded.json) · [Work log](CHAITYANYASOLVING.md)
+
+### Main comparison
+
+All ten predictor variants used the same eight synthetic test fires, of which seven had spread positives. These numbers describe ensembles. Parameter counts are per paired member. All Brier means include SYN019, whose active-burning and spread PR-AUC values are undefined.
+
+| Standard packets | PR-AUC 30 min | PR-AUC 60 min | Brier 30 min | Brier 60 min |
+|---|---:|---:|---:|---:|
+| M7 (919,796) | 0.115689 | 0.215620 | 0.007784 | 0.015055 |
+| U-Net 44 (917,976) | 0.110378 | 0.200527 | 0.007813 | 0.015236 |
+| U-Net 32 (491,364) | 0.109604 | 0.196186 | 0.008320 | 0.016567 |
+| Native CNN + blend affected | 0.107834 | 0.192093 | 0.015150 | 0.027641 |
+| Refitted blend | 0.101678 | 0.194165 | 0.007923 | 0.015560 |
+| Persistence | 0.009622 | 0.020140 | 0.008419 | 0.017622 |
+| Distance | 0.019170 | 0.035851 | 0.011198 | 0.031162 |
+| Physics | 0.016740 | 0.035444 | 0.015923 | 0.043530 |
+| M7 + Platt | 0.115689 | 0.215620 | 0.007770 | 0.015043 |
+| Blend + Platt | 0.101678 | 0.194119 | 0.007967 | 0.015567 |
+
+Against width 44, M7 won 6/7 and 7/7 fires on 30- and 60-minute PR-AUC. Removing any one eligible fire left average margins of +0.001222 to +0.007826 and +0.011369 to +0.017584. Against the refitted blend, M7 won 5/7 and 6/7, with corresponding ranges of +0.011155 to +0.017794 and +0.015689 to +0.027186. Individual M7 training seeds varied substantially. Their 60-minute PR-AUC ranged from 0.138477 to 0.221188 (sample SD 0.033448). The experiment does not establish significance across new terrains or training splits.
+
+### Calibration and sensor damage
+
+The extra Platt maps used SYN010–013 only. With standard packets **M7 passed** the four-target rule. Each Brier mean fell and the largest PR-AUC decrease was below 0.000001. Pooled spread ECE fell from 0.003744 to 0.000764 at 30 minutes and from 0.006226 to 0.001328 at 60 minutes. Keep the calibrated variant as a standard-condition experimental candidate. **Reject the extra blend calibration** under this rule. It improved both current-state Brier scores but worsened both spread Brier scores.
+
+| Packet condition | Raw M7 PR-AUC 30 / 60 | Raw M7 Brier 30 / 60 | Calibrated M7 Brier 30 / 60 | Refitted blend PR-AUC 30 / 60 |
+|---|---|---|---|---|
+| Standard | 0.115689 / 0.215620 | 0.007784 / 0.015055 | 0.007770 / 0.015043 | 0.101678 / 0.194165 |
+| Light | 0.097929 / 0.187326 | 0.007904 / 0.015459 | 0.007892 / 0.015664 | 0.072121 / 0.144629 |
+| Heavy | 0.049480 / 0.091851 | 0.008652 / 0.018307 | 0.008526 / 0.019042 | 0.049687 / 0.088248 |
+
+Do not apply the standard calibration universally. At 60 minutes it increased M7 Brier under both damage conditions. Under heavy damage, even the uncalibrated M7 exceeded persistence error (0.008419 / 0.017622). A low persistence Brier is possible because positives are rare. Persistence has no spread ranking signal. The [full score tables](EXPANDED.md) show ECE, strict wins and per-fire variation under all conditions.
+
+### Secondary CAL01 check
+
+The frozen synthetic-trained M7 was evaluated once. In burning / affected / new 30 / new 60 order, PR-AUC was **0.262594 / 0.960318 / 0.146848 / 0.226405** and Brier was **0.061037 / 0.087169 / 0.043055 / 0.078329**. CAL01 is one organizer scenario used for tuning elsewhere. It was excluded from these model fits, calibration and synthetic aggregates. The synthetic generator shares assumptions with the pipeline. Neither result establishes real-world performance.
+
+### Execution and checks
+
+All four requested commands exited 0. Evaluation used the RTX 5060 Laptop GPU with CUDA 13.4, Python 3.14.10 and torch 2.15.0+cu134. The pinned CPU installation (Python 3.12.16, torch 2.11.0+cpu) ran the tests. No dependency files changed. Runtime was **3,571.235 seconds**. Full test results were **112 passed, 11 warnings**. The focused suite passed 11 tests. Compilation was silent.
+
+Independent aggregation checked all 960 model/condition/fire/target records, 240 means, 216 paired comparisons, 48 pooled ECE summaries and 24 seed summaries. All matched. The earlier [six-training-fire report](../outputs/neural_spread.json) remains unchanged.
+
+<details>
+<summary>Commands and output (local environment paths abbreviated)</summary>
+
+```text
+$env:OMP_NUM_THREADS = "4"
+$env:OPENBLAS_NUM_THREADS = "1"
+$env:PYTHONDONTWRITEBYTECODE = "1"
+python -m app.ps1.neural_spread.evaluate --data data/ps1 --seed 0 --steps 600 --members 5 --expanded --cal01 --out docs/ps1_blackout/outputs/neural_spread_expanded.json
+{"train": ["SYN000", "SYN001", "SYN002", "SYN003", "SYN004", "SYN005", "SYN006", "SYN007", "SYN008", "SYN009"], "validation": ["SYN010", "SYN011", "SYN012", "SYN013"], "test": ["SYN014", "SYN015", "SYN016", "SYN017", "SYN018", "SYN019", "SYN020", "SYN021"], "seed": 0, "seeds": [0, 1, 2, 3, 4], "cutoffs": [18, 30, 42, 54, 66], "steps_per_seed": 600, "batch": 16, "crop": 40, "learning_rate": 0.002, "model_class": "ResNet18UNet", "width": 16, "comparator": "models.make_unet (four heads)", "blend_config": {"bag": 5, "lgb_trees": 300, "et_trees": 300, "mlp_epochs": 40, "cnn_seeds": 5, "cnn_steps": 600}, "device": "cuda", "cuda_available": true, "device_name": "NVIDIA GeForce RTX 5060 Laptop GPU", "torch_version": "2.15.0+cu134", "cuda_version": "13.4", "python": "3.14.10", "versions": {"numpy": "2.5.4", "pandas": "3.1.2", "lightgbm": "4.7.0", "scikit-learn": "1.10.0", "scipy": "1.18.1"}}
+  out-of-fold 1/10
+  out-of-fold 2/10
+  out-of-fold 3/10
+  out-of-fold 4/10
+  out-of-fold 5/10
+  out-of-fold 6/10
+  out-of-fold 7/10
+  out-of-fold 8/10
+  out-of-fold 9/10
+  out-of-fold 10/10
+  out-of-fold 1/10
+  out-of-fold 2/10
+  out-of-fold 3/10
+  out-of-fold 4/10
+  out-of-fold 5/10
+  out-of-fold 6/10
+  out-of-fold 7/10
+  out-of-fold 8/10
+  out-of-fold 9/10
+  out-of-fold 10/10
+  out-of-fold 1/10
+  out-of-fold 2/10
+  out-of-fold 3/10
+  out-of-fold 4/10
+  out-of-fold 5/10
+  out-of-fold 6/10
+  out-of-fold 7/10
+  out-of-fold 8/10
+  out-of-fold 9/10
+  out-of-fold 10/10
+  out-of-fold 1/10
+  out-of-fold 2/10
+  out-of-fold 3/10
+  out-of-fold 4/10
+  out-of-fold 5/10
+  out-of-fold 6/10
+  out-of-fold 7/10
+  out-of-fold 8/10
+  out-of-fold 9/10
+  out-of-fold 10/10
+Full blend fitted. Building paired grids.
+small_unet_4head seed 0 complete (491364 parameters)
+small_unet_4head seed 1 complete (491364 parameters)
+small_unet_4head seed 2 complete (491364 parameters)
+small_unet_4head seed 3 complete (491364 parameters)
+small_unet_4head seed 4 complete (491364 parameters)
+unet_w44 seed 0 complete (917976 parameters)
+unet_w44 seed 1 complete (917976 parameters)
+unet_w44 seed 2 complete (917976 parameters)
+unet_w44 seed 3 complete (917976 parameters)
+unet_w44 seed 4 complete (917976 parameters)
+m7 seed 0 complete (919796 parameters)
+m7 seed 1 complete (919796 parameters)
+m7 seed 2 complete (919796 parameters)
+m7 seed 3 complete (919796 parameters)
+m7 seed 4 complete (919796 parameters)
+Fitting calibration on validation fires
+Scoring standard damage on 8 held-out fires
+Scoring light damage on 8 held-out fires
+Scoring heavy damage on 8 held-out fires
+Scoring frozen M7 once on CAL01
+persistence {'burning_now': 0.03708191485879662, 'affected_now': 0.11310488287988915, 'new_affected_3': 0.009621740727139184, 'new_affected_6': 0.020139551964744765} {'burning_now': 0.025469151670951158, 'affected_now': 0.13654241645244214, 'new_affected_3': 0.008419023136246786, 'new_affected_6': 0.017622107969151674}
+distance {'burning_now': 0.03708191485879662, 'affected_now': 0.11310488287988915, 'new_affected_3': 0.01917023857904741, 'new_affected_6': 0.0358513670877877} {'burning_now': 0.025469151670951158, 'affected_now': 0.13654241645244214, 'new_affected_3': 0.011197646838953905, 'new_affected_6': 0.031162475334487107}
+trained_blend {'burning_now': 0.37144950722683684, 'affected_now': 0.7878670985464888, 'new_affected_3': 0.10167793573510994, 'new_affected_6': 0.19416542929884995} {'burning_now': 0.017488170439360157, 'affected_now': 0.020520830689373347, 'new_affected_3': 0.00792267785601877, 'new_affected_6': 0.015560315416577606}
+physics_baseline {'burning_now': 0.06485424609731419, 'affected_now': 0.5684960050125814, 'new_affected_3': 0.016740065165113466, 'new_affected_6': 0.03544411443152656} {'burning_now': 0.04657788551970589, 'affected_now': 0.1801145114422633, 'new_affected_3': 0.01592272841719821, 'new_affected_6': 0.043529820419526015}
+native_cnn_with_blend_affected {'burning_now': 0.3249170312085027, 'affected_now': 0.7900794278462808, 'new_affected_3': 0.10783439201296585, 'new_affected_6': 0.1920931830352001} {'burning_now': 0.03121353606394027, 'affected_now': 0.025778868046308526, 'new_affected_3': 0.015149764124903785, 'new_affected_6': 0.027640773112506886}
+small_unet_4head {'burning_now': 0.32851006162209145, 'affected_now': 0.7987158063391828, 'new_affected_3': 0.10960435067995393, 'new_affected_6': 0.19618647512043097} {'burning_now': 0.018360173807018404, 'affected_now': 0.01851299072515173, 'new_affected_3': 0.008319705966115474, 'new_affected_6': 0.01656719739433117}
+unet_w44 {'burning_now': 0.3378486965139343, 'affected_now': 0.7999603042828916, 'new_affected_3': 0.11037797382120193, 'new_affected_6': 0.20052692934223248} {'burning_now': 0.017524556680969087, 'affected_now': 0.017361181331420457, 'new_affected_3': 0.007812813597824767, 'new_affected_6': 0.0152359517068296}
+m7 {'burning_now': 0.3564371384041409, 'affected_now': 0.806475390841056, 'new_affected_3': 0.11568868583202041, 'new_affected_6': 0.21562015704453422} {'burning_now': 0.01792897833799091, 'affected_now': 0.018403416673957736, 'new_affected_3': 0.007784440944105319, 'new_affected_6': 0.015055199096382067}
+m7_platt {'burning_now': 0.35643713700399365, 'affected_now': 0.8065305648919727, 'new_affected_3': 0.11568868498714688, 'new_affected_6': 0.21561963349058816} {'burning_now': 0.01736095069173707, 'affected_now': 0.016830019931832994, 'new_affected_3': 0.007770387930586009, 'new_affected_6': 0.01504331021942839}
+trained_blend_platt {'burning_now': 0.37144950722683684, 'affected_now': 0.7877042722657257, 'new_affected_3': 0.10167793573510994, 'new_affected_6': 0.19411874451614688} {'burning_now': 0.01743151796299651, 'affected_now': 0.020490296838701044, 'new_affected_3': 0.007967112475085419, 'new_affected_6': 0.015567007757555668}
+neural_spread_expanded.json runtime_seconds=3571.235
+
+$env:PYTEST_ADDOPTS = "-p no:cacheprovider"
+python -m pytest tests/test_neural_spread.py -q
+...........                                                              [100%]
+11 passed in 19.55s
+
+python -m pytest tests -q
+........................................................................ [ 64%]
+........................................                                 [100%]
+============================== warnings summary ===============================
+..\auditenv\Lib\site-packages\fastapi\testclient.py:1
+  <env>\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+<frozen importlib._bootstrap>:488
+  <frozen importlib._bootstrap>:488: DeprecationWarning: builtin type SwigPyPacked has no __module__ attribute
+
+<frozen importlib._bootstrap>:488
+  <frozen importlib._bootstrap>:488: DeprecationWarning: builtin type SwigPyObject has no __module__ attribute
+
+<frozen importlib._bootstrap>:488
+  <frozen importlib._bootstrap>:488: DeprecationWarning: builtin type swigvarlink has no __module__ attribute
+
+tests/test_risk_trust.py::test_platt_calibration_improves_miscalibrated_scores
+tests/test_risk_trust.py::test_trust_layer_end_to_end_synthetic
+tests/test_risk_trust.py::test_coverage_by_trust_both_methods_and_empty_subsets
+tests/test_risk_trust.py::test_trust_layer_low_support_and_group_flags
+tests/test_risk_trust.py::test_trust_layer_low_support_and_group_flags
+tests/test_risk_trust.py::test_synthetic_selftest_is_labelled_and_complete
+tests/test_risk_trust.py::test_build_report_missing_data_is_explicit
+  <env>\Lib\site-packages\sklearn\linear_model\_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+    warnings.warn(depr_msg, FutureWarning)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+112 passed, 11 warnings in 123.91s (0:02:03)
+
+python -m compileall -q app/ps1/neural_spread
+```
+
+</details>
+
+## Original six-train, four-test run
+
+The following sections describe the original split at commit `47cc73e`. They use different test fires and cannot be compared directly to the expanded means.
+
 **Keep M7 experimental.** M7 led mean average precision on all four targets in this run. The advantage over the matched U-Net was just 0.000961 at 30 minutes and 0.006878 at 60 minutes. The refitted blend gave lower Brier error for both spread horizons. The matched U-Net also gave marginally lower affected-state Brier error than M7.
 
 Only three of the four held-out fires contributed spread positives. At 30 minutes M7 beat the matched U-Net on SYN007 and lost on SYN008 and SYN009. At 60 minutes M7 beat the refitted blend only on SYN009, where its PR-AUC was 0.256784 versus 0.17413 for the blend. That one fire was enough to reverse the mean comparison. No registry or replay change is recommended from this split.

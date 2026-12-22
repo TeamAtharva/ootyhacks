@@ -2,7 +2,7 @@
 
 For [issue #24](https://github.com/TeamAtharva/ootyhacks/issues/24). State at commit `1a6f67e`, 22 December 2026. The diagram source is [`ARCHITECTURE_PROGRESS.mmd`](ARCHITECTURE_PROGRESS.mmd). Evidence is in [`AUDIT.md`](../AUDIT.md), and the work left is in [`TODO.md`](../TODO.md).
 
-Of 41 blocks, 18 are implemented, 10 are partial and 13 are not implemented.
+The original 41 blocks include 18 implemented, 10 partial and 13 unimplemented. The separate M7 experiment (#25) adds one partial block outside replay.
 
 **How to read it**
 
@@ -40,7 +40,8 @@ flowchart TD
         FB["Physics fallback, labelled<br/>replay.py<br/>IMPLEMENTED"]:::done
         M1["M1 cellular automaton<br/>docs/ps1_blackout/m1_cellular_automaton<br/>PARTIAL"]:::partial
         WFM["Wildfire-FM<br/>mm/wfm_adapter.py, unscored<br/>PARTIAL"]:::partial
-        MX["M3 ASUFM, M4 U-Net, M7 ResNet18-UNet, FirePFN<br/>no working code<br/>NOT IMPLEMENTED, planned"]:::pending
+        MX["M3 ASUFM, M4 U-Net, FirePFN<br/>no working code<br/>NOT IMPLEMENTED, planned"]:::pending
+        M7["M7 ResNet18-style U-Net<br/>neural_spread, experimental only<br/>no registry or replay connection"]:::partial
         VER["Version and data check when weights load<br/>train.py does not compare<br/>NOT IMPLEMENTED, gap"]:::missing
         FC["Mix, calibrate, apply limits<br/>forecast.py<br/>IMPLEMENTED"]:::done
         CAL["Calibrate burning and affected<br/>not written<br/>NOT IMPLEMENTED, planned"]:::pending
@@ -120,6 +121,7 @@ flowchart TD
         I14["#14 State and forecasts"]:::issue
         I15["#15 Offline replay"]:::issue
         I16["#16 Multi-model plan, closed"]:::issue
+        I25["#25 M7 synthetic evaluation"]:::issue
         I17["#17 2D map"]:::issue
         I18["#18 Image evidence"]:::issue
         I19["#19 Multi-biome data"]:::issue
@@ -161,6 +163,7 @@ flowchart TD
     M1 -.- I16
     WFM -.- I16
     MX -.- I16
+    M7 -.- I25
     MAP -.- I17
     TOP -.- I17
     GUI -.- I17
@@ -177,6 +180,7 @@ flowchart TD
     click I14 "https://github.com/TeamAtharva/ootyhacks/issues/14"
     click I15 "https://github.com/TeamAtharva/ootyhacks/issues/15"
     click I16 "https://github.com/TeamAtharva/ootyhacks/issues/16"
+    click I25 "https://github.com/TeamAtharva/ootyhacks/issues/25"
     click I17 "https://github.com/TeamAtharva/ootyhacks/issues/17"
     click I18 "https://github.com/TeamAtharva/ootyhacks/issues/18"
     click I19 "https://github.com/TeamAtharva/ootyhacks/issues/19"
@@ -225,7 +229,8 @@ Paths are relative to `app/ps1/`, except `ui/` and `api/`, which are under `app/
 | Physics fallback, labelled | replay.py | Implemented | [#14](https://github.com/TeamAtharva/ootyhacks/issues/14) |
 | M1 cellular automaton | docs/ps1_blackout/m1_cellular_automaton | Partial | [#16](https://github.com/TeamAtharva/ootyhacks/issues/16) |
 | Wildfire-FM | mm/wfm_adapter.py, unscored | Partial | [#16](https://github.com/TeamAtharva/ootyhacks/issues/16) |
-| M3 ASUFM, M4 U-Net, M7 ResNet18-UNet, FirePFN | no working code | Not implemented, planned | [#16](https://github.com/TeamAtharva/ootyhacks/issues/16) |
+| M3 ASUFM, M4 U-Net, FirePFN | no working code | Not implemented, planned | [#16](https://github.com/TeamAtharva/ootyhacks/issues/16) |
+| M7 residual U-Net | [Synthetic experiment](ps1_blackout/neural_spread/RESULTS.md) | Evaluated separately, unregistered and outside replay | [#25](https://github.com/TeamAtharva/ootyhacks/issues/25) |
 | Version and data check when weights load | train.py does not compare | Not implemented, gap | [#14](https://github.com/TeamAtharva/ootyhacks/issues/14) |
 | Mix, calibrate, apply limits | forecast.py | Implemented | [#14](https://github.com/TeamAtharva/ootyhacks/issues/14) |
 | Calibrate burning and affected | not written | Not implemented, planned | [#14](https://github.com/TeamAtharva/ootyhacks/issues/14) |

@@ -1,5 +1,47 @@
 # CHAITYANYASOLVING
 
+## Follow-up to issue #25 · expanded evidence
+
+[Evaluator and tests](https://github.com/TeamAtharva/ootyhacks/commit/89da480) · [Commands and validation output](RESULTS.md#execution-and-checks) · [All per-fire scores](EXPANDED.md) · [Expanded JSON](../outputs/neural_spread_expanded.json)
+
+**Decision.** Keep the experiment separate from replay. The spread ranking advantage survived the parameter control and removal of any single test fire on standard packets. The blend still won active-burning PR-AUC. Under severe damage M7 produced worse spread Brier error than persistence, and its extra calibration hurt 60-minute Brier. No registry entry is recommended.
+
+### What changed after the original run
+
+| Original evidence gap | Change and result |
+|---|---|
+| Four test fires, three with spread | Fixed SYN000–009 for training, SYN010–013 for calibration and SYN014–021 for final scoring. All eight test fires had affected positives. SYN019 had no active-burning or spread positives, so those three PR-AUC values are null. Keep all its Brier scores. |
+| Parameter mismatch | Kept the original width-32 comparator (491,364 parameters) and added width 44 (917,976) beside M7 (919,796). Matched crop and augmentation streams, five seeds and 600 updates each. M7 beat width 44 on spread PR-AUC on 6/7 fires at 30 minutes and 7/7 at 60. |
+| Missing simple controls | Added sensor-state persistence and distance from recent heat. Spread PR-AUC was 0.009622 / 0.020140 for persistence and 0.019170 / 0.035851 for distance, against M7 at 0.115689 / 0.215620 under standard conditions. |
+| Single-fire sensitivity | Against the refitted blend M7 won 5/7 and 6/7 spread comparisons. Removing one eligible fire at a time always left a positive mean margin. The [tables](EXPANDED.md) retain negatives, ties, observed ranges, sample SDs by training seed and individual-fire results. |
+| No validation-only calibration | Fit monotone Platt maps only on validation fires. On standard packets only M7 passed the whole-model Brier and PR-AUC rule. Extra blend calibration made both spread Brier scores worse. Coefficients and reliability counts are saved. |
+| Sensor outages | Recreated full trajectories and checked undamaged packets and labels before applying light and heavy degradations. The frozen M7 60-minute PR-AUC fell from 0.215620 to 0.187326 and 0.091851 respectively. |
+| Secondary transfer check | Restored the ignored CAL01 truth locally. Scored the frozen synthetic M7 once without tuning. CAL01 is one organizer fire used for tuning elsewhere. [Scores](EXPANDED.md#separate-cal01-check) remain outside synthetic averages. |
+| Output location | Added repository-root default resolution and explicit `--out`. Used a new filename, preserving the original JSON. The path test changes directories without writing to the tracked output. |
+
+### Execution record
+
+The requested D: drive was still unavailable. The verified isolated checkout was pulled with `git pull --rebase origin main` at `0f62c70`. Only M7 paths and M7 sections of shared documents changed. The full run executed the original blend's 40 out-of-fold fits and 15 paired neural training runs before validation-only calibration and matched scoring. No model checkpoints were exported.
+
+A separate shortened CPU fixture initially raised `ValueError: unknown checkpoint 3 for scenario 'SYN000'` because the simulator's default cutoff tuple had already been bound. Passing the chosen cutoffs explicitly fixed the fixture. It then exercised all ten variants and three damage conditions. The full run used the unchanged standard cutoffs throughout. All requested validation commands passed.
+
+```powershell
+python -m app.ps1.neural_spread.evaluate --data data/ps1 --seed 0 --steps 600 --members 5 --expanded --cal01 --out docs/ps1_blackout/outputs/neural_spread_expanded.json
+python -m pytest tests/test_neural_spread.py -q
+python -m pytest tests -q
+python -m compileall -q app/ps1/neural_spread
+```
+
+Runtime was 3,571.235 seconds on the RTX 5060 Laptop GPU. The locally installed CUDA torch version was 2.15.0+cu134. The pinned 2.11.0 CPU build ran 11 focused and 112 total passing tests. Eleven dependency warnings remain. See [results](RESULTS.md) for command output and the [architecture](ARCHITECTURE.md) for training settings.
+
+### Remaining evidence gaps
+
+Test new terrain and independent weather banks, repeat the entire train/validation split, isolate each corruption type, and check calibration transfer under outages. Five training seeds characterize network initialization and batching on this one split. Synthetic comparisons and one tuned organizer scenario do not establish operational reliability. The #14 owner retains the registration decision.
+
+## Original issue #25 work log
+
+The following record is historical. Its test fires are now part of expanded training. The original commands and results below belong only to the first split.
+
 PS1 The Blackout · [Issue #25](https://github.com/TeamAtharva/ootyhacks/issues/25) · [Forecast work #14](https://github.com/TeamAtharva/ootyhacks/issues/14) · [Experiment commit 47cc73e](https://github.com/TeamAtharva/ootyhacks/commit/47cc73e16769adb868f327fb30367189041a143d)
 
 **Decision — keep M7 experimental.** On the same four held-out synthetic fires, M7 ranked first on mean PR-AUC for all four outputs. Its advantage over the matched U-Net was 0.000961 at 30 minutes and 0.006878 at 60 minutes. The refitted blend had lower Brier error at both horizons. Only three evaluation fires had any spread positives. The evidence supports a larger experiment before changing replay.

@@ -145,6 +145,10 @@ All dates are commit dates from the local Git history (2026). "Implemented" mean
 - **Laptop archive (`27419f2`):** `human-facing/archive/praneeth_laptop_20261222/` is a 49-file snapshot (~3.8 MB) of laptop-only files (including `wildfire_pipeline_multimodel.md` and a gzipped `router_weights.log.gz`). It is older, unmaintained and not a source of current numbers.
 - **Trust-layer follow-ups (`89aa099`, `ff2c195` + real-data run):** `app/risk/trust.py` CLI default is `trust_report.json` for multi/all patches and `trust_{patch}.json` for one patch; reports include `build_prerequisites`; trusted/untrusted coverage is reported for both `prior_shift` and `platt`; 16 synthetic-fixture tests pass. After downloading FIRMS 2012-2025 country files and building six-patch tables outside Git, `python -m app.risk.trust` measured five patches (nilgiris, kutai, simlipal, blue_mountains, kumaon; `status: partial`) and left Wood Buffalo explicit `insufficient_data` (no validation calibration-fit positives). Results are per-patch, not cross-biome validation; coverage shortfalls and 0.0 fire-class inclusion are reported honestly.
 
+### M7 neural spread experiment (#25)
+
+On 23 December 2026, `47cc73e` added the four-head residual U-Net and the first six-train/four-test evaluation. `0f62c70` documented that run. The [follow-up](ps1_blackout/neural_spread/RESULTS.md) uses ten training fires, four independent calibration fires and eight new test fires. It adds a width-44 capacity control, persistence, distance, packet damage and a separate CAL01 check. The original evaluation remains available. Neither run registers M7 or changes replay.
+
 ## 3. Current architecture in one line
 
 For the runnable repository:

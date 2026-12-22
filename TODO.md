@@ -153,18 +153,21 @@ Steps are in dependency order. Commands run from the repository root unless a st
 **Done Criteria:** `registry.json` has a FirePFN entry with a status and a sourced reason, and no document calls it part of the system unless it has a score.
 
 - [ ] **Step 2.6: Decide on M3 ASUFM, M4 U-Net and M7 ResNet18-UNet**
+
+**M7 update (#25).** Option B runs from scratch in `app/ps1/neural_spread/`. The [expanded protocol](docs/ps1_blackout/neural_spread/ARCHITECTURE.md) adds a near-equal-size control, simple baselines, validation-only calibration, packet damage and an isolated CAL01 check. [Evidence](docs/ps1_blackout/neural_spread/RESULTS.md) stays experimental. Leave registration to #14. No replay training or shared weight change follows from this experiment.
+
 **File(s):** `app/ps1/mm/registry.json`, `docs/FINAL_ARCHITECTURE.md`, `docs/ps1_blackout/m2_ml_blend/` (new training script, only for Option B)
 **Mini-steps:**
-1. Add an M7 entry, and check the M3 and M4 reasons in the registry.
+1. Defer M7 registration pending independent evidence and #14 review, and check the M3 and M4 reasons in the registry.
 2. For Option B, train a small U-Net on 64x64 synthetic fires from `synthetic.py`.
 3. For Option B, score it on held-out synthetic fires, then on CAL01, against the current CNN.
 
 **Implementation Options** *(include whenever there is more than one valid way)*
 *Option A:* Keep all three as `skip` and describe them as related work.
-*Option B:* Rebuild one small U-Net at our scale. Likely to fit in 8 GB of video memory, but this is not tested, and it may repeat what the CNN learned.
+*Option B (M7 tested):* The residual U-Net and two U-Net controls ran on an 8 GB RTX 5060 Laptop GPU at the PS1 scale.
 *Option C:* Download the WildfireSpreadTS data (about 25 GB) to pretrain M7. Real fires, but daily steps at a different scale, plus a long download and training run.
-**Recommended:** **Option A** — the current CNN already fills this role. Try B only after Phases 1 and 3.
-**Done Criteria:** All three have registry entries with a reason, and the architecture document does not count them as working models.
+**M7 recommendation:** Keep Option B experimental. The standard-condition spread gains do not establish robust probability estimates under heavy damage.
+**Done Criteria:** M3 and M4 have registry entries with a reason. For M7 record the [experiment decision](docs/ps1_blackout/neural_spread/RESULTS.md) separately and keep it outside the supported replay.
 
 - [ ] **Step 2.7: Final training run**
 **File(s):** `app/ps1/weights/tabular.joblib`, `app/ps1/weights/cnn.pt`, `docs/ps1_blackout/README.md`

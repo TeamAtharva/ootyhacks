@@ -269,6 +269,7 @@ python -m app.risk.trust nilgiris        # single patch -> human-facing/research
 ## 6. Evidence & Guardrails (Non-Negotiable)
 
 ### Evidence separation
+- **M7 (#25)** is an [isolated experiment](docs/ps1_blackout/neural_spread/CHAITYANYASOLVING.md). Run `python -m app.ps1.neural_spread.evaluate --expanded --cal01 --out docs/ps1_blackout/outputs/neural_spread_expanded.json` with local inputs. Report the new 10/4/8 split separately from the earlier 6/4 run. The one tuned CAL01 scenario is a secondary check. Replay and the registry do not use M7.
 - **PS1 CAL01 evidence** (`docs/ps1_blackout/reports/`, `outputs/`, `app/ps1/weights/`) ≠ **Mission 01 regional results** (`human-facing/research/results/`).
 - **Mission 01 four-region results** (earlier `app/config.py` pipeline) ≠ **six-patch LOBO results** (current `risk_nilgiris.json`, `risk_transfer.json` from `app/data/dataset.py` + `app/risk/evaluate.py`/`transfer.py`).
 - **PS1 experiment records** (blend + 30% augmented CNN: `.448/.554/.696` on cells truly unaffected yet) ≠ **saved-model replay** (`train.py --check`: burning `.454`, affected `.957`; new-fire `.525/.665` with `given_unaffected=True` on truly unaffected cells, `.365/.521` default, `.257/.411` on all burnable cells with default factor, `.132/.236` without factor).

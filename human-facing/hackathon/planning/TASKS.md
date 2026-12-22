@@ -1,6 +1,8 @@
 # Tasks
 
 ## Done
+
+- [x] [#25 M7 experiment](../../../docs/ps1_blackout/neural_spread/RESULTS.md) — 10 training, 4 calibration and 8 test fires, width-44 control, persistence and distance, paired sensor damage, per-fire and training-seed summaries, one separate CAL01 check and output path tests. Keep M7 outside replay. Independent terrain and calibration under outages remain open.
 - [x] Organized the 22 Dec 2026 PS1 datasets, app scripts, model/dataset spreadsheets, pipeline notes and supplied hackathon/research archive into purpose-based repository locations
 - [x] Private GitHub repo, docs and config
 - [x] Organized human-facing documents into archive, research and purpose-based hackathon folders; corrected repository-relative paths and preserved the original brainstorming notes as an archive (20 Dec)

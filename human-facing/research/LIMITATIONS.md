@@ -1,5 +1,9 @@
 # Limitations
 
+## M7 synthetic comparison (#25)
+
+The [expanded experiment](../../docs/ps1_blackout/neural_spread/RESULTS.md) shares terrain, weather and simulator assumptions. Seven of eight test fires inform spread PR-AUC. Five network seeds do not cover uncertainty from a different training split. CAL01 is one tuned organizer scenario. Heavy packet damage made M7 spread Brier worse than persistence at both horizons. Standard-only calibration did not transfer reliably to damaged inputs. M7 remains unregistered and outside replay.
+
 | Weakness | Evidence | Impact | Mitigation | Next step |
 |---|---|---|---|---|
 | CVaR crew optimiser does not beat greedy | 104 vs 94 mean damage at 300 samples | The added complexity is not justified yet | Use the greedy plan | Optimise on the whole risk map; log solver gap |

@@ -15,6 +15,10 @@
 | [#22 - Typed offline stage APIs](https://github.com/TeamAtharva/ootyhacks/issues/22) | Implemented & tested | Read-only FastAPI in `app/api/main.py` over replay output; provenance on every answer; no dispatch endpoint | Trust endpoint not served; `app/risk/trust.py` (#21) is not wired into the PS1 API |
 | [#17 - Transparent 2D map UI](https://github.com/TeamAtharva/ootyhacks/issues/17) | Implemented & tested | `app/ui/build_map.py` → one self-contained offline `map.html`; labelled as not an operational forecast | No satellite imagery layer (#18 not built) |
 
+### [#25 — M7 neural spread](https://github.com/TeamAtharva/ootyhacks/issues/25)
+
+Experimental only. [Protocol](docs/ps1_blackout/neural_spread/ARCHITECTURE.md) and [results](docs/ps1_blackout/neural_spread/RESULTS.md) cover synthetic training, validation-only calibration, eight held-out fires and three levels of packet damage. CAL01 is one scenario used for tuning elsewhere. No change to replay, shared weights or registry.
+
 ## Beyond-PS1 extensions (optional, not PS1 release gates)
 
 | Issue | Status | Current state |

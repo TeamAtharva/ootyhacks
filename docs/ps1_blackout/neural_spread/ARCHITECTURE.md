@@ -2,7 +2,70 @@
 
 This package tests whether a residual encoder improves short-horizon fire maps. It has no replay, router or registry integration. All training is from scratch. It uses no torchvision, network requests, external weights or CAL01 weights. Models live only in memory.
 
-## Reproduce
+## Expanded protocol for issue #25
+
+The [expanded evaluation](EXPANDED.md) took 3,571.235 seconds on a CUDA RTX 5060 Laptop GPU. Raw M7 scored 0.115689 / 0.215620 spread PR-AUC on standard packets and 0.049480 / 0.091851 under heavy damage. It remains experimental. The original split and scores below are historical.
+
+Run this from the repository root with local organizer inputs. The command uses the same feature pipeline and full blend training as the original experiment.
+
+```powershell
+$env:OMP_NUM_THREADS = "4"
+$env:OPENBLAS_NUM_THREADS = "1"
+$env:PYTHONDONTWRITEBYTECODE = "1"
+python -m app.ps1.neural_spread.evaluate --data data/ps1 --seed 0 --steps 600 --members 5 --expanded --cal01 --out docs/ps1_blackout/outputs/neural_spread_expanded.json
+```
+
+Without `--out`, the evaluator writes **the original report location** at `docs/ps1_blackout/outputs/neural_spread.json` relative to the repository root, even from a different working directory. An explicit relative `--out` resolves from the current directory. Use the expanded filename above or a fresh path to protect the first run. The command creates missing parent directories. From outside the checkout, the package must also be on the Python import path.
+
+### Partitions and information available
+
+| Partition | Fires | Grids | Permitted use |
+|---|---|---:|---|
+| Training | SYN000–009 | 50 | Learn the feature scaler, neural weights and refitted blend. Each of the four blend targets uses ten out-of-fold fire fits. |
+| Validation | SYN010–013 | 20 | Fit per-target calibration maps on standard packets only. |
+| Final test | SYN014–021 | 40 per condition | Compare fixed predictors on matched observations. Each fire counts once per metric when defined. |
+| Optional CAL01 | One organizer scenario | 5 | Run the frozen raw M7 ensemble once. Kept outside synthetic summaries. |
+
+The first experiment's test fires SYN006–009 are now part of training. They do not contribute to the expanded test. The test fires share the generator, terrain and weather bank, so these are distinct seeded simulations rather than independent geography or field evidence. CAL01 was used for tuning elsewhere, including simulator assumptions. Do not use it to select a winner.
+
+The table below describes parameters **per network member** at 67 channels. All three paired networks train from scratch for 600 updates per member with seeds 0–4. Training batches, augmentations, loss, optimizer and output constraints are the same as in the original run below. The shared original CNN in the blend retains its own training objective.
+
+| Predictor | Parameters | Purpose |
+|---|---:|---|
+| M7 | 919,796 | Residual encoder, base width 16 |
+| Original four-head U-Net | 491,364 | Width 32, same training schedule but fewer parameters |
+| Capacity control | 917,976 | Width 44, 1,820 fewer parameters than M7 (0.198%). This controls parameter count, not compute or receptive field. |
+
+### New reference predictions
+
+Both simple predictors use the same cleaned thermal evidence available by the checkpoint. Burning means a quality-weighted reading above 0.5 in the latest three event steps. Affected means the cell ever crossed that threshold. Rock cells are excluded. These estimates use no truth labels.
+
+- **Persistence** carries this state forward, assigning zero probability to new spread. Constant scores produce average precision equal to prevalence on fires with positives.
+- **Distance** keeps the same current estimates. For cells with no prior heat detection it uses exp(−d) at 30 minutes and exp(−d/2) at 60 minutes, with Euclidean distance d in cells to the nearest inferred burning cell. If there is no source it predicts zero spread. These fixed scores are uncalibrated heuristics.
+
+### Paired corruption
+
+The evaluator repeats the generator with the same fire seed and checks all five checkpoint truth grids and all original standard thermal packets for equality. It calls `synthetic.degrade_sensors` on every trajectory step, including steps between checkpoints. It changes only the thermal table. All predictors see identical snapshots within each condition. No retraining or recalibration occurs under damage.
+
+| Condition | Missing | Duplicated | Invalid | Extra arrival delay |
+|---|---:|---:|---:|---:|
+| Standard simulator | 3.3% | 2.2% | 1% | 0 steps |
+| Light | 30% | 15% | 10% | 1 step |
+| Heavy | 70% | 30% | 20% | 3 steps |
+
+The original sampled delays still apply. The proportions are sampling probabilities. Missing and invalid values occupy disjoint intervals of the same random draw. Duplicates are sampled separately and later deduplicated. The heavy condition leaves approximately 10% valid before filtering by arrival. This is a combined stress test and cannot attribute a change to one corruption type.
+
+### Calibration and comparisons
+
+For each of raw M7 and the default refitted blend, fit a separate sigmoid of log-odds per target on validation fires only. Clip input probabilities to [0.000001, 0.999999]. Minimize binary log loss with L-BFGS-B, slope in [0.001, 20] and intercept in [−30, 30]. A one-class validation target retains its original probabilities. Apply the original PS1 constraints after calibration. The blend already includes its original internal calibration. Here “raw blend” means its ordinary output before any extra map.
+
+Report both variants without changing the production predictor. The diagnostic for retaining a whole calibrated model requires lower mean Brier on every target and no PR-AUC decrease larger than 0.005 per target on the standard held-out fires. Undefined PR-AUC cannot pass. This is a reporting rule, never an input to calibration. Predicted probabilities are pooled over burnable test observations in ten equal-width reliability bins. ECE is the count-weighted mean absolute difference between observed frequency and average prediction in nonempty bins.
+
+Use the shared scorer on each fire. Report per-fire means, observed minima and maxima, sample standard deviations, and strict paired wins over each comparator. Exclude undefined PR-AUC only from its own denominator. For margins, positive always favors raw M7. Remove one eligible fire at a time to show whether the sign of a mean difference depends on a single fire. Observed ranges are descriptive, not confidence bounds. Separate training-seed summaries use individual members on the standard test inputs. They do not estimate variance from retraining the whole blend or changing the terrain.
+
+[Expanded scores](../outputs/neural_spread_expanded.json) include `models` for standard packets, `damage` for light and heavy, `training_seed_variance`, `calibration`, `standard_calibration_gate` and optional `cal01_check`. The synthetic-only flag describes the comparison. The CAL01 section is separately labeled. See the [measured results](RESULTS.md) and [work log](CHAITYANYASOLVING.md).
+
+## Original six-train, four-test protocol
 
 From the repository root with PS1 dependencies installed, place the organizer tables under the ignored `data/ps1/` directory. Reference tables may be in `core_reference/`. Use the organizer terrain, weather packets and historical transitions with the scenario and checkpoint tables required by `clean.read_tables`. Calibration truth is unnecessary. See [results](RESULTS.md) for the measured environment.
 

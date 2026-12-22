@@ -66,7 +66,8 @@ Statuses: **Implemented & Verified**, **Partially Implemented**, **Needs Wiring*
 | Isotonic calibration | `app/ps1/train.py`, `forecast.py` | Partially Implemented | New-fire outputs only, not burning or affected |
 | Physical limits on probabilities | `app/ps1/forecast.py` | Implemented & Verified | Tests check the orderings |
 | Physics fallback with visible label | `app/ps1/replay.py` | Implemented & Verified | `model` column and `run_info.json` name it |
-| M3 ASUFM, M4 U-Net, M7 ResNet18-UNet | none | Pending (Planned, Not Started) | No usable weights; no code in `app/ps1` |
+| M3 ASUFM, M4 U-Net | none | Pending (Planned, Not Started) | No usable weights; no code in `app/ps1` |
+| M7 ResNet18-style U-Net (#25) | `app/ps1/neural_spread/` | Isolated experiment | [Synthetic comparison](docs/ps1_blackout/neural_spread/RESULTS.md) with size control, calibration and packet damage. No registry entry or replay integration. |
 | Wildfire-FM | `app/ps1/mm/wfm_adapter.py` | Partially Implemented | Hardcoded path, no scored result |
 | FirePFN | none | Pending (Planned, Not Started) | Weights only |
 
@@ -136,7 +137,8 @@ flowchart TD
         FB["Physics fallback, labelled<br/>replay.py"]:::done
         M1["M1 cellular automaton<br/>docs/ps1_blackout/m1_cellular_automaton"]:::partial
         WFM["Wildfire-FM<br/>mm/wfm_adapter.py, unscored"]:::partial
-        MX["M3 ASUFM, M4 U-Net, M7 ResNet18-UNet, FirePFN<br/>no working code"]:::pending
+        MX["M3 ASUFM, M4 U-Net, FirePFN<br/>no working code"]:::pending
+        M7["M7 ResNet18-style U-Net<br/>neural_spread, experimental only<br/>no registry or replay connection"]:::partial
         VER["Version and data check when weights load<br/>train.py does not compare"]:::missing
         FC["Mix, calibrate, apply limits<br/>forecast.py"]:::done
         CAL["Calibrate burning and affected<br/>not written"]:::pending
@@ -231,7 +233,7 @@ Test laptop: RTX 5060 Laptop GPU with 8 GB of video memory (VRAM), Python 3.12.1
 | M4 U-Net (eitanlebras) | Rasters. Next-day spread | Image channels to fire mask | Not written here; weight repository not found | None |
 | M5 image reader | Thermal picture to table. Input stage | PNG or TIFF to `thermal_packets` rows | Written, a rule rather than a trained model; synthetic images only | From `app/ps1`: `python -m mm.test_mm`. CPU |
 | M6 crew planner | Forecast to actions. Mitigation | Forecast, units, state to dispatches | Works; no training needed | Runs inside replay. Compare: `python app/ps1/tactical.py --data data/ps1 --out crew_policies.json`. CPU |
-| M7 ResNet18-UNet (WildfireSpreadTS) | Rasters. Pretrain, then tune | Image channels to fire mask | Not written here; about 25 GB of data not downloaded | None |
+| M7 (#25) | PS1 synthetic fires, trained from scratch without WildfireSpreadTS | 67 channels to four 64×64 probability grids | Experimental, in-memory weights only | [Results and limitations](docs/ps1_blackout/neural_spread/RESULTS.md) |
 | Wildfire-FM | Rasters. 12-hour occupancy, 5 km cells, California | 16 channels to 64x64 occupancy | Weights on disk (168 MB, 5 seeds); adapter written, no score recorded | From `app/ps1`: `python ../../docs/ps1_blackout/m2_ml_blend/m2_wfm_weights.py`. Needs the external weights; not re-run in this audit |
 | FirePFN | Fire model; input format not checked | Not checked | Weights on disk (442 MB); no adapter | None |
 <!-- MODELS:END -->

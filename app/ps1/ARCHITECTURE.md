@@ -17,6 +17,7 @@ This directory is the **runnable PS1 implementation**. The supported entry point
 | Per-source agreement score (`source_trust.py`) | Implemented but **not used** by the forecast model | `tests/test_ps1_input.py` |
 | Local wind interpolation (`wind.py`) | Implemented but **not used** by the forecast model | `tests/test_ps1_forecast.py` |
 | Synthetic fires and unseen-fire scoring (`synthetic.py`, `forecast_eval.py`) | Implemented and measured (synthetic only, not the shipped weights) | `docs/ps1_blackout/synthetic_scores.json`; `docs/ps1_blackout/README.md` |
+| M7 (`neural_spread/`, #25) | Standalone residual U-Net and size-controlled synthetic comparison. No registry entry, shared weights or replay call. | [Protocol](../../docs/ps1_blackout/neural_spread/ARCHITECTURE.md) and [scores](../../docs/ps1_blackout/neural_spread/RESULTS.md) |
 | Earlier v1 LightGBM + isotonic experiment (`pipeline.py`, `predict_blind.py`, `robust.py`, etc.) | Implemented experiment; superseded as the main entry point by `replay.py` | `docs/ps1_blackout/reports/` |
 
 **Not built:** a live multi-model router inside `replay.py`, an agent, image input wired into `replay.py`, a Mission 01 trust endpoint in the PS1 API (the Mission 01 trust layer exists separately in `app/risk/trust.py` but is not integrated here), and real blind-scenario accuracy evidence (no blind truth).
