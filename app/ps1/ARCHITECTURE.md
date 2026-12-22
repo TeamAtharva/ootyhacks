@@ -9,7 +9,7 @@ This directory is the **runnable PS1 implementation**. The supported entry point
 | Input adaptation and cleaning (`adapt.py`, `clean.py`) | Implemented and fixture-tested | `tests/test_ps1_input.py`, `tests/test_ps1_replay.py` |
 | Saved-weight training and loading (`models.py`, `train.py`, `weights/`) | Implemented and fixture-tested | `tests/test_ps1_forecast.py`; weights `tabular.joblib` (38.1 MB), `cnn.pt` (9.9 MB) |
 | Snapshot prediction and output constraints (`features.py`, `forecast.py`) | Implemented and fixture-tested | `tests/test_ps1_forecast.py` |
-| Crew planning with position carry-over, cooldown and CVaR policy (`tactical.py`) | Implemented and evaluated on CAL01 + held-out synthetic fires (synthetic only; CVaR negative vs Adaptive/Greedy) | `tests/test_ps1_tactical.py` (15 passed); `docs/ps1_blackout/outputs/crew_policies.json`; `crew_policies_synthetic.json` |
+| Crew planning with position carry-over, cooldown, CVaR policy and reactive-fire counterfactual (`tactical.py`, `synthetic.py`) | Implemented and evaluated on CAL01 + held-out synthetic fires (synthetic only; CVaR negative vs Adaptive/Greedy; controlled-fire one-pass best case) | `tests/test_ps1_tactical.py` (17 passed); `docs/ps1_blackout/outputs/crew_policies.json`; `crew_policies_synthetic.json` |
 | Offline end-to-end command (`replay.py`) | Implemented and fixture-tested | `tests/test_ps1_replay.py` |
 | Read-only API (`app/api/main.py`) | Implemented and tested | `tests/test_api/test_api.py`; [`app/api/ARCHITECTURE.md`](../api/ARCHITECTURE.md) |
 | Offline HTML map (`app/ui/`) | Implemented and tested | `tests/test_ui/test_map.py`; [`app/ui/ARCHITECTURE.md`](../ui/ARCHITECTURE.md) |
@@ -71,9 +71,9 @@ forecasts.csv + crew_plan.csv + run_info.json (+ cells.csv if input cell IDs wer
 | `models.py` | `Blend`, `MLPBag`, `make_unet`, `fit_cnn`, `predict_cnn`, `FULL`, `QUICK` | `Blend` = 0.5 LightGBM (5-seed bag, 300 trees, 7 leaves) + 0.3 MLP bag + 0.2 ExtraTrees. `MLPBag.predict` uses NumPy so inference is deterministic on CPU. CNN is a 3-level U-Net averaged over seeds. |
 | `train.py` | `fit`, `save`, `load`, `check` | Fits Stage A, Stage B, isotonic calibrators, feature quantile scaler and CNN from CAL01 truth; saves `tabular.joblib` + `cnn.pt`; `load` works on CPU. `--check` runs leave-one-cutoff-out scoring. |
 | `forecast.py` | `predict_snapshot`, `apply_constraints` | Runs the bundle on any snapshot. Applies the 30% CNN rank-weight to `new_affected_3/6` while keeping the calibrated probability scale. `apply_constraints` clips to [0,1], zeroes rock cells, enforces `new_affected_6 >= new_affected_3` and `affected_now >= burning_now`. Default `new_affected_*` is multiplied by `(1 - affected_now)` once; `given_unaffected=True` returns the conditional probability instead. |
-| `tactical.py` | `UnitState`, `start_state`, `footprint`, `arrival_times`, `plan_checkpoint`, `compare_policies`, `evaluate_policies`, `evaluate_synthetic_fires`, `risk_score`, `POLICIES` | Stateful crew planner. A unit starts at its `start_cell`, keeps its position between checkpoints, and rests for `cooldown_min` after arrival. It can act only if it can arrive within 36 minutes of the checkpoint (`ARRIVE_WITHIN_MIN`), and treats the `capacity_cells` nearest target cells. Policies: No Action, Random, Nearest, Greedy (first forecast), Adaptive (replans each checkpoint), and CVaR (replans each checkpoint on 200 independent Bernoulli fire futures sampled from `new_affected_6`; objective = 0.5 × mean saved cells + 0.5 × lower-tail CVaR at alpha 0.9). All policies use the same units, travel/arrival rules, capacity, cooldown and no-double-treatment rule. `python app/ps1/tactical.py --data data/ps1 --out docs/ps1_blackout/outputs/crew_policies.json` re-scores every policy on both physics-only and saved-model forecasts on CAL01; `--synthetic 4` scores the same policies on the held-out synthetic test fires SYN006-009 (synthetic-only). |
+| `tactical.py` | `UnitState`, `start_state`, `footprint`, `arrival_times`, `plan_checkpoint`, `compare_policies`, `evaluate_policies`, `evaluate_synthetic_fires`, `risk_score`, `POLICIES`, `EXPERIMENTAL_POLICIES` | Stateful crew planner. A unit starts at its `start_cell`, keeps its position between checkpoints, and rests for `cooldown_min` after arrival. It can act only if it can arrive within 36 minutes of the checkpoint (`ARRIVE_WITHIN_MIN`), and treats the `capacity_cells` nearest target cells. Policies: No Action, Random, Nearest, Greedy (first forecast), Adaptive (replans each checkpoint), and CVaR (replans each checkpoint on 200 independent Bernoulli fire futures sampled from `new_affected_6`; objective = 0.5 × mean saved cells + 0.5 × lower-tail CVaR at alpha 0.9). All policies use the same units, travel/arrival rules, capacity, cooldown and no-double-treatment rule. Metrics per policy/seed: `dispatches`, `treatment_dispatches`, `units_used`, `cells_treated` (distinct), `cell_treatments`, `cells_reached`, `travel_distance_m` (straight-line). Experimental variants `Adaptive+Stage` (reposition when no target reachable) and `Adaptive+Urgency` (discount by arrival wait) are reported separately under `policy_improvements`. `python app/ps1/tactical.py --data data/ps1 --out docs/ps1_blackout/outputs/crew_policies.json` re-scores every policy on both physics-only and saved-model forecasts on CAL01 (controlled burned cells/containment marked unavailable because CAL01 has only checkpoint snapshots); `--synthetic 4` scores the same policies on held-out synthetic test fires SYN006-009 (synthetic-only) and runs a one-pass controlled-fire counterfactual by feeding treatment times into `synthetic.simulate_fire`, reporting burned cells/area, saved cells, containment time, units used, reach and travel distance. |
 | `replay.py` | `read_requests`, `physics_forecast`, `run` | Reads requests from `checkpoints.csv`, loads saved weights, predicts every requested scenario/cutoff, falls back to physics per checkpoint with an explicit reason, runs crew planning, and writes outputs. |
-| `synthetic.py` | `fit_spread_rule`, `simulate_fire`, `degrade_sensors`, `add_fire` | Generates synthetic fires from `historical_transitions.csv`, with sensor noise/delay. Used only for synthetic evaluation. |
+| `synthetic.py` | `fit_spread_rule`, `simulate_fire`, `degrade_sensors`, `add_fire` | Generates synthetic fires from `historical_transitions.csv`, with sensor noise/delay. Used only for synthetic evaluation. `simulate_fire(..., treated=None, return_trace=False)` accepts treated cells with treatment minutes (Option A: a treated cell cannot ignite in steps ending strictly after its treatment time; RNG draws unchanged when no cells are treated, so same-seed output is identical) and can return a trace with burned cells/area (1 ha per 100 m cell) and containment time (first step with zero burning cells; null if still burning at horizon). |
 | `forecast_eval.py` | `score`, `reliability_table`, `evaluate_held_out_fires` | Scores predictions (PR-AUC, Brier, baseline) and reliability bins; trains on some synthetic fires and tests others. When training on several fires, `train.fit` holds out whole fires when building out-of-fold predictions. |
 | `source_trust.py` | `source_scores` | Per-source agreement score at one checkpoint using only available readings. **Not passed into the forecast models.** |
 | `wind.py` | `local_wind` | Inverse-squared-distance vector interpolation of station wind. **Not used by `predict_snapshot`.** |
@@ -163,42 +163,61 @@ Source: `docs/ps1_blackout/outputs/crew_policies.json`, produced by:
 python app/ps1/tactical.py --data data/ps1 --out docs/ps1_blackout/outputs/crew_policies.json
 ```
 
-Every policy uses the same 6 units, straight-line travel, capacity, cooldown, 36-min arrival window and no double credit. "Reached" = distinct treated cells that truly became newly affected within 60 minutes at the same checkpoint. Random and CVaR are stochastic: values are 10-seed mean (min-max); deterministic policies repeat the same value for every seed. Each table is CAL01 only, which was also used for tuning, so treat all crew numbers as optimistic, not held-out. Crew semantics are our assumptions (organizers allow own crew logic); plans are advice only.
+Every policy uses the same 6 units, straight-line travel, capacity, cooldown, 36-min arrival window and no double credit. "Reached" = distinct treated cells that truly became newly affected within 60 minutes at the same checkpoint. Random and CVaR are stochastic: values are 10-seed mean (min-max); deterministic policies repeat the same value for every seed. Each table is CAL01 only, which was also used for tuning, so treat all crew numbers as optimistic, not held-out. Crew semantics are our assumptions (organizers allow own crew logic); plans are advice only. Outputs also report `cells_treated` (distinct cells treated), `units_used`, `treatment_dispatches`/`dispatches`, and `travel_distance_m` (sum of straight-line from->target distances; road routing is not in the organizer inputs). CAL01 has only five checkpoint truth snapshots and no counterfactual spread model, so policy-specific `burned_cells`/`burned_area_ha`/`containment_time_min` are **not defined on CAL01** and are marked unavailable in the JSON; `observed_truth` reports the observed 2,920 affected cells (2,920 ha) at cutoff 66 for context only.
 
 **Physics-only forecasts** (`replay.physics_forecast`, same as replay's fallback):
 
-| Policy | Trips | Cells reached (mean; range over seeds 0-9) |
-|---|---|---|
-| No action | 0 | 0 |
-| Random | 28 | 44.4 (30-61) |
-| Nearest first | 28 | 27 |
-| Greedy on first forecast only | 20 | 21 |
-| Adaptive, replans each checkpoint | 28 | 125 (about 7%) |
-| CVaR (200 futures, alpha 0.9, risk weight 0.5) | 28 | 120.8 (108-129) |
+| Policy | Trips | Units used | Cells treated (distinct) | Travel km | Cells reached (mean; range over seeds 0-9) |
+|---|---|---|---|---|---|
+| No action | 0 | 0 | 0 | 0.0 | 0 |
+| Random | 28 | 6 | 252.8 | 54.0 | 44.4 (30-61) |
+| Nearest first | 28 | 6 | 111 | 16.4 | 27 |
+| Greedy on first forecast only | 20 | 4 | 62 | 16.5 | 21 |
+| Adaptive, replans each checkpoint | 28 | 6 | 268 | 57.8 | 125 (about 7%) |
+| CVaR (200 futures, alpha 0.9, risk weight 0.5) | 28 | 6 | 268.2 | 57.0 | 120.8 (108-129) |
 
 **Saved-model forecasts** (`forecast.predict_snapshot`, Blend + 30% CNN from `app/ps1/weights/`):
 
-| Policy | Trips | Cells reached (mean; range over seeds 0-9) |
-|---|---|---|
-| No action | 0 | 0 |
-| Random | 30 | 34.7 (18-57) |
-| Nearest first | 30 | 10 |
-| Greedy on first forecast only | 30 | 25 |
-| Adaptive, replans each checkpoint | 30 | 219 (about 13%) |
-| CVaR (200 futures, alpha 0.9, risk weight 0.5) | 30 | 210.6 (199-221) |
+| Policy | Trips | Units used | Cells treated (distinct) | Travel km | Cells reached (mean; range over seeds 0-9) |
+|---|---|---|---|---|---|
+| No action | 0 | 0 | 0 | 0.0 | 0 |
+| Random | 30 | 6 | 275.6 | 56.3 | 34.7 (18-57) |
+| Nearest first | 30 | 6 | 75 | 2.6 | 10 |
+| Greedy on first forecast only | 30 | 6 | 109 | 29.2 | 25 |
+| Adaptive, replans each checkpoint | 30 | 6 | 286 | 59.7 | 219 (about 13%) |
+| CVaR (200 futures, alpha 0.9, risk weight 0.5) | 30 | 6 | 285.8 | 59.0 | 210.6 (199-221) |
 
 Saved-model forecasts on CAL01 are **in-sample/optimistic** because the saved weights were trained and tuned on CAL01; they are useful to check the planner path, not as held-out evidence. The uncertainty-aware CVaR policy is a **negative result** versus Adaptive on both forecast sources (121 vs 125 physics; 211 vs 219 saved model), though it beats Random, Nearest and Greedy. This matches the Mission 01 crew finding that CVaR did not beat greedy. The older v1 greedy result (157 of 1,693 vs 42 random) used a different pipeline and is historical.
 
-**Held-out synthetic fires** (SYN006-009, 1,273 truth cells, synthetic only; `docs/ps1_blackout/outputs/crew_policies_synthetic.json`): Greedy leads with 52 physics / 56 saved-model cells reached; Nearest 40/32, Random 22.6/34.3, Adaptive 30/16, CVaR 27.9 (23-33) / 16.1 (8-21). SYN006 has no new affected cells. This is our simulator on the same terrain, not real-fire evidence; CVaR still does not beat Greedy and nearly ties Adaptive on saved-model but loses on physics. Reach remains low (<5%).
+**Why reach is low (CAL01 physics):** Adaptive treats 268 distinct cells out of 1,693 truth cells (15.8% before any forecast error), so an oracle over the same budget could not exceed about 16% reach; 125 of those 268 treated cells were truly affected (~47% hit precision). The 28 trips are near the 30 unit-checkpoint maximum (6 units x 5 checkpoints); cooldown and the 36-min arrival window further limit trips. Low reach is therefore both a small action budget relative to the fire footprint and imperfect forecast ranking, not just policy choice.
+
+**Reasoned improvements (kept separate in `policy_improvements`):** `Adaptive+Stage` lets an idle unit move up to the same 36-min window toward the highest-probability cell when no target is reachable (no treatment, no cooldown). On CAL01 it adds the two missing trips and raises physics reach 125 -> 132 (+7, 7.8%) and travel 57.8 -> 63.9 km, and ties Adaptive on the saved model (219, 59.7 km). `Adaptive+Urgency` discounts footprint probability by arrival wait; it is a **negative result** on both sources (physics 97 vs 125, saved model 165 vs 219, with travel 33.2/27.9 km). Neither beats the capacity upper bound; no tuning was done on CAL01 beyond these two pre-specified variants.
+
+**Held-out synthetic fires** (SYN006-009, 1,273 truth cells, synthetic only; `docs/ps1_blackout/outputs/crew_policies_synthetic.json`): reach is unchanged from the 22 Dec run: Greedy leads with 52 physics / 56 saved-model cells reached; Nearest 40/32, Random 22.6 (8-44) / 34.3 (20-45), Adaptive 30/16, CVaR 27.9 (23-33) / 16.1 (8-21). SYN006 has no new affected cells. New metrics (10-seed mean): Adaptive treats 883 distinct cells across 4 fires with 24 unit-fire deployments (6 units per fire) and 183.5 km straight-line physics travel (saved model: 958 treated, 194.2 km); Greedy treats 179/237 cells with 13/14 deployments and 47.0/52.1 km. Experimental variants: `Adaptive+Stage` reach 34 physics / 19 saved (trips 120, the full 4 fires x 6 units x 5 max; travel 232.9/233.6 km); `Adaptive+Urgency` reach 23/25 (negative on physics, still far below Greedy saved).
+
+**Controlled-fire counterfactual (synthetic only, Option A best case, one-pass plans from baseline forecasts, 720-min horizon):** baseline No Action burns 2,468 cells (2,468 ha at 1 ha/cell; SYN006 1, SYN007 1,331, SYN008 675, SYN009 461). Three of four fires are still burning at the horizon under every policy, so aggregate `containment_time_min` is **null** for every policy (only SYN006 is contained, at 10 min, for all policies); containment does not discriminate policies within this horizon. Cells burned (mean; range over seeds 0-9) and saved cells vs No Action:
+
+| Policy | Physics-only burned (saved vs No Action) | Saved-model burned (saved vs No Action) |
+|---|---|---|
+| No Action | 2,468 (0) | 2,468 (0) |
+| Random | 2,086.7 (1850-2234); 381.3 saved | 2,093.1 (1936-2212); 374.9 saved |
+| Nearest | 2,258; 210 saved | 2,399; 69 saved |
+| Greedy | 1,994; 474 saved | 1,996; 472 saved |
+| Adaptive | 1,950; 518 saved | 1,989; 479 saved |
+| CVaR | 1,937.9 (1845-2023); 530.1 saved | 1,940.7 (1838-2028); 527.3 saved |
+| Adaptive+Stage | 1,824; 644 saved | 1,834; 634 saved |
+| Adaptive+Urgency | 2,017; 451 saved | 1,918; 550 saved |
+
+Deterministic policies have zero seed spread by construction; Random and CVaR vary via their policy RNG; per-fire burned means are in the JSON. Note CVaR has the lowest burned cells among the six standard policies on both forecast sources even though its reach is lower, while `Adaptive+Stage` gives the best burned and reach result here. All are synthetic best-case one-pass results, not real-fire evidence.
 
 ## Tests and verification
 
 - `tests/test_ps1_input.py`: leakage guard, missing vs zero, wrong grid, unknown units, unknown scenario/checkpoint, source scores, adapter invariance, unit aliases, minute rounding, ignition estimation, grid limit.
 - `tests/test_ps1_forecast.py`: saved model reproduces predictions, output completeness/range, deleting thermal changes output, renamed scenario uses full model, impossible values removed, no edge wrap, synthetic train/test separation, held-out scoring, simulation consistency, score/reliability, local wind.
 - `tests/test_ps1_replay.py`: requested checkpoints used, 4,096 cells, visible fallback, no thermal, no network (socket blocked), smaller grid with own cell names, renamed columns/units/sources, missing optional tables, unknown units reported.
-- `tests/test_ps1_tactical.py`: cooldown respected, position carries between checkpoints, capacity, unreachable unit stays, units do not share cells, policies share limits, CVaR prefers a certain target over an equal-mean uncertain target, all modes obey travel/capacity/cooldown/disjoint rules, capacity-zero unit skipped, repeated checkpoints do not double-credit a cell, deterministic seeds, matched-seed evaluation report, unknown-mode validation with/without reachable targets, multi-fire seed aggregation.
+- `tests/test_ps1_tactical.py`: cooldown respected, position carries between checkpoints, capacity, unreachable unit stays, units do not share cells, policies share limits, CVaR prefers a certain target over an equal-mean uncertain target, all modes obey travel/capacity/cooldown/disjoint rules, capacity-zero unit skipped, repeated checkpoints do not double-credit a cell, deterministic seeds, matched-seed evaluation report with new metrics, unknown-mode validation with/without reachable targets, staging moves without treating when no target is reachable, `simulate_fire` treated-cell Option A and identical no-treatment output, multi-fire seed aggregation.
 - `tests/test_api/test_api.py` and `tests/test_ui/test_map.py` cover the API and map.
-- On 22 Dec 2026, after all root requirements (`torch`/`lightgbm`/`rasterio`/`pyarrow`/`ortools`/`fastapi`) were installed, `python -m pytest tests -q -p no:cacheprovider` gave **99 passed** (76.42s, 4 warnings) and `python -m pytest tests/test_ps1_tactical.py -q` gave **15 passed**. Fresh-clone offline run is still reported by the team rather than independently re-run here.
+- On 23 Dec 2026 in this checkout (after all root requirements were installed), `python -m pytest tests -q` gave **101 passed, 4 warnings in 94.47s**; `python -m pytest tests/test_ps1_tactical.py -q` gave **17 passed in 6.64s**. Fresh-clone offline run is still reported by the team rather than independently re-run here.
 
 ## Known limitations and implementation notes
 
@@ -210,7 +229,7 @@ Saved-model forecasts on CAL01 are **in-sample/optimistic** because the saved we
 - **`predict.py` is old:** hardcoded `CUTOFFS`, blind scenarios only, `cached` mode returns stored rows. Use `replay.py`.
 - **Blind totals:** blind predicted new-affected totals run 5-35% high versus CAL01 truth; blind truth is unavailable.
 - **Input adaptation limits:** grids larger than 64x64 are rejected; new source names are mapped to one of the four trained source slots; unknown units are dropped and reported; missing terrain fields use filled defaults. These are documented behaviours, not silent guesses.
-- **Crew assumptions:** straight-line travel, 36-minute arrival window (60% of the 60-minute horizon), capacity footprint, cooldown, and CVaR sampling of 200 independent Bernoulli futures (alpha 0.9, risk weight 0.5). The organizers allow the team's own crew logic (22 Dec answer), but it remains an assumption, and the planner is advice only. CVaR is slower and did not beat Adaptive on CAL01 or Greedy on synthetic fires; both saved-model and physics-only crew scores use the one fire CAL01, which was also used for tuning, so they are optimistic not held-out. Held-out synthetic crew results are synthetic-only and reach stays low.
+- **Crew assumptions:** straight-line travel, 36-minute arrival window (60% of the 60-minute horizon), capacity footprint, cooldown, and CVaR sampling of 200 independent Bernoulli futures (alpha 0.9, risk weight 0.5). The organizers allow the team's own crew logic (22 Dec answer), but it remains an assumption, and the planner is advice only. CVaR is slower and did not beat Adaptive on CAL01 or Greedy on synthetic fires; both saved-model and physics-only crew scores use the one fire CAL01, which was also used for tuning, so they are optimistic not held-out. Held-out synthetic crew results are synthetic-only and reach stays low. Controlled-fire burned area and containment come from a **one-pass best-case counterfactual**: plans use baseline forecasts (not replanned on the mitigated fire), treated cells cannot ignite at all after treatment (no partial effectiveness), travel distance is straight-line only (no road data), and containment is natural burn-out to zero burning cells within the 720-min simulation horizon (null if still burning). CAL01 cannot be re-simulated from its five checkpoint snapshots, so burned/containment are unavailable there. No fuel, water, cost or injury data exist in the organizer inputs, so those resource quantities cannot be computed.
 - **Organizer confirmations:** on 22 Dec 2026 the organizers answered: deadline **24 December 2026**, no fixed input/output format, use provided datasets, own crew logic allowed, core simulation offline; judging areas listed. Still `TODO: confirm`: scoring metric and whether the known ignition cell may be used for blind scenarios. See [`docs/ps1_blackout/ORGANIZER_QUESTIONS.md`](../../docs/ps1_blackout/ORGANIZER_QUESTIONS.md).
 - **Older in-folder reports:** `app/ps1/results.md`, `app/ps1/results_explanation.md`, `app/ps1/PS1_FULL_REPORT.md` and `app/ps1/EXPLAINER_MODELS_AND_DATASETS.md` are older pre-22-Dec copies of the v1 experiment record; prefer `docs/ps1_blackout/reports/`.
 

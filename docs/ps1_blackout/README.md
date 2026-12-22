@@ -15,7 +15,7 @@ Read next: [`FINAL_WORKFLOW_PLAN.md`](FINAL_WORKFLOW_PLAN.md), [`ORGANIZER_QUEST
 | `pipeline/` | Backup of core v1 code: `clean.py`, `stages.py`, `prior.py`, `pipeline.py` (LightGBM + isotonic, leave-one-cutoff-out), `crew.py`, `robust.py`, `baseline.py`, `run_cal.py`, `try_assim.py`, `predict_blind.py`, `predict_blind2.py` (blend v2 blind predictions) |
 | `m1_cellular_automaton/` | M1 fire-spread simulator tests, tuning, improvements and [`RESULTS.md`](m1_cellular_automaton/RESULTS.md); see [`ARCHITECTURE.md`](m1_cellular_automaton/ARCHITECTURE.md) |
 | `m2_ml_blend/` | M2 experiments: LightGBM + MLP + ExtraTrees blend (`m2_blend.py`), boost features (`m2_boost.py`), U-Net CNN (`m2_cnn.py`, `m2_cnn_aug.py`), CNN+blend (`m2_cnn_blend.py`), corruption tests (`m2_robust.py`, `m2_robust_final.py`), seed spread and router weight sweeps, [`RESULTS.md`](m2_ml_blend/RESULTS.md); see [`ARCHITECTURE.md`](m2_ml_blend/ARCHITECTURE.md) |
-| `outputs/` | Predictions and result tables: `blind_predictions.csv` (v1), `blind_predictions_v2.csv`, `cal01_*.csv`, `crew_results.csv`, `crew_policies.json` (CAL01 crew policies on physics-only and saved-model forecasts), `crew_policies_synthetic.json` (held-out synthetic fires SYN006-009, synthetic only), `robust_results.csv`. The v3 blind predictions (blend v2 + 30% augmented CNN) are at `app/ps1/blind_predictions_v3.csv`. |
+| `outputs/` | Predictions and result tables: `blind_predictions.csv` (v1), `blind_predictions_v2.csv`, `cal01_*.csv`, `crew_results.csv`, `crew_policies.json` (CAL01 crew policies on physics-only and saved-model forecasts, with treated/units/travel metrics and explicit unavailable burned/containment notes), `crew_policies_synthetic.json` (held-out synthetic fires SYN006-009, synthetic only; includes controlled-fire burned cells/area, containment time, saved cells, reach, units and travel, plus `policy_improvements`), `robust_results.csv`. The v3 blind predictions (blend v2 + 30% augmented CNN) are at `app/ps1/blind_predictions_v3.csv`. |
 | `logs/` | Raw run logs (cleaning, blind v1/v2/v3, crew, corruption v1/v2/final levels 1 and 2, CNN runs, seed spread) |
 
 Component architecture records: [`../../app/ps1/ARCHITECTURE.md`](../../app/ps1/ARCHITECTURE.md), [`../../app/ps1/mm/ARCHITECTURE.md`](../../app/ps1/mm/ARCHITECTURE.md), [`../../app/api/ARCHITECTURE.md`](../../app/api/ARCHITECTURE.md), [`../../app/ui/ARCHITECTURE.md`](../../app/ui/ARCHITECTURE.md), [`../../app/crew/ARCHITECTURE.md`](../../app/crew/ARCHITECTURE.md), [`m1_cellular_automaton/ARCHITECTURE.md`](m1_cellular_automaton/ARCHITECTURE.md), [`m2_ml_blend/ARCHITECTURE.md`](m2_ml_blend/ARCHITECTURE.md). Commit history is in [`../ARCHITECTURE_HISTORY.md`](../ARCHITECTURE_HISTORY.md).
@@ -73,7 +73,7 @@ Command: `python app/ps1/forecast_eval.py --data data/ps1 --train 6 --test 4 --o
 | Brier, physics fallback | .0446 | .1742 | .0147 | .0426 |
 | Brier, always predict base rate | .0207 | .0613 | .0074 | .0160 |
 
-Tests after the code change: `python -m pytest tests -q -p no:cacheprovider` gave `99 passed, 4 warnings in 76.42s` after installing `ortools` and `fastapi` here (`tests/test_ps1_tactical.py` is 15 passed).
+Tests after the code change: `python -m pytest tests -q` gave `101 passed, 4 warnings in 94.47s` on 23 Dec 2026 after installing the root requirements here (`tests/test_ps1_tactical.py` is 17 passed).
 
 Brier score: mean squared error of the probability, lower is better. SYN006 barely caught fire (no burning or new-fire cells, 5 affected rows), so PR-AUC for burning and new fire averages only 3 fires.
 
@@ -93,29 +93,35 @@ python app/ps1/tactical.py --data data/ps1 --out docs/ps1_blackout/outputs/crew_
 
 Every policy uses the same 6 units and the same straight-line travel, capacity, cooldown, 36-minute arrival window and no-double-treatment rules. "Reached" means distinct treated cells that truly became newly affected within 60 minutes at the same checkpoint. The organizers allow our own crew logic, so this meaning is our assumption; plans are advice only. Random and CVaR are stochastic, shown as 10-seed mean (min-max); deterministic policies are identical for every seed. **CAL01 is the only fire with truth and was also used for tuning; all crew numbers are optimistic, not held-out.**
 
+Outputs now also report `cells_treated` (distinct cells treated), `cell_treatments` (sum over dispatches), `units_used`, `dispatches`/`treatment_dispatches`, and `travel_distance_m` (straight-line from->target distance; the organizer inputs have no road network, so road travel cannot be computed). CAL01 has only five checkpoint truth snapshots and no counterfactual spread model, so policy-specific burned cells, burned area and containment time are **not defined on CAL01** and are marked `unavailable` in the JSON rather than invented. For context, the observed truth has 2,920 affected cells (2,920 ha at 100 m x 100 m = 1 ha/cell) at cutoff 66, including cells affected before the first checkpoint; this is not a policy outcome.
+
 Physics-only forecasts (same as the replay fallback):
 
-| Policy | Trips | Cells reached (mean; range over seeds 0-9) |
-|---|---|---|
-| No action | 0 | 0 |
-| Random | 28 | 44.4 (30-61) |
-| Nearest first | 28 | 27 |
-| Greedy on the first forecast | 20 | 21 |
-| Adaptive, replans at each checkpoint | 28 | 125 (about 7%) |
-| CVaR, 200 sampled futures (alpha 0.9, risk weight 0.5) | 28 | 120.8 (108-129) |
+| Policy | Trips | Units used | Cells treated (distinct) | Travel km | Cells reached (mean; range over seeds 0-9) |
+|---|---|---|---|---|---|
+| No action | 0 | 0 | 0 | 0.0 | 0 |
+| Random | 28 | 6 | 252.8 | 54.0 | 44.4 (30-61) |
+| Nearest first | 28 | 6 | 111 | 16.4 | 27 |
+| Greedy on the first forecast | 20 | 4 | 62 | 16.5 | 21 |
+| Adaptive, replans at each checkpoint | 28 | 6 | 268 | 57.8 | 125 (about 7%) |
+| CVaR, 200 sampled futures (alpha 0.9, risk weight 0.5) | 28 | 6 | 268.2 | 57.0 | 120.8 (108-129) |
 
 Saved-model forecasts (`forecast.predict_snapshot`, Blend + 30% CNN; **in-sample/optimistic on CAL01 because the saved weights were trained and tuned on CAL01**):
 
-| Policy | Trips | Cells reached (mean; range over seeds 0-9) |
-|---|---|---|
-| No action | 0 | 0 |
-| Random | 30 | 34.7 (18-57) |
-| Nearest first | 30 | 10 |
-| Greedy on the first forecast | 30 | 25 |
-| Adaptive, replans at each checkpoint | 30 | 219 (about 13%) |
-| CVaR, 200 sampled futures (alpha 0.9, risk weight 0.5) | 30 | 210.6 (199-221) |
+| Policy | Trips | Units used | Cells treated (distinct) | Travel km | Cells reached (mean; range over seeds 0-9) |
+|---|---|---|---|---|---|
+| No action | 0 | 0 | 0 | 0.0 | 0 |
+| Random | 30 | 6 | 275.6 | 56.3 | 34.7 (18-57) |
+| Nearest first | 30 | 6 | 75 | 2.6 | 10 |
+| Greedy on the first forecast | 30 | 6 | 109 | 29.2 | 25 |
+| Adaptive, replans at each checkpoint | 30 | 6 | 286 | 59.7 | 219 (about 13%) |
+| CVaR, 200 sampled futures (alpha 0.9, risk weight 0.5) | 30 | 6 | 285.8 | 59.0 | 210.6 (199-221) |
 
 The uncertainty-aware CVaR policy does **not** beat Adaptive on either forecast source (121 vs 125 physics; 211 vs 219 saved model), although it beats Random, Nearest and Greedy. Keep this as a negative result; it matches the Mission 01 CVaR crew result.
+
+**Why reach is low.** On CAL01 physics-only, Adaptive treats 268 distinct cells out of 1,693 truth cells, so even a perfect planner with the same capacity/speed/cooldown/window caps reach at 15.8%; 125 of its 268 treated cells were truly affected (~47% precision). It makes 28 trips against a 6-units x 5-checkpoints = 30 maximum. Low reach is thus mostly the small treatment budget relative to the fire, plus imperfect ranking, not just policy choice.
+
+**Two reasoned policy improvements** (stored under `policy_improvements`, not part of the six standard policies): (1) `Adaptive+Stage` lets a unit with no reachable target move up to the 36-min window toward the highest-probability cell (no treatment, no cooldown; travel counted). On CAL01 physics it raises reach 125 -> 132 (+7, 7.8%) by using the two missing trips, travel 57.8 -> 63.9 km; on the saved model it ties Adaptive at 219 (59.7 km). (2) `Adaptive+Urgency` discounts footprint mass by arrival wait; it is a **negative result** on both sources (physics 97 vs 125, saved model 165 vs 219) and cuts travel to 33.2/27.9 km. Both are kept, including the negative one.
 
 ### Held-out synthetic-fire crew check (synthetic only)
 
@@ -130,7 +136,22 @@ Command: `python app/ps1/tactical.py --data data/ps1 --synthetic 4 --out docs/ps
 | Adaptive, replans each checkpoint | 92 / 30 | 100 / 16 |
 | CVaR, 200 futures | 92 / 27.9 (23-33) | 100 / 16.1 (8-21) |
 
-On unseen synthetic fires Greedy leads (52 physics / 56 saved model), while Adaptive and CVaR are much lower; CVaR does not beat Adaptive or Greedy. Crew reach stays low (<5% of synthetic new-affected cells), reinforcing that the planner is not yet shown to generalise to a second fire.
+Resource metrics (10-seed mean; `units_used` summed across the four fires, max 24 = 6 units x 4 fires): physics Adaptive uses 24 units, treats 883 distinct cells and travels 183.5 km straight-line; Greedy uses 13 units, treats 179 cells and travels 47.0 km; saved-model Adaptive uses 24 units, treats 958 cells, travels 194.2 km; Greedy uses 14 units, treats 237 cells, travels 52.1 km. Reach is 1.78-4.40% of the 1,273 truth cells. Experimental variants: `Adaptive+Stage` reach 34 physics / 19 saved (120 trips, full maximum; travel 232.9/233.6 km); `Adaptive+Urgency` reach 23/25 (physics negative, saved still well below Greedy). On the six standard policies Greedy still leads reach (52 physics / 56 saved model), while Adaptive and CVaR are much lower; CVaR does not beat Adaptive or Greedy on reach. Crew reach stays low (<5% of synthetic new-affected cells), reinforcing that the planner is not yet shown to generalise to a second fire.
+
+**Controlled-fire re-simulation (G11, synthetic only, Option A best case):** the same plans and seeds are fed to `synthetic.simulate_fire(treated=...)`; treated cells cannot ignite in steps ending after arrival. Plans are made from baseline forecasts (one-pass counterfactual), not re-planned on the mitigated fire. Baseline No Action burns 2,468 cells (2,468 ha at 1 ha/cell; SYN006 1, SYN007 1,331, SYN008 675, SYN009 461) over the 720-min horizon. Three of four fires are still burning at the horizon under every policy, so aggregate `containment_time_min` is **null** for all policies (only SYN006 is contained, at 10 min, for all policies); containment cannot distinguish policies within this horizon. Burned cells (10-seed mean; range over seeds) and saved cells vs No Action:
+
+| Policy | Physics-only burned cells (saved vs No Action) | Saved-model burned cells (saved vs No Action) |
+|---|---|---|
+| No action | 2,468 (0) | 2,468 (0) |
+| Random | 2,086.7 (1850-2234); 381.3 saved | 2,093.1 (1936-2212); 374.9 saved |
+| Nearest first | 2,258; 210 saved | 2,399; 69 saved |
+| Greedy | 1,994; 474 saved | 1,996; 472 saved |
+| Adaptive | 1,950; 518 saved | 1,989; 479 saved |
+| CVaR | 1,937.9 (1845-2023); 530.1 saved | 1,940.7 (1838-2028); 527.3 saved |
+| Adaptive+Stage | 1,824; 644 saved | 1,834; 634 saved |
+| Adaptive+Urgency | 2,017; 451 saved | 1,918; 550 saved |
+
+Deterministic policies repeat the same burned count for every seed because both fire and plan are deterministic; only Random and CVaR vary with the seed (ranges above). Per-fire means are in the JSON. CVaR has the lowest burned count among the six standard policies on both sources despite lower reach; `Adaptive+Stage` has the best burned and reach result here. These are synthetic best-case one-pass results, not real-fire evidence.
 
 ## Caveats (read before quoting)
 
@@ -140,10 +161,11 @@ On unseen synthetic fires Greedy leads (52 physics / 56 saved model), while Adap
 - The CNN is not in `blind_predictions_v2.csv` (v2 is the blend without CNN). The CNN is included in `app/ps1/blind_predictions_v3.csv` and in the saved weights used by `replay.py`.
 - Scoring metric: `TODO: confirm`. Other organizer answers (deadline 24 Dec, no fixed format, own crew logic allowed, offline core): [ORGANIZER_QUESTIONS.md](ORGANIZER_QUESTIONS.md).
 - The organizers allow our own crew logic; the travel/arrival/capacity/cooldown/window rules in `app/ps1/tactical.py` remain our assumptions, and crew plans are advice only. The CVaR policy samples 200 independent Bernoulli futures per checkpoint (alpha 0.9, risk weight 0.5), also an assumption, and did not beat Adaptive on CAL01 or Greedy on held-out synthetic fires.
+- **Controlled-fire simulation (G11) is a synthetic-only one-pass best-case counterfactual:** treatment times from baseline forecasts are fed to `synthetic.simulate_fire(treated=...)` (Option A: treated cells cannot ignite in steps ending after their treatment time); plans are not re-forecast on the mitigated fire, partial effectiveness is not modeled, containment is natural burn-out to zero burning cells within the 720-min synthetic horizon (null if still burning), and travel distance is straight-line only because no road network/routing data are provided. CAL01 burned cells/area/containment are explicitly unavailable (five checkpoint snapshots only, no counterfactual spread model). Fuel, water, cost and injury quantities are not in the organizer inputs and are not reported.
 - Not comparable to published wildfire papers (different scale and task).
 - The multi-model detector/router in `app/ps1/mm/` is an experiment. `replay.py` does not use it; `mm/plugins.py::m2_blend_cnn` looks up `app/ps1/blind_predictions_v3.csv`. M5 writes `fraction`, so image readings pass cleaning; `replay.py` takes no image files and no image input is scored.
 - Synthetic unseen-fire evaluation (22 Dec): measured on 6 training and 4 test fires generated by our simulator (`synthetic_scores.json`); SYN006 had almost no fire, so 3 test fires carry the PR-AUC. Synthetic crew policies use the same SYN006-009 fires (`crew_policies_synthetic.json`) and are synthetic only. Synthetic results are not real-fire evidence and do not replace the CAL01 numbers.
-- Test verification: an earlier 22 Dec audit environment run gave 22 passed, 1 skipped with dependencies missing. After installing all root requirements here on 22 Dec, `python -m pytest tests -q -p no:cacheprovider` gave **99 passed** (76.42s, 4 warnings) and `tests/test_ps1_tactical.py` **15 passed**. The team reports a fresh-copy offline run with no GPU and no internet; not independently re-run in this audit.
+- Test verification: an earlier 22 Dec audit environment run gave 22 passed, 1 skipped with dependencies missing. After installing all root requirements here, on 23 Dec `python -m pytest tests -q` gave **101 passed** (94.47s, 4 warnings) and `python -m pytest tests/test_ps1_tactical.py -q` gave **17 passed** (6.64s). The team reports a fresh-copy offline run with no GPU and no internet; not independently re-run in this audit.
 
 ## Rules
 

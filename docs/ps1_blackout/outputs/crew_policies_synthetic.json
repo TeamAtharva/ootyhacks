@@ -1,9 +1,9 @@
 {
   "scenario": "SYNTHETIC",
   "synthetic": true,
-  "date": "2026-12-22",
+  "date": "2026-12-23",
   "command": "python app/ps1/tactical.py --data data/ps1 --synthetic 4 --out docs/ps1_blackout/outputs/crew_policies_synthetic.json",
-  "caveat": "Synthetic fires from app/ps1/synthetic.py on the organizer terrain/weather bank; the spread rule is fitted on held-out historical_transitions. Synthetic-only sanity check, not real-fire evidence. Saved-model weights were trained/tuned on CAL01. Crew travel/capacity/cooldown/window rules are our assumptions; advice only.",
+  "caveat": "Synthetic fires from app/ps1/synthetic.py on the organizer terrain/weather bank; the spread rule is fitted on held-out historical_transitions. Synthetic-only sanity check, not real-fire evidence. Saved-model weights were trained/tuned on CAL01. Crew travel/capacity/cooldown/window rules are our assumptions; advice only. Controlled-fire results are a one-pass best-case counterfactual (plans from baseline forecasts, then Option A treated cells cannot ignite).",
   "assumptions": {
     "cell_m": 100.0,
     "step_min": 10,
@@ -12,7 +12,18 @@
     "cvar_scenarios": 200,
     "cvar_alpha": 0.9,
     "cvar_risk_weight": 0.5,
-    "reached": "distinct treated cells truly newly affected within 6 steps at the same checkpoint"
+    "reached": "distinct treated cells truly newly affected within 6 steps at the same checkpoint",
+    "burned_cells": "cells with affected=1 at the end of the synthetic simulation horizon",
+    "burned_area_ha": "burned_cells * 1 ha (100 m x 100 m cell)",
+    "containment_time_min": "first simulated step with zero burning cells in the controlled re-run, multiplied by 10 minutes; null if still burning at horizon",
+    "travel_distance_m": "sum of straight-line from_cell->target_cell distances over actions",
+    "controlled_fire": "Option A best case: treated cells cannot ignite in steps ending after their treatment time; one-pass plans from baseline forecasts"
+  },
+  "metric_definitions": {
+    "reach": "cells_reached / truth_new_affected_6_cells",
+    "units_used": "distinct unit ids that took at least one action (summed over fires per seed)",
+    "travel_distance": "straight-line distance only; road network/routing data are not in the organizer inputs, so road travel distance cannot be computed",
+    "unavailable": "no fuel/water/cost or crew injury data in the organizer inputs; no second real fire for re-simulation"
   },
   "steps": [
     18,
@@ -110,6 +121,10 @@
     "Adaptive",
     "CVaR"
   ],
+  "experimental_policies": [
+    "Adaptive+Stage",
+    "Adaptive+Urgency"
+  ],
   "forecasts": {
     "physics_only": {
       "status": "ok",
@@ -120,390 +135,894 @@
             {
               "seed": 0,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             },
             {
               "seed": 1,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             },
             {
               "seed": 2,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             },
             {
               "seed": 3,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             },
             {
               "seed": 4,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             },
             {
               "seed": 5,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             },
             {
               "seed": 6,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             },
             {
               "seed": 7,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             },
             {
               "seed": 8,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             },
             {
               "seed": 9,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             }
           ],
           "seed_0": {
             "seed": 0,
             "dispatches": 0,
-            "cells_reached": 0
+            "treatment_dispatches": 0,
+            "units_used": 0,
+            "cells_treated": 0,
+            "cell_treatments": 0,
+            "cells_reached": 0,
+            "travel_distance_m": 0.0
           },
+          "dispatches_mean": 0.0,
+          "dispatches_min": 0,
+          "dispatches_max": 0,
+          "dispatches_std": 0.0,
+          "treatment_dispatches_mean": 0.0,
+          "treatment_dispatches_min": 0,
+          "treatment_dispatches_max": 0,
+          "treatment_dispatches_std": 0.0,
+          "units_used_mean": 0.0,
+          "units_used_min": 0,
+          "units_used_max": 0,
+          "units_used_std": 0.0,
+          "cells_treated_mean": 0.0,
+          "cells_treated_min": 0,
+          "cells_treated_max": 0,
+          "cells_treated_std": 0.0,
+          "cell_treatments_mean": 0.0,
+          "cell_treatments_min": 0,
+          "cell_treatments_max": 0,
+          "cell_treatments_std": 0.0,
           "cells_reached_mean": 0.0,
           "cells_reached_min": 0,
           "cells_reached_max": 0,
-          "dispatches_mean": 0.0,
-          "dispatches_min": 0,
-          "dispatches_max": 0
+          "cells_reached_std": 0.0,
+          "travel_distance_m_mean": 0.0,
+          "travel_distance_m_min": 0.0,
+          "travel_distance_m_max": 0.0,
+          "travel_distance_m_std": 0.0,
+          "cells_reached_fraction_mean": 0.0,
+          "by_fire_cells_reached_mean": {
+            "SYN006": 0.0,
+            "SYN007": 0.0,
+            "SYN008": 0.0,
+            "SYN009": 0.0
+          }
         },
         "Random": {
           "by_seed": [
             {
               "seed": 0,
               "dispatches": 92,
-              "cells_reached": 29
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 847,
+              "cell_treatments": 860,
+              "cells_reached": 29,
+              "travel_distance_m": 187676.00076849927
             },
             {
               "seed": 1,
               "dispatches": 92,
-              "cells_reached": 18
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 839,
+              "cell_treatments": 848,
+              "cells_reached": 18,
+              "travel_distance_m": 180639.66159508796
             },
             {
               "seed": 2,
               "dispatches": 92,
-              "cells_reached": 44
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 825,
+              "cell_treatments": 857,
+              "cells_reached": 44,
+              "travel_distance_m": 176392.31290445683
             },
             {
               "seed": 3,
               "dispatches": 92,
-              "cells_reached": 17
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 807,
+              "cell_treatments": 843,
+              "cells_reached": 17,
+              "travel_distance_m": 171674.9200859918
             },
             {
               "seed": 4,
               "dispatches": 92,
-              "cells_reached": 20
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 816,
+              "cell_treatments": 844,
+              "cells_reached": 20,
+              "travel_distance_m": 189472.6603488259
             },
             {
               "seed": 5,
               "dispatches": 92,
-              "cells_reached": 11
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 832,
+              "cell_treatments": 856,
+              "cells_reached": 11,
+              "travel_distance_m": 174907.36267310817
             },
             {
               "seed": 6,
               "dispatches": 92,
-              "cells_reached": 24
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 822,
+              "cell_treatments": 845,
+              "cells_reached": 24,
+              "travel_distance_m": 173851.7394958944
             },
             {
               "seed": 7,
               "dispatches": 92,
-              "cells_reached": 30
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 817,
+              "cell_treatments": 844,
+              "cells_reached": 30,
+              "travel_distance_m": 178792.86094558018
             },
             {
               "seed": 8,
               "dispatches": 92,
-              "cells_reached": 25
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 822,
+              "cell_treatments": 846,
+              "cells_reached": 25,
+              "travel_distance_m": 168858.54084435484
             },
             {
               "seed": 9,
               "dispatches": 92,
-              "cells_reached": 8
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 827,
+              "cell_treatments": 847,
+              "cells_reached": 8,
+              "travel_distance_m": 179436.9591854585
             }
           ],
           "seed_0": {
             "seed": 0,
             "dispatches": 92,
-            "cells_reached": 29
+            "treatment_dispatches": 92,
+            "units_used": 24,
+            "cells_treated": 847,
+            "cell_treatments": 860,
+            "cells_reached": 29,
+            "travel_distance_m": 187676.00076849927
           },
+          "dispatches_mean": 92.0,
+          "dispatches_min": 92,
+          "dispatches_max": 92,
+          "dispatches_std": 0.0,
+          "treatment_dispatches_mean": 92.0,
+          "treatment_dispatches_min": 92,
+          "treatment_dispatches_max": 92,
+          "treatment_dispatches_std": 0.0,
+          "units_used_mean": 24.0,
+          "units_used_min": 24,
+          "units_used_max": 24,
+          "units_used_std": 0.0,
+          "cells_treated_mean": 825.4,
+          "cells_treated_min": 807,
+          "cells_treated_max": 847,
+          "cells_treated_std": 11.038115781237304,
+          "cell_treatments_mean": 849.0,
+          "cell_treatments_min": 843,
+          "cell_treatments_max": 860,
+          "cell_treatments_std": 5.916079783099616,
           "cells_reached_mean": 22.6,
           "cells_reached_min": 8,
           "cells_reached_max": 44,
-          "dispatches_mean": 92.0,
-          "dispatches_min": 92,
-          "dispatches_max": 92
+          "cells_reached_std": 9.840731680114036,
+          "travel_distance_m_mean": 178170.30188472575,
+          "travel_distance_m_min": 168858.54084435484,
+          "travel_distance_m_max": 189472.6603488259,
+          "travel_distance_m_std": 6225.337200538565,
+          "cells_reached_fraction_mean": 0.017753338570306365,
+          "by_fire_cells_reached_mean": {
+            "SYN006": 0.0,
+            "SYN007": 8.6,
+            "SYN008": 5.8,
+            "SYN009": 8.2
+          }
         },
         "Nearest": {
           "by_seed": [
             {
               "seed": 0,
               "dispatches": 92,
-              "cells_reached": 40
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 405,
+              "cell_treatments": 851,
+              "cells_reached": 40,
+              "travel_distance_m": 57643.31188850739
             },
             {
               "seed": 1,
               "dispatches": 92,
-              "cells_reached": 40
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 405,
+              "cell_treatments": 851,
+              "cells_reached": 40,
+              "travel_distance_m": 57643.31188850739
             },
             {
               "seed": 2,
               "dispatches": 92,
-              "cells_reached": 40
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 405,
+              "cell_treatments": 851,
+              "cells_reached": 40,
+              "travel_distance_m": 57643.31188850739
             },
             {
               "seed": 3,
               "dispatches": 92,
-              "cells_reached": 40
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 405,
+              "cell_treatments": 851,
+              "cells_reached": 40,
+              "travel_distance_m": 57643.31188850739
             },
             {
               "seed": 4,
               "dispatches": 92,
-              "cells_reached": 40
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 405,
+              "cell_treatments": 851,
+              "cells_reached": 40,
+              "travel_distance_m": 57643.31188850739
             },
             {
               "seed": 5,
               "dispatches": 92,
-              "cells_reached": 40
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 405,
+              "cell_treatments": 851,
+              "cells_reached": 40,
+              "travel_distance_m": 57643.31188850739
             },
             {
               "seed": 6,
               "dispatches": 92,
-              "cells_reached": 40
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 405,
+              "cell_treatments": 851,
+              "cells_reached": 40,
+              "travel_distance_m": 57643.31188850739
             },
             {
               "seed": 7,
               "dispatches": 92,
-              "cells_reached": 40
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 405,
+              "cell_treatments": 851,
+              "cells_reached": 40,
+              "travel_distance_m": 57643.31188850739
             },
             {
               "seed": 8,
               "dispatches": 92,
-              "cells_reached": 40
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 405,
+              "cell_treatments": 851,
+              "cells_reached": 40,
+              "travel_distance_m": 57643.31188850739
             },
             {
               "seed": 9,
               "dispatches": 92,
-              "cells_reached": 40
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 405,
+              "cell_treatments": 851,
+              "cells_reached": 40,
+              "travel_distance_m": 57643.31188850739
             }
           ],
           "seed_0": {
             "seed": 0,
             "dispatches": 92,
-            "cells_reached": 40
+            "treatment_dispatches": 92,
+            "units_used": 24,
+            "cells_treated": 405,
+            "cell_treatments": 851,
+            "cells_reached": 40,
+            "travel_distance_m": 57643.31188850739
           },
+          "dispatches_mean": 92.0,
+          "dispatches_min": 92,
+          "dispatches_max": 92,
+          "dispatches_std": 0.0,
+          "treatment_dispatches_mean": 92.0,
+          "treatment_dispatches_min": 92,
+          "treatment_dispatches_max": 92,
+          "treatment_dispatches_std": 0.0,
+          "units_used_mean": 24.0,
+          "units_used_min": 24,
+          "units_used_max": 24,
+          "units_used_std": 0.0,
+          "cells_treated_mean": 405.0,
+          "cells_treated_min": 405,
+          "cells_treated_max": 405,
+          "cells_treated_std": 0.0,
+          "cell_treatments_mean": 851.0,
+          "cell_treatments_min": 851,
+          "cell_treatments_max": 851,
+          "cell_treatments_std": 0.0,
           "cells_reached_mean": 40.0,
           "cells_reached_min": 40,
           "cells_reached_max": 40,
-          "dispatches_mean": 92.0,
-          "dispatches_min": 92,
-          "dispatches_max": 92
+          "cells_reached_std": 0.0,
+          "travel_distance_m_mean": 57643.31188850739,
+          "travel_distance_m_min": 57643.31188850739,
+          "travel_distance_m_max": 57643.31188850739,
+          "travel_distance_m_std": 0.0,
+          "cells_reached_fraction_mean": 0.031421838177533384,
+          "by_fire_cells_reached_mean": {
+            "SYN006": 0.0,
+            "SYN007": 12.0,
+            "SYN008": 13.0,
+            "SYN009": 15.0
+          }
         },
         "Greedy": {
           "by_seed": [
             {
               "seed": 0,
               "dispatches": 65,
-              "cells_reached": 52
+              "treatment_dispatches": 65,
+              "units_used": 13,
+              "cells_treated": 179,
+              "cell_treatments": 616,
+              "cells_reached": 52,
+              "travel_distance_m": 47041.68848709946
             },
             {
               "seed": 1,
               "dispatches": 65,
-              "cells_reached": 52
+              "treatment_dispatches": 65,
+              "units_used": 13,
+              "cells_treated": 179,
+              "cell_treatments": 616,
+              "cells_reached": 52,
+              "travel_distance_m": 47041.68848709946
             },
             {
               "seed": 2,
               "dispatches": 65,
-              "cells_reached": 52
+              "treatment_dispatches": 65,
+              "units_used": 13,
+              "cells_treated": 179,
+              "cell_treatments": 616,
+              "cells_reached": 52,
+              "travel_distance_m": 47041.68848709946
             },
             {
               "seed": 3,
               "dispatches": 65,
-              "cells_reached": 52
+              "treatment_dispatches": 65,
+              "units_used": 13,
+              "cells_treated": 179,
+              "cell_treatments": 616,
+              "cells_reached": 52,
+              "travel_distance_m": 47041.68848709946
             },
             {
               "seed": 4,
               "dispatches": 65,
-              "cells_reached": 52
+              "treatment_dispatches": 65,
+              "units_used": 13,
+              "cells_treated": 179,
+              "cell_treatments": 616,
+              "cells_reached": 52,
+              "travel_distance_m": 47041.68848709946
             },
             {
               "seed": 5,
               "dispatches": 65,
-              "cells_reached": 52
+              "treatment_dispatches": 65,
+              "units_used": 13,
+              "cells_treated": 179,
+              "cell_treatments": 616,
+              "cells_reached": 52,
+              "travel_distance_m": 47041.68848709946
             },
             {
               "seed": 6,
               "dispatches": 65,
-              "cells_reached": 52
+              "treatment_dispatches": 65,
+              "units_used": 13,
+              "cells_treated": 179,
+              "cell_treatments": 616,
+              "cells_reached": 52,
+              "travel_distance_m": 47041.68848709946
             },
             {
               "seed": 7,
               "dispatches": 65,
-              "cells_reached": 52
+              "treatment_dispatches": 65,
+              "units_used": 13,
+              "cells_treated": 179,
+              "cell_treatments": 616,
+              "cells_reached": 52,
+              "travel_distance_m": 47041.68848709946
             },
             {
               "seed": 8,
               "dispatches": 65,
-              "cells_reached": 52
+              "treatment_dispatches": 65,
+              "units_used": 13,
+              "cells_treated": 179,
+              "cell_treatments": 616,
+              "cells_reached": 52,
+              "travel_distance_m": 47041.68848709946
             },
             {
               "seed": 9,
               "dispatches": 65,
-              "cells_reached": 52
+              "treatment_dispatches": 65,
+              "units_used": 13,
+              "cells_treated": 179,
+              "cell_treatments": 616,
+              "cells_reached": 52,
+              "travel_distance_m": 47041.68848709946
             }
           ],
           "seed_0": {
             "seed": 0,
             "dispatches": 65,
-            "cells_reached": 52
+            "treatment_dispatches": 65,
+            "units_used": 13,
+            "cells_treated": 179,
+            "cell_treatments": 616,
+            "cells_reached": 52,
+            "travel_distance_m": 47041.68848709946
           },
+          "dispatches_mean": 65.0,
+          "dispatches_min": 65,
+          "dispatches_max": 65,
+          "dispatches_std": 0.0,
+          "treatment_dispatches_mean": 65.0,
+          "treatment_dispatches_min": 65,
+          "treatment_dispatches_max": 65,
+          "treatment_dispatches_std": 0.0,
+          "units_used_mean": 13.0,
+          "units_used_min": 13,
+          "units_used_max": 13,
+          "units_used_std": 0.0,
+          "cells_treated_mean": 179.0,
+          "cells_treated_min": 179,
+          "cells_treated_max": 179,
+          "cells_treated_std": 0.0,
+          "cell_treatments_mean": 616.0,
+          "cell_treatments_min": 616,
+          "cell_treatments_max": 616,
+          "cell_treatments_std": 0.0,
           "cells_reached_mean": 52.0,
           "cells_reached_min": 52,
           "cells_reached_max": 52,
-          "dispatches_mean": 65.0,
-          "dispatches_min": 65,
-          "dispatches_max": 65
+          "cells_reached_std": 0.0,
+          "travel_distance_m_mean": 47041.68848709947,
+          "travel_distance_m_min": 47041.68848709946,
+          "travel_distance_m_max": 47041.68848709946,
+          "travel_distance_m_std": 7.275957614183426e-12,
+          "cells_reached_fraction_mean": 0.0408483896307934,
+          "by_fire_cells_reached_mean": {
+            "SYN006": 0.0,
+            "SYN007": 6.0,
+            "SYN008": 24.0,
+            "SYN009": 22.0
+          }
         },
         "Adaptive": {
           "by_seed": [
             {
               "seed": 0,
               "dispatches": 92,
-              "cells_reached": 30
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 883,
+              "cell_treatments": 883,
+              "cells_reached": 30,
+              "travel_distance_m": 183473.7858962839
             },
             {
               "seed": 1,
               "dispatches": 92,
-              "cells_reached": 30
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 883,
+              "cell_treatments": 883,
+              "cells_reached": 30,
+              "travel_distance_m": 183473.7858962839
             },
             {
               "seed": 2,
               "dispatches": 92,
-              "cells_reached": 30
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 883,
+              "cell_treatments": 883,
+              "cells_reached": 30,
+              "travel_distance_m": 183473.7858962839
             },
             {
               "seed": 3,
               "dispatches": 92,
-              "cells_reached": 30
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 883,
+              "cell_treatments": 883,
+              "cells_reached": 30,
+              "travel_distance_m": 183473.7858962839
             },
             {
               "seed": 4,
               "dispatches": 92,
-              "cells_reached": 30
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 883,
+              "cell_treatments": 883,
+              "cells_reached": 30,
+              "travel_distance_m": 183473.7858962839
             },
             {
               "seed": 5,
               "dispatches": 92,
-              "cells_reached": 30
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 883,
+              "cell_treatments": 883,
+              "cells_reached": 30,
+              "travel_distance_m": 183473.7858962839
             },
             {
               "seed": 6,
               "dispatches": 92,
-              "cells_reached": 30
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 883,
+              "cell_treatments": 883,
+              "cells_reached": 30,
+              "travel_distance_m": 183473.7858962839
             },
             {
               "seed": 7,
               "dispatches": 92,
-              "cells_reached": 30
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 883,
+              "cell_treatments": 883,
+              "cells_reached": 30,
+              "travel_distance_m": 183473.7858962839
             },
             {
               "seed": 8,
               "dispatches": 92,
-              "cells_reached": 30
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 883,
+              "cell_treatments": 883,
+              "cells_reached": 30,
+              "travel_distance_m": 183473.7858962839
             },
             {
               "seed": 9,
               "dispatches": 92,
-              "cells_reached": 30
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 883,
+              "cell_treatments": 883,
+              "cells_reached": 30,
+              "travel_distance_m": 183473.7858962839
             }
           ],
           "seed_0": {
             "seed": 0,
             "dispatches": 92,
-            "cells_reached": 30
+            "treatment_dispatches": 92,
+            "units_used": 24,
+            "cells_treated": 883,
+            "cell_treatments": 883,
+            "cells_reached": 30,
+            "travel_distance_m": 183473.7858962839
           },
+          "dispatches_mean": 92.0,
+          "dispatches_min": 92,
+          "dispatches_max": 92,
+          "dispatches_std": 0.0,
+          "treatment_dispatches_mean": 92.0,
+          "treatment_dispatches_min": 92,
+          "treatment_dispatches_max": 92,
+          "treatment_dispatches_std": 0.0,
+          "units_used_mean": 24.0,
+          "units_used_min": 24,
+          "units_used_max": 24,
+          "units_used_std": 0.0,
+          "cells_treated_mean": 883.0,
+          "cells_treated_min": 883,
+          "cells_treated_max": 883,
+          "cells_treated_std": 0.0,
+          "cell_treatments_mean": 883.0,
+          "cell_treatments_min": 883,
+          "cell_treatments_max": 883,
+          "cell_treatments_std": 0.0,
           "cells_reached_mean": 30.0,
           "cells_reached_min": 30,
           "cells_reached_max": 30,
-          "dispatches_mean": 92.0,
-          "dispatches_min": 92,
-          "dispatches_max": 92
+          "cells_reached_std": 0.0,
+          "travel_distance_m_mean": 183473.78589628387,
+          "travel_distance_m_min": 183473.7858962839,
+          "travel_distance_m_max": 183473.7858962839,
+          "travel_distance_m_std": 2.9103830456733704e-11,
+          "cells_reached_fraction_mean": 0.02356637863315004,
+          "by_fire_cells_reached_mean": {
+            "SYN006": 0.0,
+            "SYN007": 20.0,
+            "SYN008": 0.0,
+            "SYN009": 10.0
+          }
         },
         "CVaR": {
           "by_seed": [
             {
               "seed": 0,
               "dispatches": 92,
-              "cells_reached": 30
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 884,
+              "cell_treatments": 884,
+              "cells_reached": 30,
+              "travel_distance_m": 183876.8927453303
             },
             {
               "seed": 1,
               "dispatches": 92,
-              "cells_reached": 27
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 880,
+              "cell_treatments": 880,
+              "cells_reached": 27,
+              "travel_distance_m": 177260.6898852238
             },
             {
               "seed": 2,
               "dispatches": 92,
-              "cells_reached": 23
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 881,
+              "cell_treatments": 881,
+              "cells_reached": 23,
+              "travel_distance_m": 182791.8781053169
             },
             {
               "seed": 3,
               "dispatches": 92,
-              "cells_reached": 32
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 883,
+              "cell_treatments": 883,
+              "cells_reached": 32,
+              "travel_distance_m": 187959.80996225929
             },
             {
               "seed": 4,
               "dispatches": 92,
-              "cells_reached": 27
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 877,
+              "cell_treatments": 877,
+              "cells_reached": 27,
+              "travel_distance_m": 186318.23155815032
             },
             {
               "seed": 5,
               "dispatches": 92,
-              "cells_reached": 33
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 880,
+              "cell_treatments": 880,
+              "cells_reached": 33,
+              "travel_distance_m": 190024.9526036735
             },
             {
               "seed": 6,
               "dispatches": 92,
-              "cells_reached": 28
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 882,
+              "cell_treatments": 882,
+              "cells_reached": 28,
+              "travel_distance_m": 182388.33411186084
             },
             {
               "seed": 7,
               "dispatches": 92,
-              "cells_reached": 24
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 881,
+              "cell_treatments": 881,
+              "cells_reached": 24,
+              "travel_distance_m": 179058.66418064095
             },
             {
               "seed": 8,
               "dispatches": 92,
-              "cells_reached": 25
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 883,
+              "cell_treatments": 883,
+              "cells_reached": 25,
+              "travel_distance_m": 182539.01191532135
             },
             {
               "seed": 9,
               "dispatches": 92,
-              "cells_reached": 30
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 880,
+              "cell_treatments": 880,
+              "cells_reached": 30,
+              "travel_distance_m": 186015.52057630804
             }
           ],
           "seed_0": {
             "seed": 0,
             "dispatches": 92,
-            "cells_reached": 30
+            "treatment_dispatches": 92,
+            "units_used": 24,
+            "cells_treated": 884,
+            "cell_treatments": 884,
+            "cells_reached": 30,
+            "travel_distance_m": 183876.8927453303
           },
+          "dispatches_mean": 92.0,
+          "dispatches_min": 92,
+          "dispatches_max": 92,
+          "dispatches_std": 0.0,
+          "treatment_dispatches_mean": 92.0,
+          "treatment_dispatches_min": 92,
+          "treatment_dispatches_max": 92,
+          "treatment_dispatches_std": 0.0,
+          "units_used_mean": 24.0,
+          "units_used_min": 24,
+          "units_used_max": 24,
+          "units_used_std": 0.0,
+          "cells_treated_mean": 881.1,
+          "cells_treated_min": 877,
+          "cells_treated_max": 884,
+          "cells_treated_std": 1.9209372712298547,
+          "cell_treatments_mean": 881.1,
+          "cell_treatments_min": 877,
+          "cell_treatments_max": 884,
+          "cell_treatments_std": 1.9209372712298547,
           "cells_reached_mean": 27.9,
           "cells_reached_min": 23,
           "cells_reached_max": 33,
-          "dispatches_mean": 92.0,
-          "dispatches_min": 92,
-          "dispatches_max": 92
+          "cells_reached_std": 3.1764760348537187,
+          "travel_distance_m_mean": 183823.39856440853,
+          "travel_distance_m_min": 177260.6898852238,
+          "travel_distance_m_max": 190024.9526036735,
+          "travel_distance_m_std": 3703.3303447552503,
+          "cells_reached_fraction_mean": 0.021916732128829535,
+          "by_fire_cells_reached_mean": {
+            "SYN006": 0.0,
+            "SYN007": 18.9,
+            "SYN008": 0.0,
+            "SYN009": 9.0
+          }
         }
       },
       "by_fire_cells_reached_mean": {
@@ -539,6 +1058,1656 @@
           "Adaptive": 10.0,
           "CVaR": 9.0
         }
+      },
+      "policy_improvements": {
+        "Adaptive+Stage": {
+          "by_seed": [
+            {
+              "seed": 0,
+              "dispatches": 120,
+              "treatment_dispatches": 109,
+              "units_used": 24,
+              "cells_treated": 1064,
+              "cell_treatments": 1064,
+              "cells_reached": 34,
+              "travel_distance_m": 232854.9239468493
+            },
+            {
+              "seed": 1,
+              "dispatches": 120,
+              "treatment_dispatches": 109,
+              "units_used": 24,
+              "cells_treated": 1064,
+              "cell_treatments": 1064,
+              "cells_reached": 34,
+              "travel_distance_m": 232854.9239468493
+            },
+            {
+              "seed": 2,
+              "dispatches": 120,
+              "treatment_dispatches": 109,
+              "units_used": 24,
+              "cells_treated": 1064,
+              "cell_treatments": 1064,
+              "cells_reached": 34,
+              "travel_distance_m": 232854.9239468493
+            },
+            {
+              "seed": 3,
+              "dispatches": 120,
+              "treatment_dispatches": 109,
+              "units_used": 24,
+              "cells_treated": 1064,
+              "cell_treatments": 1064,
+              "cells_reached": 34,
+              "travel_distance_m": 232854.9239468493
+            },
+            {
+              "seed": 4,
+              "dispatches": 120,
+              "treatment_dispatches": 109,
+              "units_used": 24,
+              "cells_treated": 1064,
+              "cell_treatments": 1064,
+              "cells_reached": 34,
+              "travel_distance_m": 232854.9239468493
+            },
+            {
+              "seed": 5,
+              "dispatches": 120,
+              "treatment_dispatches": 109,
+              "units_used": 24,
+              "cells_treated": 1064,
+              "cell_treatments": 1064,
+              "cells_reached": 34,
+              "travel_distance_m": 232854.9239468493
+            },
+            {
+              "seed": 6,
+              "dispatches": 120,
+              "treatment_dispatches": 109,
+              "units_used": 24,
+              "cells_treated": 1064,
+              "cell_treatments": 1064,
+              "cells_reached": 34,
+              "travel_distance_m": 232854.9239468493
+            },
+            {
+              "seed": 7,
+              "dispatches": 120,
+              "treatment_dispatches": 109,
+              "units_used": 24,
+              "cells_treated": 1064,
+              "cell_treatments": 1064,
+              "cells_reached": 34,
+              "travel_distance_m": 232854.9239468493
+            },
+            {
+              "seed": 8,
+              "dispatches": 120,
+              "treatment_dispatches": 109,
+              "units_used": 24,
+              "cells_treated": 1064,
+              "cell_treatments": 1064,
+              "cells_reached": 34,
+              "travel_distance_m": 232854.9239468493
+            },
+            {
+              "seed": 9,
+              "dispatches": 120,
+              "treatment_dispatches": 109,
+              "units_used": 24,
+              "cells_treated": 1064,
+              "cell_treatments": 1064,
+              "cells_reached": 34,
+              "travel_distance_m": 232854.9239468493
+            }
+          ],
+          "seed_0": {
+            "seed": 0,
+            "dispatches": 120,
+            "treatment_dispatches": 109,
+            "units_used": 24,
+            "cells_treated": 1064,
+            "cell_treatments": 1064,
+            "cells_reached": 34,
+            "travel_distance_m": 232854.9239468493
+          },
+          "dispatches_mean": 120.0,
+          "dispatches_min": 120,
+          "dispatches_max": 120,
+          "dispatches_std": 0.0,
+          "treatment_dispatches_mean": 109.0,
+          "treatment_dispatches_min": 109,
+          "treatment_dispatches_max": 109,
+          "treatment_dispatches_std": 0.0,
+          "units_used_mean": 24.0,
+          "units_used_min": 24,
+          "units_used_max": 24,
+          "units_used_std": 0.0,
+          "cells_treated_mean": 1064.0,
+          "cells_treated_min": 1064,
+          "cells_treated_max": 1064,
+          "cells_treated_std": 0.0,
+          "cell_treatments_mean": 1064.0,
+          "cell_treatments_min": 1064,
+          "cell_treatments_max": 1064,
+          "cell_treatments_std": 0.0,
+          "cells_reached_mean": 34.0,
+          "cells_reached_min": 34,
+          "cells_reached_max": 34,
+          "cells_reached_std": 0.0,
+          "travel_distance_m_mean": 232854.9239468493,
+          "travel_distance_m_min": 232854.9239468493,
+          "travel_distance_m_max": 232854.9239468493,
+          "travel_distance_m_std": 0.0,
+          "cells_reached_fraction_mean": 0.02670856245090338,
+          "by_fire_cells_reached_mean": {
+            "SYN006": 0.0,
+            "SYN007": 24.0,
+            "SYN008": 0.0,
+            "SYN009": 10.0
+          }
+        },
+        "Adaptive+Urgency": {
+          "by_seed": [
+            {
+              "seed": 0,
+              "dispatches": 92,
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 862,
+              "cell_treatments": 881,
+              "cells_reached": 23,
+              "travel_distance_m": 106313.98360501253
+            },
+            {
+              "seed": 1,
+              "dispatches": 92,
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 862,
+              "cell_treatments": 881,
+              "cells_reached": 23,
+              "travel_distance_m": 106313.98360501253
+            },
+            {
+              "seed": 2,
+              "dispatches": 92,
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 862,
+              "cell_treatments": 881,
+              "cells_reached": 23,
+              "travel_distance_m": 106313.98360501253
+            },
+            {
+              "seed": 3,
+              "dispatches": 92,
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 862,
+              "cell_treatments": 881,
+              "cells_reached": 23,
+              "travel_distance_m": 106313.98360501253
+            },
+            {
+              "seed": 4,
+              "dispatches": 92,
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 862,
+              "cell_treatments": 881,
+              "cells_reached": 23,
+              "travel_distance_m": 106313.98360501253
+            },
+            {
+              "seed": 5,
+              "dispatches": 92,
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 862,
+              "cell_treatments": 881,
+              "cells_reached": 23,
+              "travel_distance_m": 106313.98360501253
+            },
+            {
+              "seed": 6,
+              "dispatches": 92,
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 862,
+              "cell_treatments": 881,
+              "cells_reached": 23,
+              "travel_distance_m": 106313.98360501253
+            },
+            {
+              "seed": 7,
+              "dispatches": 92,
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 862,
+              "cell_treatments": 881,
+              "cells_reached": 23,
+              "travel_distance_m": 106313.98360501253
+            },
+            {
+              "seed": 8,
+              "dispatches": 92,
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 862,
+              "cell_treatments": 881,
+              "cells_reached": 23,
+              "travel_distance_m": 106313.98360501253
+            },
+            {
+              "seed": 9,
+              "dispatches": 92,
+              "treatment_dispatches": 92,
+              "units_used": 24,
+              "cells_treated": 862,
+              "cell_treatments": 881,
+              "cells_reached": 23,
+              "travel_distance_m": 106313.98360501253
+            }
+          ],
+          "seed_0": {
+            "seed": 0,
+            "dispatches": 92,
+            "treatment_dispatches": 92,
+            "units_used": 24,
+            "cells_treated": 862,
+            "cell_treatments": 881,
+            "cells_reached": 23,
+            "travel_distance_m": 106313.98360501253
+          },
+          "dispatches_mean": 92.0,
+          "dispatches_min": 92,
+          "dispatches_max": 92,
+          "dispatches_std": 0.0,
+          "treatment_dispatches_mean": 92.0,
+          "treatment_dispatches_min": 92,
+          "treatment_dispatches_max": 92,
+          "treatment_dispatches_std": 0.0,
+          "units_used_mean": 24.0,
+          "units_used_min": 24,
+          "units_used_max": 24,
+          "units_used_std": 0.0,
+          "cells_treated_mean": 862.0,
+          "cells_treated_min": 862,
+          "cells_treated_max": 862,
+          "cells_treated_std": 0.0,
+          "cell_treatments_mean": 881.0,
+          "cell_treatments_min": 881,
+          "cell_treatments_max": 881,
+          "cell_treatments_std": 0.0,
+          "cells_reached_mean": 23.0,
+          "cells_reached_min": 23,
+          "cells_reached_max": 23,
+          "cells_reached_std": 0.0,
+          "travel_distance_m_mean": 106313.98360501253,
+          "travel_distance_m_min": 106313.98360501253,
+          "travel_distance_m_max": 106313.98360501253,
+          "travel_distance_m_std": 0.0,
+          "cells_reached_fraction_mean": 0.018067556952081697,
+          "by_fire_cells_reached_mean": {
+            "SYN006": 0.0,
+            "SYN007": 12.0,
+            "SYN008": 0.0,
+            "SYN009": 11.0
+          }
+        }
+      },
+      "policy_improvements_by_fire_cells_reached_mean": {
+        "SYN006": {
+          "Adaptive+Stage": 0.0,
+          "Adaptive+Urgency": 0.0
+        },
+        "SYN007": {
+          "Adaptive+Stage": 24.0,
+          "Adaptive+Urgency": 12.0
+        },
+        "SYN008": {
+          "Adaptive+Stage": 0.0,
+          "Adaptive+Urgency": 0.0
+        },
+        "SYN009": {
+          "Adaptive+Stage": 10.0,
+          "Adaptive+Urgency": 11.0
+        }
+      },
+      "controlled_fire": {
+        "status": "ok",
+        "description": "Same costs for every policy: baseline forecasts -> plans -> treatment times (arrive_min) fed into synthetic.simulate_fire with Option A; same fire seed and same evaluation seed for all policies.",
+        "caveat": "Best-case, synthetic-only one-pass counterfactual: plans are not re-forecast on the mitigated fire; treated cells cannot ignite after treatment (no partial effectiveness); containment is natural burn-out with zero burning cells.",
+        "simulation_horizon_min": 720,
+        "baseline_no_action_by_fire": {
+          "SYN006": {
+            "burned_cells": 1,
+            "burned_area_ha": 1.0,
+            "burned_area_km2": 0.01,
+            "containment_time_min": 10,
+            "still_burning_at_horizon": false
+          },
+          "SYN007": {
+            "burned_cells": 1331,
+            "burned_area_ha": 1331.0,
+            "burned_area_km2": 13.31,
+            "containment_time_min": null,
+            "still_burning_at_horizon": true
+          },
+          "SYN008": {
+            "burned_cells": 675,
+            "burned_area_ha": 675.0,
+            "burned_area_km2": 6.75,
+            "containment_time_min": null,
+            "still_burning_at_horizon": true
+          },
+          "SYN009": {
+            "burned_cells": 461,
+            "burned_area_ha": 461.0,
+            "burned_area_km2": 4.61,
+            "containment_time_min": null,
+            "still_burning_at_horizon": true
+          }
+        },
+        "policies": {
+          "No Action": {
+            "by_seed": [
+              {
+                "seed": 0,
+                "burned_cells": 2468,
+                "burned_area_ha": 2468.0,
+                "saved_cells_vs_no_action": 0,
+                "saved_area_ha": 0.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 1,
+                "burned_cells": 2468,
+                "burned_area_ha": 2468.0,
+                "saved_cells_vs_no_action": 0,
+                "saved_area_ha": 0.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 2,
+                "burned_cells": 2468,
+                "burned_area_ha": 2468.0,
+                "saved_cells_vs_no_action": 0,
+                "saved_area_ha": 0.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 3,
+                "burned_cells": 2468,
+                "burned_area_ha": 2468.0,
+                "saved_cells_vs_no_action": 0,
+                "saved_area_ha": 0.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 4,
+                "burned_cells": 2468,
+                "burned_area_ha": 2468.0,
+                "saved_cells_vs_no_action": 0,
+                "saved_area_ha": 0.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 5,
+                "burned_cells": 2468,
+                "burned_area_ha": 2468.0,
+                "saved_cells_vs_no_action": 0,
+                "saved_area_ha": 0.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 6,
+                "burned_cells": 2468,
+                "burned_area_ha": 2468.0,
+                "saved_cells_vs_no_action": 0,
+                "saved_area_ha": 0.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 7,
+                "burned_cells": 2468,
+                "burned_area_ha": 2468.0,
+                "saved_cells_vs_no_action": 0,
+                "saved_area_ha": 0.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 8,
+                "burned_cells": 2468,
+                "burned_area_ha": 2468.0,
+                "saved_cells_vs_no_action": 0,
+                "saved_area_ha": 0.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 9,
+                "burned_cells": 2468,
+                "burned_area_ha": 2468.0,
+                "saved_cells_vs_no_action": 0,
+                "saved_area_ha": 0.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              }
+            ],
+            "seed_0": {
+              "seed": 0,
+              "burned_cells": 2468,
+              "burned_area_ha": 2468.0,
+              "saved_cells_vs_no_action": 0,
+              "saved_area_ha": 0.0,
+              "fires_contained": 1,
+              "still_burning_fires": 3,
+              "containment_time_min": null
+            },
+            "burned_cells_mean": 2468.0,
+            "burned_cells_min": 2468,
+            "burned_cells_max": 2468,
+            "burned_cells_std": 0.0,
+            "burned_area_ha_mean": 2468.0,
+            "burned_area_ha_min": 2468.0,
+            "burned_area_ha_max": 2468.0,
+            "burned_area_ha_std": 0.0,
+            "saved_cells_vs_no_action_mean": 0.0,
+            "saved_cells_vs_no_action_min": 0,
+            "saved_cells_vs_no_action_max": 0,
+            "saved_cells_vs_no_action_std": 0.0,
+            "saved_area_ha_mean": 0.0,
+            "saved_area_ha_min": 0.0,
+            "saved_area_ha_max": 0.0,
+            "saved_area_ha_std": 0.0,
+            "fires_contained_mean": 1.0,
+            "fires_contained_min": 1,
+            "fires_contained_max": 1,
+            "fires_contained_std": 0.0,
+            "still_burning_fires_mean": 3.0,
+            "still_burning_fires_min": 3,
+            "still_burning_fires_max": 3,
+            "still_burning_fires_std": 0.0,
+            "containment_time_min_mean": null,
+            "containment_time_min_min": null,
+            "containment_time_min_max": null,
+            "containment_time_min_std": null,
+            "containment_time_seeds_measured": 0,
+            "by_fire_burned_cells_mean": {
+              "SYN006": 1.0,
+              "SYN007": 1331.0,
+              "SYN008": 675.0,
+              "SYN009": 461.0
+            },
+            "by_fire_saved_cells_mean": {
+              "SYN006": 0.0,
+              "SYN007": 0.0,
+              "SYN008": 0.0,
+              "SYN009": 0.0
+            }
+          },
+          "Random": {
+            "by_seed": [
+              {
+                "seed": 0,
+                "burned_cells": 2033,
+                "burned_area_ha": 2033.0,
+                "saved_cells_vs_no_action": 435,
+                "saved_area_ha": 435.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 1,
+                "burned_cells": 2109,
+                "burned_area_ha": 2109.0,
+                "saved_cells_vs_no_action": 359,
+                "saved_area_ha": 359.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 2,
+                "burned_cells": 2035,
+                "burned_area_ha": 2035.0,
+                "saved_cells_vs_no_action": 433,
+                "saved_area_ha": 433.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 3,
+                "burned_cells": 2153,
+                "burned_area_ha": 2153.0,
+                "saved_cells_vs_no_action": 315,
+                "saved_area_ha": 315.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 4,
+                "burned_cells": 2234,
+                "burned_area_ha": 2234.0,
+                "saved_cells_vs_no_action": 234,
+                "saved_area_ha": 234.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 5,
+                "burned_cells": 1986,
+                "burned_area_ha": 1986.0,
+                "saved_cells_vs_no_action": 482,
+                "saved_area_ha": 482.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 6,
+                "burned_cells": 1850,
+                "burned_area_ha": 1850.0,
+                "saved_cells_vs_no_action": 618,
+                "saved_area_ha": 618.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 7,
+                "burned_cells": 2147,
+                "burned_area_ha": 2147.0,
+                "saved_cells_vs_no_action": 321,
+                "saved_area_ha": 321.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 8,
+                "burned_cells": 2130,
+                "burned_area_ha": 2130.0,
+                "saved_cells_vs_no_action": 338,
+                "saved_area_ha": 338.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 9,
+                "burned_cells": 2190,
+                "burned_area_ha": 2190.0,
+                "saved_cells_vs_no_action": 278,
+                "saved_area_ha": 278.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              }
+            ],
+            "seed_0": {
+              "seed": 0,
+              "burned_cells": 2033,
+              "burned_area_ha": 2033.0,
+              "saved_cells_vs_no_action": 435,
+              "saved_area_ha": 435.0,
+              "fires_contained": 1,
+              "still_burning_fires": 3,
+              "containment_time_min": null
+            },
+            "burned_cells_mean": 2086.7,
+            "burned_cells_min": 1850,
+            "burned_cells_max": 2234,
+            "burned_cells_std": 107.00285042932268,
+            "burned_area_ha_mean": 2086.7,
+            "burned_area_ha_min": 1850.0,
+            "burned_area_ha_max": 2234.0,
+            "burned_area_ha_std": 107.00285042932268,
+            "saved_cells_vs_no_action_mean": 381.3,
+            "saved_cells_vs_no_action_min": 234,
+            "saved_cells_vs_no_action_max": 618,
+            "saved_cells_vs_no_action_std": 107.00285042932266,
+            "saved_area_ha_mean": 381.3,
+            "saved_area_ha_min": 234.0,
+            "saved_area_ha_max": 618.0,
+            "saved_area_ha_std": 107.00285042932266,
+            "fires_contained_mean": 1.0,
+            "fires_contained_min": 1,
+            "fires_contained_max": 1,
+            "fires_contained_std": 0.0,
+            "still_burning_fires_mean": 3.0,
+            "still_burning_fires_min": 3,
+            "still_burning_fires_max": 3,
+            "still_burning_fires_std": 0.0,
+            "containment_time_min_mean": null,
+            "containment_time_min_min": null,
+            "containment_time_min_max": null,
+            "containment_time_min_std": null,
+            "containment_time_seeds_measured": 0,
+            "by_fire_burned_cells_mean": {
+              "SYN006": 1.0,
+              "SYN007": 1211.7,
+              "SYN008": 485.0,
+              "SYN009": 389.0
+            },
+            "by_fire_saved_cells_mean": {
+              "SYN006": 0.0,
+              "SYN007": 119.3,
+              "SYN008": 190.0,
+              "SYN009": 72.0
+            }
+          },
+          "Nearest": {
+            "by_seed": [
+              {
+                "seed": 0,
+                "burned_cells": 2258,
+                "burned_area_ha": 2258.0,
+                "saved_cells_vs_no_action": 210,
+                "saved_area_ha": 210.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 1,
+                "burned_cells": 2258,
+                "burned_area_ha": 2258.0,
+                "saved_cells_vs_no_action": 210,
+                "saved_area_ha": 210.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 2,
+                "burned_cells": 2258,
+                "burned_area_ha": 2258.0,
+                "saved_cells_vs_no_action": 210,
+                "saved_area_ha": 210.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 3,
+                "burned_cells": 2258,
+                "burned_area_ha": 2258.0,
+                "saved_cells_vs_no_action": 210,
+                "saved_area_ha": 210.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 4,
+                "burned_cells": 2258,
+                "burned_area_ha": 2258.0,
+                "saved_cells_vs_no_action": 210,
+                "saved_area_ha": 210.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 5,
+                "burned_cells": 2258,
+                "burned_area_ha": 2258.0,
+                "saved_cells_vs_no_action": 210,
+                "saved_area_ha": 210.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 6,
+                "burned_cells": 2258,
+                "burned_area_ha": 2258.0,
+                "saved_cells_vs_no_action": 210,
+                "saved_area_ha": 210.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 7,
+                "burned_cells": 2258,
+                "burned_area_ha": 2258.0,
+                "saved_cells_vs_no_action": 210,
+                "saved_area_ha": 210.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 8,
+                "burned_cells": 2258,
+                "burned_area_ha": 2258.0,
+                "saved_cells_vs_no_action": 210,
+                "saved_area_ha": 210.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 9,
+                "burned_cells": 2258,
+                "burned_area_ha": 2258.0,
+                "saved_cells_vs_no_action": 210,
+                "saved_area_ha": 210.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              }
+            ],
+            "seed_0": {
+              "seed": 0,
+              "burned_cells": 2258,
+              "burned_area_ha": 2258.0,
+              "saved_cells_vs_no_action": 210,
+              "saved_area_ha": 210.0,
+              "fires_contained": 1,
+              "still_burning_fires": 3,
+              "containment_time_min": null
+            },
+            "burned_cells_mean": 2258.0,
+            "burned_cells_min": 2258,
+            "burned_cells_max": 2258,
+            "burned_cells_std": 0.0,
+            "burned_area_ha_mean": 2258.0,
+            "burned_area_ha_min": 2258.0,
+            "burned_area_ha_max": 2258.0,
+            "burned_area_ha_std": 0.0,
+            "saved_cells_vs_no_action_mean": 210.0,
+            "saved_cells_vs_no_action_min": 210,
+            "saved_cells_vs_no_action_max": 210,
+            "saved_cells_vs_no_action_std": 0.0,
+            "saved_area_ha_mean": 210.0,
+            "saved_area_ha_min": 210.0,
+            "saved_area_ha_max": 210.0,
+            "saved_area_ha_std": 0.0,
+            "fires_contained_mean": 1.0,
+            "fires_contained_min": 1,
+            "fires_contained_max": 1,
+            "fires_contained_std": 0.0,
+            "still_burning_fires_mean": 3.0,
+            "still_burning_fires_min": 3,
+            "still_burning_fires_max": 3,
+            "still_burning_fires_std": 0.0,
+            "containment_time_min_mean": null,
+            "containment_time_min_min": null,
+            "containment_time_min_max": null,
+            "containment_time_min_std": null,
+            "containment_time_seeds_measured": 0,
+            "by_fire_burned_cells_mean": {
+              "SYN006": 1.0,
+              "SYN007": 1278.0,
+              "SYN008": 609.0,
+              "SYN009": 370.0
+            },
+            "by_fire_saved_cells_mean": {
+              "SYN006": 0.0,
+              "SYN007": 53.0,
+              "SYN008": 66.0,
+              "SYN009": 91.0
+            }
+          },
+          "Greedy": {
+            "by_seed": [
+              {
+                "seed": 0,
+                "burned_cells": 1994,
+                "burned_area_ha": 1994.0,
+                "saved_cells_vs_no_action": 474,
+                "saved_area_ha": 474.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 1,
+                "burned_cells": 1994,
+                "burned_area_ha": 1994.0,
+                "saved_cells_vs_no_action": 474,
+                "saved_area_ha": 474.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 2,
+                "burned_cells": 1994,
+                "burned_area_ha": 1994.0,
+                "saved_cells_vs_no_action": 474,
+                "saved_area_ha": 474.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 3,
+                "burned_cells": 1994,
+                "burned_area_ha": 1994.0,
+                "saved_cells_vs_no_action": 474,
+                "saved_area_ha": 474.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 4,
+                "burned_cells": 1994,
+                "burned_area_ha": 1994.0,
+                "saved_cells_vs_no_action": 474,
+                "saved_area_ha": 474.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 5,
+                "burned_cells": 1994,
+                "burned_area_ha": 1994.0,
+                "saved_cells_vs_no_action": 474,
+                "saved_area_ha": 474.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 6,
+                "burned_cells": 1994,
+                "burned_area_ha": 1994.0,
+                "saved_cells_vs_no_action": 474,
+                "saved_area_ha": 474.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 7,
+                "burned_cells": 1994,
+                "burned_area_ha": 1994.0,
+                "saved_cells_vs_no_action": 474,
+                "saved_area_ha": 474.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 8,
+                "burned_cells": 1994,
+                "burned_area_ha": 1994.0,
+                "saved_cells_vs_no_action": 474,
+                "saved_area_ha": 474.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 9,
+                "burned_cells": 1994,
+                "burned_area_ha": 1994.0,
+                "saved_cells_vs_no_action": 474,
+                "saved_area_ha": 474.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              }
+            ],
+            "seed_0": {
+              "seed": 0,
+              "burned_cells": 1994,
+              "burned_area_ha": 1994.0,
+              "saved_cells_vs_no_action": 474,
+              "saved_area_ha": 474.0,
+              "fires_contained": 1,
+              "still_burning_fires": 3,
+              "containment_time_min": null
+            },
+            "burned_cells_mean": 1994.0,
+            "burned_cells_min": 1994,
+            "burned_cells_max": 1994,
+            "burned_cells_std": 0.0,
+            "burned_area_ha_mean": 1994.0,
+            "burned_area_ha_min": 1994.0,
+            "burned_area_ha_max": 1994.0,
+            "burned_area_ha_std": 0.0,
+            "saved_cells_vs_no_action_mean": 474.0,
+            "saved_cells_vs_no_action_min": 474,
+            "saved_cells_vs_no_action_max": 474,
+            "saved_cells_vs_no_action_std": 0.0,
+            "saved_area_ha_mean": 474.0,
+            "saved_area_ha_min": 474.0,
+            "saved_area_ha_max": 474.0,
+            "saved_area_ha_std": 0.0,
+            "fires_contained_mean": 1.0,
+            "fires_contained_min": 1,
+            "fires_contained_max": 1,
+            "fires_contained_std": 0.0,
+            "still_burning_fires_mean": 3.0,
+            "still_burning_fires_min": 3,
+            "still_burning_fires_max": 3,
+            "still_burning_fires_std": 0.0,
+            "containment_time_min_mean": null,
+            "containment_time_min_min": null,
+            "containment_time_min_max": null,
+            "containment_time_min_std": null,
+            "containment_time_seeds_measured": 0,
+            "by_fire_burned_cells_mean": {
+              "SYN006": 1.0,
+              "SYN007": 1313.0,
+              "SYN008": 473.0,
+              "SYN009": 207.0
+            },
+            "by_fire_saved_cells_mean": {
+              "SYN006": 0.0,
+              "SYN007": 18.0,
+              "SYN008": 202.0,
+              "SYN009": 254.0
+            }
+          },
+          "Adaptive": {
+            "by_seed": [
+              {
+                "seed": 0,
+                "burned_cells": 1950,
+                "burned_area_ha": 1950.0,
+                "saved_cells_vs_no_action": 518,
+                "saved_area_ha": 518.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 1,
+                "burned_cells": 1950,
+                "burned_area_ha": 1950.0,
+                "saved_cells_vs_no_action": 518,
+                "saved_area_ha": 518.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 2,
+                "burned_cells": 1950,
+                "burned_area_ha": 1950.0,
+                "saved_cells_vs_no_action": 518,
+                "saved_area_ha": 518.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 3,
+                "burned_cells": 1950,
+                "burned_area_ha": 1950.0,
+                "saved_cells_vs_no_action": 518,
+                "saved_area_ha": 518.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 4,
+                "burned_cells": 1950,
+                "burned_area_ha": 1950.0,
+                "saved_cells_vs_no_action": 518,
+                "saved_area_ha": 518.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 5,
+                "burned_cells": 1950,
+                "burned_area_ha": 1950.0,
+                "saved_cells_vs_no_action": 518,
+                "saved_area_ha": 518.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 6,
+                "burned_cells": 1950,
+                "burned_area_ha": 1950.0,
+                "saved_cells_vs_no_action": 518,
+                "saved_area_ha": 518.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 7,
+                "burned_cells": 1950,
+                "burned_area_ha": 1950.0,
+                "saved_cells_vs_no_action": 518,
+                "saved_area_ha": 518.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 8,
+                "burned_cells": 1950,
+                "burned_area_ha": 1950.0,
+                "saved_cells_vs_no_action": 518,
+                "saved_area_ha": 518.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 9,
+                "burned_cells": 1950,
+                "burned_area_ha": 1950.0,
+                "saved_cells_vs_no_action": 518,
+                "saved_area_ha": 518.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              }
+            ],
+            "seed_0": {
+              "seed": 0,
+              "burned_cells": 1950,
+              "burned_area_ha": 1950.0,
+              "saved_cells_vs_no_action": 518,
+              "saved_area_ha": 518.0,
+              "fires_contained": 1,
+              "still_burning_fires": 3,
+              "containment_time_min": null
+            },
+            "burned_cells_mean": 1950.0,
+            "burned_cells_min": 1950,
+            "burned_cells_max": 1950,
+            "burned_cells_std": 0.0,
+            "burned_area_ha_mean": 1950.0,
+            "burned_area_ha_min": 1950.0,
+            "burned_area_ha_max": 1950.0,
+            "burned_area_ha_std": 0.0,
+            "saved_cells_vs_no_action_mean": 518.0,
+            "saved_cells_vs_no_action_min": 518,
+            "saved_cells_vs_no_action_max": 518,
+            "saved_cells_vs_no_action_std": 0.0,
+            "saved_area_ha_mean": 518.0,
+            "saved_area_ha_min": 518.0,
+            "saved_area_ha_max": 518.0,
+            "saved_area_ha_std": 0.0,
+            "fires_contained_mean": 1.0,
+            "fires_contained_min": 1,
+            "fires_contained_max": 1,
+            "fires_contained_std": 0.0,
+            "still_burning_fires_mean": 3.0,
+            "still_burning_fires_min": 3,
+            "still_burning_fires_max": 3,
+            "still_burning_fires_std": 0.0,
+            "containment_time_min_mean": null,
+            "containment_time_min_min": null,
+            "containment_time_min_max": null,
+            "containment_time_min_std": null,
+            "containment_time_seeds_measured": 0,
+            "by_fire_burned_cells_mean": {
+              "SYN006": 1.0,
+              "SYN007": 1195.0,
+              "SYN008": 474.0,
+              "SYN009": 280.0
+            },
+            "by_fire_saved_cells_mean": {
+              "SYN006": 0.0,
+              "SYN007": 136.0,
+              "SYN008": 201.0,
+              "SYN009": 181.0
+            }
+          },
+          "CVaR": {
+            "by_seed": [
+              {
+                "seed": 0,
+                "burned_cells": 1960,
+                "burned_area_ha": 1960.0,
+                "saved_cells_vs_no_action": 508,
+                "saved_area_ha": 508.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 1,
+                "burned_cells": 1845,
+                "burned_area_ha": 1845.0,
+                "saved_cells_vs_no_action": 623,
+                "saved_area_ha": 623.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 2,
+                "burned_cells": 1955,
+                "burned_area_ha": 1955.0,
+                "saved_cells_vs_no_action": 513,
+                "saved_area_ha": 513.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 3,
+                "burned_cells": 1969,
+                "burned_area_ha": 1969.0,
+                "saved_cells_vs_no_action": 499,
+                "saved_area_ha": 499.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 4,
+                "burned_cells": 1858,
+                "burned_area_ha": 1858.0,
+                "saved_cells_vs_no_action": 610,
+                "saved_area_ha": 610.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 5,
+                "burned_cells": 1932,
+                "burned_area_ha": 1932.0,
+                "saved_cells_vs_no_action": 536,
+                "saved_area_ha": 536.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 6,
+                "burned_cells": 1915,
+                "burned_area_ha": 1915.0,
+                "saved_cells_vs_no_action": 553,
+                "saved_area_ha": 553.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 7,
+                "burned_cells": 1965,
+                "burned_area_ha": 1965.0,
+                "saved_cells_vs_no_action": 503,
+                "saved_area_ha": 503.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 8,
+                "burned_cells": 2023,
+                "burned_area_ha": 2023.0,
+                "saved_cells_vs_no_action": 445,
+                "saved_area_ha": 445.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 9,
+                "burned_cells": 1957,
+                "burned_area_ha": 1957.0,
+                "saved_cells_vs_no_action": 511,
+                "saved_area_ha": 511.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              }
+            ],
+            "seed_0": {
+              "seed": 0,
+              "burned_cells": 1960,
+              "burned_area_ha": 1960.0,
+              "saved_cells_vs_no_action": 508,
+              "saved_area_ha": 508.0,
+              "fires_contained": 1,
+              "still_burning_fires": 3,
+              "containment_time_min": null
+            },
+            "burned_cells_mean": 1937.9,
+            "burned_cells_min": 1845,
+            "burned_cells_max": 2023,
+            "burned_cells_std": 50.658562948429555,
+            "burned_area_ha_mean": 1937.9,
+            "burned_area_ha_min": 1845.0,
+            "burned_area_ha_max": 2023.0,
+            "burned_area_ha_std": 50.658562948429555,
+            "saved_cells_vs_no_action_mean": 530.1,
+            "saved_cells_vs_no_action_min": 445,
+            "saved_cells_vs_no_action_max": 623,
+            "saved_cells_vs_no_action_std": 50.658562948429555,
+            "saved_area_ha_mean": 530.1,
+            "saved_area_ha_min": 445.0,
+            "saved_area_ha_max": 623.0,
+            "saved_area_ha_std": 50.658562948429555,
+            "fires_contained_mean": 1.0,
+            "fires_contained_min": 1,
+            "fires_contained_max": 1,
+            "fires_contained_std": 0.0,
+            "still_burning_fires_mean": 3.0,
+            "still_burning_fires_min": 3,
+            "still_burning_fires_max": 3,
+            "still_burning_fires_std": 0.0,
+            "containment_time_min_mean": null,
+            "containment_time_min_min": null,
+            "containment_time_min_max": null,
+            "containment_time_min_std": null,
+            "containment_time_seeds_measured": 0,
+            "by_fire_burned_cells_mean": {
+              "SYN006": 1.0,
+              "SYN007": 1175.1,
+              "SYN008": 488.3,
+              "SYN009": 273.5
+            },
+            "by_fire_saved_cells_mean": {
+              "SYN006": 0.0,
+              "SYN007": 155.9,
+              "SYN008": 186.7,
+              "SYN009": 187.5
+            }
+          }
+        },
+        "by_fire_burned_cells_mean": {
+          "SYN006": {
+            "No Action": 1.0,
+            "Random": 1.0,
+            "Nearest": 1.0,
+            "Greedy": 1.0,
+            "Adaptive": 1.0,
+            "CVaR": 1.0
+          },
+          "SYN007": {
+            "No Action": 1331.0,
+            "Random": 1211.7,
+            "Nearest": 1278.0,
+            "Greedy": 1313.0,
+            "Adaptive": 1195.0,
+            "CVaR": 1175.1
+          },
+          "SYN008": {
+            "No Action": 675.0,
+            "Random": 485.0,
+            "Nearest": 609.0,
+            "Greedy": 473.0,
+            "Adaptive": 474.0,
+            "CVaR": 488.3
+          },
+          "SYN009": {
+            "No Action": 461.0,
+            "Random": 389.0,
+            "Nearest": 370.0,
+            "Greedy": 207.0,
+            "Adaptive": 280.0,
+            "CVaR": 273.5
+          }
+        },
+        "policy_improvements": {
+          "Adaptive+Stage": {
+            "by_seed": [
+              {
+                "seed": 0,
+                "burned_cells": 1824,
+                "burned_area_ha": 1824.0,
+                "saved_cells_vs_no_action": 644,
+                "saved_area_ha": 644.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 1,
+                "burned_cells": 1824,
+                "burned_area_ha": 1824.0,
+                "saved_cells_vs_no_action": 644,
+                "saved_area_ha": 644.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 2,
+                "burned_cells": 1824,
+                "burned_area_ha": 1824.0,
+                "saved_cells_vs_no_action": 644,
+                "saved_area_ha": 644.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 3,
+                "burned_cells": 1824,
+                "burned_area_ha": 1824.0,
+                "saved_cells_vs_no_action": 644,
+                "saved_area_ha": 644.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 4,
+                "burned_cells": 1824,
+                "burned_area_ha": 1824.0,
+                "saved_cells_vs_no_action": 644,
+                "saved_area_ha": 644.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 5,
+                "burned_cells": 1824,
+                "burned_area_ha": 1824.0,
+                "saved_cells_vs_no_action": 644,
+                "saved_area_ha": 644.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 6,
+                "burned_cells": 1824,
+                "burned_area_ha": 1824.0,
+                "saved_cells_vs_no_action": 644,
+                "saved_area_ha": 644.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 7,
+                "burned_cells": 1824,
+                "burned_area_ha": 1824.0,
+                "saved_cells_vs_no_action": 644,
+                "saved_area_ha": 644.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 8,
+                "burned_cells": 1824,
+                "burned_area_ha": 1824.0,
+                "saved_cells_vs_no_action": 644,
+                "saved_area_ha": 644.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 9,
+                "burned_cells": 1824,
+                "burned_area_ha": 1824.0,
+                "saved_cells_vs_no_action": 644,
+                "saved_area_ha": 644.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              }
+            ],
+            "seed_0": {
+              "seed": 0,
+              "burned_cells": 1824,
+              "burned_area_ha": 1824.0,
+              "saved_cells_vs_no_action": 644,
+              "saved_area_ha": 644.0,
+              "fires_contained": 1,
+              "still_burning_fires": 3,
+              "containment_time_min": null
+            },
+            "burned_cells_mean": 1824.0,
+            "burned_cells_min": 1824,
+            "burned_cells_max": 1824,
+            "burned_cells_std": 0.0,
+            "burned_area_ha_mean": 1824.0,
+            "burned_area_ha_min": 1824.0,
+            "burned_area_ha_max": 1824.0,
+            "burned_area_ha_std": 0.0,
+            "saved_cells_vs_no_action_mean": 644.0,
+            "saved_cells_vs_no_action_min": 644,
+            "saved_cells_vs_no_action_max": 644,
+            "saved_cells_vs_no_action_std": 0.0,
+            "saved_area_ha_mean": 644.0,
+            "saved_area_ha_min": 644.0,
+            "saved_area_ha_max": 644.0,
+            "saved_area_ha_std": 0.0,
+            "fires_contained_mean": 1.0,
+            "fires_contained_min": 1,
+            "fires_contained_max": 1,
+            "fires_contained_std": 0.0,
+            "still_burning_fires_mean": 3.0,
+            "still_burning_fires_min": 3,
+            "still_burning_fires_max": 3,
+            "still_burning_fires_std": 0.0,
+            "containment_time_min_mean": null,
+            "containment_time_min_min": null,
+            "containment_time_min_max": null,
+            "containment_time_min_std": null,
+            "containment_time_seeds_measured": 0,
+            "by_fire_burned_cells_mean": {
+              "SYN006": 1.0,
+              "SYN007": 1087.0,
+              "SYN008": 456.0,
+              "SYN009": 280.0
+            },
+            "by_fire_saved_cells_mean": {
+              "SYN006": 0.0,
+              "SYN007": 244.0,
+              "SYN008": 219.0,
+              "SYN009": 181.0
+            }
+          },
+          "Adaptive+Urgency": {
+            "by_seed": [
+              {
+                "seed": 0,
+                "burned_cells": 2017,
+                "burned_area_ha": 2017.0,
+                "saved_cells_vs_no_action": 451,
+                "saved_area_ha": 451.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 1,
+                "burned_cells": 2017,
+                "burned_area_ha": 2017.0,
+                "saved_cells_vs_no_action": 451,
+                "saved_area_ha": 451.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 2,
+                "burned_cells": 2017,
+                "burned_area_ha": 2017.0,
+                "saved_cells_vs_no_action": 451,
+                "saved_area_ha": 451.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 3,
+                "burned_cells": 2017,
+                "burned_area_ha": 2017.0,
+                "saved_cells_vs_no_action": 451,
+                "saved_area_ha": 451.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 4,
+                "burned_cells": 2017,
+                "burned_area_ha": 2017.0,
+                "saved_cells_vs_no_action": 451,
+                "saved_area_ha": 451.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 5,
+                "burned_cells": 2017,
+                "burned_area_ha": 2017.0,
+                "saved_cells_vs_no_action": 451,
+                "saved_area_ha": 451.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 6,
+                "burned_cells": 2017,
+                "burned_area_ha": 2017.0,
+                "saved_cells_vs_no_action": 451,
+                "saved_area_ha": 451.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 7,
+                "burned_cells": 2017,
+                "burned_area_ha": 2017.0,
+                "saved_cells_vs_no_action": 451,
+                "saved_area_ha": 451.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 8,
+                "burned_cells": 2017,
+                "burned_area_ha": 2017.0,
+                "saved_cells_vs_no_action": 451,
+                "saved_area_ha": 451.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 9,
+                "burned_cells": 2017,
+                "burned_area_ha": 2017.0,
+                "saved_cells_vs_no_action": 451,
+                "saved_area_ha": 451.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              }
+            ],
+            "seed_0": {
+              "seed": 0,
+              "burned_cells": 2017,
+              "burned_area_ha": 2017.0,
+              "saved_cells_vs_no_action": 451,
+              "saved_area_ha": 451.0,
+              "fires_contained": 1,
+              "still_burning_fires": 3,
+              "containment_time_min": null
+            },
+            "burned_cells_mean": 2017.0,
+            "burned_cells_min": 2017,
+            "burned_cells_max": 2017,
+            "burned_cells_std": 0.0,
+            "burned_area_ha_mean": 2017.0,
+            "burned_area_ha_min": 2017.0,
+            "burned_area_ha_max": 2017.0,
+            "burned_area_ha_std": 0.0,
+            "saved_cells_vs_no_action_mean": 451.0,
+            "saved_cells_vs_no_action_min": 451,
+            "saved_cells_vs_no_action_max": 451,
+            "saved_cells_vs_no_action_std": 0.0,
+            "saved_area_ha_mean": 451.0,
+            "saved_area_ha_min": 451.0,
+            "saved_area_ha_max": 451.0,
+            "saved_area_ha_std": 0.0,
+            "fires_contained_mean": 1.0,
+            "fires_contained_min": 1,
+            "fires_contained_max": 1,
+            "fires_contained_std": 0.0,
+            "still_burning_fires_mean": 3.0,
+            "still_burning_fires_min": 3,
+            "still_burning_fires_max": 3,
+            "still_burning_fires_std": 0.0,
+            "containment_time_min_mean": null,
+            "containment_time_min_min": null,
+            "containment_time_min_max": null,
+            "containment_time_min_std": null,
+            "containment_time_seeds_measured": 0,
+            "by_fire_burned_cells_mean": {
+              "SYN006": 1.0,
+              "SYN007": 1229.0,
+              "SYN008": 478.0,
+              "SYN009": 309.0
+            },
+            "by_fire_saved_cells_mean": {
+              "SYN006": 0.0,
+              "SYN007": 102.0,
+              "SYN008": 197.0,
+              "SYN009": 152.0
+            }
+          }
+        },
+        "policy_improvements_by_fire_burned_cells_mean": {
+          "SYN006": {
+            "Adaptive+Stage": 1.0,
+            "Adaptive+Urgency": 1.0
+          },
+          "SYN007": {
+            "Adaptive+Stage": 1087.0,
+            "Adaptive+Urgency": 1229.0
+          },
+          "SYN008": {
+            "Adaptive+Stage": 456.0,
+            "Adaptive+Urgency": 478.0
+          },
+          "SYN009": {
+            "Adaptive+Stage": 280.0,
+            "Adaptive+Urgency": 309.0
+          }
+        }
       }
     },
     "saved_model": {
@@ -550,390 +2719,894 @@
             {
               "seed": 0,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             },
             {
               "seed": 1,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             },
             {
               "seed": 2,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             },
             {
               "seed": 3,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             },
             {
               "seed": 4,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             },
             {
               "seed": 5,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             },
             {
               "seed": 6,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             },
             {
               "seed": 7,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             },
             {
               "seed": 8,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             },
             {
               "seed": 9,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             }
           ],
           "seed_0": {
             "seed": 0,
             "dispatches": 0,
-            "cells_reached": 0
+            "treatment_dispatches": 0,
+            "units_used": 0,
+            "cells_treated": 0,
+            "cell_treatments": 0,
+            "cells_reached": 0,
+            "travel_distance_m": 0.0
           },
+          "dispatches_mean": 0.0,
+          "dispatches_min": 0,
+          "dispatches_max": 0,
+          "dispatches_std": 0.0,
+          "treatment_dispatches_mean": 0.0,
+          "treatment_dispatches_min": 0,
+          "treatment_dispatches_max": 0,
+          "treatment_dispatches_std": 0.0,
+          "units_used_mean": 0.0,
+          "units_used_min": 0,
+          "units_used_max": 0,
+          "units_used_std": 0.0,
+          "cells_treated_mean": 0.0,
+          "cells_treated_min": 0,
+          "cells_treated_max": 0,
+          "cells_treated_std": 0.0,
+          "cell_treatments_mean": 0.0,
+          "cell_treatments_min": 0,
+          "cell_treatments_max": 0,
+          "cell_treatments_std": 0.0,
           "cells_reached_mean": 0.0,
           "cells_reached_min": 0,
           "cells_reached_max": 0,
-          "dispatches_mean": 0.0,
-          "dispatches_min": 0,
-          "dispatches_max": 0
+          "cells_reached_std": 0.0,
+          "travel_distance_m_mean": 0.0,
+          "travel_distance_m_min": 0.0,
+          "travel_distance_m_max": 0.0,
+          "travel_distance_m_std": 0.0,
+          "cells_reached_fraction_mean": 0.0,
+          "by_fire_cells_reached_mean": {
+            "SYN006": 0.0,
+            "SYN007": 0.0,
+            "SYN008": 0.0,
+            "SYN009": 0.0
+          }
         },
         "Random": {
           "by_seed": [
             {
               "seed": 0,
               "dispatches": 100,
-              "cells_reached": 37
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 868,
+              "cell_treatments": 922,
+              "cells_reached": 37,
+              "travel_distance_m": 202592.79255234016
             },
             {
               "seed": 1,
               "dispatches": 100,
-              "cells_reached": 25
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 904,
+              "cell_treatments": 929,
+              "cells_reached": 25,
+              "travel_distance_m": 193515.76533071365
             },
             {
               "seed": 2,
               "dispatches": 100,
-              "cells_reached": 44
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 908,
+              "cell_treatments": 938,
+              "cells_reached": 44,
+              "travel_distance_m": 199176.495335298
             },
             {
               "seed": 3,
               "dispatches": 100,
-              "cells_reached": 31
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 897,
+              "cell_treatments": 935,
+              "cells_reached": 31,
+              "travel_distance_m": 177625.41206864757
             },
             {
               "seed": 4,
               "dispatches": 100,
-              "cells_reached": 45
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 911,
+              "cell_treatments": 941,
+              "cells_reached": 45,
+              "travel_distance_m": 191145.20103445445
             },
             {
               "seed": 5,
               "dispatches": 100,
-              "cells_reached": 35
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 901,
+              "cell_treatments": 930,
+              "cells_reached": 35,
+              "travel_distance_m": 205357.53893896815
             },
             {
               "seed": 6,
               "dispatches": 100,
-              "cells_reached": 20
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 880,
+              "cell_treatments": 916,
+              "cells_reached": 20,
+              "travel_distance_m": 177859.8546515047
             },
             {
               "seed": 7,
               "dispatches": 100,
-              "cells_reached": 36
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 902,
+              "cell_treatments": 936,
+              "cells_reached": 36,
+              "travel_distance_m": 209156.926541315
             },
             {
               "seed": 8,
               "dispatches": 100,
-              "cells_reached": 31
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 907,
+              "cell_treatments": 924,
+              "cells_reached": 31,
+              "travel_distance_m": 182177.45565760462
             },
             {
               "seed": 9,
               "dispatches": 100,
-              "cells_reached": 39
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 883,
+              "cell_treatments": 927,
+              "cells_reached": 39,
+              "travel_distance_m": 206002.5381737611
             }
           ],
           "seed_0": {
             "seed": 0,
             "dispatches": 100,
-            "cells_reached": 37
+            "treatment_dispatches": 100,
+            "units_used": 24,
+            "cells_treated": 868,
+            "cell_treatments": 922,
+            "cells_reached": 37,
+            "travel_distance_m": 202592.79255234016
           },
+          "dispatches_mean": 100.0,
+          "dispatches_min": 100,
+          "dispatches_max": 100,
+          "dispatches_std": 0.0,
+          "treatment_dispatches_mean": 100.0,
+          "treatment_dispatches_min": 100,
+          "treatment_dispatches_max": 100,
+          "treatment_dispatches_std": 0.0,
+          "units_used_mean": 24.0,
+          "units_used_min": 24,
+          "units_used_max": 24,
+          "units_used_std": 0.0,
+          "cells_treated_mean": 896.1,
+          "cells_treated_min": 868,
+          "cells_treated_max": 911,
+          "cells_treated_std": 13.508885964430966,
+          "cell_treatments_mean": 929.8,
+          "cell_treatments_min": 916,
+          "cell_treatments_max": 941,
+          "cell_treatments_std": 7.4269778510508555,
           "cells_reached_mean": 34.3,
           "cells_reached_min": 20,
           "cells_reached_max": 45,
-          "dispatches_mean": 100.0,
-          "dispatches_min": 100,
-          "dispatches_max": 100
+          "cells_reached_std": 7.443789357578572,
+          "travel_distance_m_mean": 194460.99802846074,
+          "travel_distance_m_min": 177625.41206864757,
+          "travel_distance_m_max": 209156.926541315,
+          "travel_distance_m_std": 11305.23050800703,
+          "cells_reached_fraction_mean": 0.026944226237234876,
+          "by_fire_cells_reached_mean": {
+            "SYN006": 0.0,
+            "SYN007": 18.2,
+            "SYN008": 9.1,
+            "SYN009": 7.0
+          }
         },
         "Nearest": {
           "by_seed": [
             {
               "seed": 0,
               "dispatches": 100,
-              "cells_reached": 32
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 257,
+              "cell_treatments": 912,
+              "cells_reached": 32,
+              "travel_distance_m": 48635.51212437672
             },
             {
               "seed": 1,
               "dispatches": 100,
-              "cells_reached": 32
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 257,
+              "cell_treatments": 912,
+              "cells_reached": 32,
+              "travel_distance_m": 48635.51212437672
             },
             {
               "seed": 2,
               "dispatches": 100,
-              "cells_reached": 32
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 257,
+              "cell_treatments": 912,
+              "cells_reached": 32,
+              "travel_distance_m": 48635.51212437672
             },
             {
               "seed": 3,
               "dispatches": 100,
-              "cells_reached": 32
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 257,
+              "cell_treatments": 912,
+              "cells_reached": 32,
+              "travel_distance_m": 48635.51212437672
             },
             {
               "seed": 4,
               "dispatches": 100,
-              "cells_reached": 32
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 257,
+              "cell_treatments": 912,
+              "cells_reached": 32,
+              "travel_distance_m": 48635.51212437672
             },
             {
               "seed": 5,
               "dispatches": 100,
-              "cells_reached": 32
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 257,
+              "cell_treatments": 912,
+              "cells_reached": 32,
+              "travel_distance_m": 48635.51212437672
             },
             {
               "seed": 6,
               "dispatches": 100,
-              "cells_reached": 32
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 257,
+              "cell_treatments": 912,
+              "cells_reached": 32,
+              "travel_distance_m": 48635.51212437672
             },
             {
               "seed": 7,
               "dispatches": 100,
-              "cells_reached": 32
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 257,
+              "cell_treatments": 912,
+              "cells_reached": 32,
+              "travel_distance_m": 48635.51212437672
             },
             {
               "seed": 8,
               "dispatches": 100,
-              "cells_reached": 32
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 257,
+              "cell_treatments": 912,
+              "cells_reached": 32,
+              "travel_distance_m": 48635.51212437672
             },
             {
               "seed": 9,
               "dispatches": 100,
-              "cells_reached": 32
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 257,
+              "cell_treatments": 912,
+              "cells_reached": 32,
+              "travel_distance_m": 48635.51212437672
             }
           ],
           "seed_0": {
             "seed": 0,
             "dispatches": 100,
-            "cells_reached": 32
+            "treatment_dispatches": 100,
+            "units_used": 24,
+            "cells_treated": 257,
+            "cell_treatments": 912,
+            "cells_reached": 32,
+            "travel_distance_m": 48635.51212437672
           },
+          "dispatches_mean": 100.0,
+          "dispatches_min": 100,
+          "dispatches_max": 100,
+          "dispatches_std": 0.0,
+          "treatment_dispatches_mean": 100.0,
+          "treatment_dispatches_min": 100,
+          "treatment_dispatches_max": 100,
+          "treatment_dispatches_std": 0.0,
+          "units_used_mean": 24.0,
+          "units_used_min": 24,
+          "units_used_max": 24,
+          "units_used_std": 0.0,
+          "cells_treated_mean": 257.0,
+          "cells_treated_min": 257,
+          "cells_treated_max": 257,
+          "cells_treated_std": 0.0,
+          "cell_treatments_mean": 912.0,
+          "cell_treatments_min": 912,
+          "cell_treatments_max": 912,
+          "cell_treatments_std": 0.0,
           "cells_reached_mean": 32.0,
           "cells_reached_min": 32,
           "cells_reached_max": 32,
-          "dispatches_mean": 100.0,
-          "dispatches_min": 100,
-          "dispatches_max": 100
+          "cells_reached_std": 0.0,
+          "travel_distance_m_mean": 48635.51212437672,
+          "travel_distance_m_min": 48635.51212437672,
+          "travel_distance_m_max": 48635.51212437672,
+          "travel_distance_m_std": 0.0,
+          "cells_reached_fraction_mean": 0.02513747054202671,
+          "by_fire_cells_reached_mean": {
+            "SYN006": 0.0,
+            "SYN007": 19.0,
+            "SYN008": 8.0,
+            "SYN009": 5.0
+          }
         },
         "Greedy": {
           "by_seed": [
             {
               "seed": 0,
               "dispatches": 70,
-              "cells_reached": 56
+              "treatment_dispatches": 70,
+              "units_used": 14,
+              "cells_treated": 237,
+              "cell_treatments": 695,
+              "cells_reached": 56,
+              "travel_distance_m": 52117.25783815066
             },
             {
               "seed": 1,
               "dispatches": 70,
-              "cells_reached": 56
+              "treatment_dispatches": 70,
+              "units_used": 14,
+              "cells_treated": 237,
+              "cell_treatments": 695,
+              "cells_reached": 56,
+              "travel_distance_m": 52117.25783815066
             },
             {
               "seed": 2,
               "dispatches": 70,
-              "cells_reached": 56
+              "treatment_dispatches": 70,
+              "units_used": 14,
+              "cells_treated": 237,
+              "cell_treatments": 695,
+              "cells_reached": 56,
+              "travel_distance_m": 52117.25783815066
             },
             {
               "seed": 3,
               "dispatches": 70,
-              "cells_reached": 56
+              "treatment_dispatches": 70,
+              "units_used": 14,
+              "cells_treated": 237,
+              "cell_treatments": 695,
+              "cells_reached": 56,
+              "travel_distance_m": 52117.25783815066
             },
             {
               "seed": 4,
               "dispatches": 70,
-              "cells_reached": 56
+              "treatment_dispatches": 70,
+              "units_used": 14,
+              "cells_treated": 237,
+              "cell_treatments": 695,
+              "cells_reached": 56,
+              "travel_distance_m": 52117.25783815066
             },
             {
               "seed": 5,
               "dispatches": 70,
-              "cells_reached": 56
+              "treatment_dispatches": 70,
+              "units_used": 14,
+              "cells_treated": 237,
+              "cell_treatments": 695,
+              "cells_reached": 56,
+              "travel_distance_m": 52117.25783815066
             },
             {
               "seed": 6,
               "dispatches": 70,
-              "cells_reached": 56
+              "treatment_dispatches": 70,
+              "units_used": 14,
+              "cells_treated": 237,
+              "cell_treatments": 695,
+              "cells_reached": 56,
+              "travel_distance_m": 52117.25783815066
             },
             {
               "seed": 7,
               "dispatches": 70,
-              "cells_reached": 56
+              "treatment_dispatches": 70,
+              "units_used": 14,
+              "cells_treated": 237,
+              "cell_treatments": 695,
+              "cells_reached": 56,
+              "travel_distance_m": 52117.25783815066
             },
             {
               "seed": 8,
               "dispatches": 70,
-              "cells_reached": 56
+              "treatment_dispatches": 70,
+              "units_used": 14,
+              "cells_treated": 237,
+              "cell_treatments": 695,
+              "cells_reached": 56,
+              "travel_distance_m": 52117.25783815066
             },
             {
               "seed": 9,
               "dispatches": 70,
-              "cells_reached": 56
+              "treatment_dispatches": 70,
+              "units_used": 14,
+              "cells_treated": 237,
+              "cell_treatments": 695,
+              "cells_reached": 56,
+              "travel_distance_m": 52117.25783815066
             }
           ],
           "seed_0": {
             "seed": 0,
             "dispatches": 70,
-            "cells_reached": 56
+            "treatment_dispatches": 70,
+            "units_used": 14,
+            "cells_treated": 237,
+            "cell_treatments": 695,
+            "cells_reached": 56,
+            "travel_distance_m": 52117.25783815066
           },
+          "dispatches_mean": 70.0,
+          "dispatches_min": 70,
+          "dispatches_max": 70,
+          "dispatches_std": 0.0,
+          "treatment_dispatches_mean": 70.0,
+          "treatment_dispatches_min": 70,
+          "treatment_dispatches_max": 70,
+          "treatment_dispatches_std": 0.0,
+          "units_used_mean": 14.0,
+          "units_used_min": 14,
+          "units_used_max": 14,
+          "units_used_std": 0.0,
+          "cells_treated_mean": 237.0,
+          "cells_treated_min": 237,
+          "cells_treated_max": 237,
+          "cells_treated_std": 0.0,
+          "cell_treatments_mean": 695.0,
+          "cell_treatments_min": 695,
+          "cell_treatments_max": 695,
+          "cell_treatments_std": 0.0,
           "cells_reached_mean": 56.0,
           "cells_reached_min": 56,
           "cells_reached_max": 56,
-          "dispatches_mean": 70.0,
-          "dispatches_min": 70,
-          "dispatches_max": 70
+          "cells_reached_std": 0.0,
+          "travel_distance_m_mean": 52117.25783815066,
+          "travel_distance_m_min": 52117.25783815066,
+          "travel_distance_m_max": 52117.25783815066,
+          "travel_distance_m_std": 0.0,
+          "cells_reached_fraction_mean": 0.04399057344854674,
+          "by_fire_cells_reached_mean": {
+            "SYN006": 0.0,
+            "SYN007": 18.0,
+            "SYN008": 22.0,
+            "SYN009": 16.0
+          }
         },
         "Adaptive": {
           "by_seed": [
             {
               "seed": 0,
               "dispatches": 100,
-              "cells_reached": 16
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 958,
+              "cell_treatments": 972,
+              "cells_reached": 16,
+              "travel_distance_m": 194207.90499948472
             },
             {
               "seed": 1,
               "dispatches": 100,
-              "cells_reached": 16
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 958,
+              "cell_treatments": 972,
+              "cells_reached": 16,
+              "travel_distance_m": 194207.90499948472
             },
             {
               "seed": 2,
               "dispatches": 100,
-              "cells_reached": 16
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 958,
+              "cell_treatments": 972,
+              "cells_reached": 16,
+              "travel_distance_m": 194207.90499948472
             },
             {
               "seed": 3,
               "dispatches": 100,
-              "cells_reached": 16
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 958,
+              "cell_treatments": 972,
+              "cells_reached": 16,
+              "travel_distance_m": 194207.90499948472
             },
             {
               "seed": 4,
               "dispatches": 100,
-              "cells_reached": 16
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 958,
+              "cell_treatments": 972,
+              "cells_reached": 16,
+              "travel_distance_m": 194207.90499948472
             },
             {
               "seed": 5,
               "dispatches": 100,
-              "cells_reached": 16
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 958,
+              "cell_treatments": 972,
+              "cells_reached": 16,
+              "travel_distance_m": 194207.90499948472
             },
             {
               "seed": 6,
               "dispatches": 100,
-              "cells_reached": 16
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 958,
+              "cell_treatments": 972,
+              "cells_reached": 16,
+              "travel_distance_m": 194207.90499948472
             },
             {
               "seed": 7,
               "dispatches": 100,
-              "cells_reached": 16
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 958,
+              "cell_treatments": 972,
+              "cells_reached": 16,
+              "travel_distance_m": 194207.90499948472
             },
             {
               "seed": 8,
               "dispatches": 100,
-              "cells_reached": 16
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 958,
+              "cell_treatments": 972,
+              "cells_reached": 16,
+              "travel_distance_m": 194207.90499948472
             },
             {
               "seed": 9,
               "dispatches": 100,
-              "cells_reached": 16
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 958,
+              "cell_treatments": 972,
+              "cells_reached": 16,
+              "travel_distance_m": 194207.90499948472
             }
           ],
           "seed_0": {
             "seed": 0,
             "dispatches": 100,
-            "cells_reached": 16
+            "treatment_dispatches": 100,
+            "units_used": 24,
+            "cells_treated": 958,
+            "cell_treatments": 972,
+            "cells_reached": 16,
+            "travel_distance_m": 194207.90499948472
           },
+          "dispatches_mean": 100.0,
+          "dispatches_min": 100,
+          "dispatches_max": 100,
+          "dispatches_std": 0.0,
+          "treatment_dispatches_mean": 100.0,
+          "treatment_dispatches_min": 100,
+          "treatment_dispatches_max": 100,
+          "treatment_dispatches_std": 0.0,
+          "units_used_mean": 24.0,
+          "units_used_min": 24,
+          "units_used_max": 24,
+          "units_used_std": 0.0,
+          "cells_treated_mean": 958.0,
+          "cells_treated_min": 958,
+          "cells_treated_max": 958,
+          "cells_treated_std": 0.0,
+          "cell_treatments_mean": 972.0,
+          "cell_treatments_min": 972,
+          "cell_treatments_max": 972,
+          "cell_treatments_std": 0.0,
           "cells_reached_mean": 16.0,
           "cells_reached_min": 16,
           "cells_reached_max": 16,
-          "dispatches_mean": 100.0,
-          "dispatches_min": 100,
-          "dispatches_max": 100
+          "cells_reached_std": 0.0,
+          "travel_distance_m_mean": 194207.90499948472,
+          "travel_distance_m_min": 194207.90499948472,
+          "travel_distance_m_max": 194207.90499948472,
+          "travel_distance_m_std": 0.0,
+          "cells_reached_fraction_mean": 0.012568735271013355,
+          "by_fire_cells_reached_mean": {
+            "SYN006": 0.0,
+            "SYN007": 8.0,
+            "SYN008": 1.0,
+            "SYN009": 7.0
+          }
         },
         "CVaR": {
           "by_seed": [
             {
               "seed": 0,
               "dispatches": 100,
-              "cells_reached": 8
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 945,
+              "cell_treatments": 970,
+              "cells_reached": 8,
+              "travel_distance_m": 195942.16158171312
             },
             {
               "seed": 1,
               "dispatches": 100,
-              "cells_reached": 20
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 963,
+              "cell_treatments": 970,
+              "cells_reached": 20,
+              "travel_distance_m": 198509.17919417858
             },
             {
               "seed": 2,
               "dispatches": 100,
-              "cells_reached": 13
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 955,
+              "cell_treatments": 972,
+              "cells_reached": 13,
+              "travel_distance_m": 198577.0510474883
             },
             {
               "seed": 3,
               "dispatches": 100,
-              "cells_reached": 20
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 957,
+              "cell_treatments": 969,
+              "cells_reached": 20,
+              "travel_distance_m": 195683.4596195183
             },
             {
               "seed": 4,
               "dispatches": 100,
-              "cells_reached": 16
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 952,
+              "cell_treatments": 969,
+              "cells_reached": 16,
+              "travel_distance_m": 188531.75984355496
             },
             {
               "seed": 5,
               "dispatches": 100,
-              "cells_reached": 16
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 946,
+              "cell_treatments": 969,
+              "cells_reached": 16,
+              "travel_distance_m": 187946.992618818
             },
             {
               "seed": 6,
               "dispatches": 100,
-              "cells_reached": 21
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 958,
+              "cell_treatments": 968,
+              "cells_reached": 21,
+              "travel_distance_m": 196247.19416132578
             },
             {
               "seed": 7,
               "dispatches": 100,
-              "cells_reached": 16
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 964,
+              "cell_treatments": 970,
+              "cells_reached": 16,
+              "travel_distance_m": 207179.1218235114
             },
             {
               "seed": 8,
               "dispatches": 100,
-              "cells_reached": 17
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 950,
+              "cell_treatments": 968,
+              "cells_reached": 17,
+              "travel_distance_m": 187673.38509075748
             },
             {
               "seed": 9,
               "dispatches": 100,
-              "cells_reached": 14
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 961,
+              "cell_treatments": 968,
+              "cells_reached": 14,
+              "travel_distance_m": 199124.94038497203
             }
           ],
           "seed_0": {
             "seed": 0,
             "dispatches": 100,
-            "cells_reached": 8
+            "treatment_dispatches": 100,
+            "units_used": 24,
+            "cells_treated": 945,
+            "cell_treatments": 970,
+            "cells_reached": 8,
+            "travel_distance_m": 195942.16158171312
           },
+          "dispatches_mean": 100.0,
+          "dispatches_min": 100,
+          "dispatches_max": 100,
+          "dispatches_std": 0.0,
+          "treatment_dispatches_mean": 100.0,
+          "treatment_dispatches_min": 100,
+          "treatment_dispatches_max": 100,
+          "treatment_dispatches_std": 0.0,
+          "units_used_mean": 24.0,
+          "units_used_min": 24,
+          "units_used_max": 24,
+          "units_used_std": 0.0,
+          "cells_treated_mean": 955.1,
+          "cells_treated_min": 945,
+          "cells_treated_max": 964,
+          "cells_treated_std": 6.394528911499267,
+          "cell_treatments_mean": 969.3,
+          "cell_treatments_min": 968,
+          "cell_treatments_max": 972,
+          "cell_treatments_std": 1.1874342087037917,
           "cells_reached_mean": 16.1,
           "cells_reached_min": 8,
           "cells_reached_max": 21,
-          "dispatches_mean": 100.0,
-          "dispatches_min": 100,
-          "dispatches_max": 100
+          "cells_reached_std": 3.6728735344413916,
+          "travel_distance_m_mean": 195541.5245365838,
+          "travel_distance_m_min": 187673.38509075748,
+          "travel_distance_m_max": 207179.1218235114,
+          "travel_distance_m_std": 5793.926948019614,
+          "cells_reached_fraction_mean": 0.012647289866457188,
+          "by_fire_cells_reached_mean": {
+            "SYN006": 0.0,
+            "SYN007": 9.4,
+            "SYN008": 0.2,
+            "SYN009": 6.5
+          }
         }
       },
       "by_fire_cells_reached_mean": {
@@ -968,6 +3641,1656 @@
           "Greedy": 16.0,
           "Adaptive": 7.0,
           "CVaR": 6.5
+        }
+      },
+      "policy_improvements": {
+        "Adaptive+Stage": {
+          "by_seed": [
+            {
+              "seed": 0,
+              "dispatches": 120,
+              "treatment_dispatches": 110,
+              "units_used": 24,
+              "cells_treated": 1078,
+              "cell_treatments": 1082,
+              "cells_reached": 19,
+              "travel_distance_m": 233565.04538812634
+            },
+            {
+              "seed": 1,
+              "dispatches": 120,
+              "treatment_dispatches": 110,
+              "units_used": 24,
+              "cells_treated": 1078,
+              "cell_treatments": 1082,
+              "cells_reached": 19,
+              "travel_distance_m": 233565.04538812634
+            },
+            {
+              "seed": 2,
+              "dispatches": 120,
+              "treatment_dispatches": 110,
+              "units_used": 24,
+              "cells_treated": 1078,
+              "cell_treatments": 1082,
+              "cells_reached": 19,
+              "travel_distance_m": 233565.04538812634
+            },
+            {
+              "seed": 3,
+              "dispatches": 120,
+              "treatment_dispatches": 110,
+              "units_used": 24,
+              "cells_treated": 1078,
+              "cell_treatments": 1082,
+              "cells_reached": 19,
+              "travel_distance_m": 233565.04538812634
+            },
+            {
+              "seed": 4,
+              "dispatches": 120,
+              "treatment_dispatches": 110,
+              "units_used": 24,
+              "cells_treated": 1078,
+              "cell_treatments": 1082,
+              "cells_reached": 19,
+              "travel_distance_m": 233565.04538812634
+            },
+            {
+              "seed": 5,
+              "dispatches": 120,
+              "treatment_dispatches": 110,
+              "units_used": 24,
+              "cells_treated": 1078,
+              "cell_treatments": 1082,
+              "cells_reached": 19,
+              "travel_distance_m": 233565.04538812634
+            },
+            {
+              "seed": 6,
+              "dispatches": 120,
+              "treatment_dispatches": 110,
+              "units_used": 24,
+              "cells_treated": 1078,
+              "cell_treatments": 1082,
+              "cells_reached": 19,
+              "travel_distance_m": 233565.04538812634
+            },
+            {
+              "seed": 7,
+              "dispatches": 120,
+              "treatment_dispatches": 110,
+              "units_used": 24,
+              "cells_treated": 1078,
+              "cell_treatments": 1082,
+              "cells_reached": 19,
+              "travel_distance_m": 233565.04538812634
+            },
+            {
+              "seed": 8,
+              "dispatches": 120,
+              "treatment_dispatches": 110,
+              "units_used": 24,
+              "cells_treated": 1078,
+              "cell_treatments": 1082,
+              "cells_reached": 19,
+              "travel_distance_m": 233565.04538812634
+            },
+            {
+              "seed": 9,
+              "dispatches": 120,
+              "treatment_dispatches": 110,
+              "units_used": 24,
+              "cells_treated": 1078,
+              "cell_treatments": 1082,
+              "cells_reached": 19,
+              "travel_distance_m": 233565.04538812634
+            }
+          ],
+          "seed_0": {
+            "seed": 0,
+            "dispatches": 120,
+            "treatment_dispatches": 110,
+            "units_used": 24,
+            "cells_treated": 1078,
+            "cell_treatments": 1082,
+            "cells_reached": 19,
+            "travel_distance_m": 233565.04538812634
+          },
+          "dispatches_mean": 120.0,
+          "dispatches_min": 120,
+          "dispatches_max": 120,
+          "dispatches_std": 0.0,
+          "treatment_dispatches_mean": 110.0,
+          "treatment_dispatches_min": 110,
+          "treatment_dispatches_max": 110,
+          "treatment_dispatches_std": 0.0,
+          "units_used_mean": 24.0,
+          "units_used_min": 24,
+          "units_used_max": 24,
+          "units_used_std": 0.0,
+          "cells_treated_mean": 1078.0,
+          "cells_treated_min": 1078,
+          "cells_treated_max": 1078,
+          "cells_treated_std": 0.0,
+          "cell_treatments_mean": 1082.0,
+          "cell_treatments_min": 1082,
+          "cell_treatments_max": 1082,
+          "cell_treatments_std": 0.0,
+          "cells_reached_mean": 19.0,
+          "cells_reached_min": 19,
+          "cells_reached_max": 19,
+          "cells_reached_std": 0.0,
+          "travel_distance_m_mean": 233565.04538812634,
+          "travel_distance_m_min": 233565.04538812634,
+          "travel_distance_m_max": 233565.04538812634,
+          "travel_distance_m_std": 0.0,
+          "cells_reached_fraction_mean": 0.014925373134328358,
+          "by_fire_cells_reached_mean": {
+            "SYN006": 0.0,
+            "SYN007": 11.0,
+            "SYN008": 1.0,
+            "SYN009": 7.0
+          }
+        },
+        "Adaptive+Urgency": {
+          "by_seed": [
+            {
+              "seed": 0,
+              "dispatches": 100,
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 873,
+              "cell_treatments": 969,
+              "cells_reached": 25,
+              "travel_distance_m": 103425.72203083859
+            },
+            {
+              "seed": 1,
+              "dispatches": 100,
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 873,
+              "cell_treatments": 969,
+              "cells_reached": 25,
+              "travel_distance_m": 103425.72203083859
+            },
+            {
+              "seed": 2,
+              "dispatches": 100,
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 873,
+              "cell_treatments": 969,
+              "cells_reached": 25,
+              "travel_distance_m": 103425.72203083859
+            },
+            {
+              "seed": 3,
+              "dispatches": 100,
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 873,
+              "cell_treatments": 969,
+              "cells_reached": 25,
+              "travel_distance_m": 103425.72203083859
+            },
+            {
+              "seed": 4,
+              "dispatches": 100,
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 873,
+              "cell_treatments": 969,
+              "cells_reached": 25,
+              "travel_distance_m": 103425.72203083859
+            },
+            {
+              "seed": 5,
+              "dispatches": 100,
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 873,
+              "cell_treatments": 969,
+              "cells_reached": 25,
+              "travel_distance_m": 103425.72203083859
+            },
+            {
+              "seed": 6,
+              "dispatches": 100,
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 873,
+              "cell_treatments": 969,
+              "cells_reached": 25,
+              "travel_distance_m": 103425.72203083859
+            },
+            {
+              "seed": 7,
+              "dispatches": 100,
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 873,
+              "cell_treatments": 969,
+              "cells_reached": 25,
+              "travel_distance_m": 103425.72203083859
+            },
+            {
+              "seed": 8,
+              "dispatches": 100,
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 873,
+              "cell_treatments": 969,
+              "cells_reached": 25,
+              "travel_distance_m": 103425.72203083859
+            },
+            {
+              "seed": 9,
+              "dispatches": 100,
+              "treatment_dispatches": 100,
+              "units_used": 24,
+              "cells_treated": 873,
+              "cell_treatments": 969,
+              "cells_reached": 25,
+              "travel_distance_m": 103425.72203083859
+            }
+          ],
+          "seed_0": {
+            "seed": 0,
+            "dispatches": 100,
+            "treatment_dispatches": 100,
+            "units_used": 24,
+            "cells_treated": 873,
+            "cell_treatments": 969,
+            "cells_reached": 25,
+            "travel_distance_m": 103425.72203083859
+          },
+          "dispatches_mean": 100.0,
+          "dispatches_min": 100,
+          "dispatches_max": 100,
+          "dispatches_std": 0.0,
+          "treatment_dispatches_mean": 100.0,
+          "treatment_dispatches_min": 100,
+          "treatment_dispatches_max": 100,
+          "treatment_dispatches_std": 0.0,
+          "units_used_mean": 24.0,
+          "units_used_min": 24,
+          "units_used_max": 24,
+          "units_used_std": 0.0,
+          "cells_treated_mean": 873.0,
+          "cells_treated_min": 873,
+          "cells_treated_max": 873,
+          "cells_treated_std": 0.0,
+          "cell_treatments_mean": 969.0,
+          "cell_treatments_min": 969,
+          "cell_treatments_max": 969,
+          "cell_treatments_std": 0.0,
+          "cells_reached_mean": 25.0,
+          "cells_reached_min": 25,
+          "cells_reached_max": 25,
+          "cells_reached_std": 0.0,
+          "travel_distance_m_mean": 103425.72203083859,
+          "travel_distance_m_min": 103425.72203083859,
+          "travel_distance_m_max": 103425.72203083859,
+          "travel_distance_m_std": 0.0,
+          "cells_reached_fraction_mean": 0.019638648860958365,
+          "by_fire_cells_reached_mean": {
+            "SYN006": 0.0,
+            "SYN007": 13.0,
+            "SYN008": 0.0,
+            "SYN009": 12.0
+          }
+        }
+      },
+      "policy_improvements_by_fire_cells_reached_mean": {
+        "SYN006": {
+          "Adaptive+Stage": 0.0,
+          "Adaptive+Urgency": 0.0
+        },
+        "SYN007": {
+          "Adaptive+Stage": 11.0,
+          "Adaptive+Urgency": 13.0
+        },
+        "SYN008": {
+          "Adaptive+Stage": 1.0,
+          "Adaptive+Urgency": 0.0
+        },
+        "SYN009": {
+          "Adaptive+Stage": 7.0,
+          "Adaptive+Urgency": 12.0
+        }
+      },
+      "controlled_fire": {
+        "status": "ok",
+        "description": "Same costs for every policy: baseline forecasts -> plans -> treatment times (arrive_min) fed into synthetic.simulate_fire with Option A; same fire seed and same evaluation seed for all policies.",
+        "caveat": "Best-case, synthetic-only one-pass counterfactual: plans are not re-forecast on the mitigated fire; treated cells cannot ignite after treatment (no partial effectiveness); containment is natural burn-out with zero burning cells.",
+        "simulation_horizon_min": 720,
+        "baseline_no_action_by_fire": {
+          "SYN006": {
+            "burned_cells": 1,
+            "burned_area_ha": 1.0,
+            "burned_area_km2": 0.01,
+            "containment_time_min": 10,
+            "still_burning_at_horizon": false
+          },
+          "SYN007": {
+            "burned_cells": 1331,
+            "burned_area_ha": 1331.0,
+            "burned_area_km2": 13.31,
+            "containment_time_min": null,
+            "still_burning_at_horizon": true
+          },
+          "SYN008": {
+            "burned_cells": 675,
+            "burned_area_ha": 675.0,
+            "burned_area_km2": 6.75,
+            "containment_time_min": null,
+            "still_burning_at_horizon": true
+          },
+          "SYN009": {
+            "burned_cells": 461,
+            "burned_area_ha": 461.0,
+            "burned_area_km2": 4.61,
+            "containment_time_min": null,
+            "still_burning_at_horizon": true
+          }
+        },
+        "policies": {
+          "No Action": {
+            "by_seed": [
+              {
+                "seed": 0,
+                "burned_cells": 2468,
+                "burned_area_ha": 2468.0,
+                "saved_cells_vs_no_action": 0,
+                "saved_area_ha": 0.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 1,
+                "burned_cells": 2468,
+                "burned_area_ha": 2468.0,
+                "saved_cells_vs_no_action": 0,
+                "saved_area_ha": 0.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 2,
+                "burned_cells": 2468,
+                "burned_area_ha": 2468.0,
+                "saved_cells_vs_no_action": 0,
+                "saved_area_ha": 0.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 3,
+                "burned_cells": 2468,
+                "burned_area_ha": 2468.0,
+                "saved_cells_vs_no_action": 0,
+                "saved_area_ha": 0.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 4,
+                "burned_cells": 2468,
+                "burned_area_ha": 2468.0,
+                "saved_cells_vs_no_action": 0,
+                "saved_area_ha": 0.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 5,
+                "burned_cells": 2468,
+                "burned_area_ha": 2468.0,
+                "saved_cells_vs_no_action": 0,
+                "saved_area_ha": 0.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 6,
+                "burned_cells": 2468,
+                "burned_area_ha": 2468.0,
+                "saved_cells_vs_no_action": 0,
+                "saved_area_ha": 0.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 7,
+                "burned_cells": 2468,
+                "burned_area_ha": 2468.0,
+                "saved_cells_vs_no_action": 0,
+                "saved_area_ha": 0.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 8,
+                "burned_cells": 2468,
+                "burned_area_ha": 2468.0,
+                "saved_cells_vs_no_action": 0,
+                "saved_area_ha": 0.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 9,
+                "burned_cells": 2468,
+                "burned_area_ha": 2468.0,
+                "saved_cells_vs_no_action": 0,
+                "saved_area_ha": 0.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              }
+            ],
+            "seed_0": {
+              "seed": 0,
+              "burned_cells": 2468,
+              "burned_area_ha": 2468.0,
+              "saved_cells_vs_no_action": 0,
+              "saved_area_ha": 0.0,
+              "fires_contained": 1,
+              "still_burning_fires": 3,
+              "containment_time_min": null
+            },
+            "burned_cells_mean": 2468.0,
+            "burned_cells_min": 2468,
+            "burned_cells_max": 2468,
+            "burned_cells_std": 0.0,
+            "burned_area_ha_mean": 2468.0,
+            "burned_area_ha_min": 2468.0,
+            "burned_area_ha_max": 2468.0,
+            "burned_area_ha_std": 0.0,
+            "saved_cells_vs_no_action_mean": 0.0,
+            "saved_cells_vs_no_action_min": 0,
+            "saved_cells_vs_no_action_max": 0,
+            "saved_cells_vs_no_action_std": 0.0,
+            "saved_area_ha_mean": 0.0,
+            "saved_area_ha_min": 0.0,
+            "saved_area_ha_max": 0.0,
+            "saved_area_ha_std": 0.0,
+            "fires_contained_mean": 1.0,
+            "fires_contained_min": 1,
+            "fires_contained_max": 1,
+            "fires_contained_std": 0.0,
+            "still_burning_fires_mean": 3.0,
+            "still_burning_fires_min": 3,
+            "still_burning_fires_max": 3,
+            "still_burning_fires_std": 0.0,
+            "containment_time_min_mean": null,
+            "containment_time_min_min": null,
+            "containment_time_min_max": null,
+            "containment_time_min_std": null,
+            "containment_time_seeds_measured": 0,
+            "by_fire_burned_cells_mean": {
+              "SYN006": 1.0,
+              "SYN007": 1331.0,
+              "SYN008": 675.0,
+              "SYN009": 461.0
+            },
+            "by_fire_saved_cells_mean": {
+              "SYN006": 0.0,
+              "SYN007": 0.0,
+              "SYN008": 0.0,
+              "SYN009": 0.0
+            }
+          },
+          "Random": {
+            "by_seed": [
+              {
+                "seed": 0,
+                "burned_cells": 2153,
+                "burned_area_ha": 2153.0,
+                "saved_cells_vs_no_action": 315,
+                "saved_area_ha": 315.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 1,
+                "burned_cells": 2212,
+                "burned_area_ha": 2212.0,
+                "saved_cells_vs_no_action": 256,
+                "saved_area_ha": 256.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 2,
+                "burned_cells": 1936,
+                "burned_area_ha": 1936.0,
+                "saved_cells_vs_no_action": 532,
+                "saved_area_ha": 532.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 3,
+                "burned_cells": 2001,
+                "burned_area_ha": 2001.0,
+                "saved_cells_vs_no_action": 467,
+                "saved_area_ha": 467.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 4,
+                "burned_cells": 2110,
+                "burned_area_ha": 2110.0,
+                "saved_cells_vs_no_action": 358,
+                "saved_area_ha": 358.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 5,
+                "burned_cells": 2059,
+                "burned_area_ha": 2059.0,
+                "saved_cells_vs_no_action": 409,
+                "saved_area_ha": 409.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 6,
+                "burned_cells": 2027,
+                "burned_area_ha": 2027.0,
+                "saved_cells_vs_no_action": 441,
+                "saved_area_ha": 441.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 7,
+                "burned_cells": 2125,
+                "burned_area_ha": 2125.0,
+                "saved_cells_vs_no_action": 343,
+                "saved_area_ha": 343.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 8,
+                "burned_cells": 2156,
+                "burned_area_ha": 2156.0,
+                "saved_cells_vs_no_action": 312,
+                "saved_area_ha": 312.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 9,
+                "burned_cells": 2152,
+                "burned_area_ha": 2152.0,
+                "saved_cells_vs_no_action": 316,
+                "saved_area_ha": 316.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              }
+            ],
+            "seed_0": {
+              "seed": 0,
+              "burned_cells": 2153,
+              "burned_area_ha": 2153.0,
+              "saved_cells_vs_no_action": 315,
+              "saved_area_ha": 315.0,
+              "fires_contained": 1,
+              "still_burning_fires": 3,
+              "containment_time_min": null
+            },
+            "burned_cells_mean": 2093.1,
+            "burned_cells_min": 1936,
+            "burned_cells_max": 2212,
+            "burned_cells_std": 80.71486851875558,
+            "burned_area_ha_mean": 2093.1,
+            "burned_area_ha_min": 1936.0,
+            "burned_area_ha_max": 2212.0,
+            "burned_area_ha_std": 80.71486851875558,
+            "saved_cells_vs_no_action_mean": 374.9,
+            "saved_cells_vs_no_action_min": 256,
+            "saved_cells_vs_no_action_max": 532,
+            "saved_cells_vs_no_action_std": 80.71486851875558,
+            "saved_area_ha_mean": 374.9,
+            "saved_area_ha_min": 256.0,
+            "saved_area_ha_max": 532.0,
+            "saved_area_ha_std": 80.71486851875558,
+            "fires_contained_mean": 1.0,
+            "fires_contained_min": 1,
+            "fires_contained_max": 1,
+            "fires_contained_std": 0.0,
+            "still_burning_fires_mean": 3.0,
+            "still_burning_fires_min": 3,
+            "still_burning_fires_max": 3,
+            "still_burning_fires_std": 0.0,
+            "containment_time_min_mean": null,
+            "containment_time_min_min": null,
+            "containment_time_min_max": null,
+            "containment_time_min_std": null,
+            "containment_time_seeds_measured": 0,
+            "by_fire_burned_cells_mean": {
+              "SYN006": 1.0,
+              "SYN007": 1196.6,
+              "SYN008": 500.3,
+              "SYN009": 395.2
+            },
+            "by_fire_saved_cells_mean": {
+              "SYN006": 0.0,
+              "SYN007": 134.4,
+              "SYN008": 174.7,
+              "SYN009": 65.8
+            }
+          },
+          "Nearest": {
+            "by_seed": [
+              {
+                "seed": 0,
+                "burned_cells": 2399,
+                "burned_area_ha": 2399.0,
+                "saved_cells_vs_no_action": 69,
+                "saved_area_ha": 69.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 1,
+                "burned_cells": 2399,
+                "burned_area_ha": 2399.0,
+                "saved_cells_vs_no_action": 69,
+                "saved_area_ha": 69.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 2,
+                "burned_cells": 2399,
+                "burned_area_ha": 2399.0,
+                "saved_cells_vs_no_action": 69,
+                "saved_area_ha": 69.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 3,
+                "burned_cells": 2399,
+                "burned_area_ha": 2399.0,
+                "saved_cells_vs_no_action": 69,
+                "saved_area_ha": 69.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 4,
+                "burned_cells": 2399,
+                "burned_area_ha": 2399.0,
+                "saved_cells_vs_no_action": 69,
+                "saved_area_ha": 69.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 5,
+                "burned_cells": 2399,
+                "burned_area_ha": 2399.0,
+                "saved_cells_vs_no_action": 69,
+                "saved_area_ha": 69.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 6,
+                "burned_cells": 2399,
+                "burned_area_ha": 2399.0,
+                "saved_cells_vs_no_action": 69,
+                "saved_area_ha": 69.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 7,
+                "burned_cells": 2399,
+                "burned_area_ha": 2399.0,
+                "saved_cells_vs_no_action": 69,
+                "saved_area_ha": 69.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 8,
+                "burned_cells": 2399,
+                "burned_area_ha": 2399.0,
+                "saved_cells_vs_no_action": 69,
+                "saved_area_ha": 69.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 9,
+                "burned_cells": 2399,
+                "burned_area_ha": 2399.0,
+                "saved_cells_vs_no_action": 69,
+                "saved_area_ha": 69.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              }
+            ],
+            "seed_0": {
+              "seed": 0,
+              "burned_cells": 2399,
+              "burned_area_ha": 2399.0,
+              "saved_cells_vs_no_action": 69,
+              "saved_area_ha": 69.0,
+              "fires_contained": 1,
+              "still_burning_fires": 3,
+              "containment_time_min": null
+            },
+            "burned_cells_mean": 2399.0,
+            "burned_cells_min": 2399,
+            "burned_cells_max": 2399,
+            "burned_cells_std": 0.0,
+            "burned_area_ha_mean": 2399.0,
+            "burned_area_ha_min": 2399.0,
+            "burned_area_ha_max": 2399.0,
+            "burned_area_ha_std": 0.0,
+            "saved_cells_vs_no_action_mean": 69.0,
+            "saved_cells_vs_no_action_min": 69,
+            "saved_cells_vs_no_action_max": 69,
+            "saved_cells_vs_no_action_std": 0.0,
+            "saved_area_ha_mean": 69.0,
+            "saved_area_ha_min": 69.0,
+            "saved_area_ha_max": 69.0,
+            "saved_area_ha_std": 0.0,
+            "fires_contained_mean": 1.0,
+            "fires_contained_min": 1,
+            "fires_contained_max": 1,
+            "fires_contained_std": 0.0,
+            "still_burning_fires_mean": 3.0,
+            "still_burning_fires_min": 3,
+            "still_burning_fires_max": 3,
+            "still_burning_fires_std": 0.0,
+            "containment_time_min_mean": null,
+            "containment_time_min_min": null,
+            "containment_time_min_max": null,
+            "containment_time_min_std": null,
+            "containment_time_seeds_measured": 0,
+            "by_fire_burned_cells_mean": {
+              "SYN006": 1.0,
+              "SYN007": 1300.0,
+              "SYN008": 662.0,
+              "SYN009": 436.0
+            },
+            "by_fire_saved_cells_mean": {
+              "SYN006": 0.0,
+              "SYN007": 31.0,
+              "SYN008": 13.0,
+              "SYN009": 25.0
+            }
+          },
+          "Greedy": {
+            "by_seed": [
+              {
+                "seed": 0,
+                "burned_cells": 1996,
+                "burned_area_ha": 1996.0,
+                "saved_cells_vs_no_action": 472,
+                "saved_area_ha": 472.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 1,
+                "burned_cells": 1996,
+                "burned_area_ha": 1996.0,
+                "saved_cells_vs_no_action": 472,
+                "saved_area_ha": 472.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 2,
+                "burned_cells": 1996,
+                "burned_area_ha": 1996.0,
+                "saved_cells_vs_no_action": 472,
+                "saved_area_ha": 472.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 3,
+                "burned_cells": 1996,
+                "burned_area_ha": 1996.0,
+                "saved_cells_vs_no_action": 472,
+                "saved_area_ha": 472.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 4,
+                "burned_cells": 1996,
+                "burned_area_ha": 1996.0,
+                "saved_cells_vs_no_action": 472,
+                "saved_area_ha": 472.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 5,
+                "burned_cells": 1996,
+                "burned_area_ha": 1996.0,
+                "saved_cells_vs_no_action": 472,
+                "saved_area_ha": 472.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 6,
+                "burned_cells": 1996,
+                "burned_area_ha": 1996.0,
+                "saved_cells_vs_no_action": 472,
+                "saved_area_ha": 472.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 7,
+                "burned_cells": 1996,
+                "burned_area_ha": 1996.0,
+                "saved_cells_vs_no_action": 472,
+                "saved_area_ha": 472.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 8,
+                "burned_cells": 1996,
+                "burned_area_ha": 1996.0,
+                "saved_cells_vs_no_action": 472,
+                "saved_area_ha": 472.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 9,
+                "burned_cells": 1996,
+                "burned_area_ha": 1996.0,
+                "saved_cells_vs_no_action": 472,
+                "saved_area_ha": 472.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              }
+            ],
+            "seed_0": {
+              "seed": 0,
+              "burned_cells": 1996,
+              "burned_area_ha": 1996.0,
+              "saved_cells_vs_no_action": 472,
+              "saved_area_ha": 472.0,
+              "fires_contained": 1,
+              "still_burning_fires": 3,
+              "containment_time_min": null
+            },
+            "burned_cells_mean": 1996.0,
+            "burned_cells_min": 1996,
+            "burned_cells_max": 1996,
+            "burned_cells_std": 0.0,
+            "burned_area_ha_mean": 1996.0,
+            "burned_area_ha_min": 1996.0,
+            "burned_area_ha_max": 1996.0,
+            "burned_area_ha_std": 0.0,
+            "saved_cells_vs_no_action_mean": 472.0,
+            "saved_cells_vs_no_action_min": 472,
+            "saved_cells_vs_no_action_max": 472,
+            "saved_cells_vs_no_action_std": 0.0,
+            "saved_area_ha_mean": 472.0,
+            "saved_area_ha_min": 472.0,
+            "saved_area_ha_max": 472.0,
+            "saved_area_ha_std": 0.0,
+            "fires_contained_mean": 1.0,
+            "fires_contained_min": 1,
+            "fires_contained_max": 1,
+            "fires_contained_std": 0.0,
+            "still_burning_fires_mean": 3.0,
+            "still_burning_fires_min": 3,
+            "still_burning_fires_max": 3,
+            "still_burning_fires_std": 0.0,
+            "containment_time_min_mean": null,
+            "containment_time_min_min": null,
+            "containment_time_min_max": null,
+            "containment_time_min_std": null,
+            "containment_time_seeds_measured": 0,
+            "by_fire_burned_cells_mean": {
+              "SYN006": 1.0,
+              "SYN007": 1249.0,
+              "SYN008": 450.0,
+              "SYN009": 296.0
+            },
+            "by_fire_saved_cells_mean": {
+              "SYN006": 0.0,
+              "SYN007": 82.0,
+              "SYN008": 225.0,
+              "SYN009": 165.0
+            }
+          },
+          "Adaptive": {
+            "by_seed": [
+              {
+                "seed": 0,
+                "burned_cells": 1989,
+                "burned_area_ha": 1989.0,
+                "saved_cells_vs_no_action": 479,
+                "saved_area_ha": 479.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 1,
+                "burned_cells": 1989,
+                "burned_area_ha": 1989.0,
+                "saved_cells_vs_no_action": 479,
+                "saved_area_ha": 479.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 2,
+                "burned_cells": 1989,
+                "burned_area_ha": 1989.0,
+                "saved_cells_vs_no_action": 479,
+                "saved_area_ha": 479.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 3,
+                "burned_cells": 1989,
+                "burned_area_ha": 1989.0,
+                "saved_cells_vs_no_action": 479,
+                "saved_area_ha": 479.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 4,
+                "burned_cells": 1989,
+                "burned_area_ha": 1989.0,
+                "saved_cells_vs_no_action": 479,
+                "saved_area_ha": 479.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 5,
+                "burned_cells": 1989,
+                "burned_area_ha": 1989.0,
+                "saved_cells_vs_no_action": 479,
+                "saved_area_ha": 479.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 6,
+                "burned_cells": 1989,
+                "burned_area_ha": 1989.0,
+                "saved_cells_vs_no_action": 479,
+                "saved_area_ha": 479.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 7,
+                "burned_cells": 1989,
+                "burned_area_ha": 1989.0,
+                "saved_cells_vs_no_action": 479,
+                "saved_area_ha": 479.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 8,
+                "burned_cells": 1989,
+                "burned_area_ha": 1989.0,
+                "saved_cells_vs_no_action": 479,
+                "saved_area_ha": 479.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 9,
+                "burned_cells": 1989,
+                "burned_area_ha": 1989.0,
+                "saved_cells_vs_no_action": 479,
+                "saved_area_ha": 479.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              }
+            ],
+            "seed_0": {
+              "seed": 0,
+              "burned_cells": 1989,
+              "burned_area_ha": 1989.0,
+              "saved_cells_vs_no_action": 479,
+              "saved_area_ha": 479.0,
+              "fires_contained": 1,
+              "still_burning_fires": 3,
+              "containment_time_min": null
+            },
+            "burned_cells_mean": 1989.0,
+            "burned_cells_min": 1989,
+            "burned_cells_max": 1989,
+            "burned_cells_std": 0.0,
+            "burned_area_ha_mean": 1989.0,
+            "burned_area_ha_min": 1989.0,
+            "burned_area_ha_max": 1989.0,
+            "burned_area_ha_std": 0.0,
+            "saved_cells_vs_no_action_mean": 479.0,
+            "saved_cells_vs_no_action_min": 479,
+            "saved_cells_vs_no_action_max": 479,
+            "saved_cells_vs_no_action_std": 0.0,
+            "saved_area_ha_mean": 479.0,
+            "saved_area_ha_min": 479.0,
+            "saved_area_ha_max": 479.0,
+            "saved_area_ha_std": 0.0,
+            "fires_contained_mean": 1.0,
+            "fires_contained_min": 1,
+            "fires_contained_max": 1,
+            "fires_contained_std": 0.0,
+            "still_burning_fires_mean": 3.0,
+            "still_burning_fires_min": 3,
+            "still_burning_fires_max": 3,
+            "still_burning_fires_std": 0.0,
+            "containment_time_min_mean": null,
+            "containment_time_min_min": null,
+            "containment_time_min_max": null,
+            "containment_time_min_std": null,
+            "containment_time_seeds_measured": 0,
+            "by_fire_burned_cells_mean": {
+              "SYN006": 1.0,
+              "SYN007": 1215.0,
+              "SYN008": 483.0,
+              "SYN009": 290.0
+            },
+            "by_fire_saved_cells_mean": {
+              "SYN006": 0.0,
+              "SYN007": 116.0,
+              "SYN008": 192.0,
+              "SYN009": 171.0
+            }
+          },
+          "CVaR": {
+            "by_seed": [
+              {
+                "seed": 0,
+                "burned_cells": 1988,
+                "burned_area_ha": 1988.0,
+                "saved_cells_vs_no_action": 480,
+                "saved_area_ha": 480.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 1,
+                "burned_cells": 1939,
+                "burned_area_ha": 1939.0,
+                "saved_cells_vs_no_action": 529,
+                "saved_area_ha": 529.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 2,
+                "burned_cells": 1838,
+                "burned_area_ha": 1838.0,
+                "saved_cells_vs_no_action": 630,
+                "saved_area_ha": 630.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 3,
+                "burned_cells": 1896,
+                "burned_area_ha": 1896.0,
+                "saved_cells_vs_no_action": 572,
+                "saved_area_ha": 572.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 4,
+                "burned_cells": 1940,
+                "burned_area_ha": 1940.0,
+                "saved_cells_vs_no_action": 528,
+                "saved_area_ha": 528.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 5,
+                "burned_cells": 2028,
+                "burned_area_ha": 2028.0,
+                "saved_cells_vs_no_action": 440,
+                "saved_area_ha": 440.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 6,
+                "burned_cells": 1899,
+                "burned_area_ha": 1899.0,
+                "saved_cells_vs_no_action": 569,
+                "saved_area_ha": 569.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 7,
+                "burned_cells": 1980,
+                "burned_area_ha": 1980.0,
+                "saved_cells_vs_no_action": 488,
+                "saved_area_ha": 488.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 8,
+                "burned_cells": 1944,
+                "burned_area_ha": 1944.0,
+                "saved_cells_vs_no_action": 524,
+                "saved_area_ha": 524.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 9,
+                "burned_cells": 1955,
+                "burned_area_ha": 1955.0,
+                "saved_cells_vs_no_action": 513,
+                "saved_area_ha": 513.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              }
+            ],
+            "seed_0": {
+              "seed": 0,
+              "burned_cells": 1988,
+              "burned_area_ha": 1988.0,
+              "saved_cells_vs_no_action": 480,
+              "saved_area_ha": 480.0,
+              "fires_contained": 1,
+              "still_burning_fires": 3,
+              "containment_time_min": null
+            },
+            "burned_cells_mean": 1940.7,
+            "burned_cells_min": 1838,
+            "burned_cells_max": 2028,
+            "burned_cells_std": 50.8980353255408,
+            "burned_area_ha_mean": 1940.7,
+            "burned_area_ha_min": 1838.0,
+            "burned_area_ha_max": 2028.0,
+            "burned_area_ha_std": 50.8980353255408,
+            "saved_cells_vs_no_action_mean": 527.3,
+            "saved_cells_vs_no_action_min": 440,
+            "saved_cells_vs_no_action_max": 630,
+            "saved_cells_vs_no_action_std": 50.8980353255408,
+            "saved_area_ha_mean": 527.3,
+            "saved_area_ha_min": 440.0,
+            "saved_area_ha_max": 630.0,
+            "saved_area_ha_std": 50.8980353255408,
+            "fires_contained_mean": 1.0,
+            "fires_contained_min": 1,
+            "fires_contained_max": 1,
+            "fires_contained_std": 0.0,
+            "still_burning_fires_mean": 3.0,
+            "still_burning_fires_min": 3,
+            "still_burning_fires_max": 3,
+            "still_burning_fires_std": 0.0,
+            "containment_time_min_mean": null,
+            "containment_time_min_min": null,
+            "containment_time_min_max": null,
+            "containment_time_min_std": null,
+            "containment_time_seeds_measured": 0,
+            "by_fire_burned_cells_mean": {
+              "SYN006": 1.0,
+              "SYN007": 1174.4,
+              "SYN008": 474.3,
+              "SYN009": 291.0
+            },
+            "by_fire_saved_cells_mean": {
+              "SYN006": 0.0,
+              "SYN007": 156.6,
+              "SYN008": 200.7,
+              "SYN009": 170.0
+            }
+          }
+        },
+        "by_fire_burned_cells_mean": {
+          "SYN006": {
+            "No Action": 1.0,
+            "Random": 1.0,
+            "Nearest": 1.0,
+            "Greedy": 1.0,
+            "Adaptive": 1.0,
+            "CVaR": 1.0
+          },
+          "SYN007": {
+            "No Action": 1331.0,
+            "Random": 1196.6,
+            "Nearest": 1300.0,
+            "Greedy": 1249.0,
+            "Adaptive": 1215.0,
+            "CVaR": 1174.4
+          },
+          "SYN008": {
+            "No Action": 675.0,
+            "Random": 500.3,
+            "Nearest": 662.0,
+            "Greedy": 450.0,
+            "Adaptive": 483.0,
+            "CVaR": 474.3
+          },
+          "SYN009": {
+            "No Action": 461.0,
+            "Random": 395.2,
+            "Nearest": 436.0,
+            "Greedy": 296.0,
+            "Adaptive": 290.0,
+            "CVaR": 291.0
+          }
+        },
+        "policy_improvements": {
+          "Adaptive+Stage": {
+            "by_seed": [
+              {
+                "seed": 0,
+                "burned_cells": 1834,
+                "burned_area_ha": 1834.0,
+                "saved_cells_vs_no_action": 634,
+                "saved_area_ha": 634.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 1,
+                "burned_cells": 1834,
+                "burned_area_ha": 1834.0,
+                "saved_cells_vs_no_action": 634,
+                "saved_area_ha": 634.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 2,
+                "burned_cells": 1834,
+                "burned_area_ha": 1834.0,
+                "saved_cells_vs_no_action": 634,
+                "saved_area_ha": 634.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 3,
+                "burned_cells": 1834,
+                "burned_area_ha": 1834.0,
+                "saved_cells_vs_no_action": 634,
+                "saved_area_ha": 634.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 4,
+                "burned_cells": 1834,
+                "burned_area_ha": 1834.0,
+                "saved_cells_vs_no_action": 634,
+                "saved_area_ha": 634.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 5,
+                "burned_cells": 1834,
+                "burned_area_ha": 1834.0,
+                "saved_cells_vs_no_action": 634,
+                "saved_area_ha": 634.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 6,
+                "burned_cells": 1834,
+                "burned_area_ha": 1834.0,
+                "saved_cells_vs_no_action": 634,
+                "saved_area_ha": 634.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 7,
+                "burned_cells": 1834,
+                "burned_area_ha": 1834.0,
+                "saved_cells_vs_no_action": 634,
+                "saved_area_ha": 634.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 8,
+                "burned_cells": 1834,
+                "burned_area_ha": 1834.0,
+                "saved_cells_vs_no_action": 634,
+                "saved_area_ha": 634.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 9,
+                "burned_cells": 1834,
+                "burned_area_ha": 1834.0,
+                "saved_cells_vs_no_action": 634,
+                "saved_area_ha": 634.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              }
+            ],
+            "seed_0": {
+              "seed": 0,
+              "burned_cells": 1834,
+              "burned_area_ha": 1834.0,
+              "saved_cells_vs_no_action": 634,
+              "saved_area_ha": 634.0,
+              "fires_contained": 1,
+              "still_burning_fires": 3,
+              "containment_time_min": null
+            },
+            "burned_cells_mean": 1834.0,
+            "burned_cells_min": 1834,
+            "burned_cells_max": 1834,
+            "burned_cells_std": 0.0,
+            "burned_area_ha_mean": 1834.0,
+            "burned_area_ha_min": 1834.0,
+            "burned_area_ha_max": 1834.0,
+            "burned_area_ha_std": 0.0,
+            "saved_cells_vs_no_action_mean": 634.0,
+            "saved_cells_vs_no_action_min": 634,
+            "saved_cells_vs_no_action_max": 634,
+            "saved_cells_vs_no_action_std": 0.0,
+            "saved_area_ha_mean": 634.0,
+            "saved_area_ha_min": 634.0,
+            "saved_area_ha_max": 634.0,
+            "saved_area_ha_std": 0.0,
+            "fires_contained_mean": 1.0,
+            "fires_contained_min": 1,
+            "fires_contained_max": 1,
+            "fires_contained_std": 0.0,
+            "still_burning_fires_mean": 3.0,
+            "still_burning_fires_min": 3,
+            "still_burning_fires_max": 3,
+            "still_burning_fires_std": 0.0,
+            "containment_time_min_mean": null,
+            "containment_time_min_min": null,
+            "containment_time_min_max": null,
+            "containment_time_min_std": null,
+            "containment_time_seeds_measured": 0,
+            "by_fire_burned_cells_mean": {
+              "SYN006": 1.0,
+              "SYN007": 1092.0,
+              "SYN008": 453.0,
+              "SYN009": 288.0
+            },
+            "by_fire_saved_cells_mean": {
+              "SYN006": 0.0,
+              "SYN007": 239.0,
+              "SYN008": 222.0,
+              "SYN009": 173.0
+            }
+          },
+          "Adaptive+Urgency": {
+            "by_seed": [
+              {
+                "seed": 0,
+                "burned_cells": 1918,
+                "burned_area_ha": 1918.0,
+                "saved_cells_vs_no_action": 550,
+                "saved_area_ha": 550.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 1,
+                "burned_cells": 1918,
+                "burned_area_ha": 1918.0,
+                "saved_cells_vs_no_action": 550,
+                "saved_area_ha": 550.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 2,
+                "burned_cells": 1918,
+                "burned_area_ha": 1918.0,
+                "saved_cells_vs_no_action": 550,
+                "saved_area_ha": 550.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 3,
+                "burned_cells": 1918,
+                "burned_area_ha": 1918.0,
+                "saved_cells_vs_no_action": 550,
+                "saved_area_ha": 550.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 4,
+                "burned_cells": 1918,
+                "burned_area_ha": 1918.0,
+                "saved_cells_vs_no_action": 550,
+                "saved_area_ha": 550.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 5,
+                "burned_cells": 1918,
+                "burned_area_ha": 1918.0,
+                "saved_cells_vs_no_action": 550,
+                "saved_area_ha": 550.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 6,
+                "burned_cells": 1918,
+                "burned_area_ha": 1918.0,
+                "saved_cells_vs_no_action": 550,
+                "saved_area_ha": 550.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 7,
+                "burned_cells": 1918,
+                "burned_area_ha": 1918.0,
+                "saved_cells_vs_no_action": 550,
+                "saved_area_ha": 550.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 8,
+                "burned_cells": 1918,
+                "burned_area_ha": 1918.0,
+                "saved_cells_vs_no_action": 550,
+                "saved_area_ha": 550.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              },
+              {
+                "seed": 9,
+                "burned_cells": 1918,
+                "burned_area_ha": 1918.0,
+                "saved_cells_vs_no_action": 550,
+                "saved_area_ha": 550.0,
+                "fires_contained": 1,
+                "still_burning_fires": 3,
+                "containment_time_min": null
+              }
+            ],
+            "seed_0": {
+              "seed": 0,
+              "burned_cells": 1918,
+              "burned_area_ha": 1918.0,
+              "saved_cells_vs_no_action": 550,
+              "saved_area_ha": 550.0,
+              "fires_contained": 1,
+              "still_burning_fires": 3,
+              "containment_time_min": null
+            },
+            "burned_cells_mean": 1918.0,
+            "burned_cells_min": 1918,
+            "burned_cells_max": 1918,
+            "burned_cells_std": 0.0,
+            "burned_area_ha_mean": 1918.0,
+            "burned_area_ha_min": 1918.0,
+            "burned_area_ha_max": 1918.0,
+            "burned_area_ha_std": 0.0,
+            "saved_cells_vs_no_action_mean": 550.0,
+            "saved_cells_vs_no_action_min": 550,
+            "saved_cells_vs_no_action_max": 550,
+            "saved_cells_vs_no_action_std": 0.0,
+            "saved_area_ha_mean": 550.0,
+            "saved_area_ha_min": 550.0,
+            "saved_area_ha_max": 550.0,
+            "saved_area_ha_std": 0.0,
+            "fires_contained_mean": 1.0,
+            "fires_contained_min": 1,
+            "fires_contained_max": 1,
+            "fires_contained_std": 0.0,
+            "still_burning_fires_mean": 3.0,
+            "still_burning_fires_min": 3,
+            "still_burning_fires_max": 3,
+            "still_burning_fires_std": 0.0,
+            "containment_time_min_mean": null,
+            "containment_time_min_min": null,
+            "containment_time_min_max": null,
+            "containment_time_min_std": null,
+            "containment_time_seeds_measured": 0,
+            "by_fire_burned_cells_mean": {
+              "SYN006": 1.0,
+              "SYN007": 1139.0,
+              "SYN008": 443.0,
+              "SYN009": 335.0
+            },
+            "by_fire_saved_cells_mean": {
+              "SYN006": 0.0,
+              "SYN007": 192.0,
+              "SYN008": 232.0,
+              "SYN009": 126.0
+            }
+          }
+        },
+        "policy_improvements_by_fire_burned_cells_mean": {
+          "SYN006": {
+            "Adaptive+Stage": 1.0,
+            "Adaptive+Urgency": 1.0
+          },
+          "SYN007": {
+            "Adaptive+Stage": 1092.0,
+            "Adaptive+Urgency": 1139.0
+          },
+          "SYN008": {
+            "Adaptive+Stage": 453.0,
+            "Adaptive+Urgency": 443.0
+          },
+          "SYN009": {
+            "Adaptive+Stage": 288.0,
+            "Adaptive+Urgency": 335.0
+          }
         }
       }
     }

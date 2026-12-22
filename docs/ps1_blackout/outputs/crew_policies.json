@@ -1,6 +1,6 @@
 {
   "scenario": "CAL01",
-  "date": "2026-12-22",
+  "date": "2026-12-23",
   "command": "python app/ps1/tactical.py --data data/ps1 --out docs/ps1_blackout/outputs/crew_policies.json",
   "caveat": "CAL01 is the only fire with truth and was also used to train/tune the saved model; saved-model forecasts on CAL01 are in-sample and optimistic. Crew travel, capacity, cooldown and arrival-window rules are our own assumptions (organizers allow own crew logic); plans are advice only, not operational dispatch.",
   "assumptions": {
@@ -11,7 +11,24 @@
     "cvar_scenarios": 200,
     "cvar_alpha": 0.9,
     "cvar_risk_weight": 0.5,
-    "reached": "distinct treated cells truly newly affected within 6 steps at the same checkpoint"
+    "reached": "distinct treated cells truly newly affected within 6 steps at the same checkpoint",
+    "travel_distance_m": "sum of straight-line from_cell->target_cell distances over actions"
+  },
+  "metric_definitions": {
+    "reach": "cells_reached / truth_new_affected_6_cells",
+    "units_used": "distinct unit ids that took at least one action",
+    "travel_distance": "straight-line distance only; road network/routing data are not in the organizer inputs, so road travel distance cannot be computed",
+    "unavailable": "no fuel/water/cost or crew injury data in the organizer inputs; CAL01 has only five checkpoint truth snapshots, so it cannot be re-simulated"
+  },
+  "observed_truth": {
+    "last_cutoff_step": 66,
+    "affected_cells_at_last_cutoff": 2920,
+    "affected_area_ha_at_last_cutoff": 2920.0,
+    "note": "observed CAL01 state, not a policy counterfactual; includes cells affected before the first checkpoint"
+  },
+  "controlled_fire": {
+    "status": "unavailable",
+    "reason": "CAL01 truth has only five checkpoint snapshots, not a full burn-out trajectory or a counterfactual spread model, so policy-specific burned cells, burned area and containment time cannot be defined on CAL01 without inventing them. Controlled-fire results are in crew_policies_synthetic.json."
   },
   "steps": [
     18,
@@ -92,6 +109,10 @@
     "Adaptive",
     "CVaR"
   ],
+  "experimental_policies": [
+    "Adaptive+Stage",
+    "Adaptive+Urgency"
+  ],
   "forecasts": {
     "physics_only": {
       "status": "ok",
@@ -109,390 +130,1146 @@
             {
               "seed": 0,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             },
             {
               "seed": 1,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             },
             {
               "seed": 2,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             },
             {
               "seed": 3,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             },
             {
               "seed": 4,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             },
             {
               "seed": 5,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             },
             {
               "seed": 6,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             },
             {
               "seed": 7,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             },
             {
               "seed": 8,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             },
             {
               "seed": 9,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             }
           ],
           "seed_0": {
             "seed": 0,
             "dispatches": 0,
-            "cells_reached": 0
+            "treatment_dispatches": 0,
+            "units_used": 0,
+            "cells_treated": 0,
+            "cell_treatments": 0,
+            "cells_reached": 0,
+            "travel_distance_m": 0.0
           },
+          "dispatches_mean": 0.0,
+          "dispatches_min": 0,
+          "dispatches_max": 0,
+          "dispatches_std": 0.0,
+          "treatment_dispatches_mean": 0.0,
+          "treatment_dispatches_min": 0,
+          "treatment_dispatches_max": 0,
+          "treatment_dispatches_std": 0.0,
+          "units_used_mean": 0.0,
+          "units_used_min": 0,
+          "units_used_max": 0,
+          "units_used_std": 0.0,
+          "cells_treated_mean": 0.0,
+          "cells_treated_min": 0,
+          "cells_treated_max": 0,
+          "cells_treated_std": 0.0,
+          "cell_treatments_mean": 0.0,
+          "cell_treatments_min": 0,
+          "cell_treatments_max": 0,
+          "cell_treatments_std": 0.0,
           "cells_reached_mean": 0.0,
           "cells_reached_min": 0,
           "cells_reached_max": 0,
-          "dispatches_mean": 0.0,
-          "dispatches_min": 0,
-          "dispatches_max": 0
+          "cells_reached_std": 0.0,
+          "travel_distance_m_mean": 0.0,
+          "travel_distance_m_min": 0.0,
+          "travel_distance_m_max": 0.0,
+          "travel_distance_m_std": 0.0,
+          "cells_reached_fraction_mean": 0.0
         },
         "Random": {
           "by_seed": [
             {
               "seed": 0,
               "dispatches": 28,
-              "cells_reached": 38
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 263,
+              "cell_treatments": 264,
+              "cells_reached": 38,
+              "travel_distance_m": 53587.61246293655
             },
             {
               "seed": 1,
               "dispatches": 28,
-              "cells_reached": 35
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 246,
+              "cell_treatments": 255,
+              "cells_reached": 35,
+              "travel_distance_m": 52154.16036299062
             },
             {
               "seed": 2,
               "dispatches": 28,
-              "cells_reached": 30
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 257,
+              "cell_treatments": 259,
+              "cells_reached": 30,
+              "travel_distance_m": 54438.097515269146
             },
             {
               "seed": 3,
               "dispatches": 28,
-              "cells_reached": 39
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 246,
+              "cell_treatments": 263,
+              "cells_reached": 39,
+              "travel_distance_m": 48480.81961406864
             },
             {
               "seed": 4,
               "dispatches": 28,
-              "cells_reached": 54
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 255,
+              "cell_treatments": 255,
+              "cells_reached": 54,
+              "travel_distance_m": 51306.26110676591
             },
             {
               "seed": 5,
               "dispatches": 28,
-              "cells_reached": 46
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 255,
+              "cell_treatments": 264,
+              "cells_reached": 46,
+              "travel_distance_m": 61312.15056576478
             },
             {
               "seed": 6,
               "dispatches": 28,
-              "cells_reached": 49
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 254,
+              "cell_treatments": 258,
+              "cells_reached": 49,
+              "travel_distance_m": 56211.138806414674
             },
             {
               "seed": 7,
               "dispatches": 28,
-              "cells_reached": 61
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 252,
+              "cell_treatments": 263,
+              "cells_reached": 61,
+              "travel_distance_m": 54162.39440248255
             },
             {
               "seed": 8,
               "dispatches": 28,
-              "cells_reached": 49
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 253,
+              "cell_treatments": 256,
+              "cells_reached": 49,
+              "travel_distance_m": 52018.20224379403
             },
             {
               "seed": 9,
               "dispatches": 28,
-              "cells_reached": 43
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 247,
+              "cell_treatments": 255,
+              "cells_reached": 43,
+              "travel_distance_m": 56091.934033385995
             }
           ],
           "seed_0": {
             "seed": 0,
             "dispatches": 28,
-            "cells_reached": 38
+            "treatment_dispatches": 28,
+            "units_used": 6,
+            "cells_treated": 263,
+            "cell_treatments": 264,
+            "cells_reached": 38,
+            "travel_distance_m": 53587.61246293655
           },
+          "dispatches_mean": 28.0,
+          "dispatches_min": 28,
+          "dispatches_max": 28,
+          "dispatches_std": 0.0,
+          "treatment_dispatches_mean": 28.0,
+          "treatment_dispatches_min": 28,
+          "treatment_dispatches_max": 28,
+          "treatment_dispatches_std": 0.0,
+          "units_used_mean": 6.0,
+          "units_used_min": 6,
+          "units_used_max": 6,
+          "units_used_std": 0.0,
+          "cells_treated_mean": 252.8,
+          "cells_treated_min": 246,
+          "cells_treated_max": 263,
+          "cells_treated_std": 5.095095681142799,
+          "cell_treatments_mean": 259.2,
+          "cell_treatments_min": 255,
+          "cell_treatments_max": 264,
+          "cell_treatments_std": 3.7363083384538807,
           "cells_reached_mean": 44.4,
           "cells_reached_min": 30,
           "cells_reached_max": 61,
-          "dispatches_mean": 28.0,
-          "dispatches_min": 28,
-          "dispatches_max": 28
+          "cells_reached_std": 8.83402513014311,
+          "travel_distance_m_mean": 53976.27711138729,
+          "travel_distance_m_min": 48480.81961406864,
+          "travel_distance_m_max": 61312.15056576478,
+          "travel_distance_m_std": 3288.887858961471,
+          "cells_reached_fraction_mean": 0.02622563496751329
         },
         "Nearest": {
           "by_seed": [
             {
               "seed": 0,
               "dispatches": 28,
-              "cells_reached": 27
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 111,
+              "cell_treatments": 245,
+              "cells_reached": 27,
+              "travel_distance_m": 16394.69433914452
             },
             {
               "seed": 1,
               "dispatches": 28,
-              "cells_reached": 27
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 111,
+              "cell_treatments": 245,
+              "cells_reached": 27,
+              "travel_distance_m": 16394.69433914452
             },
             {
               "seed": 2,
               "dispatches": 28,
-              "cells_reached": 27
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 111,
+              "cell_treatments": 245,
+              "cells_reached": 27,
+              "travel_distance_m": 16394.69433914452
             },
             {
               "seed": 3,
               "dispatches": 28,
-              "cells_reached": 27
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 111,
+              "cell_treatments": 245,
+              "cells_reached": 27,
+              "travel_distance_m": 16394.69433914452
             },
             {
               "seed": 4,
               "dispatches": 28,
-              "cells_reached": 27
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 111,
+              "cell_treatments": 245,
+              "cells_reached": 27,
+              "travel_distance_m": 16394.69433914452
             },
             {
               "seed": 5,
               "dispatches": 28,
-              "cells_reached": 27
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 111,
+              "cell_treatments": 245,
+              "cells_reached": 27,
+              "travel_distance_m": 16394.69433914452
             },
             {
               "seed": 6,
               "dispatches": 28,
-              "cells_reached": 27
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 111,
+              "cell_treatments": 245,
+              "cells_reached": 27,
+              "travel_distance_m": 16394.69433914452
             },
             {
               "seed": 7,
               "dispatches": 28,
-              "cells_reached": 27
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 111,
+              "cell_treatments": 245,
+              "cells_reached": 27,
+              "travel_distance_m": 16394.69433914452
             },
             {
               "seed": 8,
               "dispatches": 28,
-              "cells_reached": 27
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 111,
+              "cell_treatments": 245,
+              "cells_reached": 27,
+              "travel_distance_m": 16394.69433914452
             },
             {
               "seed": 9,
               "dispatches": 28,
-              "cells_reached": 27
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 111,
+              "cell_treatments": 245,
+              "cells_reached": 27,
+              "travel_distance_m": 16394.69433914452
             }
           ],
           "seed_0": {
             "seed": 0,
             "dispatches": 28,
-            "cells_reached": 27
+            "treatment_dispatches": 28,
+            "units_used": 6,
+            "cells_treated": 111,
+            "cell_treatments": 245,
+            "cells_reached": 27,
+            "travel_distance_m": 16394.69433914452
           },
+          "dispatches_mean": 28.0,
+          "dispatches_min": 28,
+          "dispatches_max": 28,
+          "dispatches_std": 0.0,
+          "treatment_dispatches_mean": 28.0,
+          "treatment_dispatches_min": 28,
+          "treatment_dispatches_max": 28,
+          "treatment_dispatches_std": 0.0,
+          "units_used_mean": 6.0,
+          "units_used_min": 6,
+          "units_used_max": 6,
+          "units_used_std": 0.0,
+          "cells_treated_mean": 111.0,
+          "cells_treated_min": 111,
+          "cells_treated_max": 111,
+          "cells_treated_std": 0.0,
+          "cell_treatments_mean": 245.0,
+          "cell_treatments_min": 245,
+          "cell_treatments_max": 245,
+          "cell_treatments_std": 0.0,
           "cells_reached_mean": 27.0,
           "cells_reached_min": 27,
           "cells_reached_max": 27,
-          "dispatches_mean": 28.0,
-          "dispatches_min": 28,
-          "dispatches_max": 28
+          "cells_reached_std": 0.0,
+          "travel_distance_m_mean": 16394.694339144517,
+          "travel_distance_m_min": 16394.69433914452,
+          "travel_distance_m_max": 16394.69433914452,
+          "travel_distance_m_std": 3.637978807091713e-12,
+          "cells_reached_fraction_mean": 0.01594802126402835
         },
         "Greedy": {
           "by_seed": [
             {
               "seed": 0,
               "dispatches": 20,
-              "cells_reached": 21
+              "treatment_dispatches": 20,
+              "units_used": 4,
+              "cells_treated": 62,
+              "cell_treatments": 182,
+              "cells_reached": 21,
+              "travel_distance_m": 16517.271587520547
             },
             {
               "seed": 1,
               "dispatches": 20,
-              "cells_reached": 21
+              "treatment_dispatches": 20,
+              "units_used": 4,
+              "cells_treated": 62,
+              "cell_treatments": 182,
+              "cells_reached": 21,
+              "travel_distance_m": 16517.271587520547
             },
             {
               "seed": 2,
               "dispatches": 20,
-              "cells_reached": 21
+              "treatment_dispatches": 20,
+              "units_used": 4,
+              "cells_treated": 62,
+              "cell_treatments": 182,
+              "cells_reached": 21,
+              "travel_distance_m": 16517.271587520547
             },
             {
               "seed": 3,
               "dispatches": 20,
-              "cells_reached": 21
+              "treatment_dispatches": 20,
+              "units_used": 4,
+              "cells_treated": 62,
+              "cell_treatments": 182,
+              "cells_reached": 21,
+              "travel_distance_m": 16517.271587520547
             },
             {
               "seed": 4,
               "dispatches": 20,
-              "cells_reached": 21
+              "treatment_dispatches": 20,
+              "units_used": 4,
+              "cells_treated": 62,
+              "cell_treatments": 182,
+              "cells_reached": 21,
+              "travel_distance_m": 16517.271587520547
             },
             {
               "seed": 5,
               "dispatches": 20,
-              "cells_reached": 21
+              "treatment_dispatches": 20,
+              "units_used": 4,
+              "cells_treated": 62,
+              "cell_treatments": 182,
+              "cells_reached": 21,
+              "travel_distance_m": 16517.271587520547
             },
             {
               "seed": 6,
               "dispatches": 20,
-              "cells_reached": 21
+              "treatment_dispatches": 20,
+              "units_used": 4,
+              "cells_treated": 62,
+              "cell_treatments": 182,
+              "cells_reached": 21,
+              "travel_distance_m": 16517.271587520547
             },
             {
               "seed": 7,
               "dispatches": 20,
-              "cells_reached": 21
+              "treatment_dispatches": 20,
+              "units_used": 4,
+              "cells_treated": 62,
+              "cell_treatments": 182,
+              "cells_reached": 21,
+              "travel_distance_m": 16517.271587520547
             },
             {
               "seed": 8,
               "dispatches": 20,
-              "cells_reached": 21
+              "treatment_dispatches": 20,
+              "units_used": 4,
+              "cells_treated": 62,
+              "cell_treatments": 182,
+              "cells_reached": 21,
+              "travel_distance_m": 16517.271587520547
             },
             {
               "seed": 9,
               "dispatches": 20,
-              "cells_reached": 21
+              "treatment_dispatches": 20,
+              "units_used": 4,
+              "cells_treated": 62,
+              "cell_treatments": 182,
+              "cells_reached": 21,
+              "travel_distance_m": 16517.271587520547
             }
           ],
           "seed_0": {
             "seed": 0,
             "dispatches": 20,
-            "cells_reached": 21
+            "treatment_dispatches": 20,
+            "units_used": 4,
+            "cells_treated": 62,
+            "cell_treatments": 182,
+            "cells_reached": 21,
+            "travel_distance_m": 16517.271587520547
           },
+          "dispatches_mean": 20.0,
+          "dispatches_min": 20,
+          "dispatches_max": 20,
+          "dispatches_std": 0.0,
+          "treatment_dispatches_mean": 20.0,
+          "treatment_dispatches_min": 20,
+          "treatment_dispatches_max": 20,
+          "treatment_dispatches_std": 0.0,
+          "units_used_mean": 4.0,
+          "units_used_min": 4,
+          "units_used_max": 4,
+          "units_used_std": 0.0,
+          "cells_treated_mean": 62.0,
+          "cells_treated_min": 62,
+          "cells_treated_max": 62,
+          "cells_treated_std": 0.0,
+          "cell_treatments_mean": 182.0,
+          "cell_treatments_min": 182,
+          "cell_treatments_max": 182,
+          "cell_treatments_std": 0.0,
           "cells_reached_mean": 21.0,
           "cells_reached_min": 21,
           "cells_reached_max": 21,
-          "dispatches_mean": 20.0,
-          "dispatches_min": 20,
-          "dispatches_max": 20
+          "cells_reached_std": 0.0,
+          "travel_distance_m_mean": 16517.271587520547,
+          "travel_distance_m_min": 16517.271587520547,
+          "travel_distance_m_max": 16517.271587520547,
+          "travel_distance_m_std": 0.0,
+          "cells_reached_fraction_mean": 0.012404016538688719
         },
         "Adaptive": {
           "by_seed": [
             {
               "seed": 0,
               "dispatches": 28,
-              "cells_reached": 125
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 268,
+              "cell_treatments": 269,
+              "cells_reached": 125,
+              "travel_distance_m": 57788.476537597475
             },
             {
               "seed": 1,
               "dispatches": 28,
-              "cells_reached": 125
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 268,
+              "cell_treatments": 269,
+              "cells_reached": 125,
+              "travel_distance_m": 57788.476537597475
             },
             {
               "seed": 2,
               "dispatches": 28,
-              "cells_reached": 125
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 268,
+              "cell_treatments": 269,
+              "cells_reached": 125,
+              "travel_distance_m": 57788.476537597475
             },
             {
               "seed": 3,
               "dispatches": 28,
-              "cells_reached": 125
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 268,
+              "cell_treatments": 269,
+              "cells_reached": 125,
+              "travel_distance_m": 57788.476537597475
             },
             {
               "seed": 4,
               "dispatches": 28,
-              "cells_reached": 125
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 268,
+              "cell_treatments": 269,
+              "cells_reached": 125,
+              "travel_distance_m": 57788.476537597475
             },
             {
               "seed": 5,
               "dispatches": 28,
-              "cells_reached": 125
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 268,
+              "cell_treatments": 269,
+              "cells_reached": 125,
+              "travel_distance_m": 57788.476537597475
             },
             {
               "seed": 6,
               "dispatches": 28,
-              "cells_reached": 125
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 268,
+              "cell_treatments": 269,
+              "cells_reached": 125,
+              "travel_distance_m": 57788.476537597475
             },
             {
               "seed": 7,
               "dispatches": 28,
-              "cells_reached": 125
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 268,
+              "cell_treatments": 269,
+              "cells_reached": 125,
+              "travel_distance_m": 57788.476537597475
             },
             {
               "seed": 8,
               "dispatches": 28,
-              "cells_reached": 125
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 268,
+              "cell_treatments": 269,
+              "cells_reached": 125,
+              "travel_distance_m": 57788.476537597475
             },
             {
               "seed": 9,
               "dispatches": 28,
-              "cells_reached": 125
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 268,
+              "cell_treatments": 269,
+              "cells_reached": 125,
+              "travel_distance_m": 57788.476537597475
             }
           ],
           "seed_0": {
             "seed": 0,
             "dispatches": 28,
-            "cells_reached": 125
+            "treatment_dispatches": 28,
+            "units_used": 6,
+            "cells_treated": 268,
+            "cell_treatments": 269,
+            "cells_reached": 125,
+            "travel_distance_m": 57788.476537597475
           },
+          "dispatches_mean": 28.0,
+          "dispatches_min": 28,
+          "dispatches_max": 28,
+          "dispatches_std": 0.0,
+          "treatment_dispatches_mean": 28.0,
+          "treatment_dispatches_min": 28,
+          "treatment_dispatches_max": 28,
+          "treatment_dispatches_std": 0.0,
+          "units_used_mean": 6.0,
+          "units_used_min": 6,
+          "units_used_max": 6,
+          "units_used_std": 0.0,
+          "cells_treated_mean": 268.0,
+          "cells_treated_min": 268,
+          "cells_treated_max": 268,
+          "cells_treated_std": 0.0,
+          "cell_treatments_mean": 269.0,
+          "cell_treatments_min": 269,
+          "cell_treatments_max": 269,
+          "cell_treatments_std": 0.0,
           "cells_reached_mean": 125.0,
           "cells_reached_min": 125,
           "cells_reached_max": 125,
-          "dispatches_mean": 28.0,
-          "dispatches_min": 28,
-          "dispatches_max": 28
+          "cells_reached_std": 0.0,
+          "travel_distance_m_mean": 57788.47653759747,
+          "travel_distance_m_min": 57788.476537597475,
+          "travel_distance_m_max": 57788.476537597475,
+          "travel_distance_m_std": 7.275957614183426e-12,
+          "cells_reached_fraction_mean": 0.07383343177790903
         },
         "CVaR": {
           "by_seed": [
             {
               "seed": 0,
               "dispatches": 28,
-              "cells_reached": 108
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 267,
+              "cell_treatments": 268,
+              "cells_reached": 108,
+              "travel_distance_m": 56225.97930973008
             },
             {
               "seed": 1,
               "dispatches": 28,
-              "cells_reached": 121
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 270,
+              "cell_treatments": 271,
+              "cells_reached": 121,
+              "travel_distance_m": 53194.04580729925
             },
             {
               "seed": 2,
               "dispatches": 28,
-              "cells_reached": 125
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 269,
+              "cell_treatments": 270,
+              "cells_reached": 125,
+              "travel_distance_m": 57548.06905836656
             },
             {
               "seed": 3,
               "dispatches": 28,
-              "cells_reached": 125
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 268,
+              "cell_treatments": 269,
+              "cells_reached": 125,
+              "travel_distance_m": 57676.582669053554
             },
             {
               "seed": 4,
               "dispatches": 28,
-              "cells_reached": 129
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 268,
+              "cell_treatments": 268,
+              "cells_reached": 129,
+              "travel_distance_m": 58094.04824692998
             },
             {
               "seed": 5,
               "dispatches": 28,
-              "cells_reached": 125
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 270,
+              "cell_treatments": 270,
+              "cells_reached": 125,
+              "travel_distance_m": 56209.89805306314
             },
             {
               "seed": 6,
               "dispatches": 28,
-              "cells_reached": 122
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 268,
+              "cell_treatments": 269,
+              "cells_reached": 122,
+              "travel_distance_m": 59966.32779022742
             },
             {
               "seed": 7,
               "dispatches": 28,
-              "cells_reached": 114
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 268,
+              "cell_treatments": 269,
+              "cells_reached": 114,
+              "travel_distance_m": 58080.514992124794
             },
             {
               "seed": 8,
               "dispatches": 28,
-              "cells_reached": 124
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 267,
+              "cell_treatments": 268,
+              "cells_reached": 124,
+              "travel_distance_m": 55456.376256111085
             },
             {
               "seed": 9,
               "dispatches": 28,
-              "cells_reached": 115
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 267,
+              "cell_treatments": 268,
+              "cells_reached": 115,
+              "travel_distance_m": 57449.46078810085
             }
           ],
           "seed_0": {
             "seed": 0,
             "dispatches": 28,
-            "cells_reached": 108
+            "treatment_dispatches": 28,
+            "units_used": 6,
+            "cells_treated": 267,
+            "cell_treatments": 268,
+            "cells_reached": 108,
+            "travel_distance_m": 56225.97930973008
           },
+          "dispatches_mean": 28.0,
+          "dispatches_min": 28,
+          "dispatches_max": 28,
+          "dispatches_std": 0.0,
+          "treatment_dispatches_mean": 28.0,
+          "treatment_dispatches_min": 28,
+          "treatment_dispatches_max": 28,
+          "treatment_dispatches_std": 0.0,
+          "units_used_mean": 6.0,
+          "units_used_min": 6,
+          "units_used_max": 6,
+          "units_used_std": 0.0,
+          "cells_treated_mean": 268.2,
+          "cells_treated_min": 267,
+          "cells_treated_max": 270,
+          "cells_treated_std": 1.077032961426901,
+          "cell_treatments_mean": 269.0,
+          "cell_treatments_min": 268,
+          "cell_treatments_max": 271,
+          "cell_treatments_std": 1.0,
           "cells_reached_mean": 120.8,
           "cells_reached_min": 108,
           "cells_reached_max": 129,
+          "cells_reached_std": 6.128621378417825,
+          "travel_distance_m_mean": 56990.13029710067,
+          "travel_distance_m_min": 53194.04580729925,
+          "travel_distance_m_max": 59966.32779022742,
+          "travel_distance_m_std": 1738.2223724119813,
+          "cells_reached_fraction_mean": 0.07135262847017129
+        }
+      },
+      "policy_improvements": {
+        "Adaptive+Stage": {
+          "by_seed": [
+            {
+              "seed": 0,
+              "dispatches": 30,
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 269,
+              "cell_treatments": 270,
+              "cells_reached": 132,
+              "travel_distance_m": 63933.38807246312
+            },
+            {
+              "seed": 1,
+              "dispatches": 30,
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 269,
+              "cell_treatments": 270,
+              "cells_reached": 132,
+              "travel_distance_m": 63933.38807246312
+            },
+            {
+              "seed": 2,
+              "dispatches": 30,
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 269,
+              "cell_treatments": 270,
+              "cells_reached": 132,
+              "travel_distance_m": 63933.38807246312
+            },
+            {
+              "seed": 3,
+              "dispatches": 30,
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 269,
+              "cell_treatments": 270,
+              "cells_reached": 132,
+              "travel_distance_m": 63933.38807246312
+            },
+            {
+              "seed": 4,
+              "dispatches": 30,
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 269,
+              "cell_treatments": 270,
+              "cells_reached": 132,
+              "travel_distance_m": 63933.38807246312
+            },
+            {
+              "seed": 5,
+              "dispatches": 30,
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 269,
+              "cell_treatments": 270,
+              "cells_reached": 132,
+              "travel_distance_m": 63933.38807246312
+            },
+            {
+              "seed": 6,
+              "dispatches": 30,
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 269,
+              "cell_treatments": 270,
+              "cells_reached": 132,
+              "travel_distance_m": 63933.38807246312
+            },
+            {
+              "seed": 7,
+              "dispatches": 30,
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 269,
+              "cell_treatments": 270,
+              "cells_reached": 132,
+              "travel_distance_m": 63933.38807246312
+            },
+            {
+              "seed": 8,
+              "dispatches": 30,
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 269,
+              "cell_treatments": 270,
+              "cells_reached": 132,
+              "travel_distance_m": 63933.38807246312
+            },
+            {
+              "seed": 9,
+              "dispatches": 30,
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 269,
+              "cell_treatments": 270,
+              "cells_reached": 132,
+              "travel_distance_m": 63933.38807246312
+            }
+          ],
+          "seed_0": {
+            "seed": 0,
+            "dispatches": 30,
+            "treatment_dispatches": 28,
+            "units_used": 6,
+            "cells_treated": 269,
+            "cell_treatments": 270,
+            "cells_reached": 132,
+            "travel_distance_m": 63933.38807246312
+          },
+          "dispatches_mean": 30.0,
+          "dispatches_min": 30,
+          "dispatches_max": 30,
+          "dispatches_std": 0.0,
+          "treatment_dispatches_mean": 28.0,
+          "treatment_dispatches_min": 28,
+          "treatment_dispatches_max": 28,
+          "treatment_dispatches_std": 0.0,
+          "units_used_mean": 6.0,
+          "units_used_min": 6,
+          "units_used_max": 6,
+          "units_used_std": 0.0,
+          "cells_treated_mean": 269.0,
+          "cells_treated_min": 269,
+          "cells_treated_max": 269,
+          "cells_treated_std": 0.0,
+          "cell_treatments_mean": 270.0,
+          "cell_treatments_min": 270,
+          "cell_treatments_max": 270,
+          "cell_treatments_std": 0.0,
+          "cells_reached_mean": 132.0,
+          "cells_reached_min": 132,
+          "cells_reached_max": 132,
+          "cells_reached_std": 0.0,
+          "travel_distance_m_mean": 63933.38807246312,
+          "travel_distance_m_min": 63933.38807246312,
+          "travel_distance_m_max": 63933.38807246312,
+          "travel_distance_m_std": 0.0,
+          "cells_reached_fraction_mean": 0.07796810395747195
+        },
+        "Adaptive+Urgency": {
+          "by_seed": [
+            {
+              "seed": 0,
+              "dispatches": 28,
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 267,
+              "cell_treatments": 269,
+              "cells_reached": 97,
+              "travel_distance_m": 33227.924097364004
+            },
+            {
+              "seed": 1,
+              "dispatches": 28,
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 267,
+              "cell_treatments": 269,
+              "cells_reached": 97,
+              "travel_distance_m": 33227.924097364004
+            },
+            {
+              "seed": 2,
+              "dispatches": 28,
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 267,
+              "cell_treatments": 269,
+              "cells_reached": 97,
+              "travel_distance_m": 33227.924097364004
+            },
+            {
+              "seed": 3,
+              "dispatches": 28,
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 267,
+              "cell_treatments": 269,
+              "cells_reached": 97,
+              "travel_distance_m": 33227.924097364004
+            },
+            {
+              "seed": 4,
+              "dispatches": 28,
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 267,
+              "cell_treatments": 269,
+              "cells_reached": 97,
+              "travel_distance_m": 33227.924097364004
+            },
+            {
+              "seed": 5,
+              "dispatches": 28,
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 267,
+              "cell_treatments": 269,
+              "cells_reached": 97,
+              "travel_distance_m": 33227.924097364004
+            },
+            {
+              "seed": 6,
+              "dispatches": 28,
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 267,
+              "cell_treatments": 269,
+              "cells_reached": 97,
+              "travel_distance_m": 33227.924097364004
+            },
+            {
+              "seed": 7,
+              "dispatches": 28,
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 267,
+              "cell_treatments": 269,
+              "cells_reached": 97,
+              "travel_distance_m": 33227.924097364004
+            },
+            {
+              "seed": 8,
+              "dispatches": 28,
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 267,
+              "cell_treatments": 269,
+              "cells_reached": 97,
+              "travel_distance_m": 33227.924097364004
+            },
+            {
+              "seed": 9,
+              "dispatches": 28,
+              "treatment_dispatches": 28,
+              "units_used": 6,
+              "cells_treated": 267,
+              "cell_treatments": 269,
+              "cells_reached": 97,
+              "travel_distance_m": 33227.924097364004
+            }
+          ],
+          "seed_0": {
+            "seed": 0,
+            "dispatches": 28,
+            "treatment_dispatches": 28,
+            "units_used": 6,
+            "cells_treated": 267,
+            "cell_treatments": 269,
+            "cells_reached": 97,
+            "travel_distance_m": 33227.924097364004
+          },
           "dispatches_mean": 28.0,
           "dispatches_min": 28,
-          "dispatches_max": 28
+          "dispatches_max": 28,
+          "dispatches_std": 0.0,
+          "treatment_dispatches_mean": 28.0,
+          "treatment_dispatches_min": 28,
+          "treatment_dispatches_max": 28,
+          "treatment_dispatches_std": 0.0,
+          "units_used_mean": 6.0,
+          "units_used_min": 6,
+          "units_used_max": 6,
+          "units_used_std": 0.0,
+          "cells_treated_mean": 267.0,
+          "cells_treated_min": 267,
+          "cells_treated_max": 267,
+          "cells_treated_std": 0.0,
+          "cell_treatments_mean": 269.0,
+          "cell_treatments_min": 269,
+          "cell_treatments_max": 269,
+          "cell_treatments_std": 0.0,
+          "cells_reached_mean": 97.0,
+          "cells_reached_min": 97,
+          "cells_reached_max": 97,
+          "cells_reached_std": 0.0,
+          "travel_distance_m_mean": 33227.924097364004,
+          "travel_distance_m_min": 33227.924097364004,
+          "travel_distance_m_max": 33227.924097364004,
+          "travel_distance_m_std": 0.0,
+          "cells_reached_fraction_mean": 0.05729474305965741
         }
       }
     },
@@ -512,390 +1289,1146 @@
             {
               "seed": 0,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             },
             {
               "seed": 1,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             },
             {
               "seed": 2,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             },
             {
               "seed": 3,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             },
             {
               "seed": 4,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             },
             {
               "seed": 5,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             },
             {
               "seed": 6,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             },
             {
               "seed": 7,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             },
             {
               "seed": 8,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             },
             {
               "seed": 9,
               "dispatches": 0,
-              "cells_reached": 0
+              "treatment_dispatches": 0,
+              "units_used": 0,
+              "cells_treated": 0,
+              "cell_treatments": 0,
+              "cells_reached": 0,
+              "travel_distance_m": 0.0
             }
           ],
           "seed_0": {
             "seed": 0,
             "dispatches": 0,
-            "cells_reached": 0
+            "treatment_dispatches": 0,
+            "units_used": 0,
+            "cells_treated": 0,
+            "cell_treatments": 0,
+            "cells_reached": 0,
+            "travel_distance_m": 0.0
           },
+          "dispatches_mean": 0.0,
+          "dispatches_min": 0,
+          "dispatches_max": 0,
+          "dispatches_std": 0.0,
+          "treatment_dispatches_mean": 0.0,
+          "treatment_dispatches_min": 0,
+          "treatment_dispatches_max": 0,
+          "treatment_dispatches_std": 0.0,
+          "units_used_mean": 0.0,
+          "units_used_min": 0,
+          "units_used_max": 0,
+          "units_used_std": 0.0,
+          "cells_treated_mean": 0.0,
+          "cells_treated_min": 0,
+          "cells_treated_max": 0,
+          "cells_treated_std": 0.0,
+          "cell_treatments_mean": 0.0,
+          "cell_treatments_min": 0,
+          "cell_treatments_max": 0,
+          "cell_treatments_std": 0.0,
           "cells_reached_mean": 0.0,
           "cells_reached_min": 0,
           "cells_reached_max": 0,
-          "dispatches_mean": 0.0,
-          "dispatches_min": 0,
-          "dispatches_max": 0
+          "cells_reached_std": 0.0,
+          "travel_distance_m_mean": 0.0,
+          "travel_distance_m_min": 0.0,
+          "travel_distance_m_max": 0.0,
+          "travel_distance_m_std": 0.0,
+          "cells_reached_fraction_mean": 0.0
         },
         "Random": {
           "by_seed": [
             {
               "seed": 0,
               "dispatches": 30,
-              "cells_reached": 47
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 274,
+              "cell_treatments": 281,
+              "cells_reached": 47,
+              "travel_distance_m": 61530.440618326276
             },
             {
               "seed": 1,
               "dispatches": 30,
-              "cells_reached": 28
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 278,
+              "cell_treatments": 283,
+              "cells_reached": 28,
+              "travel_distance_m": 58543.85735674389
             },
             {
               "seed": 2,
               "dispatches": 30,
-              "cells_reached": 23
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 270,
+              "cell_treatments": 284,
+              "cells_reached": 23,
+              "travel_distance_m": 53910.03304984463
             },
             {
               "seed": 3,
               "dispatches": 30,
-              "cells_reached": 46
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 272,
+              "cell_treatments": 284,
+              "cells_reached": 46,
+              "travel_distance_m": 47466.05614492008
             },
             {
               "seed": 4,
               "dispatches": 30,
-              "cells_reached": 41
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 274,
+              "cell_treatments": 282,
+              "cells_reached": 41,
+              "travel_distance_m": 54621.27714775002
             },
             {
               "seed": 5,
               "dispatches": 30,
-              "cells_reached": 57
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 285,
+              "cell_treatments": 286,
+              "cells_reached": 57,
+              "travel_distance_m": 55801.35036087662
             },
             {
               "seed": 6,
               "dispatches": 30,
-              "cells_reached": 18
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 273,
+              "cell_treatments": 279,
+              "cells_reached": 18,
+              "travel_distance_m": 62153.87128822478
             },
             {
               "seed": 7,
               "dispatches": 30,
-              "cells_reached": 41
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 278,
+              "cell_treatments": 284,
+              "cells_reached": 41,
+              "travel_distance_m": 55368.03056650892
             },
             {
               "seed": 8,
               "dispatches": 30,
-              "cells_reached": 19
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 287,
+              "cell_treatments": 287,
+              "cells_reached": 19,
+              "travel_distance_m": 50382.586776446544
             },
             {
               "seed": 9,
               "dispatches": 30,
-              "cells_reached": 27
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 265,
+              "cell_treatments": 278,
+              "cells_reached": 27,
+              "travel_distance_m": 63708.24790831227
             }
           ],
           "seed_0": {
             "seed": 0,
             "dispatches": 30,
-            "cells_reached": 47
+            "treatment_dispatches": 30,
+            "units_used": 6,
+            "cells_treated": 274,
+            "cell_treatments": 281,
+            "cells_reached": 47,
+            "travel_distance_m": 61530.440618326276
           },
+          "dispatches_mean": 30.0,
+          "dispatches_min": 30,
+          "dispatches_max": 30,
+          "dispatches_std": 0.0,
+          "treatment_dispatches_mean": 30.0,
+          "treatment_dispatches_min": 30,
+          "treatment_dispatches_max": 30,
+          "treatment_dispatches_std": 0.0,
+          "units_used_mean": 6.0,
+          "units_used_min": 6,
+          "units_used_max": 6,
+          "units_used_std": 0.0,
+          "cells_treated_mean": 275.6,
+          "cells_treated_min": 265,
+          "cells_treated_max": 287,
+          "cells_treated_std": 6.3118935352238,
+          "cell_treatments_mean": 282.8,
+          "cell_treatments_min": 278,
+          "cell_treatments_max": 287,
+          "cell_treatments_std": 2.7129319932501073,
           "cells_reached_mean": 34.7,
           "cells_reached_min": 18,
           "cells_reached_max": 57,
-          "dispatches_mean": 30.0,
-          "dispatches_min": 30,
-          "dispatches_max": 30
+          "cells_reached_std": 12.73616896872839,
+          "travel_distance_m_mean": 56348.575121795395,
+          "travel_distance_m_min": 47466.05614492008,
+          "travel_distance_m_max": 63708.24790831227,
+          "travel_distance_m_std": 4941.865738998203,
+          "cells_reached_fraction_mean": 0.02049616066154755
         },
         "Nearest": {
           "by_seed": [
             {
               "seed": 0,
               "dispatches": 30,
-              "cells_reached": 10
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 75,
+              "cell_treatments": 294,
+              "cells_reached": 10,
+              "travel_distance_m": 2624.828759089466
             },
             {
               "seed": 1,
               "dispatches": 30,
-              "cells_reached": 10
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 75,
+              "cell_treatments": 294,
+              "cells_reached": 10,
+              "travel_distance_m": 2624.828759089466
             },
             {
               "seed": 2,
               "dispatches": 30,
-              "cells_reached": 10
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 75,
+              "cell_treatments": 294,
+              "cells_reached": 10,
+              "travel_distance_m": 2624.828759089466
             },
             {
               "seed": 3,
               "dispatches": 30,
-              "cells_reached": 10
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 75,
+              "cell_treatments": 294,
+              "cells_reached": 10,
+              "travel_distance_m": 2624.828759089466
             },
             {
               "seed": 4,
               "dispatches": 30,
-              "cells_reached": 10
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 75,
+              "cell_treatments": 294,
+              "cells_reached": 10,
+              "travel_distance_m": 2624.828759089466
             },
             {
               "seed": 5,
               "dispatches": 30,
-              "cells_reached": 10
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 75,
+              "cell_treatments": 294,
+              "cells_reached": 10,
+              "travel_distance_m": 2624.828759089466
             },
             {
               "seed": 6,
               "dispatches": 30,
-              "cells_reached": 10
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 75,
+              "cell_treatments": 294,
+              "cells_reached": 10,
+              "travel_distance_m": 2624.828759089466
             },
             {
               "seed": 7,
               "dispatches": 30,
-              "cells_reached": 10
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 75,
+              "cell_treatments": 294,
+              "cells_reached": 10,
+              "travel_distance_m": 2624.828759089466
             },
             {
               "seed": 8,
               "dispatches": 30,
-              "cells_reached": 10
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 75,
+              "cell_treatments": 294,
+              "cells_reached": 10,
+              "travel_distance_m": 2624.828759089466
             },
             {
               "seed": 9,
               "dispatches": 30,
-              "cells_reached": 10
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 75,
+              "cell_treatments": 294,
+              "cells_reached": 10,
+              "travel_distance_m": 2624.828759089466
             }
           ],
           "seed_0": {
             "seed": 0,
             "dispatches": 30,
-            "cells_reached": 10
+            "treatment_dispatches": 30,
+            "units_used": 6,
+            "cells_treated": 75,
+            "cell_treatments": 294,
+            "cells_reached": 10,
+            "travel_distance_m": 2624.828759089466
           },
+          "dispatches_mean": 30.0,
+          "dispatches_min": 30,
+          "dispatches_max": 30,
+          "dispatches_std": 0.0,
+          "treatment_dispatches_mean": 30.0,
+          "treatment_dispatches_min": 30,
+          "treatment_dispatches_max": 30,
+          "treatment_dispatches_std": 0.0,
+          "units_used_mean": 6.0,
+          "units_used_min": 6,
+          "units_used_max": 6,
+          "units_used_std": 0.0,
+          "cells_treated_mean": 75.0,
+          "cells_treated_min": 75,
+          "cells_treated_max": 75,
+          "cells_treated_std": 0.0,
+          "cell_treatments_mean": 294.0,
+          "cell_treatments_min": 294,
+          "cell_treatments_max": 294,
+          "cell_treatments_std": 0.0,
           "cells_reached_mean": 10.0,
           "cells_reached_min": 10,
           "cells_reached_max": 10,
-          "dispatches_mean": 30.0,
-          "dispatches_min": 30,
-          "dispatches_max": 30
+          "cells_reached_std": 0.0,
+          "travel_distance_m_mean": 2624.828759089466,
+          "travel_distance_m_min": 2624.828759089466,
+          "travel_distance_m_max": 2624.828759089466,
+          "travel_distance_m_std": 0.0,
+          "cells_reached_fraction_mean": 0.005906674542232723
         },
         "Greedy": {
           "by_seed": [
             {
               "seed": 0,
               "dispatches": 30,
-              "cells_reached": 25
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 109,
+              "cell_treatments": 294,
+              "cells_reached": 25,
+              "travel_distance_m": 29197.03863323285
             },
             {
               "seed": 1,
               "dispatches": 30,
-              "cells_reached": 25
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 109,
+              "cell_treatments": 294,
+              "cells_reached": 25,
+              "travel_distance_m": 29197.03863323285
             },
             {
               "seed": 2,
               "dispatches": 30,
-              "cells_reached": 25
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 109,
+              "cell_treatments": 294,
+              "cells_reached": 25,
+              "travel_distance_m": 29197.03863323285
             },
             {
               "seed": 3,
               "dispatches": 30,
-              "cells_reached": 25
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 109,
+              "cell_treatments": 294,
+              "cells_reached": 25,
+              "travel_distance_m": 29197.03863323285
             },
             {
               "seed": 4,
               "dispatches": 30,
-              "cells_reached": 25
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 109,
+              "cell_treatments": 294,
+              "cells_reached": 25,
+              "travel_distance_m": 29197.03863323285
             },
             {
               "seed": 5,
               "dispatches": 30,
-              "cells_reached": 25
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 109,
+              "cell_treatments": 294,
+              "cells_reached": 25,
+              "travel_distance_m": 29197.03863323285
             },
             {
               "seed": 6,
               "dispatches": 30,
-              "cells_reached": 25
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 109,
+              "cell_treatments": 294,
+              "cells_reached": 25,
+              "travel_distance_m": 29197.03863323285
             },
             {
               "seed": 7,
               "dispatches": 30,
-              "cells_reached": 25
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 109,
+              "cell_treatments": 294,
+              "cells_reached": 25,
+              "travel_distance_m": 29197.03863323285
             },
             {
               "seed": 8,
               "dispatches": 30,
-              "cells_reached": 25
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 109,
+              "cell_treatments": 294,
+              "cells_reached": 25,
+              "travel_distance_m": 29197.03863323285
             },
             {
               "seed": 9,
               "dispatches": 30,
-              "cells_reached": 25
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 109,
+              "cell_treatments": 294,
+              "cells_reached": 25,
+              "travel_distance_m": 29197.03863323285
             }
           ],
           "seed_0": {
             "seed": 0,
             "dispatches": 30,
-            "cells_reached": 25
+            "treatment_dispatches": 30,
+            "units_used": 6,
+            "cells_treated": 109,
+            "cell_treatments": 294,
+            "cells_reached": 25,
+            "travel_distance_m": 29197.03863323285
           },
+          "dispatches_mean": 30.0,
+          "dispatches_min": 30,
+          "dispatches_max": 30,
+          "dispatches_std": 0.0,
+          "treatment_dispatches_mean": 30.0,
+          "treatment_dispatches_min": 30,
+          "treatment_dispatches_max": 30,
+          "treatment_dispatches_std": 0.0,
+          "units_used_mean": 6.0,
+          "units_used_min": 6,
+          "units_used_max": 6,
+          "units_used_std": 0.0,
+          "cells_treated_mean": 109.0,
+          "cells_treated_min": 109,
+          "cells_treated_max": 109,
+          "cells_treated_std": 0.0,
+          "cell_treatments_mean": 294.0,
+          "cell_treatments_min": 294,
+          "cell_treatments_max": 294,
+          "cell_treatments_std": 0.0,
           "cells_reached_mean": 25.0,
           "cells_reached_min": 25,
           "cells_reached_max": 25,
-          "dispatches_mean": 30.0,
-          "dispatches_min": 30,
-          "dispatches_max": 30
+          "cells_reached_std": 0.0,
+          "travel_distance_m_mean": 29197.03863323284,
+          "travel_distance_m_min": 29197.03863323285,
+          "travel_distance_m_max": 29197.03863323285,
+          "travel_distance_m_std": 7.275957614183426e-12,
+          "cells_reached_fraction_mean": 0.014766686355581808
         },
         "Adaptive": {
           "by_seed": [
             {
               "seed": 0,
               "dispatches": 30,
-              "cells_reached": 219
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 286,
+              "cell_treatments": 293,
+              "cells_reached": 219,
+              "travel_distance_m": 59667.17367895416
             },
             {
               "seed": 1,
               "dispatches": 30,
-              "cells_reached": 219
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 286,
+              "cell_treatments": 293,
+              "cells_reached": 219,
+              "travel_distance_m": 59667.17367895416
             },
             {
               "seed": 2,
               "dispatches": 30,
-              "cells_reached": 219
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 286,
+              "cell_treatments": 293,
+              "cells_reached": 219,
+              "travel_distance_m": 59667.17367895416
             },
             {
               "seed": 3,
               "dispatches": 30,
-              "cells_reached": 219
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 286,
+              "cell_treatments": 293,
+              "cells_reached": 219,
+              "travel_distance_m": 59667.17367895416
             },
             {
               "seed": 4,
               "dispatches": 30,
-              "cells_reached": 219
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 286,
+              "cell_treatments": 293,
+              "cells_reached": 219,
+              "travel_distance_m": 59667.17367895416
             },
             {
               "seed": 5,
               "dispatches": 30,
-              "cells_reached": 219
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 286,
+              "cell_treatments": 293,
+              "cells_reached": 219,
+              "travel_distance_m": 59667.17367895416
             },
             {
               "seed": 6,
               "dispatches": 30,
-              "cells_reached": 219
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 286,
+              "cell_treatments": 293,
+              "cells_reached": 219,
+              "travel_distance_m": 59667.17367895416
             },
             {
               "seed": 7,
               "dispatches": 30,
-              "cells_reached": 219
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 286,
+              "cell_treatments": 293,
+              "cells_reached": 219,
+              "travel_distance_m": 59667.17367895416
             },
             {
               "seed": 8,
               "dispatches": 30,
-              "cells_reached": 219
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 286,
+              "cell_treatments": 293,
+              "cells_reached": 219,
+              "travel_distance_m": 59667.17367895416
             },
             {
               "seed": 9,
               "dispatches": 30,
-              "cells_reached": 219
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 286,
+              "cell_treatments": 293,
+              "cells_reached": 219,
+              "travel_distance_m": 59667.17367895416
             }
           ],
           "seed_0": {
             "seed": 0,
             "dispatches": 30,
-            "cells_reached": 219
+            "treatment_dispatches": 30,
+            "units_used": 6,
+            "cells_treated": 286,
+            "cell_treatments": 293,
+            "cells_reached": 219,
+            "travel_distance_m": 59667.17367895416
           },
+          "dispatches_mean": 30.0,
+          "dispatches_min": 30,
+          "dispatches_max": 30,
+          "dispatches_std": 0.0,
+          "treatment_dispatches_mean": 30.0,
+          "treatment_dispatches_min": 30,
+          "treatment_dispatches_max": 30,
+          "treatment_dispatches_std": 0.0,
+          "units_used_mean": 6.0,
+          "units_used_min": 6,
+          "units_used_max": 6,
+          "units_used_std": 0.0,
+          "cells_treated_mean": 286.0,
+          "cells_treated_min": 286,
+          "cells_treated_max": 286,
+          "cells_treated_std": 0.0,
+          "cell_treatments_mean": 293.0,
+          "cell_treatments_min": 293,
+          "cell_treatments_max": 293,
+          "cell_treatments_std": 0.0,
           "cells_reached_mean": 219.0,
           "cells_reached_min": 219,
           "cells_reached_max": 219,
-          "dispatches_mean": 30.0,
-          "dispatches_min": 30,
-          "dispatches_max": 30
+          "cells_reached_std": 0.0,
+          "travel_distance_m_mean": 59667.173678954154,
+          "travel_distance_m_min": 59667.17367895416,
+          "travel_distance_m_max": 59667.17367895416,
+          "travel_distance_m_std": 7.275957614183426e-12,
+          "cells_reached_fraction_mean": 0.12935617247489664
         },
         "CVaR": {
           "by_seed": [
             {
               "seed": 0,
               "dispatches": 30,
-              "cells_reached": 214
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 289,
+              "cell_treatments": 293,
+              "cells_reached": 214,
+              "travel_distance_m": 55111.16627062487
             },
             {
               "seed": 1,
               "dispatches": 30,
-              "cells_reached": 212
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 284,
+              "cell_treatments": 291,
+              "cells_reached": 212,
+              "travel_distance_m": 57437.461859949
             },
             {
               "seed": 2,
               "dispatches": 30,
-              "cells_reached": 218
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 286,
+              "cell_treatments": 293,
+              "cells_reached": 218,
+              "travel_distance_m": 58038.41283119206
             },
             {
               "seed": 3,
               "dispatches": 30,
-              "cells_reached": 199
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 285,
+              "cell_treatments": 292,
+              "cells_reached": 199,
+              "travel_distance_m": 62293.739926385446
             },
             {
               "seed": 4,
               "dispatches": 30,
-              "cells_reached": 211
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 286,
+              "cell_treatments": 293,
+              "cells_reached": 211,
+              "travel_distance_m": 59802.446278425195
             },
             {
               "seed": 5,
               "dispatches": 30,
-              "cells_reached": 219
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 286,
+              "cell_treatments": 293,
+              "cells_reached": 219,
+              "travel_distance_m": 63302.550822975914
             },
             {
               "seed": 6,
               "dispatches": 30,
-              "cells_reached": 205
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 283,
+              "cell_treatments": 294,
+              "cells_reached": 205,
+              "travel_distance_m": 61839.67644579466
             },
             {
               "seed": 7,
               "dispatches": 30,
-              "cells_reached": 221
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 286,
+              "cell_treatments": 292,
+              "cells_reached": 221,
+              "travel_distance_m": 59924.52912426668
             },
             {
               "seed": 8,
               "dispatches": 30,
-              "cells_reached": 205
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 289,
+              "cell_treatments": 293,
+              "cells_reached": 205,
+              "travel_distance_m": 61024.30969166058
             },
             {
               "seed": 9,
               "dispatches": 30,
-              "cells_reached": 202
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 284,
+              "cell_treatments": 292,
+              "cells_reached": 202,
+              "travel_distance_m": 51335.171662894245
             }
           ],
           "seed_0": {
             "seed": 0,
             "dispatches": 30,
-            "cells_reached": 214
+            "treatment_dispatches": 30,
+            "units_used": 6,
+            "cells_treated": 289,
+            "cell_treatments": 293,
+            "cells_reached": 214,
+            "travel_distance_m": 55111.16627062487
           },
+          "dispatches_mean": 30.0,
+          "dispatches_min": 30,
+          "dispatches_max": 30,
+          "dispatches_std": 0.0,
+          "treatment_dispatches_mean": 30.0,
+          "treatment_dispatches_min": 30,
+          "treatment_dispatches_max": 30,
+          "treatment_dispatches_std": 0.0,
+          "units_used_mean": 6.0,
+          "units_used_min": 6,
+          "units_used_max": 6,
+          "units_used_std": 0.0,
+          "cells_treated_mean": 285.8,
+          "cells_treated_min": 283,
+          "cells_treated_max": 289,
+          "cells_treated_std": 1.8867962264113207,
+          "cell_treatments_mean": 292.6,
+          "cell_treatments_min": 291,
+          "cell_treatments_max": 294,
+          "cell_treatments_std": 0.7999999999999999,
           "cells_reached_mean": 210.6,
           "cells_reached_min": 199,
           "cells_reached_max": 221,
+          "cells_reached_std": 7.2,
+          "travel_distance_m_mean": 59010.94649141686,
+          "travel_distance_m_min": 51335.171662894245,
+          "travel_distance_m_max": 63302.550822975914,
+          "travel_distance_m_std": 3467.8311772705406,
+          "cells_reached_fraction_mean": 0.12439456585942114
+        }
+      },
+      "policy_improvements": {
+        "Adaptive+Stage": {
+          "by_seed": [
+            {
+              "seed": 0,
+              "dispatches": 30,
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 286,
+              "cell_treatments": 293,
+              "cells_reached": 219,
+              "travel_distance_m": 59667.17367895416
+            },
+            {
+              "seed": 1,
+              "dispatches": 30,
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 286,
+              "cell_treatments": 293,
+              "cells_reached": 219,
+              "travel_distance_m": 59667.17367895416
+            },
+            {
+              "seed": 2,
+              "dispatches": 30,
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 286,
+              "cell_treatments": 293,
+              "cells_reached": 219,
+              "travel_distance_m": 59667.17367895416
+            },
+            {
+              "seed": 3,
+              "dispatches": 30,
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 286,
+              "cell_treatments": 293,
+              "cells_reached": 219,
+              "travel_distance_m": 59667.17367895416
+            },
+            {
+              "seed": 4,
+              "dispatches": 30,
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 286,
+              "cell_treatments": 293,
+              "cells_reached": 219,
+              "travel_distance_m": 59667.17367895416
+            },
+            {
+              "seed": 5,
+              "dispatches": 30,
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 286,
+              "cell_treatments": 293,
+              "cells_reached": 219,
+              "travel_distance_m": 59667.17367895416
+            },
+            {
+              "seed": 6,
+              "dispatches": 30,
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 286,
+              "cell_treatments": 293,
+              "cells_reached": 219,
+              "travel_distance_m": 59667.17367895416
+            },
+            {
+              "seed": 7,
+              "dispatches": 30,
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 286,
+              "cell_treatments": 293,
+              "cells_reached": 219,
+              "travel_distance_m": 59667.17367895416
+            },
+            {
+              "seed": 8,
+              "dispatches": 30,
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 286,
+              "cell_treatments": 293,
+              "cells_reached": 219,
+              "travel_distance_m": 59667.17367895416
+            },
+            {
+              "seed": 9,
+              "dispatches": 30,
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 286,
+              "cell_treatments": 293,
+              "cells_reached": 219,
+              "travel_distance_m": 59667.17367895416
+            }
+          ],
+          "seed_0": {
+            "seed": 0,
+            "dispatches": 30,
+            "treatment_dispatches": 30,
+            "units_used": 6,
+            "cells_treated": 286,
+            "cell_treatments": 293,
+            "cells_reached": 219,
+            "travel_distance_m": 59667.17367895416
+          },
           "dispatches_mean": 30.0,
           "dispatches_min": 30,
-          "dispatches_max": 30
+          "dispatches_max": 30,
+          "dispatches_std": 0.0,
+          "treatment_dispatches_mean": 30.0,
+          "treatment_dispatches_min": 30,
+          "treatment_dispatches_max": 30,
+          "treatment_dispatches_std": 0.0,
+          "units_used_mean": 6.0,
+          "units_used_min": 6,
+          "units_used_max": 6,
+          "units_used_std": 0.0,
+          "cells_treated_mean": 286.0,
+          "cells_treated_min": 286,
+          "cells_treated_max": 286,
+          "cells_treated_std": 0.0,
+          "cell_treatments_mean": 293.0,
+          "cell_treatments_min": 293,
+          "cell_treatments_max": 293,
+          "cell_treatments_std": 0.0,
+          "cells_reached_mean": 219.0,
+          "cells_reached_min": 219,
+          "cells_reached_max": 219,
+          "cells_reached_std": 0.0,
+          "travel_distance_m_mean": 59667.173678954154,
+          "travel_distance_m_min": 59667.17367895416,
+          "travel_distance_m_max": 59667.17367895416,
+          "travel_distance_m_std": 7.275957614183426e-12,
+          "cells_reached_fraction_mean": 0.12935617247489664
+        },
+        "Adaptive+Urgency": {
+          "by_seed": [
+            {
+              "seed": 0,
+              "dispatches": 30,
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 280,
+              "cell_treatments": 293,
+              "cells_reached": 165,
+              "travel_distance_m": 27866.37249354337
+            },
+            {
+              "seed": 1,
+              "dispatches": 30,
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 280,
+              "cell_treatments": 293,
+              "cells_reached": 165,
+              "travel_distance_m": 27866.37249354337
+            },
+            {
+              "seed": 2,
+              "dispatches": 30,
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 280,
+              "cell_treatments": 293,
+              "cells_reached": 165,
+              "travel_distance_m": 27866.37249354337
+            },
+            {
+              "seed": 3,
+              "dispatches": 30,
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 280,
+              "cell_treatments": 293,
+              "cells_reached": 165,
+              "travel_distance_m": 27866.37249354337
+            },
+            {
+              "seed": 4,
+              "dispatches": 30,
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 280,
+              "cell_treatments": 293,
+              "cells_reached": 165,
+              "travel_distance_m": 27866.37249354337
+            },
+            {
+              "seed": 5,
+              "dispatches": 30,
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 280,
+              "cell_treatments": 293,
+              "cells_reached": 165,
+              "travel_distance_m": 27866.37249354337
+            },
+            {
+              "seed": 6,
+              "dispatches": 30,
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 280,
+              "cell_treatments": 293,
+              "cells_reached": 165,
+              "travel_distance_m": 27866.37249354337
+            },
+            {
+              "seed": 7,
+              "dispatches": 30,
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 280,
+              "cell_treatments": 293,
+              "cells_reached": 165,
+              "travel_distance_m": 27866.37249354337
+            },
+            {
+              "seed": 8,
+              "dispatches": 30,
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 280,
+              "cell_treatments": 293,
+              "cells_reached": 165,
+              "travel_distance_m": 27866.37249354337
+            },
+            {
+              "seed": 9,
+              "dispatches": 30,
+              "treatment_dispatches": 30,
+              "units_used": 6,
+              "cells_treated": 280,
+              "cell_treatments": 293,
+              "cells_reached": 165,
+              "travel_distance_m": 27866.37249354337
+            }
+          ],
+          "seed_0": {
+            "seed": 0,
+            "dispatches": 30,
+            "treatment_dispatches": 30,
+            "units_used": 6,
+            "cells_treated": 280,
+            "cell_treatments": 293,
+            "cells_reached": 165,
+            "travel_distance_m": 27866.37249354337
+          },
+          "dispatches_mean": 30.0,
+          "dispatches_min": 30,
+          "dispatches_max": 30,
+          "dispatches_std": 0.0,
+          "treatment_dispatches_mean": 30.0,
+          "treatment_dispatches_min": 30,
+          "treatment_dispatches_max": 30,
+          "treatment_dispatches_std": 0.0,
+          "units_used_mean": 6.0,
+          "units_used_min": 6,
+          "units_used_max": 6,
+          "units_used_std": 0.0,
+          "cells_treated_mean": 280.0,
+          "cells_treated_min": 280,
+          "cells_treated_max": 280,
+          "cells_treated_std": 0.0,
+          "cell_treatments_mean": 293.0,
+          "cell_treatments_min": 293,
+          "cell_treatments_max": 293,
+          "cell_treatments_std": 0.0,
+          "cells_reached_mean": 165.0,
+          "cells_reached_min": 165,
+          "cells_reached_max": 165,
+          "cells_reached_std": 0.0,
+          "travel_distance_m_mean": 27866.37249354337,
+          "travel_distance_m_min": 27866.37249354337,
+          "travel_distance_m_max": 27866.37249354337,
+          "travel_distance_m_std": 0.0,
+          "cells_reached_fraction_mean": 0.09746012994683993
         }
       }
     }

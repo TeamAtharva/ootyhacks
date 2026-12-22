@@ -182,3 +182,58 @@ def test_equal_budget_bound_and_matched_seed_report():
     for name in T.POLICIES:
         assert [r["seed"] for r in report[name]["by_seed"]] == [0, 1, 2]
         assert report[name]["cells_reached_min"] <= report[name]["cells_reached_mean"] <= report[name]["cells_reached_max"]
+        for key in ("travel_distance_m_mean", "units_used_mean", "cells_treated_mean"):
+            assert key in report[name]
+    # Standard policy metrics are present in every per-seed row.
+    for key in ("dispatches", "treatment_dispatches", "units_used", "cells_treated",
+                "cell_treatments", "cells_reached", "travel_distance_m"):
+        assert key in got.columns and key in report["Adaptive"]["by_seed"][0]
+
+
+def test_stage_moves_unit_without_treating_when_no_target_is_reachable():
+    res = units(start_cell="C0000", speed_m_per_min=90, cooldown_min=0)
+    f = fire_at(3000)
+    state = T.start_state(res)
+    sent, after = T.plan_checkpoint(f, res, state, 0, choose="greedy", stage=True)
+    assert len(sent) == 1 and sent[0]["action"] == "stage"
+    assert sent[0]["treated_cells"] == [] and sent[0]["expected_cells"] == 0.0
+    assert after[0].cell_id == sent[0]["target_cell"] != "C0000"
+    assert after[0].ready_at_min == sent[0]["arrive_min"]
+    # Without staging the unit cannot reach any target and stays put.
+    assert T.plan_checkpoint(f, res, state, 0, choose="greedy") == ([], state)
+
+
+def test_simulate_fire_treated_cells_stay_identical_when_unused():
+    pytest.importorskip("lightgbm")
+    import clean
+    import synthetic
+
+    from ps1_fixtures import make_tables
+    tables = make_tables()
+    rule = synthetic.fit_spread_rule(tables["historical_transitions"],
+                                     sorted(tables["historical_transitions"].scenario_id.unique())[:1])
+    terrain = clean.clean_terrain(tables["terrain"]).sort_values("cell_id").reset_index(drop=True)
+    weather = clean.clean_weather(tables["weather_packets"])
+    ign = tables["scenario_catalog"].initial_ignition_cell.iloc[0]
+    base = synthetic.simulate_fire(rule, terrain, weather, ign, 30, seed=11)
+    same_none = synthetic.simulate_fire(rule, terrain, weather, ign, 30, seed=11, treated=None)
+    same_empty = synthetic.simulate_fire(rule, terrain, weather, ign, 30, seed=11, treated=[])
+    pd.testing.assert_frame_equal(base, same_none)
+    pd.testing.assert_frame_equal(base, same_empty)
+    # A cell that catches fire in the baseline cannot ignite if treated before it ignites.
+    early = base[base.cutoff_step == 0]
+    hit = early.loc[early.new_affected_6 == 1, "cell_id"].iloc[0]
+    treated = synthetic.simulate_fire(rule, terrain, weather, ign, 30, seed=11,
+                                      treated=[(hit, 0)])
+    assert treated.loc[treated.cutoff_step == 0].set_index("cell_id").loc[hit, "affected_now"] == 0
+    # Treating after the horizon cannot change the same baseline run.
+    late = synthetic.simulate_fire(rule, terrain, weather, ign, 30, seed=11,
+                                   treated={hit: 10_000})
+    pd.testing.assert_frame_equal(base, late)
+    _, trace = synthetic.simulate_fire(rule, terrain, weather, ign, 30, seed=11,
+                                       treated=[(hit, 0)], return_trace=True)
+    assert trace["treated_cells_count"] == 1
+    assert trace["burned_cells"] >= 1 and trace["burned_area_ha"] == float(trace["burned_cells"])
+    assert trace["containment_time_min"] is None or trace["containment_time_min"] > 0
+    with pytest.raises(ValueError):
+        synthetic.simulate_fire(rule, terrain, weather, ign, 30, seed=11, treated=[("bad", 0)])
