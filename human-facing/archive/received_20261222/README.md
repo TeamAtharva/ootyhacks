@@ -1,14 +1,28 @@
-# Received 22 Dec 2026 materials
+# Archived Materials — Received 22 Dec 2026
 
-These source files were preserved unchanged during repository organization.
+These are the **unique items** from the 22 Dec 2026 delivery that have no current counterpart in the repository. All other files from that delivery were older versions of documents that have since been updated; their duplicated content has been removed per the deduplication policy (see `docs/ARCHITECTURE_HISTORY.md`).
 
-- `app_ps1/`: PS1 blackout scripts, logs, predictions and report notes. The runnable copy is at `../../../app/ps1/`.
-- `hackathon/`: purpose-grouped original hackathon documents. Canonical existing versions remain in the neighboring hackathon folders.
-- `munder_auditor_hackathon/`: original model-combination and audit notes.
-- `research/`: original research documents received alongside the newer canonical research set.
+## Retained Unique Items
 
-The following file was already present in the repository with the same SHA-256 hash and was not duplicated:
+| File | Description | Date | Source |
+|------|-------------|------|--------|
+| `munder_auditor_hackathon/idea_revision_two_component.md` | Auditor's revision notes on component architecture | 21 Dec 2026 | External audit |
+| `munder_auditor_hackathon/model_combination_feedback.txt` | Feedback on model combination strategy | 20 Dec 2026 | External audit |
+| `munder_auditor_hackathon/report_and_improvemnt.txt` | Full audit report with improvement recommendations | 20 Dec 2026 | External audit |
+| `munder_auditor_hackathon/sai_input__understandin.txt` | Input/understanding notes from team member | 21 Dec 2026 | Internal |
 
-- `PS1_THE_BLACKOUT_Wind_Shift_Datasets.zip`
+## Removed (Duplicated Content)
 
-Attachment inventories and pipeline notes are indexed under `human-facing/research/attachments/` and `human-facing/research/received_20261222/`.
+The following were older versions of documents that have since been expanded/updated. Since all their content still exists in the current versions (see `docs/`, `human-facing/hackathon/`, `human-facing/research/`), the full files were removed. Only the items above — which have no current counterpart — are retained.
+
+- `hackathon/planning/{RISKS,TIMELINE,TASKS,TEAM,SECRET_MISSION,MISSION}.md`
+- `hackathon/reference/{DEPENDENCIES,KAGGLE_DATASETS,OOTY_HACKS_Resource_Bank}.md`
+- `hackathon/rules/{RULES,DECISIONS}.md`
+- `hackathon/study/{PIPELINE_DIAGRAM,ARCHITECTURE}.md`
+- `hackathon/submission/{DISCLOSURE,PROBLEM_STATEMENT_CONCRETE_FINAL,SOLUTION_APPROACH_CONCRETE_FINAL,SUBMISSION_CHECKLIST,SUBMISSION_DOSSIER,PROBLEM_STATEMENT_FORMAL}.md`
+- `research/{DATA_CARDS,DATASET_INFO,FINDINGS,LIMITATIONS,PRIOR_WORK}.md`
+- `README.md`
+
+## Provenance
+
+Original delivery: 22 Dec 2026. These materials were reviewed during the 22 Dec repository reorganization. The current canonical versions of the duplicated documents are in the main repository directories listed above.
