@@ -17,7 +17,7 @@ This repository combines **two distinct tracks**. Do not mix their numbers.
 
 **Current PS1 state at a glance (22 Dec 2026):**
 - The supported offline path uses saved weights in `app/ps1/weights/` (Blend + 30% CNN) with physics fallback, input adaptation, output constraints, stateful crew planning, read-only API and offline map.
-- Fresh-clone offline run is **reported by the team**; in the earlier audit environment the partial test run gave **22 passed, 1 skipped**. After installing `lightgbm`/`torch` here on 22 Dec, `tests/test_ps1_tactical.py` gave **14 passed** and a selective suite excluding files needing `ortools`/`rasterio`/`fastapi` gave **78 passed in 97.04s**; full-suite collection is still blocked by those three packages in this checkout.
+- Fresh-clone offline run is **reported by the team**; in the earlier audit environment the partial test run gave **22 passed, 1 skipped**. After installing `lightgbm`/`torch`/`rasterio`/`pyarrow` here on 22 Dec, `tests/test_ps1_tactical.py` gave **14 passed**, `tests/test_features.py tests/test_dataset.py` gave **7 passed**, and `tests/test_ps1_input.py tests/test_ps1_tactical.py tests/test_ui/test_map.py tests/test_ps1_forecast.py` gave **41 passed**; full-suite collection is still blocked by missing `ortools` (`test_crew.py`) and `fastapi` (`test_api/test_api.py`).
 - Crew policies were re-scored on CAL01 (`docs/ps1_blackout/outputs/crew_policies.json`): physics-only Adaptive reaches 125 of 1,693 newly affected cells (~7%); saved-model (in-sample, weights trained/tuned on CAL01) Adaptive reaches 219 (~13%). A new uncertainty-aware CVaR policy (200 sampled Bernoulli futures) reached 120.8 and 210.6 respectively and **did not beat Adaptive** (negative result kept).
 - `app/ps1/mm/` router is an experiment, **not used by `replay.py`**. Its M2 plugin looks up stored rows in `app/ps1/blind_predictions_v3.csv`, and its M5 image reading writes `thermal_unit="norm"`, which `clean.py` rejects — so image input does **not** work end to end.
 - `source_trust.py` and `wind.py` are implemented but **not used** by the saved forecast model.
@@ -125,7 +125,7 @@ python app/ps1/replay.py --data <folder> --out <folder>
 ### 4.1 Where we are (22 December 2026)
 
 - Commits `126985a` to `c68f4e5` implemented the plan tasks: snapshot adapter/clean (`S1`/`S2`), saved weights (`P2`), snapshot prediction (`P3`), output constraints (`P4`), edge-wrap fix (`P5`), stateful crews (`S4`/`S5`), replay (`N2`/`N3`), and tests (`N4`). Router/detector and M5 reader came in `c96c46e`.
-- The full dependency-aware test suite is **not** verified in this audit environment (missing `torch`, `lightgbm`, `rasterio`, `ortools`, `fastapi`); the subset without those packages gave **22 passed, 1 skipped**. The team reports a fresh-copy offline run with a renamed scenario, moved cutoffs, no GPU and no internet; treat that as reported, not checked here.
+- The full dependency-aware test suite is **not** verified in this audit environment: `torch`, `lightgbm`, `rasterio` and `pyarrow` were installed here on 22 Dec and their tests passed, but `ortools` and `fastapi` are missing, so `test_crew.py` and `test_api/test_api.py` could not run. The team reports a fresh-copy offline run with a renamed scenario, moved cutoffs, no GPU and no internet; treat that as reported, not checked here.
 - Current per-issue state and missing items are in [ISSUE_STATUS.md](ISSUE_STATUS.md). Remaining work is listed in 4.9.
 - Every real-fire score comes from one fire (CAL01) that was also used for tuning. Treat scores as optimistic.
 

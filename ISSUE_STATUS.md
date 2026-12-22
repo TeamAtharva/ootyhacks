@@ -62,7 +62,7 @@ python app/ps1/replay.py --data data/ps1 --out out
 | M5 image input | **Broken end to end**: unit `"norm"` is rejected by cleaning and dropped |
 | Crew score | Re-scored on CAL01 with physics-only and saved-model forecasts (`docs/ps1_blackout/outputs/crew_policies.json`): Adaptive 125/1,693 (~7%) physics-only and 219 (~13%) saved-model; new CVaR policy 120.8 and 210.6 respectively, losing to Adaptive. Saved-model crew score is in-sample/optimistic (weights trained/tuned on CAL01). Still no held-out fire |
 | `source_trust.py`, `wind.py` | Implemented, not used by model |
-| Tests | `tests/test_ps1_tactical.py` 14 passed; selective run after installing `lightgbm`/`torch` gave 78 passed in 97.04s, but full `tests` still blocked by missing `ortools`, `rasterio`, `fastapi` (`test_crew.py`, `test_dataset.py`, `test_features.py`, `test_api/test_api.py`) |
+| Tests | After installing `torch`/`lightgbm`/`rasterio`/`pyarrow`: `tests/test_ps1_tactical.py` 14 passed; selective suite 78 passed in 97.04s; `tests/test_risk_trust.py tests/test_fwi.py tests/test_patches.py` 22 passed; `tests/test_features.py tests/test_dataset.py` 7 passed; `tests/test_ps1_input.py tests/test_ps1_tactical.py tests/test_ui/test_map.py tests/test_ps1_forecast.py` 41 passed. Full `tests` still blocked at collection by missing `ortools` (`test_crew.py`) and `fastapi` (`test_api/test_api.py`) |
 | Fresh clone on another machine | Not verified in this audit; reported by team |
 | Blind predicted totals | 5-35% above CAL01-implied level; no blind truth |
 | Old `app/ps1/results*.md`, `PS1_FULL_REPORT.md` | Pre-22-Dec v1 records; prefer `docs/ps1_blackout/reports/` |
