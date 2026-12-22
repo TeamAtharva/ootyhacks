@@ -1,6 +1,6 @@
 # Solution Approach (Concrete, Final): Mission 01 "The Fireline"
 
-> **22 Dec 2026 update:** Newer six-patch results now exist in `human-facing/research/results/risk_nilgiris.json` and `risk_transfer.json` (`app/data/dataset.py` → `app/risk/evaluate.py` / `transfer.py`): Nilgiris 1,391 fire cell-days, top-5% 46.3%, PR-AUC 0.01579 same-day / 0.01745 lag-1; six-patch leave-one-biome-out transfer is mixed. Statements below about six-patch transfer not being run are the earlier 20 Dec snapshot; see `human-facing/research/FINDINGS.md` "22 Dec 2026 update". Stage 2 trust layer remains planned/not built (`app/risk/trust.py` does not exist).
+> **22 Dec 2026 update:** Newer six-patch results now exist in `human-facing/research/results/risk_nilgiris.json` and `risk_transfer.json` (`app/data/dataset.py` → `app/risk/evaluate.py` / `transfer.py`): Nilgiris 1,391 fire cell-days, top-5% 46.3%, PR-AUC 0.01579 same-day / 0.01745 lag-1; six-patch leave-one-biome-out transfer is mixed. Statements below about six-patch transfer not being run are the earlier 20 Dec snapshot; see `human-facing/research/FINDINGS.md` "22 Dec 2026 update". Stage 2 trust code now exists in `app/risk/trust.py` (#21: validation-only prior-shift + Platt/logit calibration, split-conformal sets/intervals, OOD/low-support flags; synthetic-fixture tests pass), but real six-patch measurement is blocked here (`human-facing/research/results/trust_nilgiris.json` records `not_run_insufficient_data`; no real coverage numbers yet).
 >
 > Note: paths such as `research/results/...` and `research/*.py` in older text refer to `human-facing/research/results/` and `human-facing/research/*.py` in this repository. Raw and processed source datasets remain outside Git under `FIRELINE_DATA` (`TODO: confirm` what the submission will include).
 
@@ -42,7 +42,7 @@ One FastAPI endpoint serves each stage. See `hackathon/ARCHITECTURE.md`.
 |---|---|---|---|
 | Data and grid | Fetch, align, and store features for six patches | Built | `app/data/`; six patches in `data/raw/patches` (git-ignored) |
 | 1. Risk ranker | Daily ranking of wildland cells | Built | Top-5% capture 46% against 6% (FWI) and 28% (history) |
-| 2. Trust layer | Prior-shift calibration and split-conformal coverage | **Planned** | Not built |
+| 2. Trust layer | Prior-shift/Platt calibration, split-conformal coverage, OOD/low-support flags | **Implemented & fixture-tested** | Real six-patch measurement blocked: `FIRELINE_DATA/processed_patches` and `lightgbm`/`rasterio`/`pyarrow` absent here; see `results/trust_nilgiris.json` explicit `insufficient_data` |
 | 3. Spread scenario | Cellular automaton, learned correction | Built, negative result | IoU 0.155 against buffer 0.172 |
 | 4. Crew planner | Reach-based staging, CVaR variant | Built, negative result for CVaR | Greedy reaches 47% of real fires, CVaR 34–41% |
 | 5. Agent and interface | Natural-language explanation, map, demo | **Planned** | Not built |
@@ -146,7 +146,7 @@ Greedy on the risk map is best. The CVaR gain appears only in sample (75.6 again
 | Does the risk ranker beat baselines? | Nilgiris 2023–2025, top-5% capture, PR-AUC | Beats FWI and fire history. **Met** |
 | Does it transfer? | Leave-one-region-out against local history | Beats history in the held-out region. **Met** in four of four |
 | Does it transfer to the other five patches? | Same test, six patches | `TODO: confirm` after the re-run |
-| Are scores calibrated? | Reliability curve, conformal coverage | Realised coverage near 90%. **Not run** |
+| Are scores calibrated? | Reliability curve, conformal coverage | Realised coverage near 90%. **Not run on real patches**; code + synthetic-fixture tests exist, real report is `not_run_insufficient_data` |
 | Do FIRMS labels agree with burned-area maps? | MCD64A1 match with a shuffled-date null | Match rate above null. **Not run** |
 | Does spread help? | IoU against persistence and buffer | Beats buffer. **Not met** |
 | Do crew plans help? | Share of real fires reached | Beats fixed hotspots and random. **Met** |

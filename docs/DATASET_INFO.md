@@ -196,7 +196,7 @@ Every planner beats random and no crews by a wide margin. The optimiser's appare
 
 Status as of 22 Dec 2026: this list mixes the Mission 01 prototype with newer PS1 and extension work. See `ONBOARDING.md` for the current PS1 status.
 
-- Trust layer (calibrated probabilities, conformal intervals, untrusted flag) for Mission 01: planned, not built (issue #21).
+- Trust layer (calibrated probabilities, conformal sets/intervals, untrusted flag) for Mission 01: code implemented and fixture-tested (`app/risk/trust.py`, issue #21); real six-patch measurement blocked in this checkout (`human-facing/research/results/trust_nilgiris.json` records explicit `insufficient_data`).
 - AI agent and Mission 01 map UI: not built. PS1 has a separate read-only API (`app/api/main.py`) and offline map (`app/ui/build_map.py`).
 - Six-patch transfer test: **run on 22 Dec** by `app/risk/transfer.py`; results are mixed (see FINDINGS). Figures/tables in sections 5.1-5.2 still show the earlier four-region run.
 - Weather correlation and profile for Nilgiris at the same depth as the other patches.

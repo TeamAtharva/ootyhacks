@@ -1,6 +1,6 @@
 # Onboarding: `ootyhacks` Repository
 
-Single reference for humans and agents working in this repository. Cross-checked against the repository code and the issue set in `TeamAtharva/ootyhacks` as of **22 December 2026** (HEAD `3f2b558`). Where a claim has not been independently verified, it says so.
+Single reference for humans and agents working in this repository. Cross-checked against the repository code and the issue set in `TeamAtharva/ootyhacks` as of **22 December 2026** (including the #21 trust update; earlier snapshot HEAD `3f2b558`). Where a claim has not been independently verified, it says so.
 
 For a plain-language team summary, read [`SUMMARYOFWORK.TXT`](SUMMARYOFWORK.TXT). For current submission-facing docs, see [`docs/README.md`](docs/README.md).
 
@@ -12,7 +12,7 @@ This repository combines **two distinct tracks**. Do not mix their numbers.
 
 | Track | Scope | Key Directories | Evidence Status |
 |-------|-------|-----------------|-----------------|
-| **Mission 01 Prototype** | Four Indian regions (Nilgiris, Uttarakhand, Central, Mizoram), 1 km daily risk, 100 m spread, crew evaluation; plus a newer six-patch patch-aware evaluation (Nilgiris, Kutai, Simlipal, Blue Mountains, Wood Buffalo, Kumaon) | `app/data/`, `app/risk/`, `app/spread/`, `app/crew/`, `human-facing/research/results/` | **Implemented & evaluated** — negative results included (spread loses to buffer, CVaR loses to greedy). Current `risk_nilgiris.json`/`risk_transfer.json` are from the six-patch pipeline. |
+| **Mission 01 Prototype** | Four Indian regions (Nilgiris, Uttarakhand, Central, Mizoram), 1 km daily risk, 100 m spread, crew evaluation; plus a newer six-patch patch-aware evaluation (Nilgiris, Kutai, Simlipal, Blue Mountains, Wood Buffalo, Kumaon), and Stage 2 trust code (`app/risk/trust.py`) | `app/data/`, `app/risk/`, `app/spread/`, `app/crew/`, `human-facing/research/results/` | **Implemented & evaluated** — negative results included (spread loses to buffer, CVaR loses to greedy). Current `risk_nilgiris.json`/`risk_transfer.json` are from the six-patch pipeline. Stage 2 trust code is fixture-tested; real six-patch trust measurement is blocked (`trust_nilgiris.json` records explicit `insufficient_data`). |
 | **PS1 "The Blackout"** | 64×64 grid (max), 100 m cells, 10-min steps, cutoff-safe packet ingestion, state reconstruction, 30/60-min forecasts, crew planning, offline replay/API/map | `app/ps1/`, `app/api/`, `app/ui/`, `docs/ps1_blackout/` | **Implemented & evaluated on CAL01 only** (one fire, LOCO, correlated folds; blind truth unavailable). Supported command: `python app/ps1/replay.py --data data/ps1 --out out`. |
 
 **Current PS1 state at a glance (22 Dec 2026):**
@@ -38,7 +38,7 @@ ootyhacks/                          # git repo root
 ├── WHAT_ALL_YOU_NEED_TO_IMPROVE.md # pre-fix audit snapshot (see status header)
 ├── app/                             # RUNNABLE CODE
 │   ├── data/           → fetch, grid, FWI, features, patches, dataset.py (six-patch builder)
-│   ├── risk/           → model.py (four-region), evaluate.py/tables.py/transfer.py (six-patch), metrics.py
+│   ├── risk/           → model.py (four-region), evaluate.py/tables.py/transfer.py (six-patch), trust.py (#21), metrics.py
 │   ├── spread/         → CA simulator, eval vs persistence/buffer, correction (loses)
 │   ├── crew/           → CVaR + greedy planner (greedy wins)
 │   ├── ps1/            → supported replay + saved model + earlier pipeline + mm/ router
@@ -90,7 +90,7 @@ ootyhacks/                          # git repo root
 |-------|-------|------------------------------|------------------|
 | [#19](https://github.com/TeamAtharva/ootyhacks/issues/19) | Multi-biome data foundation | `app/data/dataset.py` (planned name in issue was `app/data/unified.py`) | **Partially implemented**: patch-aware six-patch builder; tests in `tests/test_dataset.py` (need `rasterio`) |
 | [#20](https://github.com/TeamAtharva/ootyhacks/issues/20) | Cross-biome transfer evaluation | `app/risk/evaluate.py`, `app/risk/transfer.py`, `app/risk/tables.py` (planned name was `app/risk/biome_eval.py`) | **Implemented & evaluated** on six patches; mixed results; see `FINDINGS.md` |
-| [#21](https://github.com/TeamAtharva/ootyhacks/issues/21) | Calibrated trust & uncertainty | `app/risk/trust.py` planned | **Not built** |
+| [#21](https://github.com/TeamAtharva/ootyhacks/issues/21) | Calibrated trust & uncertainty | `app/risk/trust.py`, `tests/test_risk_trust.py`, `human-facing/research/results/trust_nilgiris.json` | **Implemented & fixture-tested; real-data measurement blocked**: validation-only prior-shift + Platt calibration, reliability/ECE/Brier vs no-skill, split-conformal sets/intervals at 0.90/0.95, feature-distance OOD and low-support/`untrusted` flags. 12 tests pass on synthetic fixtures. Real six-patch measurement not run (`processed_patches` and `lightgbm`/`rasterio`/`pyarrow` absent here); report has explicit `insufficient_data` for all six patches |
 | [#22](https://github.com/TeamAtharva/ootyhacks/issues/22) | Typed offline stage APIs | `app/api/main.py` | **Implemented & tested** (FastAPI; read-only; 4 endpoints + `/v1/stages` + `/v1/checkpoints`) |
 | [#23](https://github.com/TeamAtharva/ootyhacks/issues/23) | Grounded explanation evaluation | `eval/grounded/` planned | **Not built** |
 | [#18](https://github.com/TeamAtharva/ootyhacks/issues/18) | Satellite/CV evidence fusion | `app/ps1/mm/m5_image.py` (partial) | **Not built end to end**: M5 can read an image but its `"norm"` unit is dropped by cleaning; no satellite data used |
@@ -208,7 +208,7 @@ Order recorded in `SUMMARYOFWORK.TXT` (22 Dec 2026):
 4. **Crew re-score and improvement** — current adaptive policy reaches 125 of 1,693 newly affected cells (~7%) using physics-only forecasts; re-score with M2 forecasts, investigate why so low.
 5. **Clean-install test and demo rehearsal**; `tests/test_crew.py` also needs `ortools`.
 6. **Get the bonus mission text** (team summary says it is not held) and confirm scoring metric + ignition-cell rule.
-7. **Mission 01 extensions not built**: #21 trust/conformal, #18 satellite/CV, #23 grounded explanation evaluation.
+7. **Mission 01 extensions**: #21 trust/conformal code is implemented and fixture-tested in `app/risk/trust.py`; real six-patch measurement still needs `FIRELINE_DATA/processed_patches` (plus `lightgbm`/`rasterio`/`pyarrow`) and a run of `python -m app.risk.trust`. #18 satellite/CV and #23 grounded explanation evaluation remain not built.
 8. **Follow `WHAT_ALL_YOU_NEED_TO_IMPROVE.md`** but read its 22 Dec status header first: many items were fixed by `126985a`–`c68f4e5`, others remain.
 
 ---
@@ -253,9 +253,11 @@ python -m app.crew.evaluate 300
 python -m app.data.dataset nilgiris
 python -m app.risk.evaluate nilgiris
 python -m app.risk.transfer
+# Mission 01 trust/calibration/conformal report (#21)
+python -m app.risk.trust                 # all six patches -> human-facing/research/results/trust_nilgiris.json
 ```
 
-**Tests:** `python -m pytest tests` (fixtures need no organizer data). In this checkout's environment, `tests/test_ps1_input.py`, `tests/test_ps1_tactical.py`, `tests/test_ui/test_map.py` passed; tests requiring `torch`, `lightgbm`, `rasterio`, `ortools` or `fastapi` could not run or were skipped. See each component's `ARCHITECTURE.md`.
+**Tests:** `python -m pytest tests` (fixtures need no organizer data). In this checkout's environment, `tests/test_ps1_input.py`, `tests/test_ps1_tactical.py`, `tests/test_ui/test_map.py` passed; `tests/test_risk_trust.py` passed (12 tests, synthetic fixtures); tests requiring `torch`, `lightgbm`, `rasterio`, `ortools` or `fastapi` could not run or were skipped. See each component's `ARCHITECTURE.md`.
 
 ---
 
@@ -268,6 +270,7 @@ python -m app.risk.transfer
 - **PS1: one fire, LOCO on correlated cutoffs, blind truth unknown → optimistic, not a held-out test.**
 - **Mission 01 negative results:** spread IoU 0.155 < buffer 0.172; CVaR mean damage 103.9 > greedy 94.0 → keep and report them.
 - **New six-patch transfer is mixed** (e.g., zero-shot + own history did not beat own fire history on Nilgiris, Kutai or Kumaon); do not describe it as a uniform cross-biome win.
+- **Mission 01 trust report (#21)** currently has no real-patch metrics: `trust_nilgiris.json` is `not_run_insufficient_data` with explicit per-patch reasons. Its `synthetic_fixture_selftest` block is labelled `synthetic_fixture_not_real_data`; never quote those synthetic numbers as wildfire evidence or mix them with `risk_nilgiris.json`/`risk_transfer.json`.
 
 ### Guardrails
 - Keep PS1 blind replay and regional research claims **separate**.
@@ -324,4 +327,4 @@ It does not need a `.gitignore` entry because it is outside the repository.
 
 ---
 
-*Last updated: 22 December 2026 (commits through `3f2b558`).*
+*Last updated: 22 December 2026 (including #21 trust layer update; earlier snapshot through `3f2b558`).*

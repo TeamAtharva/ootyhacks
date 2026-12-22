@@ -160,9 +160,9 @@ The older v1 greedy result (`157 of 1,693` vs `42` random) used a different pipe
 
 ### Contradictions and stale material found
 
-- **Trust layer vs PS1 calibration confusion**: `docs/SOLUTION_APPROACH_CONCRETE_FINAL.md`, `docs/PIPELINE_DIAGRAM.md`, `docs/PROBLEM_STATEMENT_CONCRETE_FINAL.md` and `docs/SUBMISSION_DOSSIER.md` describe a Stage 2 trust layer (temperature scaling, split conformal, untrusted flag) as "planned, not built" for the Mission 01 four-region prototype. Separately, `app/ps1/pipeline.py` implements cross-fitted *isotonic* calibration for PS1 forecasts. These are different systems for different tasks; the Mission 01 trust layer remains unimplemented.
+- **Trust layer vs PS1 calibration confusion**: `docs/SOLUTION_APPROACH_CONCRETE_FINAL.md`, `docs/PIPELINE_DIAGRAM.md`, `docs/PROBLEM_STATEMENT_CONCRETE_FINAL.md` and `docs/SUBMISSION_DOSSIER.md` describe a Stage 2 trust layer (temperature scaling, split conformal, untrusted flag) as "planned, not built" for the Mission 01 four-region prototype. Separately, `app/ps1/pipeline.py` implements cross-fitted *isotonic* calibration for PS1 forecasts. These are different systems for different tasks. As of the later 22 Dec #21 update, Mission 01 Stage 2 code exists in `app/risk/trust.py` (synthetic-fixture tested; real six-patch measurement blocked), while PS1 calibration is unchanged.
 - **Four-region vs six-patch scope**: `app/config.py` defines four Indian regions; `app/data/patches.py` defines six cross-biome patches. The four-region transfer table (FINDINGS lines 28-38) is measured. The six-patch FIRMS inventory and month-level profile are a separate screening dataset. Do not describe the four-region results as six-biome leave-one-biome-out, or vice versa.
-- **Calibration/conformal status vs code**: `docs/PIPELINE_DIAGRAM.md` shows "Temperature scaling" and "Split conformal sets" as pipeline stages; `docs/DATASET_INFO.md` and `docs/SOLUTION_APPROACH_CONCRETE_FINAL.md` mark them "planned, not built". The code under `app/risk/model.py` fits isotonic calibration per ladder model, not temperature scaling, and no conformal sets are produced.
+- **Calibration/conformal status vs code**: `docs/PIPELINE_DIAGRAM.md` shows "Temperature scaling" and "Split conformal sets" as pipeline stages; `docs/DATASET_INFO.md` and `docs/SOLUTION_APPROACH_CONCRETE_FINAL.md` mark them "planned, not built". The older four-region `app/risk/model.py` still fits isotonic calibration per ladder model; the newer #21 trust layer in `app/risk/trust.py` implements prior-shift + Platt/logit calibration, split-conformal sets/intervals and OOD/low-support flags, but real-data measurement is blocked in this checkout.
 - **Season/month discrepancies**: `app/data/fetch.py` fetches Open-Meteo Dec–May (with Dec from previous year); `app/data/features.py` uses `SEASON_MONTHS = (1,2,3,4,5)` (Jan–May); earlier Nilgiris profile notes (FINDINGS line 82) say weather was fetched Nov–Apr. These have not been reconciled.
 - **FIRMS labels missing**: `docs/PIPELINE_DIAGRAM.md` and `docs/DATASET_INFO.md` list "Fire detections with coordinates" as "Missing, blocked on a key", yet the four-region risk pipeline runs and produces scores. The labels used are FIRMS country CSVs (type 0 vegetation fires), which were downloaded without a key via the archive endpoint; the "missing" note refers to coordinate-level daily labels for all patches, not the four-region pipeline.
 - **MCD64A1 cross-check status**: `docs/SOLUTION_APPROACH_CONCRETE_FINAL.md` marks the MCD64A1 cross-check "Not run", while `docs/DATASET_INFO.md` and `human-facing/research/FINDINGS.md` report the fetch complete and a preliminary 15.8% month/pixel overlap measured.
@@ -174,10 +174,34 @@ The older v1 greedy result (`157 of 1,693` vs `42` random) used a different pipe
 ### Verified implementations
 
 - `app/data`: fetch, grid, FWI, features, patches, OSM — runnable; produces `fine.npz`, `cells.parquet`, yearly `days` Parquet.
-- `app/risk`: LightGBM ablation ladder, isotonic calibration, transfer experiment — runnable; produces `risk_{region}.json`, `risk_transfer.json`.
+- `app/risk`: LightGBM ablation ladder, isotonic calibration, transfer experiment — runnable on processed data; produces `risk_{region}.json`, `risk_transfer.json`. Newer six-patch `trust.py` (#21) runs on synthetic fixtures and writes a blocked real-data report; real-data mode needs `processed_patches` plus LightGBM/rasterio/pyarrow.
 - `app/spread`: CA simulator, evaluation against persistence/buffer, learned correction — runnable; produces `spread_{region}.json`, `spread_correction_{region}.json`.
 - `app/crew`: CVaR optimiser, greedy baseline, evaluation on real/simulated fires — runnable; produces `crew_{region}_{N}.json`.
 - `app/ps1`: PS1 cleaning, prior/assimilation, Stage A/B LightGBM, isotonic calibration, blind predictions, greedy crew, corruption test — runnable from `app/ps1/`; canonical outputs in `docs/ps1_blackout/outputs/` and reports in `docs/ps1_blackout/reports/`.
 - `docs/ps1_blackout/m1_cellular_automaton`: GPU ensemble, LOCO tuning, improvement sweeps, sanity tests — hand-run experiments; retained results in `RESULTS.md`.
 - `docs/ps1_blackout/m2_ml_blend`: boost features, blend v2 (LGBM+MLP+ET), CNN U-Net, CNN+blend rank-avg, augmentation, corruption tests — hand-run experiments; retained results in `RESULTS.md`.
-- Tests: `test_fwi.py`, `test_features.py`, `test_patches.py`, `test_spread.py`, `test_crew.py` — syntax valid; not executed (missing deps/data).
+- Tests: `test_fwi.py`, `test_features.py`, `test_patches.py`, `test_spread.py`, `test_crew.py` — syntax valid; not executed (missing deps/data). `tests/test_risk_trust.py` (12 tests) runs on synthetic fixtures and passed on 22 Dec; `test_fwi.py`/`test_patches.py` also passed (6 tests), while `test_features.py`/`test_dataset.py` could not collect without `rasterio`.
+
+## Mission 01 trust layer (#21): implemented, real-data measurement blocked (later 22 Dec 2026)
+
+`app/risk/trust.py` now implements the Mission 01 risk trust/calibration stage. It is separate from PS1's isotonic calibration and does not edit `app/ps1/`.
+
+**Implemented behaviour**
+- Validation-only calibration: `prior_shift` (same 1:30 negative-sampling formula as `evaluate.py`) and `fit_platt` (smooth Platt/logit scaling on validation rows). Isotonic regression is not the default on the ~0.03% rare-event labels.
+- `calibration_report`: equal-frequency reliability bins, ECE, Brier, constant-rate no-skill Brier (training-rate and test-rate baselines), Brier skill.
+- Split-conformal binary prediction sets (`SplitConformalSets`) and absolute-residual probability intervals (`SplitConformalInterval`) at default target coverages 0.90 and 0.95, reporting realised coverage, coverage shortfall, set size/empty rate/both-class rate, mean interval width and fire-class inclusion separately.
+- `FeatureSupportDetector`: robust median/IQR scaled Euclidean distance fitted on training features with a 0.99-quantile threshold; `TrustLayer` combines OOD with low-support flags (fewer than 30 fit/conformal positives or `group_support=False`) into an explicit `untrusted` flag and uncertainty outputs.
+- `run_patch` / `python -m app.risk.trust`: splits validation days half/half into calibration-fit and conformal days (fixed seed), fits only on train/validation, scores test years 2023-2025 only; missing data/dependencies are recorded as explicit `insufficient_data` entries.
+- Tests: `python -m pytest tests/test_risk_trust.py -q` → **12 passed** on small synthetic fixtures without raw data.
+
+**Real six-patch measurement: NOT RUN**
+- `human-facing/research/results/trust_nilgiris.json` has `status: "not_run_insufficient_data"` and `real_data_measured: false`. All six patches (nilgiris, kutai, simlipal, blue_mountains, wood_buffalo, kumaon) have explicit `insufficient_data` entries.
+- Blocker: `FIRELINE_DATA/processed_patches/{patch}/days` is absent (default `~/fireline-data`; the local git-ignored `data/` has raw patch files but no processed tables, and FIRMS country files for non-India patches/2017-2025 are also missing). In this environment `lightgbm`, `rasterio` and `pyarrow` are not installed.
+- **No real calibration or conformal coverage metric is reported for any patch.** Pre-existing six-patch `risk_nilgiris.json` / `risk_transfer.json` numbers are unchanged and must not be mixed with the trust report.
+
+**Labelled synthetic selftest (not real evidence)**
+- The report includes `synthetic_fixture_selftest` with `evidence: "synthetic_fixture_not_real_data"` and an explicit warning. It uses a deterministic generated fixture (4,000 train / 4,000 validation-fit / 4,000 validation-conformal / 6,000 test rows; nominal train rate 0.02):
+  - Platt ECE 0.00510, Brier skill 0.0525 vs prior-shift ECE 0.00596, Brier skill 0.0493.
+  - Split-conformal binary sets (Platt): target 0.90 realised coverage 0.8957 (shortfall 0.0043, `meets_target: false`); target 0.95 realised coverage 0.9525 (`meets_target: true`). Fire-class inclusion was 0.0 at both targets because the synthetic base rate is below alpha — an honest demonstration that marginal conformal coverage can be satisfied by the majority class.
+  - The far feature-support probe was flagged OOD (`distance 5.97 > threshold 1.45`) and `untrusted`.
+- These synthetic numbers only verify the API mechanics and honesty reporting; they are not wildfire results and must not be quoted as such.

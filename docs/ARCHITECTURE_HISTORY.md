@@ -138,4 +138,4 @@ For the runnable repository:
 2. **Mission 01 six-patch extension:** `app/data/dataset.py` builds patch-aware tables → `app/risk/evaluate.py` and `app/risk/transfer.py` produce six-patch risk and LOBO results.
 3. **PS1 Blackout:** `app/ps1/replay.py` runs `clean/adapt → features/prior → saved Blend+CNN forecast → constraints → tactical crew planner` and writes forecasts, crew plan and run info; `app/api` serves the run read-only; `app/ui` builds an offline map. Experimental M1/M2 variants and retained outputs are under `docs/ps1_blackout/`.
 
-The live router, image input, saved-model synthetic evaluation, and Mission 01 trust layer/agent/UI are not complete.
+The live router, image input, saved-model synthetic evaluation, and Mission 01 agent/UI are not complete. Mission 01 Stage 2 trust code was added later on 22 Dec 2026 (`app/risk/trust.py`, fixture-tested; real six-patch measurement blocked), separate from PS1 calibration.

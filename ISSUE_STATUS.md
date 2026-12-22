@@ -1,6 +1,6 @@
 # Issue Status
 
-**Snapshot:** 22 December 2026, HEAD `3f2b558`.
+**Snapshot:** 22 December 2026 (#21 trust update; prior docs snapshot `3f2b558`).
 **Full reference:** [ONBOARDING.md](ONBOARDING.md) has ownership, contracts, commands and evidence separation. [ISSUE_WORKFLOW.md](ISSUE_WORKFLOW.md) has the dependency map. [ROADMAP.md](ROADMAP.md) has remaining priorities.
 
 ## Core PS1 delivery
@@ -12,7 +12,7 @@
 | [#14 - State reconstruction and forecasts](https://github.com/TeamAtharva/ootyhacks/issues/14) | Implemented & evaluated on CAL01 only | Saved weights in `app/ps1/weights/` (Blend + CNN), `train.py`, `forecast.predict_snapshot`, `apply_constraints`; `train.py --check` scores CAL01 LOCO | One fire, tuned on it; no separate test set. Unseen synthetic-fire score not measured. `source_trust.py` and `wind.py` are not used by the model |
 | [#2 - Tactical simulation and crew policies](https://github.com/TeamAtharva/ootyhacks/issues/2) | Implemented & fixture-tested | `tactical.py`: position carry-over, `cooldown_min`, capacity, 36-min arrival window; compares No Action/Random/Nearest/Greedy/Adaptive | Adaptive reaches 125 of 1,693 newly affected cells (~7%) on CAL01 physics-only forecasts. CVaR not included. Crew logic is our assumption, allowed by organizers; advice only |
 | [#15 - Offline replay and packaging](https://github.com/TeamAtharva/ootyhacks/issues/15) | Implemented & fixture-tested | `python app/ps1/replay.py --data data/ps1 --out out` → `forecasts.csv`, `crew_plan.csv`, `run_info.json`; visible `physics_fallback`; reads checkpoints/scenarios from input | Clean install on another machine not verified in this audit; full offline run is reported by the team, not independently re-run here |
-| [#22 - Typed offline stage APIs](https://github.com/TeamAtharva/ootyhacks/issues/22) | Implemented & tested | Read-only FastAPI in `app/api/main.py` over replay output; provenance on every answer; no dispatch endpoint | Trust endpoint not served (#21 not built) |
+| [#22 - Typed offline stage APIs](https://github.com/TeamAtharva/ootyhacks/issues/22) | Implemented & tested | Read-only FastAPI in `app/api/main.py` over replay output; provenance on every answer; no dispatch endpoint | Trust endpoint not served; `app/risk/trust.py` (#21) is not wired into the PS1 API |
 | [#17 - Transparent 2D map UI](https://github.com/TeamAtharva/ootyhacks/issues/17) | Implemented & tested | `app/ui/build_map.py` → one self-contained offline `map.html`; labelled as not an operational forecast | No satellite imagery layer (#18 not built) |
 
 ## Beyond-PS1 extensions (optional, not PS1 release gates)
@@ -21,7 +21,7 @@
 |---|---|---|
 | [#19 - Multi-biome data foundation](https://github.com/TeamAtharva/ootyhacks/issues/19) | Partially implemented | `app/data/dataset.py` builds patch-aware 1 km tables for 6 patches under `FIRELINE_DATA/processed_patches/`; `tests/test_dataset.py` (requires `rasterio`) |
 | [#20 - Cross-biome transfer evaluation](https://github.com/TeamAtharva/ootyhacks/issues/20) | Implemented & evaluated | `app/risk/evaluate.py` and `transfer.py` produced current `risk_nilgiris.json` and `risk_transfer.json` (6-patch LOBO). Mixed results; see `FINDINGS.md` |
-| [#21 - Calibration and conformal trust](https://github.com/TeamAtharva/ootyhacks/issues/21) | Not built | `app/risk/trust.py` does not exist. Mission 01 trust layer remains planned |
+| [#21 - Calibration and conformal trust](https://github.com/TeamAtharva/ootyhacks/issues/21) | Implemented & fixture-tested; real-data measurement blocked | `app/risk/trust.py`: validation-only `prior_shift` + Platt/logit calibration (no isotonic default), reliability/ECE/Brier vs no-skill, split-conformal binary sets + absolute-residual intervals at target 0.90/0.95, robust feature-distance OOD and low-support/`untrusted` flags, report CLI. `tests/test_risk_trust.py` **12 passed** on synthetic fixtures. `human-facing/research/results/trust_nilgiris.json` records explicit `insufficient_data` for all six patches because `FIRELINE_DATA/processed_patches` is absent here and `lightgbm`/`rasterio`/`pyarrow` are missing; **no real held-out trust metrics measured yet** (synthetic selftest block clearly labelled non-evidence) |
 | [#23 - Grounded explanation evaluation](https://github.com/TeamAtharva/ootyhacks/issues/23) | Not built | `eval/grounded/` does not exist |
 | [#18 - Satellite/CV evidence fusion](https://github.com/TeamAtharva/ootyhacks/issues/18) | Not built end to end | `app/ps1/mm/m5_image.py` exists, but it writes `thermal_unit="norm"` while `clean.py` accepts only `fraction`/`pct`, so image readings are dropped |
 

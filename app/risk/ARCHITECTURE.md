@@ -8,8 +8,9 @@ Implemented:
 - `tables.py` — loaders for the six-patch daily tables produced by `app/data/dataset.py` (negatives sampled 30:1, lagged weather option, train/val/test splits).
 - `evaluate.py` — patch-level evaluation on the six-patch tables: baselines, ablation ladder, ignition split, day-bootstrap 95% CIs, calibration (prior-shift vs isotonic on validation), SHAP; writes `risk_{patch}.json`.
 - `transfer.py` — six-patch leave-one-biome-out (LOBO) transfer with few-shot shares (0/10/25/100% of own days) and optional own-history features; writes `risk_transfer.json`.
+- `trust.py` — Mission 01 Stage 2 trust layer (#21): validation-only prior-shift and Platt/logit calibration (no isotonic default), reliability/ECE/Brier with no-skill baselines, split-conformal binary prediction sets and absolute-residual probability intervals at stated target coverage, robust feature-distance OOD detection, low-support/`untrusted` flags, and a report CLI. Synthetic-fixture tests pass; real six-patch measurement is not run in this checkout because `FIRELINE_DATA/processed_patches` and `lightgbm`/`rasterio`/`pyarrow` are unavailable (recorded as explicit `insufficient_data` in `human-facing/research/results/trust_nilgiris.json`).
 
-Not built: Mission 01 Stage 2 trust layer (temperature/prior-shift calibration as a deployed stage with conformal sets and an "untrusted" flag), API/agent/UI for Mission 01, and a live deployment path.
+Not built: Mission 01 API/agent/UI and a live deployment path. The Stage 2 trust code exists in `app/risk/trust.py`, but no real-data calibration/coverage has been measured yet; `app/ps1/` calibration is a different system and is not used here.
 
 ## Two evaluation pipelines (do not mix them)
 
@@ -53,6 +54,18 @@ Because the old JSON files were overwritten, the earlier four-region numbers rem
 - Rows: FWI baseline, own fire history baseline, transfer at 0/10/25/100% of own days added to training, each with and without the held-out patch's own `hist_rate`, plus "own patch only".
 - Writes `human-facing/research/results/risk_transfer.json` (resumable: skips patches already present in the file).
 
+### `trust.py` (Mission 01 Stage 2, #21)
+- `prior_shift(p_raw, train_rate)` — same 1:30 negative-sampling correction formula as `evaluate.py`; kept local so `trust.py` imports without `lightgbm`/`rasterio`/`pyarrow`.
+- `fit_platt(...)` / `PlattCalibrator` — smooth logit/Platt scaling fitted on validation rows only; one-class fits raise `InsufficientDataError`.
+- `calibration_report(...)` — equal-frequency reliability bins, ECE, Brier, constant-rate no-skill Brier (train rate and test rate), Brier skill.
+- `fit_split_conformal_sets(...)` / `SplitConformalSets` — split-conformal binary prediction sets using score `1 - p(true class)`; reports target coverage, realised coverage, shortfall, set size, empty/both-class rates and fire-class inclusion.
+- `fit_split_conformal_interval(...)` / `SplitConformalInterval` — split-conformal absolute-residual interval on the binary outcome; reports realised coverage, shortfall, fire-class inclusion and mean width.
+- `FeatureSupportDetector` — robust median/IQR scaled Euclidean distance fitted on training features; rows above the training 0.99 quantile are flagged OOD.
+- `TrustLayer` — fits calibration + conformal on a validation fit split and a separate validation conformal split, never accepts test labels in `fit`/`predict`; combines OOD with low-support (fewer than `min_positives=30` fit/conformal positives, or `group_support=False`) into `untrusted`.
+- `split_validation_days(...)` — deterministic day-level half/half split of validation years so Platt fitting and conformal quantiles use different days.
+- `run_patch(...)` / `build_report(...)` / `python -m app.risk.trust` — evaluates on `processed_patches` when present; missing tables/dependencies become explicit `insufficient_data` entries. `run_patch` uses the final ladder columns from `evaluate.py`, trains the patch model as in `evaluate.py`, defaults to lag-1 weather, and reports test years only for scoring.
+- `make_synthetic_fixture(...)` / `synthetic_selftest()` — deterministic synthetic data used by tests and the clearly labelled selftest block in the report. Synthetic numbers are not real fire evidence.
+
 ## Inputs and outputs
 
 | Item | Location / format |
@@ -63,7 +76,8 @@ Because the old JSON files were overwritten, the earlier four-region numbers rem
 | Per-region ablation | `human-facing/research/results/risk_{region}.json` |
 | Six-patch per-patch result | `human-facing/research/results/risk_{patch}.json` |
 | Transfer table | `human-facing/research/results/risk_transfer.json` |
-| Metrics | PR-AUC, ROC-AUC, daily top-5% capture, base rate, 95% day-bootstrap CIs, ECE, Brier, Brier skill |
+| Trust report (#21) | `human-facing/research/results/trust_nilgiris.json` |
+| Metrics | PR-AUC, ROC-AUC, daily top-5% capture, base rate, 95% day-bootstrap CIs, ECE, Brier, Brier skill; trust report adds reliability bins, conformal coverage/shortfall/fire-class inclusion, set size/interval width, OOD and untrusted rates |
 
 ## Commands
 
@@ -73,8 +87,12 @@ python -m app.risk.model
 # Six-patch evaluation (requires FIRELINE_DATA/processed_patches; build with app.data.dataset)
 python -m app.risk.evaluate nilgiris
 python -m app.risk.transfer
+# Mission 01 trust/conformal report (requires processed_patches + lightgbm/rasterio/pyarrow for real data)
+python -m app.risk.trust                 # all six patches -> human-facing/research/results/trust_nilgiris.json
+python -m app.risk.trust nilgiris --no-selftest
 # Tests
-python -m pytest tests/test_features.py tests/test_dataset.py -q
+python -m pytest tests/test_risk_trust.py -q
+python -m pytest tests/test_features.py tests/test_dataset.py -q   # needs rasterio
 ```
 
 Environment: `FIRELINE_REGION` (default `nilgiris`), `FIRELINE_DATA`. Current result files require the six-patch raw data and `rasterio`/`lightgbm` to regenerate.
@@ -99,14 +117,25 @@ With lag-1 weather: 4,805,856 rows, 1,391 fires, final step top-5% **46.2%**, PR
 
 The six-patch LOBO result is mixed, not a uniform win: zero-shot transfer does not beat own history on Nilgiris, Kutai or Kumaon; few-shot and own-history rows vary strongly by patch. Blue Mountains has only 215 fire cell-days and Wood Buffalo's labels are episodic; treat those as low-power.
 
+### Mission 01 trust layer (#21) status (22 Dec 2026)
+
+Implemented and fixture-tested, **not measured on real six-patch data in this checkout**:
+
+- `python -m pytest tests/test_risk_trust.py -q` → **12 passed** on synthetic fixtures (no raw data).
+- `python -m app.risk.trust` wrote `human-facing/research/results/trust_nilgiris.json` with `status: "not_run_insufficient_data"` and `real_data_measured: false`. All six patches have explicit `insufficient_data` entries because `FIRELINE_DATA/processed_patches/{patch}/days` is absent (default `~/fireline-data`; the local git-ignored checkout has raw patch files only) and `lightgbm`, `rasterio`, `pyarrow` are not installed here.
+- The report includes a `synthetic_fixture_selftest` block explicitly labelled `evidence: "synthetic_fixture_not_real_data"` and a warning. For the deterministic synthetic fixture (4,000 train / 4,000 validation-fit / 4,000 validation-conformal / 6,000 test rows): Platt ECE 0.00510, Brier skill 0.0525 vs prior-shift ECE 0.00596, Brier skill 0.0493; conformal binary set coverage at target 0.90 was 0.8957 (shortfall 0.0043, meeting target `false`) and at target 0.95 was 0.9525 (`true`), with fire-class inclusion 0.0 at both targets because the 2% synthetic base rate is below alpha; the far OOD probe was flagged (`distance 5.97 > threshold 1.45`). **These are synthetic mechanics checks, not real wildfire results.**
+- No real calibration or coverage number is reported for Nilgiris or any other patch until the six-patch tables and dependencies are available; pre-existing `risk_nilgiris.json` / `risk_transfer.json` numbers above are unchanged.
+
 ### Earlier four-region result (historical, from earlier JSON before `7381a17`)
 Nilgiris 4,837,824 wildland cell-days, 1,409 fires; recent-fire features raised top-5% capture from 32% to 46% and PR-AUC to 0.0163 (FWI 0.0005, fire history 0.0015). Earlier four-region other-regions-only training beat local fire history on top-5% capture (Nilgiris 36% vs 28%, Uttarakhand 20% vs 10%, Central 25% vs 14%, Mizoram 20% vs 18%). These numbers are retained only in older docs; current JSON files no longer contain them.
 
 ## Verification
 
 - `python -m compileall -q app` passed in this audit.
+- `python -m pytest tests/test_risk_trust.py -q` → **12 passed** in 2.75s (22 Dec 2026, #21).
+- `python -m pytest tests/test_fwi.py tests/test_patches.py -q` → **6 passed**; these do not require raw data.
 - `python -m pytest tests/test_features.py tests/test_dataset.py -q` failed at collection in this environment because `rasterio` is not installed (both test modules import `app.data.grid`/`app.data.dataset`).
-- `python -m app.risk.model` / `evaluate.py` / `transfer.py` need `lightgbm`, `rasterio` (data build), processed Parquet data and raw files; not available in this environment.
+- `python -m app.risk.model` / `evaluate.py` / `transfer.py` / `trust.py` real-data mode need `lightgbm`, `rasterio` (data build), `pyarrow`, processed Parquet data and raw files; not available in this environment. `trust.py` synthetic tests and `python -m app.risk.trust` report generation do run here.
 - `metrics.top_hits`/`caught_in_top` logic was inspected; the current `tests/test_features.py` test could not be run due to the rasterio import in the same file.
 
 ## Limitations
@@ -116,8 +145,12 @@ Nilgiris 4,837,824 wildland cell-days, 1,409 fires; recent-fire features raised 
 - Weather is reanalysis, not forecast; FWI uses daily extremes; labels are FIRMS overpass detections; land cover is a 2021 snapshot.
 - Six-patch LOBO has large heterogeneity and low event counts in Blue Mountains; not a claim of global transfer.
 - The four-region and six-patch pipelines are separate code paths and must not be conflated.
+- Trust layer (#21) real-data calibration/conformal coverage is **unmeasured** here; only synthetic fixtures were exercised. Do not quote synthetic selftest numbers as fire results.
+- Split conformal gives marginal coverage under exchangeable data, not conditional coverage across shifted biomes or seasons. At rare base rates (below `alpha`), marginal coverage can be satisfied by the majority class while fire-class inclusion is near zero; `trust.py` reports fire-class inclusion separately and does not claim it is covered.
+- `FeatureSupportDetector` flags distance from training feature distribution (robust median/IQR scaled distance above the 0.99 training quantile); it is a heuristic support flag, not a guarantee. Low support is flagged when fit/conformal positives are below `min_positives` or when `group_support=False`.
+- Validation years were also used for LightGBM early stopping in `run_patch`, so calibration/conformal is validation-only relative to test years (2023-2025) but not a fully independent third split.
 - Licence/attribution fields remain `TODO: confirm` where noted in `DISCLOSURE.md`/data cards.
 
 ## History
 
-Core risk code was populated in `dc63a1e` (2026-12-20); findings/docs in `8f39e11`, `85b5e47`, `1f88beb`; architecture proposals in `bd7aa62`. The six-patch dataset builder, `evaluate.py`, `tables.py`, updated `metrics.py`/`transfer.py` and regenerated result JSONs arrived in `7381a17` (2026-12-22). PS1 pivoted to a separate task and does not replace this risk pipeline. See `docs/ARCHITECTURE_HISTORY.md`.
+Core risk code was populated in `dc63a1e` (2026-12-20); findings/docs in `8f39e11`, `85b5e47`, `1f88beb`; architecture proposals in `bd7aa62`. The six-patch dataset builder, `evaluate.py`, `tables.py`, updated `metrics.py`/`transfer.py` and regenerated result JSONs arrived in `7381a17` (2026-12-22). Mission 01 Stage 2 trust layer `app/risk/trust.py`, its synthetic-fixture tests and blocked real-data report were added on 2026-12-22 for #21. PS1 pivoted to a separate task and does not replace this risk pipeline. See `docs/ARCHITECTURE_HISTORY.md`.

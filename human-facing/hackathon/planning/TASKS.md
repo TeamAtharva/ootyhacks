@@ -17,6 +17,7 @@
 - [x] Stricter burned-area check (`human-facing/research/burned_area_check.py`, 16.1% vs 5.9% shuffled locations)
 - [x] Organizer answers recorded (`docs/ps1_blackout/ORGANIZER_QUESTIONS.md`): deadline 24 Dec, no fixed format, own crew logic allowed, core offline; metric still TODO
 - [x] Team summary (`SUMMARYOFWORK.TXT`) and component architecture records for API/UI/mm
+- [x] Mission 01 trust layer (#21): `app/risk/trust.py` with validation-only prior-shift + Platt/logit calibration, reliability/ECE/Brier vs no-skill, split-conformal sets/interval at 0.90/0.95, robust feature-distance OOD and low-support/`untrusted` flags, CLI report, `tests/test_risk_trust.py` (12 passed on synthetic fixtures); `results/trust_nilgiris.json` records explicit `not_run_insufficient_data` for all six patches (missing `FIRELINE_DATA/processed_patches`; missing `lightgbm`/`rasterio`/`pyarrow` here) plus a clearly labelled non-evidence synthetic selftest — 22 Dec
 - [x] Maintained `ONBOARDING.md`, `ISSUE_STATUS.md`, `ISSUE_WORKFLOW.md`, `ROADMAP.md` as current references
 
 ## Now
@@ -46,7 +47,8 @@
 - [ ] Assess imagery/CV evidence only after source, latency, license, and coverage checks ([#18](https://github.com/TeamAtharva/ootyhacks/issues/18)) — M5 image reader exists but `"norm"` unit is rejected by cleaning, so image input does not work end to end
 
 ## Next
-- [ ] Held-out calibration, uncertainty, and reliability evidence ([#21](https://github.com/TeamAtharva/ootyhacks/issues/21)) — not built (`app/risk/trust.py` does not exist)
+- [x] Calibration, uncertainty, conformal and trust code ([#21](https://github.com/TeamAtharva/ootyhacks/issues/21)) — `app/risk/trust.py` implemented and fixture-tested (`tests/test_risk_trust.py`, 12 passed)
+- [ ] Held-out real-data calibration/conformal/OOD evidence for [#21](https://github.com/TeamAtharva/ootyhacks/issues/21) — blocked here: `FIRELINE_DATA/processed_patches` absent and `lightgbm`/`rasterio`/`pyarrow` missing; run `python -m app.risk.trust` after building six-patch tables. `results/trust_nilgiris.json` currently records explicit `insufficient_data` and a labelled synthetic selftest only
 - [x] Typed offline stage API ([#22](https://github.com/TeamAtharva/ootyhacks/issues/22)) — read-only FastAPI in `app/api/main.py`, tested
 - [x] Transparent 2D map and model evidence panel ([#17](https://github.com/TeamAtharva/ootyhacks/issues/17)) — offline HTML map in `app/ui/build_map.py`, tested
 - [ ] Finish unseen synthetic-fire score (`python app/ps1/forecast_eval.py --data data/ps1 --train 6 --test 4 --out scores.json`) — not measured yet

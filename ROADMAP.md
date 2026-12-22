@@ -2,7 +2,7 @@
 
 **Current state:** [ISSUE_STATUS.md](ISSUE_STATUS.md). **Full reference, contracts and run commands:** [ONBOARDING.md](ONBOARDING.md). **Dependency map:** [ISSUE_WORKFLOW.md](ISSUE_WORKFLOW.md). **Team summary:** [SUMMARYOFWORK.TXT](SUMMARYOFWORK.TXT).
 
-Snapshot: 22 December 2026 (HEAD `3f2b558`).
+Snapshot: 22 December 2026 (#21 trust update; earlier docs snapshot through `3f2b558`).
 
 ## Minimum deliverable (PS1 "The Blackout" offline replay)
 
@@ -31,14 +31,14 @@ It reads any organizer-style folder through the adapter, predicts with saved wei
 
 Explicitly not planned unless the team decides otherwise: more M2/physics tuning on CAL01 (would fit noise), M1 tuning (plateau), more pretrained models (scale mismatch, no way to prove a gain).
 
-## Mission 01 extensions still missing
+## Mission 01 extensions status
 
-- **#21 Calibrated trust & uncertainty** (`app/risk/trust.py`): prior-shift/Platt calibration, conformal sets, low-support/OOD flag. Not built.
+- **#21 Calibrated trust & uncertainty** (`app/risk/trust.py`): **implemented and fixture-tested; real-data measurement blocked**. Validation-only prior-shift + Platt/logit calibration, reliability/ECE/Brier vs no-skill, split-conformal sets/intervals at 0.90/0.95, robust feature-distance OOD and low-support/`untrusted` flags; `tests/test_risk_trust.py` 12 passed. `results/trust_nilgiris.json` is `not_run_insufficient_data` because `FIRELINE_DATA/processed_patches` is absent here and `lightgbm`/`rasterio`/`pyarrow` are missing. **Next:** build processed tables and run `python -m app.risk.trust` to measure real held-out calibration/coverage and OOD/low-support rates. Its synthetic selftest block is labelled non-evidence.
 - **#18 Satellite/CV evidence fusion**: not built end to end; M5 image reader is partial and currently unusable due to the unit mismatch.
 - **#23 Grounded explanation evaluation** (`eval/grounded/`): not built.
 - **#19 Multi-biome data foundation**: partially implemented (`app/data/dataset.py`); no `app/data/unified.py`.
 - **#20 Cross-biome transfer evaluation**: implemented and evaluated on six patches; results are mixed and low-power for Blue Mountains/Wood Buffalo.
-- **#22 Typed offline stage APIs**: implemented as read-only API over replay output; trust endpoint unavailable until #21 exists.
+- **#22 Typed offline stage APIs**: implemented as read-only API over replay output; trust endpoint not served/wired to #21.
 - **#17 Transparent 2D map UI**: implemented as offline HTML map; no imagery layer until #18.
 
 ## Evidence and safety gates
