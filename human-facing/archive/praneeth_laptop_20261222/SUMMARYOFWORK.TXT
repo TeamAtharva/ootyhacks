@@ -1,0 +1,366 @@
+================================================================================
+TEAM 0TY141 - SUMMARY OF WORK
+For: teammates.  Written: 22 December 2026.  Deadline: 24 December 2026.
+Repo: TeamAtharva/ootyhacks (keep it private; push only there).
+================================================================================
+
+CONTENTS
+ 1. The one-minute version
+ 2. Words used in this file
+ 3. The problem and the data
+ 4. How the pipeline works
+ 5. Every model and part: input, what it adds, result
+ 6. Result tables
+ 7. Things we tried that did not help
+ 8. The earlier entry, "The Fireline"
+ 9. What is finished, what is not
+10. Known problems (read before presenting)
+11. How to run it
+12. What to say and what not to say to judges
+13. Room for improvement and suggestions
+14. Where things are in the repo
+
+--------------------------------------------------------------------------------
+1. THE ONE-MINUTE VERSION
+--------------------------------------------------------------------------------
+- Our entry is PS1 "The Blackout": a fire is spreading on a 64 x 64 grid, sensors
+  are unreliable, and we must say which cells are burning, which will catch fire
+  next, and where to send crews.
+- It works end to end, offline, with one command (app/ps1/replay.py).
+- One model does the prediction: M2, a blend of three small models plus a small
+  image network (CNN). Physics feeds it, and replaces it if it cannot run.
+- Best measured skill at "which cells catch fire next": clearly better than doing
+  nothing clever (about 0.52 and 0.66 against 0.17 and 0.26, see section 6).
+- All of that comes from ONE fire, which we also tuned on. Expect lower scores on
+  the judges' data. We have no score on an unseen fire yet.
+- The crew planner is our weakest visible part: it reaches about 7% of the cells
+  that newly catch fire.
+
+--------------------------------------------------------------------------------
+2. WORDS USED IN THIS FILE
+--------------------------------------------------------------------------------
+Cell           one 100 m square of the grid.
+Step           10 minutes.
+Cutoff         the moment we forecast from. Data arriving later is not used.
+Checkpoint     one scenario at one cutoff.
+Burning now    the cell is on fire at the cutoff.
+Affected       the cell is burning or already burnt.
+30 / 60 min    cells that newly catch fire within 30 or 60 minutes.
+PR-AUC         score from 0 to 1, higher is better. It rewards putting the real
+               fire cells at the top of the list. It is not "percent correct".
+Leave-one-out  train on four checkpoints, score the fifth, repeat five times.
+LightGBM       a model made of many small decision trees.
+MLP            a small neural network.
+ExtraTrees     another tree model, with more randomness.
+CNN / U-Net    a neural network that reads the grid like a picture.
+
+--------------------------------------------------------------------------------
+3. THE PROBLEM AND THE DATA
+--------------------------------------------------------------------------------
+Scenarios: CAL01 (has the true answers), BLIND01 and BLIND02 (no answers).
+Grid 64 x 64, 100 m cells. Ignition cell C2015. Cutoffs 18, 30, 42, 54, 66.
+Forecast 3 and 6 steps ahead (30 and 60 minutes).
+
+Table                    What is in it
+-----------------------  ------------------------------------------------------
+thermal_packets          heat readings per cell from drone, satellite, ground
+weather_packets          wind, temperature, humidity from stations
+terrain                  height, fuel amount, fuel moisture, land cover
+historical_transitions   past cases: did fire pass to the next cell? (12,120 rows)
+resources                crews: start cell, speed, capacity, rest time
+sensor_sources           which sensor is which, and its units
+scenario_catalog         scenario names and ignition cells
+checkpoints              which cutoffs to forecast
+
+The data is dirty on purpose: repeated packets, impossible values (-999, above 1),
+mixed units, late arrivals, and sensors whose reliability changes.
+
+--------------------------------------------------------------------------------
+4. HOW THE PIPELINE WORKS
+--------------------------------------------------------------------------------
+  organizer tables
+        |
+  [1] CLEANING      clean.py: remove late packets first, then duplicates and bad
+        |           values, convert units. Accepts renamed columns, extra files
+        |           missing, and other grid sizes up to 64 x 64.
+  [2] EVIDENCE      stages.py, prior.py, features.py: heat history per cell (how
+        |           strong, how recent, how near), wind, terrain, fuel.
+  [3] PHYSICS       ignition model + wind-driven spread. Gives a first guess of
+        |           where the fire is and where it goes.
+  [4] STATE MODEL   M2 estimates "burning now" and "affected now".
+        |
+  [5] SPREAD AGAIN  physics is run again from that estimate.
+        |
+  [6] FORECAST      M2 predicts new fire at 30 and 60 min, then the CNN re-orders
+        |           the cells. Rules: rock never burns, 60 min is never below
+        |           30 min, affected is never below burning.
+  [7] CREWS         tactical.py chooses where each unit goes.
+        |
+  outputs: forecasts.csv (4096 rows per checkpoint), crew_plan.csv, run_info.json
+  view:    offline HTML map and a read-only API
+
+If the saved model is missing or fails, step 4 to 6 use physics only, and
+run_info.json says "physics_fallback". It never prints old stored predictions.
+
+--------------------------------------------------------------------------------
+5. EVERY MODEL AND PART: INPUT, WHAT IT ADDS, RESULT
+--------------------------------------------------------------------------------
+Scores are Burning / 30 min / 60 min PR-AUC. "-" = never scored on its own.
+
+5.1 Ignition model (LightGBM, trained)
+    Input : fuel amount, fuel moisture, slope, wind toward the target, distance.
+    Gives : chance that a burning cell lights a neighbour.
+    Adds  : the numbers the physics runs on.
+    Score : -
+    Runs  : yes.
+
+5.2 Physics prior (wind-driven spread, two settings tuned)
+    Input : ignition cell, wind, terrain, heat readings, ignition model.
+    Gives : first guess of burning, affected and new fire.
+    Adds  : features for M2, and the whole fallback.
+    Score : .321 / .434 / .602
+    Runs  : yes.
+
+5.3 M1 spread simulator (many random runs, GPU)
+    Input : same as physics prior.
+    Gives : 30 and 60 min spread only.
+    Adds  : nothing now. Mixing it in gains at most .014; our rule needs .02.
+    Score : - / .290 / .418  (tuning stuck at about .32-.33 on average)
+    Runs  : no.
+
+5.4 LightGBM with extra features (trained)
+    Input : feature table (heat history, wind, terrain, fuel, physics outputs).
+    Gives : probability per cell for burning, 30 and 60 min.
+    Adds  : 50% of the blend.
+    Score : .443 / .496 / .648
+    Runs  : yes.
+
+5.5 MLP (trained)
+    Input : same feature table, rescaled.
+    Adds  : 30% of the blend.
+    Score : -        Runs: yes.
+
+5.6 ExtraTrees (trained)
+    Input : same feature table.
+    Adds  : 20% of the blend.
+    Score : -        Runs: yes.
+
+5.7 Blend of 5.4 + 5.5 + 5.6
+    Gives : the main probability.
+    Score : .450 / .522 / .666
+
+5.8 CNN, a small U-Net, average of 5 (trained)
+    Input : the same features laid out as 64 x 64 pictures.
+    Gives : which areas look likely, using neighbouring cells.
+    Adds  : 30% of the final ORDER of cells; the probability scale stays M2's.
+    Score : .375 / .468 / .668 alone
+    Runs  : yes.
+
+5.9 M2 = blend + CNN (the model that runs)
+    Experiment version (no saved weights): .448 / .554 / .696
+    Saved version used by replay.py:       .454 / .525 / .665 (see 6.2)
+
+5.10 M5 image reader (rule, not trained)
+    Input : PNG, JPG or TIF picture.
+    Gives : 64 x 64 heat grid.
+    Adds  : nothing yet. Its unit name is rejected by cleaning (section 10).
+
+5.11 M6 crew planner (rules, not trained)
+    Input : forecast, unit start cell, speed, capacity, rest time.
+    Gives : which unit goes where at each checkpoint. Advice only.
+    Score : section 6.4.
+
+5.12 Router and input detector (app/ps1/mm, 9 files)
+    Meant to pick which models run for the data given. M1 weight 0, M2 weight 1,
+    M3 and M4 skipped. replay.py does not use it yet.
+
+5.13 Looked at but not built or not scored
+    Model              Needs                              State
+    Wildfire-FM        16 fixed channels, 5 km, 12 h      weights downloaded,
+                                                          adapter written, no score
+    FirePFN            fixed channels, 12 h               weights downloaded only
+    M3 ASUFM           satellite image series             weights unavailable
+    M4 eitanlebras     satellite image series             weights unavailable
+    M7 WildfireSpread  daily 375 m satellite data         no data downloaded
+    Reason to leave them: our scale is 100 m and 10 minutes, and with one real fire
+    we could not show that any of them helps.
+
+--------------------------------------------------------------------------------
+6. RESULT TABLES  (CAL01, leave-one-checkpoint-out)
+--------------------------------------------------------------------------------
+6.1 Experiment scripts ("30/60 min" counted only on cells truly not affected yet)
+Model                                   Burning  30 min  60 min
+--------------------------------------  -------  ------  ------
+Naive baseline                           .177     .166    .259
+Physics prior                            .321     .434    .602
+LightGBM, first version                  .417     .448    .632
+LightGBM + extra features                .443     .496    .648
+Blend of three                           .450     .522    .666
+Blend + 30% CNN                          .446     .547    .698
+Blend + 30% CNN (augmented)              .448     .554    .696
+Blend, light damage to the data*         .393     .464    .632
+Blend, heavy damage to the data**        .331     .384    .585
+*  30% of readings lost, 15% duplicated, 10% garbage
+** 50% lost, 30% duplicated, 25% garbage
+"Affected so far" scores .950 to .956 (naive .713).
+
+6.2 The saved model: the score depends on how cells are counted
+Counted on                        Final step "x (1 - affected)"   30 min  60 min
+--------------------------------  -----------------------------   ------  ------
+Cells truly not affected yet      no                               .525    .665
+Cells truly not affected yet      yes (our default)                .365    .521
+All cells that can burn           no                               .132    .236
+All cells that can burn           yes (our default)                .257    .411
+Burning now .454, affected .957.
+The organizers have not told us which counting they use. Quote .525/.665 only
+together with "counted on cells not already affected". The counting uses the true
+answers to pick cells.
+
+6.3 Unseen synthetic fires: NOT MEASURED. The run did not finish.
+
+6.4 Crew policies (1,693 newly affected cells; physics-only forecasts, because the
+    saved model was trained on this fire)
+Policy                               Trips   Cells reached
+-----------------------------------  -----   -------------
+No action                              0       0
+Random (10 tries)                     28      44 (30 to 61)
+Nearest first                         28      27
+Greedy on the first forecast only     20      21
+Adaptive, re-plans each checkpoint    28     125  (about 7%)
+"Reached" = treated cells that really caught fire within 60 minutes. This meaning
+is our own assumption; the organizers allow that.
+An older run shows 157 of 1,693 against 42 for random. It used a different
+pipeline. Quote the table above, not that number.
+
+--------------------------------------------------------------------------------
+7. THINGS WE TRIED THAT DID NOT HELP
+--------------------------------------------------------------------------------
+- M1 tuning: 48 data-mixing settings gave +.008, which is noise.
+- Dropping one sensor type (satellite, ground or drone): every option got worse.
+- Changing the spread exponent: the default was already best.
+- Mixing M1 into M2: at 10% weight +.013/+.014, at 50% it hurts.
+- CNN augmentation: no clear gain over the plain CNN mix.
+- CVaR crew policy: left out, it needs many sampled fire futures.
+
+--------------------------------------------------------------------------------
+8. THE EARLIER ENTRY, "THE FIRELINE"  (separate; The Blackout does not use it)
+--------------------------------------------------------------------------------
+Model                 Input                                   Result
+--------------------  --------------------------------------  --------------------
+Fire-risk LightGBM    weather, fire indices, terrain, land    46% of fire cells in
+                      cover, roads, past fires, last 3 days   the top 5% per day;
+                                                              history gets 28%;
+                                                              PR-AUC .0163 vs .0015
+Same, other regions   same                                    36/20/25/20% vs
+                                                              28/10/14/18%
+Spread simulator      wind, slope, fuel, today's fire         overlap .155; simply
+                                                              growing the fire by
+                                                              200 m gets .172
+Learned spread model  local features                          .113 (.106 combined)
+Regions: Nilgiris, Uttarakhand, central India, Mizoram. The risk model works; the
+spread models LOSE to the simple baseline. Say so if asked.
+
+--------------------------------------------------------------------------------
+9. WHAT IS FINISHED, WHAT IS NOT
+--------------------------------------------------------------------------------
+Finished and pushed
+ - Cleaning that survives renamed columns, new sensor names, missing files,
+   different units and smaller grids, and shows warnings.
+ - Saved model weights (cnn.pt 9.9 MB, tabular.joblib 38.1 MB).
+ - One-command replay, crew planner, read-only API, offline HTML map.
+ - Tested on a fresh copy with a renamed scenario, moved cutoffs, no GPU and no
+   internet: the trained model ran.
+
+Not finished
+ - Score on unseen fires.
+ - Router connected to the replay.
+ - Image input working end to end.
+ - Crew score using the trained model.
+ - Clean install of the packages on a new machine (not tested).
+ - One test file (tests/test_crew.py) not run: the ortools package is missing on
+   the build laptop.
+ - Bonus mission: we do not have its text.
+
+--------------------------------------------------------------------------------
+10. KNOWN PROBLEMS  (read before presenting)
+--------------------------------------------------------------------------------
+ 1. One fire, tuned on it, no separate test set. Scores are optimistic.
+ 2. The five checkpoints come from the same fire, so they are not independent.
+ 3. On BLIND fires our predicted number of new cells runs 5-35% above what CAL01
+    showed. Nobody can check it.
+ 4. Image input: M5 writes unit "norm", cleaning accepts only "fraction" and "pct",
+    so every image reading is thrown away.
+ 5. Router and replay are two separate paths. Do not describe the router as live.
+ 6. Weakest cutoffs: "burning now" drops to about .27 late in the fire (54, 66).
+ 7. Grids larger than 64 x 64 are not supported.
+ 8. Our scores cannot be compared with published wildfire papers.
+ 9. Rotate the Kaggle access token that was shared during the work.
+
+--------------------------------------------------------------------------------
+11. HOW TO RUN IT
+--------------------------------------------------------------------------------
+Put the organizer CSV files in data/ps1/ (never commit them).
+
+  pip install -r requirements.txt
+  python app/ps1/replay.py --data data/ps1 --out out
+  python app/ui/build_map.py --run out --html out/map.html --data data/ps1
+  uvicorn app.api.main:app          (then open http://127.0.0.1:8000/docs)
+
+Check the model:   python app/ps1/train.py --data data/ps1 --check
+Unseen-fire test:  python app/ps1/forecast_eval.py --data data/ps1 --train 6
+                   --test 4 --out scores.json
+
+After a run, open run_info.json and check the model is "trained_blend" and read
+the warnings.
+
+--------------------------------------------------------------------------------
+12. WHAT TO SAY AND WHAT NOT TO SAY TO JUDGES
+--------------------------------------------------------------------------------
+Say
+ - "Offline, one command, survives dirty and changed data, falls back to physics."
+ - "On the calibration fire it beats the naive and physics baselines."
+ - "Crew plans are advice for a person to accept."
+Do not say
+ - "Nine-model ensemble." One model family predicts.
+ - "Beats published models." We cannot compare.
+ - "Works on any fire." Not measured.
+ - Any score without "one calibration fire, also used for tuning".
+
+--------------------------------------------------------------------------------
+13. ROOM FOR IMPROVEMENT?  YES
+--------------------------------------------------------------------------------
+No = leave as is.
+
+Part                     Improve?  Suggestion
+-----------------------  --------  ---------------------------------------------
+M2 blend + CNN           NO        Do not tune more; we would fit CAL01 noise.
+Physics / ignition       NO        Plateau reached.
+M1                       NO        Keep as record.
+Unseen-fire evaluation   YES       Finish it; judges score predictive accuracy.
+Router                   YES       Connect it to replay, or stop presenting it.
+Image reader (M5)        YES       Accept unit "norm"; test one image through.
+Crew planner             YES       Re-score with M2 forecasts; find why only 7%.
+Data handling            YES       Test more damaged inputs.
+Demo                     YES       Rehearse offline on a clean machine.
+Docs                     YES       README still leads with the old entry.
+Extra models (M3-M7,
+Wildfire-FM, FirePFN)    NO        No time and no way to prove a gain.
+
+Order of work until 24 December
+ 1. Unseen synthetic fire scores (machine time, start now).
+ 2. Fix the image unit problem (small).
+ 3. Connect the router, or remove it from the pitch.
+ 4. Crew re-score and improvement.
+ 5. Clean-install test and demo rehearsal.
+ 6. Get the bonus mission text from the organizers.
+
+--------------------------------------------------------------------------------
+14. WHERE THINGS ARE IN THE REPO
+--------------------------------------------------------------------------------
+app/ps1/                  the code that runs (clean, features, train, forecast,
+                          replay, tactical, weights/, mm/ router)
+app/api/  app/ui/         API and map
+tests/                    tests (test_ps1_*)
+docs/ps1_blackout/        reports, experiment scripts, outputs, logs, organizer
+                          answers
+docs/FINAL_ARCHITECTURE.md  the multi-model design (more than what is running)
