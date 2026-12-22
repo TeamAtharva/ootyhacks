@@ -161,7 +161,8 @@ Scores are Burning / 30 min / 60 min PR-AUC. "-" = never scored on its own.
 
 5.9 M2 = blend + CNN (the model that runs)
     Experiment version (no saved weights): .448 / .554 / .696
-    Saved version used by replay.py:       .454 / .525 / .665 (see 6.2)
+    Saved version (CAL01 LOCO): burning .454, affected .957; new-fire scores
+    depend on the counting mask — see 6.2. Replay uses `given_unaffected=False`.
 
 5.10 M5 image reader (rule, not trained)
     Input : PNG, JPG or TIF picture.

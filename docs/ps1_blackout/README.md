@@ -10,7 +10,7 @@ Read next: [`FINAL_WORKFLOW_PLAN.md`](FINAL_WORKFLOW_PLAN.md), [`ORGANIZER_QUEST
 
 | Folder | What is inside |
 |---|---|
-| (root) | Organizer files: `PS1_THE_BLACKOUT_Participant_Release.pdf`, `PS1_THE_BLACKOUT_Wind_Shift_Datasets.zip`, `Fireline_Benchmark_Model_Downloads.xlsx`; `requirements.txt`; `synthetic_scores.json` (22 Dec synthetic-fire evaluation, synthetic only); `FINAL_WORKFLOW_PLAN.md`, `ORGANIZER_QUESTIONS.md`, `PS1_PIPELINE_MAP.txt` |
+| (root) | Organizer files: `PS1_THE_BLACKOUT_Participant_Release.pdf`, `Fireline_Benchmark_Model_Downloads.xlsx`; `requirements.txt`; `synthetic_scores.json` (22 Dec synthetic-fire evaluation, synthetic only); `FINAL_WORKFLOW_PLAN.md`, `ORGANIZER_QUESTIONS.md`, `PS1_PIPELINE_MAP.txt`. Organizer data archives (including `PS1_THE_BLACKOUT_Wind_Shift_Datasets.zip`) are gitignored and not tracked; keep them outside Git |
 | `reports/` | Read first: `PS1_FULL_REPORT.md` (full report), `results.md` + `results_explanation.md` (numbers in plain words), `EXPLAINER_MODELS_AND_DATASETS.md`. Some early paragraphs are v1-era and are superseded by the final-model sections and by this README. |
 | `pipeline/` | Backup of core v1 code: `clean.py`, `stages.py`, `prior.py`, `pipeline.py` (LightGBM + isotonic, leave-one-cutoff-out), `crew.py`, `robust.py`, `baseline.py`, `run_cal.py`, `try_assim.py`, `predict_blind.py`, `predict_blind2.py` (blend v2 blind predictions) |
 | `m1_cellular_automaton/` | M1 fire-spread simulator tests, tuning, improvements and [`RESULTS.md`](m1_cellular_automaton/RESULTS.md); see [`ARCHITECTURE.md`](m1_cellular_automaton/ARCHITECTURE.md) |
@@ -73,7 +73,7 @@ Command: `python app/ps1/forecast_eval.py --data data/ps1 --train 6 --test 4 --o
 | Brier, physics fallback | .0446 | .1742 | .0147 | .0426 |
 | Brier, always predict base rate | .0207 | .0613 | .0074 | .0160 |
 
-Tests after the code change: `python -m pytest tests -q -p no:cacheprovider --ignore=tests/test_crew.py` gave `70 passed in 98.10s`. `python -m pytest tests/test_crew.py -q -p no:cacheprovider` did not run: `ModuleNotFoundError: No module named 'ortools'`.
+Tests after the code change: `python -m pytest tests -q -p no:cacheprovider --ignore=tests/test_crew.py` gave `88 passed, 1 skipped` in this checkout (`tests/test_api/test_api.py` skips when `fastapi` is missing). `python -m pytest tests/test_crew.py -q -p no:cacheprovider` did not run: `ModuleNotFoundError: No module named 'ortools'`.
 
 Brier score: mean squared error of the probability, lower is better. SYN006 barely caught fire (no burning or new-fire cells, 5 affected rows), so PR-AUC for burning and new fire averages only 3 fires.
 

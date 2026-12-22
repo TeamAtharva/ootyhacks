@@ -27,7 +27,7 @@ This directory is the **runnable PS1 implementation**. The supported entry point
 - Scenarios: `CAL01` (has truth), `BLIND01`, `BLIND02` (no truth). Cutoffs 18/30/42/54/66; horizons 3 steps (30 min) and 6 steps (60 min).
 - Only packets with `available_step <= cutoff` may be used. The filter runs before cleaning, so a late duplicate can never displace an earlier packet.
 - Input tables are read from `data/ps1/` (git-ignored) or the `--data` folder: `scenario_catalog`, `checkpoints`, `thermal_packets`, `weather_packets`, `terrain`, `resources`, `historical_transitions`, `sensor_sources`, plus optional `calibration_truth` for scoring/training. Reference tables may sit in `core_reference/`.
-- The organizer zip is `docs/ps1_blackout/PS1_THE_BLACKOUT_Wind_Shift_Datasets.zip` (tracked). Never commit extracted data or `datasets_all.zip`.
+- The organizer zip (`PS1_THE_BLACKOUT_Wind_Shift_Datasets.zip`) is gitignored and not tracked; keep extracted data and `datasets_all.zip` outside Git too.
 
 ## Implemented architecture
 

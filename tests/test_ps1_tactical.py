@@ -87,6 +87,10 @@ def test_stochastic_modes_require_rng_and_unknown_mode_raises():
             T.plan_checkpoint(f, res, state, 60, choose=mode)
     with pytest.raises(ValueError):
         T.plan_checkpoint(f, res, state, 60, choose="bogus")
+    # Unknown modes must still raise when no target is reachable.
+    far = units(start_cell="C0000", speed_m_per_min=10)
+    with pytest.raises(ValueError):
+        T.plan_checkpoint(fire_at(4095), far, T.start_state(far), 60, choose="bogus")
 
 
 def test_unreachable_unit_stays_for_every_mode():

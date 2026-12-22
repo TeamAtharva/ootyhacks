@@ -5,8 +5,15 @@ __pycache__/
 *.pyc
 .venv/
 .pytest_cache/
+# Datasets, organizer archives and raw/processed data are never committed.
 /data/
 /models/
+*.zip
+*.parquet
+*.tif
+*.tiff
+datasets_all.zip
+FINAL_ALL_DATASETS.zip
 .claude/settings.local.json
 *.db*
 

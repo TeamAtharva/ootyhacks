@@ -73,8 +73,8 @@ C. PREBUILT COPY ON THE TEAM MACHINE (no downloads needed)
 =====================================================================
 DEM, WorldCover, OSM roads and 2012-2025 weather for all six patches, plus Nilgiris
 FIRMS 2012-2016 and the MCD64A1 and Atlas clips, about 580 MB in total.
-Folders: C:\Users\Som Praneeth\fireline-data\raw\patches\{patch}\  and
-         C:\Users\Som Praneeth\Documents\ooty_hacks\data\raw\
+Folders: <local-user>\fireline-data\raw\patches\{patch}\  and
+         <local-user>\Documents\ooty_hacks\data\raw\
 Upload as a private Kaggle dataset if you want to skip the downloads.
 
 =====================================================================

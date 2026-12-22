@@ -86,7 +86,7 @@ flowchart LR
 
 **Outcome of the plan:**
 - S1–S5, P1–P5, N1–N4 are implemented (commits `126985a`–`c68f4e5`). Tests exist; in the audit environment after installing `torch`/`lightgbm`/`rasterio`/`pyarrow`, `tests/test_ps1_input.py tests/test_ps1_tactical.py tests/test_ui/test_map.py tests/test_ps1_forecast.py` gave **41 passed** and `tests/test_features.py tests/test_dataset.py` gave **7 passed**; full `tests` remains blocked by missing `ortools` (`test_crew.py`) and `fastapi` (`test_api/test_api.py`).
-- C1–C5 are implemented in `synthetic.py` and `forecast_eval.py`, but the full unseen-fire run did **not** finish, so no measured hidden-fire result exists.
+- C1-C5 are implemented in `synthetic.py` and `forecast_eval.py`; the synthetic unseen-fire run was measured on 22 Dec (`docs/ps1_blackout/synthetic_scores.json`, synthetic-only evidence). Truth from a second real fire is still missing.
 - C6 (`wind.py`) is implemented but not used in the saved model.
 - M5 image reader was added in `c96c46e`, but its unit bug means image input does not work end to end.
 - Organizer questions were answered on 22 Dec (deadline 24 Dec, no fixed format, own crew logic allowed, offline core). Scoring metric and ignition-cell use remain `TODO: confirm`.

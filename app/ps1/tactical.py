@@ -101,6 +101,8 @@ def plan_checkpoint(forecast, resources, state, now_min, choose="greedy", rng=No
     (mean + lower-tail CVaR of treated cells that catch fire). All policies share the same
     arrival window, capacity, cooldown and no-double-treatment rule.
     """
+    if choose not in ("greedy", "nearest", "random", "cvar"):
+        raise ValueError(f"unknown choose: {choose}")
     if choose in ("random", "cvar") and rng is None:
         raise ValueError(f"choose={choose!r} needs rng")
     p = _grid(forecast)
@@ -134,8 +136,6 @@ def plan_checkpoint(forecast, resources, state, now_min, choose="greedy", rng=No
                     best_score, target = score, t
             if target is None:
                 continue
-        else:
-            raise ValueError(f"unknown choose: {choose}")
         cells = footprint(target, r.capacity_cells)
         cells = cells[p[cells] > 0]
         dispatches.append({
