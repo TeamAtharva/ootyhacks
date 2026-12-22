@@ -71,3 +71,101 @@ def test_zero_positives_excluded_only_from_pr_auc():
         assert summary["mean_brier"][key] == .125
     empty = summarize(pred, truth, ["SYN006"])
     assert all(v is None for v in empty["mean_pr_auc"].values())
+
+
+def test_output_path_is_anchored_and_override_is_local(tmp_path, monkeypatch):
+    from pathlib import Path
+    from app.ps1.neural_spread.evaluate import output_path
+    root = Path(__file__).resolve().parents[1]
+    monkeypatch.chdir(tmp_path)
+    assert output_path() == root / "docs/ps1_blackout/outputs/neural_spread.json"
+    assert output_path("custom.json") == tmp_path / "custom.json"
+    assert output_path(tmp_path / "run.json") == tmp_path / "run.json"
+
+
+def test_parameter_match_and_original_control():
+    from app.ps1.neural_spread.expanded import capacity_unet
+
+    def size(factory):
+        return sum(p.numel() for p in factory(67).parameters() if p.requires_grad)
+
+    assert size(small_unet) == 491364
+    assert size(ResNet18UNet) == 919796
+    assert abs(size(capacity_unet) / size(ResNet18UNet) - 1) < .002
+
+
+def test_sensor_controls_ignore_truth_and_rock():
+    from app.ps1.neural_spread.controls import sensor_baselines
+    f = pd.DataFrame({"cell_id": list("abcd"), "cutoff_step": 3,
+                      "ev_max3": [.8, 0., .9, 0.], "ev_cum_strong": [1, 0, 2, 1]})
+    mask = np.array([[True, True], [False, True]])
+    p = sensor_baselines(f, mask)
+    assert p["persistence"].burning_now.tolist() == [1, 0, 0, 0]
+    assert p["persistence"].affected_now.tolist() == [1, 0, 0, 1]
+    assert not p["persistence"][list(TARGETS[2:])].to_numpy().any()
+    d = p["distance"]
+    assert d.new_affected_6[1] > d.new_affected_3[1] > 0
+    assert not d.new_affected_6.iloc[[0, 2, 3]].any()
+    empty = sensor_baselines(f.assign(ev_max3=0), mask)
+    assert not empty["distance"].new_affected_6.any()
+
+
+def test_corruption_is_paired_and_deterministic():
+    from app.ps1.neural_spread.controls import packets
+    frame = pd.DataFrame({"scenario_id": "SYN014", "cell_id": [f"C{i:04d}" for i in range(256)],
+                          "cutoff_step": 0, "burning_now": 0, "affected_now": 0})
+    normal, light, heavy = (packets(frame, 14, level) for level in ("standard", "light", "heavy"))
+    pd.testing.assert_frame_equal(heavy, packets(frame, 14, "heavy"))
+    assert heavy.packet_id.duplicated().sum() > light.packet_id.duplicated().sum()
+    originals = [df.drop_duplicates("packet_id").reset_index(drop=True) for df in (normal, light, heavy)]
+    for df, extra in zip(originals, (0, 1, 3)):
+        assert df.cell_id.equals(originals[0].cell_id)
+        assert (df.available_step == originals[0].available_step + extra).all()
+    assert originals[2].thermal_value.isna().sum() > originals[1].thermal_value.isna().sum()
+    assert (originals[2].thermal_value == -999).any()
+
+
+def test_platt_requires_validation_rows_and_preserves_constraints():
+    from app.ps1.neural_spread.metrics import calibrate, fit_platt, reliability
+    labels = pd.DataFrame({"scenario_id": "val", "cell_id": list("abcd"), "cutoff_step": 1,
+                           "burnable": [1, 1, 1, 0]})
+    pred = labels.drop(columns="burnable")
+    for t in TARGETS:
+        labels[t] = [0, 0, 1, 0]
+        pred[t] = [.1, .5, .8, .9]
+    labels["new_affected_3"] = 0
+    with pytest.raises(ValueError):
+        fit_platt(pred, labels, ["val"], ["val"])
+    with pytest.raises(ValueError):
+        fit_platt(pred, labels.assign(scenario_id="test"), ["val"], ["test"])
+    params = fit_platt(pred, labels, ["val"], ["test"])
+    assert params["new_affected_3"] is None
+    terrain = pd.DataFrame({"cell_id": list("abcd"), "land_cover": ["forest"] * 3 + ["rock"]})
+    out = calibrate(pred, params, terrain)
+    assert (out.new_affected_6 >= out.new_affected_3).all()
+    assert (out.affected_now >= out.burning_now).all()
+    assert not out.loc[3, list(TARGETS)].any()
+    raw = reliability(pred, labels)
+    assert raw["burning_now"]["ece"] == pytest.approx((.1 + .5 + .2) / 3)
+
+
+def test_paired_metrics_exclude_nulls_and_count_strict_wins():
+    from app.ps1.neural_spread.metrics import compare, calibration_gate
+
+    def scores(ap, brier):
+        return {"fires": {str(i): {t: dict(positives=int(a is not None), pr_auc=a, brier=b)
+                                   for t in TARGETS} for i, (a, b) in enumerate(zip(ap, brier))},
+                "mean_pr_auc": dict.fromkeys(TARGETS, np.mean(ap[1:])),
+                "mean_brier": dict.fromkeys(TARGETS, np.mean(brier))}
+
+    raw = scores([None, .3, .5], [.1, .2, .3])
+    other = scores([None, .2, .6], [.1, .4, .2])
+    compare({"m7": raw, "other": other})
+    stats = other["across_fires"]["burning_now"]
+    assert stats["positive_fires"] == stats["pr_auc"]["n"] == 2
+    assert stats["pr_auc"]["m7_wins"] == 1
+    assert stats["brier"]["n"] == 3 and stats["brier"]["ties"] == 1
+    assert stats["pr_auc"]["leave_one_fire_out_margin_range"] == pytest.approx([-.1, .1])
+    assert not calibration_gate(raw, other)["all_targets"]
+    assert not calibration_gate(raw, scores([None, .2, .4], [.1, .1, .1]))["all_targets"]
+    assert calibration_gate(raw, scores([None, .3, .5], [.1, .1, .1]))["all_targets"]

@@ -25,7 +25,12 @@ import replay
 import synthetic
 import train
 
-OUTPUT = Path("docs/ps1_blackout/outputs/neural_spread.json")
+ROOT = Path(__file__).resolve().parents[3]
+OUTPUT = ROOT / "docs/ps1_blackout/outputs/neural_spread.json"
+
+
+def output_path(out=None):
+    return OUTPUT if out is None else Path(out).expanduser().resolve()
 
 
 def split(train_ids, test_ids):
@@ -41,12 +46,12 @@ def generate(tables, train_ids, test_ids, seed):
     rule = synthetic.fit_spread_rule(history, sorted(history.scenario_id.unique())[::5])
     rows = []
     for i, name in zip([*train_ids, *test_ids], names + held):
-        synthetic.add_fire(tables, rows, rule, name, 1000 * seed + i)
+        synthetic.add_fire(tables, rows, rule, name, 1000 * seed + i, cutoffs=synthetic.CUTOFFS)
     truth = pd.concat(rows, ignore_index=True)
     return names, held, truth, {k: v for k, v in rule.items() if k != "model"}
 
 
-def frames(tables, truth, names, bundle, device, baselines=None):
+def frames(tables, truth, names, bundle, device, baselines=None, simple=False):
     grids, masks, labels, keys = [], [], [], []
     for name in names:
         for step in synthetic.CUTOFFS:
@@ -57,12 +62,17 @@ def frames(tables, truth, names, bundle, device, baselines=None):
             grids.append(grid)
             masks.append(features.burnable(snap["terrain"]).reshape(64, 64))
             keys.append(f[["cell_id", "cutoff_step"]].assign(scenario_id=name))
-            if baselines is None:
+            if truth is not None:
                 t = truth[(truth.scenario_id == name) & (truth.cutoff_step == step)].sort_values("cell_id")
                 if not np.array_equal(t.cell_id, f.cell_id):
                     raise ValueError("training cell order mismatch")
                 labels.append(t[list(TARGETS)].to_numpy().T.reshape(4, 64, 64))
-            else:
+            if baselines is not None:
+                if simple:
+                    from .controls import sensor_baselines
+                    controls = sensor_baselines(f, masks[-1])
+                    for tag, df in controls.items():
+                        baselines.setdefault(tag, []).append(df.assign(scenario_id=name))
                 blend = forecast.predict_snapshot(snap, bundle)
                 physics = replay.physics_forecast(snap, bundle["ignition"])
                 # Native 3-head CNN needs an external affected estimate for unconditional spread.
@@ -99,9 +109,12 @@ def summarize(pred, truth, held):
     return summary
 
 
-def run(data, device, seed, steps, members):
+def run(data, device, seed, steps, members, *, expanded=False, cal01=False):
     started = time.perf_counter()
-    train_ids, test_ids = list(range(6)), list(range(6, 10))
+    if expanded:
+        train_ids, val_ids, test_ids = list(range(10)), list(range(10, 14)), list(range(14, 22))
+    else:
+        train_ids, val_ids, test_ids = list(range(6)), [], list(range(6, 10))
     seeds = list(range(seed, seed + members))
     torch.set_num_threads(4)
     torch.backends.cudnn.benchmark = False
@@ -109,8 +122,10 @@ def run(data, device, seed, steps, members):
     torch.manual_seed(seed)
     np.random.seed(seed)
     tables = clean.read_tables(data)
-    names, held, truth, rule = generate(tables, train_ids, test_ids, seed)
-    config = dict(train=names, test=held, seed=seed, seeds=seeds, cutoffs=list(synthetic.CUTOFFS),
+    names, other, truth, rule = generate(tables, train_ids, val_ids + test_ids, seed)
+    validation, held = other[:len(val_ids)], other[len(val_ids):]
+    config = dict(train=names, validation=validation, test=held, seed=seed, seeds=seeds,
+                  cutoffs=list(synthetic.CUTOFFS),
                   steps_per_seed=steps, batch=BATCH, crop=CROP, learning_rate=LR,
                   model_class="ResNet18UNet", width=16, comparator="models.make_unet (four heads)",
                   blend_config=models.FULL, device=str(device), cuda_available=torch.cuda.is_available(),
@@ -127,6 +142,12 @@ def run(data, device, seed, steps, members):
                   models={})
     training = truth[truth.scenario_id.isin(names)]
     bundle = train.fit(tables, training, names, seed)
+    if expanded:
+        from .expanded import evaluate_expanded
+        print("Full blend fitted. Building paired grids.", flush=True)
+        evaluate_expanded(result, tables, truth, bundle, device, data, cal01)
+        result["runtime_seconds"] = round(time.perf_counter() - started, 3)
+        return result
     x, mask, y, _ = frames(tables, training, names, bundle, device)
     baselines = {}
     tx, tm, _, keys = frames(tables, None, held, bundle, device, baselines)
@@ -144,16 +165,23 @@ def run(data, device, seed, steps, members):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data", type=Path, default=Path("data/ps1"))
+    parser.add_argument("--data", type=Path, default=ROOT / "data/ps1")
+    parser.add_argument("--out", type=Path, help="Report path (default relative to repository root)")
+    parser.add_argument("--expanded", action="store_true", help="10 train / 4 calibration / 8 test fires")
+    parser.add_argument("--cal01", action="store_true", help="Separate one-off CAL01 check in expanded mode")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--steps", type=int, default=600)
     parser.add_argument("--members", type=int, default=5)
     args = parser.parse_args()
     if min(args.steps, args.members) <= 0:
         parser.error("steps and members must be positive")
+    if args.cal01 and not args.expanded:
+        parser.error("--cal01 requires --expanded")
+    out = output_path(args.out)
     result = run(args.data, torch.device("cuda" if torch.cuda.is_available() else "cpu"),
-                 args.seed, args.steps, args.members)
-    OUTPUT.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+                 args.seed, args.steps, args.members, expanded=args.expanded, cal01=args.cal01)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     for tag, row in result["models"].items():
         print(tag, row["mean_pr_auc"], row["mean_brier"])
-    print(f"{OUTPUT.as_posix()} runtime_seconds={result['runtime_seconds']}")
+    print(f"{out.name} runtime_seconds={result['runtime_seconds']}")
