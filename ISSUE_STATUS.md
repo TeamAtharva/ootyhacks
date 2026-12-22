@@ -1,20 +1,50 @@
 # Issue status
 
-Snapshot: 20 December 2026. All four issues in `Saireddy21072007/ooty_hacks` were read with their bodies and comments. The latest updates are in UTC. Issues #2–#4 have no comments; issue #1 has a long discussion, so its final comment is treated as the latest scope signal rather than the earlier proposals.
+Snapshot: 22 December 2026. The original issue set was reviewed against the current PS1 architecture. Useful beyond-PS1 work was rewritten as new, tailored issues rather than reopening stale descriptions. See [issue workflow](ISSUE_WORKFLOW.md) for ownership, interfaces, dependencies, and the dataset-scope screenshot.
 
-| Issue | GitHub state / latest update | Current interpretation and next action |
+## Core PS1 delivery
+
+| Issue | Status | Scope |
 |---|---|---|
-| [#1 — Division of responsibilities](https://github.com/Saireddy21072007/ooty_hacks/issues/1) | Closed; updated 20 Dec 01:37 UTC. Final comment: 19 Dec 19:15 UTC. | The thread records a research/code versus compute/execution handoff, but ownership is still marked for confirmation in the retained team notes. Its final comment asks to expand beyond Nilgiris to six forest/biome patches, with Nilgiris primary, aligned data, and biome-stratified/leave-one-biome-out evaluation. Carry the expansion into planning; do not treat the older N1–N5 research proposal as approved implementation. |
-| [#2 — MODIS MCD64A1 and Global Fire Atlas](https://github.com/Saireddy21072007/ooty_hacks/issues/2) | Open; updated 20 Dec 01:37 UTC; no comments. | No coverage counts, maps, file sizes, reproducible download steps, or recommendation are recorded in the thread. Evaluate both against FIRMS on Nilgiris first, preserve quality/date uncertainty, report their related provenance, and keep bulky downloads outside Git. |
-| [#3 — ML model suggestions](https://github.com/Saireddy21072007/ooty_hacks/issues/3) | Open; updated 20 Dec 01:56 UTC; no comments. | TerraMind and Perceiver IO are suggestions, with a prior Naive Bayes + Monte Carlo experience mentioned; there are no project-specific benchmarks or agreed adoption decision. The later #4 recommendation and its reported CPU pilots take precedence for the near-term baseline. |
-| [#4 — CPU model handoff on six datasets](https://github.com/Saireddy21072007/ooty_hacks/issues/4) | Open; updated 20 Dec 03:05 UTC; no comments. | Latest actionable request: run the linked `fireline-ml-handoff` pipeline against the six datasets, using `FIRELINE_DATA` and `--ndws-dir` as needed, then post scores or blockers. The issue recommends LightGBM + TreeSHAP for daily risk and neighborhood LightGBM for next-day spread, with matched comparisons against XGBoost/blends and persistence/distance/U-Net/physics residual. Reported validation-pilot numbers are issue evidence, not yet reconciled with this local checkout. |
+| [#12 - Core and extension roadmap](https://github.com/TeamAtharva/ootyhacks/issues/12) | Open | Parent context and current work split. |
+| [#13 - CPU-only packet snapshots](https://github.com/TeamAtharva/ootyhacks/issues/13) | Open | Cutoff-safe packet ingestion; no local GPU required. |
+| [#14 - State reconstruction and forecasts](https://github.com/TeamAtharva/ootyhacks/issues/14) | Open | PS1 state estimates and CAL01 30/60-minute forecast evaluation. |
+| [#2 - Tactical simulation and crew policies](https://github.com/TeamAtharva/ootyhacks/issues/2) | Open | Constrained unit simulation and policy comparisons; absorbs #3. |
+| [#15 - Offline replay and packaging](https://github.com/TeamAtharva/ootyhacks/issues/15) | Open | Offline CLI, integration checks, and ten blind checkpoints. |
 
-## Reconciliation notes
+These four implementation tracks can start with fixtures. #13 -> #14 -> #2 is the main handoff; #15 integrates all three and can begin with fixture-based setup in parallel.
 
-- #4 is later than #3 and recommends CPU-first boosted-tree baselines. Do not switch to TerraMind/Perceiver or make the earlier physics-residual U-Net the default without a matched benchmark.
-- The final #1 comment's six-patch cross-biome request is later than the older four-region/Nilgiris-only planning inside the project notes. Keep the existing four-region results identified as such; they are not six-biome validation.
-- The #4 issue links to code at commit `4b61f36488b42a882b19a488eac7a94a55a36cb6`, including `app/risk/compare.py`, `app/risk/explain.py`, and `app/spread/ndws.py`. Those files are not part of the local source snapshot migrated to `ootyhacks`; treat the handoff as a separate checkout/run until reconciled.
-- Earlier #1 discussion surfaced durable caveats: FIRMS is a sparse point-observation label; NDWS is US-only with channels that cannot all be reproduced locally; dispatch scores are circular without out-of-sample or real-event evaluation; and there are no measured ignition causes or field dispatch outcomes. The proposed N1–N5 response (physics-residual U-Net, calibration/conformal checks, CVaR, cross-model evaluation, and land-cover rate fitting) remains an optional research direction, not a settled build plan.
-- The #1 thread discusses Adaption Labs usage and credit targets, but platform and rubric claims remain unresolved. Confirm them only if the team chooses to pursue that integration. Likewise, confirm the current two-person ownership split without relying on older planning dates.
-- An internal proposal recommends a grounded Adaptive Data dataset, Tiny AutoScientist SFT, hosted inference stack, and offline checkpoint. It remains proposed until the team confirms platform terms, credits, model minimums, and event rubric value; do not report credits, generated quality scores, or fine-tuned model benchmarks as earned results.
-- This snapshot reflects the source issue state when retrieved. Recheck the live threads before treating open work as current.
+## Beyond-PS1 value-add work
+
+These intentionally exceed the secret mission's minimum and are not release gates for PS1. The team's stance is that the extra work gives the project an edge and is not wasted effort; the issues target transfer, reliability, stronger evidence, and a more transparent demo.
+
+| Issue | Status | Scope |
+|---|---|---|
+| [#19 - Multi-biome data foundation](https://github.com/TeamAtharva/ootyhacks/issues/19) | Open | Nilgiris plus verified, geographically distinct forest/biome patches; addresses the South-India-only question in the team screenshot. |
+| [#20 - Cross-biome transfer evaluation](https://github.com/TeamAtharva/ootyhacks/issues/20) | Open | Held-out patch evaluation and matched baselines; depends on #19's data contract. |
+| [#21 - Prediction trust and calibration](https://github.com/TeamAtharva/ootyhacks/issues/21) | Open | Validation-only calibration, held-out coverage, uncertainty, and low-support behavior. |
+| [#22 - Typed offline stage APIs](https://github.com/TeamAtharva/ootyhacks/issues/22) | Open | Separate API boundary for available stage outputs and future clients. |
+| [#23 - Grounded explanation evaluation](https://github.com/TeamAtharva/ootyhacks/issues/23) | Open | Provider-neutral evaluation cases for provenance, numeric faithfulness, uncertainty, and unsupported claims; no model training/GPU. |
+| [#18 - Satellite/CV evidence fusion](https://github.com/TeamAtharva/ootyhacks/issues/18) | Open | Feasibility-gated imagery evidence; no unsupported real-time claim or unvalidated fusion. |
+| [#17 - Transparent 2D map UI](https://github.com/TeamAtharva/ootyhacks/issues/17) | Open | Model evidence, provenance, actual individual performance, and only validated weights. |
+
+## Closed history and replacements
+
+| Closed issue(s) | Current disposition |
+|---|---|
+| [#5](https://github.com/TeamAtharva/ootyhacks/issues/5) | Tailored successor: [#19](https://github.com/TeamAtharva/ootyhacks/issues/19). |
+| [#4](https://github.com/TeamAtharva/ootyhacks/issues/4) | Tailored successor: [#20](https://github.com/TeamAtharva/ootyhacks/issues/20). |
+| [#6](https://github.com/TeamAtharva/ootyhacks/issues/6) | Tailored successor: [#21](https://github.com/TeamAtharva/ootyhacks/issues/21). |
+| [#11](https://github.com/TeamAtharva/ootyhacks/issues/11) | Tailored successor: [#22](https://github.com/TeamAtharva/ootyhacks/issues/22). |
+| [#9](https://github.com/TeamAtharva/ootyhacks/issues/9) | Expanded by [#17](https://github.com/TeamAtharva/ootyhacks/issues/17); old UI ticket remains closed to avoid duplicate ownership. |
+| [#7](https://github.com/TeamAtharva/ootyhacks/issues/7) | Remains closed: NDWS is US-only/next-day and poorly matched to the tactical task; [#18](https://github.com/TeamAtharva/ootyhacks/issues/18) investigates a better-fitted imagery path. |
+| [#3](https://github.com/TeamAtharva/ootyhacks/issues/3) | Consolidated into [#2](https://github.com/TeamAtharva/ootyhacks/issues/2). |
+| [#8](https://github.com/TeamAtharva/ootyhacks/issues/8) | Tailored provider-neutral successor: [#23](https://github.com/TeamAtharva/ootyhacks/issues/23); AdaptionAI-specific dataset/training requirements were removed. |
+| [#1](https://github.com/TeamAtharva/ootyhacks/issues/1), [#10](https://github.com/TeamAtharva/ootyhacks/issues/10), [#16](https://github.com/TeamAtharva/ootyhacks/issues/16) | Remain closed: platform-specific strategy/SFT and the unimplemented multi-model router lack confirmed terms or held-out evidence for a current task. |
+
+## Guardrails
+
+- Keep PS1 blind replay and regional research claims separate.
+- Preserve a CPU path; #13 specifically requires no local GPU.
+- Keep raw data and organizer archives outside Git; record licenses, provenance, coverage, and missingness.
+- Treat all outputs as decision support/scenarios, not operational dispatch or guaranteed forecasts.

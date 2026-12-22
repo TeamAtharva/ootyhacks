@@ -1,5 +1,7 @@
 # Wildfire Pipeline: Workflow Diagram
 
+> Historical pre-PS1 proposal. The open issues listed below are brainstormed gaps from that architecture, not current GitHub tasks. Use root `ISSUE_STATUS.md` and `ISSUE_WORKFLOW.md` for current issue status.
+
 ## Goal
 
 Four tasks, one GUI:

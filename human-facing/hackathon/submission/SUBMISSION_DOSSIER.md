@@ -128,7 +128,9 @@ Raw files stay outside Git under `data/`. Full source, processing and known gaps
 
 Six forest patches span different climates: Nilgiris (11.1 to 12.0 N, 76.0 to 77.2 E), Kumaon (Uttarakhand), Simlipal (Central India), Kutai, Blue Mountains and Wood Buffalo. The Nilgiris grid has 98 by 129 cells at 1 km, with 10,656 wildland cells. Its terrain spans 0 to 2,632 m. Land cover is 63% tree, 19% grass, 14% crop and 2% built-up. Local data is 67,753 mapped road ways and 1,032 named places.
 
-### 7.2 Burned-area cross-check (preliminary, issue #2)
+### 7.2 Burned-area cross-check (preliminary historical research)
+
+The earlier issue-number reference for this cross-check belonged to a pre-migration tracker; current TeamAtharva issue #2 is tactical simulation. The measurement below remains preliminary research evidence.
 
 Fire detections are the weakest link in our labels. MCD64A1 and the Global Fire Atlas can be read for the Nilgiris with no login or key: MCD64A1 through the Planetary Computer, the Atlas by range reads from Zenodo. The fetch script is `research/fetch_burned_area.py`; MCD64A1 is complete for 2012 to 2016 (60 months) and the four Atlas raster layers are clipped for the same years. The Atlas ignition table did not download yet.
 

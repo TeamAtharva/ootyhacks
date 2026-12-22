@@ -1,46 +1,27 @@
-# Roadmap
+# Roadmap: PS1 plus beyond-mission extensions
 
-Priorities are ordered to reduce uncertainty before adding model complexity. Recheck the live issues as work evolves.
+The offline PS1 scenario remains the minimum deliverable. The team's stance is that going beyond PS1's requirements gives the project an edge and is not wasted effort; scoped extensions target generalization, trust, and demo quality without blocking the mission. See [issue workflow](ISSUE_WORKFLOW.md) for the Mermaid handoff map and [issue status](ISSUE_STATUS.md) for live states.
 
-## 1. Reproduce the latest CPU handoff
+## Core PS1
 
-Run the workflow requested in [issue #4](https://github.com/Saireddy21072007/ooty_hacks/issues/4) on the six datasets and post the scores or blockers to that thread.
+The core pipeline reconstructs fire state from late/conflicting packets on a 64x64 grid (100 m cells, 10-minute steps), forecasts new growth at 30 and 60 minutes, and evaluates constrained response units. Enforce `available_step <= cutoff_step` at every checkpoint, keep replay offline and CPU-capable, and do not claim official scoring/output compliance before confirmation.
 
-- Use the issue-linked `fireline-ml-handoff` checkout and point `FIRELINE_DATA` at the `raw` and `processed` directories; provide `--ndws-dir` if needed.
-- Record environment, dataset/split counts, commands, metrics, and any missing files or format mismatches.
-- Reconcile the handoff commit with the migrated `ootyhacks` code before copying or promoting its newer modules.
-- Compare risk LightGBM, XGBoost, and fixed blends on identical time and region folds; compare spread persistence, distance, matched-input U-Net, and neighborhood LightGBM. Keep test sets untouched.
+Core issues: [#13](https://github.com/TeamAtharva/ootyhacks/issues/13) packet snapshots (CPU-only), [#14](https://github.com/TeamAtharva/ootyhacks/issues/14) state/forecasts, [#2](https://github.com/TeamAtharva/ootyhacks/issues/2) tactical/crew policies, and [#15](https://github.com/TeamAtharva/ootyhacks/issues/15) offline replay.
 
-**Exit condition:** reproducible results and a clear statement of which reported pilots are independently confirmed. Do not select TerraMind/Perceiver or a neural architecture until it wins a fair, matched comparison.
+## Beyond-PS1 extensions
 
-## 2. Close the reference-data gap
+Going beyond the task is worthwhile when it yields measurable, honest evidence. These tracks are optional to PS1 completion and can start with fixtures:
 
-Complete [issue #2](https://github.com/Saireddy21072007/ooty_hacks/issues/2) with a Nilgiris pilot for MODIS MCD64A1 and Global Fire Atlas.
+1. **Dataset breadth:** [#19](https://github.com/TeamAtharva/ootyhacks/issues/19) creates a shared dataset from Nilgiris and verified distinct patches. Do not restrict the work to South India alone; verify actual biome/forest type and data support. The screenshot motivating this scope is retained at `docs/figures/biome-data-scope.png`.
+2. **Transfer evidence:** [#20](https://github.com/TeamAtharva/ootyhacks/issues/20) uses fixed leave-one-patch-out folds and matched baselines; it depends on #19's data contract.
+3. **Trust:** [#21](https://github.com/TeamAtharva/ootyhacks/issues/21) evaluates validation-only calibration, held-out coverage, uncertainty, and low-support behavior.
+4. **Integration and experience:** [#22](https://github.com/TeamAtharva/ootyhacks/issues/22) exposes typed offline stage APIs. [#23](https://github.com/TeamAtharva/ootyhacks/issues/23) adds provider-neutral grounded explanation tests; [#17](https://github.com/TeamAtharva/ootyhacks/issues/17) uses the APIs for a transparent map and model evidence panel. All can start with fixtures.
+5. **Independent imagery evidence:** [#18](https://github.com/TeamAtharva/ootyhacks/issues/18) evaluates satellite/vision data and fusion only after documenting latency, revisit, coverage, license, and held-out value. Avoid calling the data real-time without evidence.
 
-- Report spatial/date match tolerances, quality flags, coverage and event counts, download method, sizes, one example map, limitations, and a recommendation.
-- Treat Global Fire Atlas as derived from MCD64A1, not as independent confirmation.
-- Keep bulky raw data outside Git; confirm data terms and attribution before redistribution.
+## Evidence and safety gates
 
-**Exit condition:** the team can decide whether either source provides usable independent spread/calibration evidence.
-
-## 3. Implement and evaluate the six-patch expansion
-
-Carry forward the final scope request in [issue #1](https://github.com/Saireddy21072007/ooty_hacks/issues/1): Nilgiris remains the primary hilly testbed, with representative tropical evergreen, tropical deciduous, temperate, boreal/conifer, and mountainous patches.
-
-- Verify active-fire availability, named forest/biome, exact bounding box, and FIRMS counts for each patch.
-- Align FIRMS, GLO-30 terrain, daily Open-Meteo weather/FWI, WorldCover, and OSM roads/settlements to one documented grid and units.
-- Resolve missing seasonal coverage and sparse/episodic labels before training.
-- Use biome-stratified training and leave-one-biome-out validation for risk and spread; publish per-biome counts and uncertainty, not only pooled scores.
-
-**Exit condition:** complete input coverage and a reproducible split; otherwise narrow claims rather than calling a partial run cross-biome validation.
-
-## 4. Promote only demonstrated improvements
-
-- Keep the calibrated risk-ranking baseline and disclose its dependence on recent fire detections.
-- Prefer greedy crew placement until an optimizer beats it on held-out scenarios and real-event reach/damage metrics.
-- Keep spread outputs explicitly scenario-based until an independent evaluation beats simple persistence/buffer baselines.
-- Consider uncertainty calibration, physics residuals, or additional model families only after their data gates and matched baselines pass.
-
-## Coordination / release gate
-
-The older project notes contain a research/code versus compute/execution handoff, but the latest owner availability is not reconfirmed. Assign each run in the issue thread, record exact commands and outputs, and update the status page only when evidence arrives. The merged repository is currently **private**; keep it private until the team has reviewed internal materials and confirmed redistribution permissions for any public release.
+- Keep PS1 CAL01 evidence separate from regional transfer and extension results.
+- Freeze splits before evaluation; do not use future packets, target labels, or held-out patches in training/calibration.
+- Report source coverage, missing labels, sample sizes, uncertainty, and negative results.
+- Do not display invented model weights or explanations. Mark candidate models that are unrun or lack independent validation.
+- Keep raw data and organizer archives outside Git. All crew/UI outputs are advisory scenarios, not real-world dispatch.

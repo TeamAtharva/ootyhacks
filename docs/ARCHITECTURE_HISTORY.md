@@ -19,7 +19,7 @@ All dates are commit dates from the local Git history (2026). "Implemented" mean
 | `1f88beb` | 2026-12-21 | Documentation refactor | Tightened problem, solution, dossier and dataset wording |
 | `001ebd2` | 2026-12-21 | PS1 brief, dataset zip, benchmark sheet | Added PS1 organizer materials under `docs/ps1_blackout/` |
 | `807e2da` | 2026-12-21 | Duplicate benchmark sheet at `docs/` root | Later deleted by `b1fae33`; canonical sheet lives under `docs/ps1_blackout/` |
-| `bd7aa62` | 2026-12-21 | Issue workflow and architecture suggestions | Added `ISSUE_WORKFLOW.md` (11 TeamAtharva issues) and `ARCHITECTURE_OVERHAUL.md` proposal |
+| `bd7aa62` | 2026-12-21 | Initial issue workflow and architecture suggestions | Added the first `ISSUE_WORKFLOW.md` (11 TeamAtharva issues) and `ARCHITECTURE_OVERHAUL.md` proposal; both issue scopes and extension map have since been reconciled with the PS1 pivot |
 | `63e98e7` | 2026-12-21 | "Final multi-model architecture for PS1" | Added `docs/FINAL_ARCHITECTURE.md`; proposed router/model pool |
 | `b1fae33` | 2026-12-22 | PS1 implementation, attachments, received archive | Added `app/ps1/` pipeline/results and `human-facing/archive/received_20261222/`, spreadsheets, pipeline notes |
 | `60ed002` | 2026-12-22 | M2 blend + CNN results | Added `docs/ps1_blackout/m2/` experiments and results |

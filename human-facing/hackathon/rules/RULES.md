@@ -40,4 +40,4 @@ These are defaults, not limits. The latest instruction from the team wins.
 ## Unconfirmed
 - The Resource Bank says "build at the venue". TODO: confirm.
 - The Resource Bank says "no project code before 1:30 PM". Our build window starts at 4:00 PM. TODO: confirm.
-- Issue #1 says 4,000 Adaption Labs credits must be used. TODO: confirm with the organisers.
+- A pre-pivot proposal in issue #1 mentioned using 4,000 Adaption Labs credits. That issue is closed and the platform requirement is unconfirmed; do not budget or claim credits without organizer confirmation.
