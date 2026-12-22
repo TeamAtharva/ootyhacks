@@ -1,5 +1,7 @@
 # Team
 
+Current PS1 assignments: [ONBOARDING.md section 4](../../../ONBOARDING.md#4-ps1-implementation-plan-who-builds-what).
+
 Historical, unconfirmed ownership proposal: Sai writes research/code; Praneeth runs GPU jobs and end-to-end tests. This was an earlier project discussion, not current TeamAtharva issue #1 (AdaptionAI, now closed), and it is not a confirmed assignment plan. Use the current GitHub issue owners for work; the core issue split is designed for four independent teammates, with #13 explicitly CPU-only for the work-laptop teammate.
 
 | Area | Owner |

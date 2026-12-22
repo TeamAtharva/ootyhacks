@@ -90,6 +90,10 @@ Latest retained numbers (burning_now / new_affected_3 / new_affected_6), from `d
 - No agent/UI/adapter/router exists.
 - `results.md`, `PS1_FULL_REPORT.md`, `results_explanation.md`, `EXPLAINER_MODELS_AND_DATASETS.md` inside `app/ps1/` are older pre-22-Dec copies; prefer `docs/ps1_blackout/reports/`.
 
+## Planned changes (not built)
+
+`load_snapshot` -> `predict_snapshot` (saved weights) -> `apply_constraints` -> `plan_checkpoint` -> output files, all run by `replay.py`. New placeholder files: `train.py`, `forecast.py`, `forecast_eval.py`, `synthetic.py`, `wind.py`, `source_trust.py`, `tactical.py`, `replay.py`. Owners and contracts: [ONBOARDING.md section 4](../../ONBOARDING.md#4-ps1-implementation-plan-who-builds-what).
+
 ## History
 
 PS1 task materials arrived in `001ebd2` (2026-12-21). The implementation and reports arrived in `b1fae33` (2026-12-22), with M2 experiments in `60ed002`, `e397662`, backup in `f32a4ad`, and reorganisation into `docs/ps1_blackout/{reports,pipeline,m1_cellular_automaton,m2_ml_blend,outputs,logs}` in `dab7a7a`. See `docs/ARCHITECTURE_HISTORY.md`.

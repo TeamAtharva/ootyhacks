@@ -93,7 +93,111 @@ ootyhacks/                          # git repo root
 
 ---
 
-## 4. Run Commands (Verified Against Code)
+## 4. PS1 Implementation Plan: Who Builds What
+
+**Goal:** one command turns any folder in the organizer CSV format into forecasts and a crew plan, on a CPU, with no internet.
+
+```text
+python app/ps1/replay.py --data <folder> --out <folder>      (target, not working yet)
+```
+
+### 4.1 Where we are (22 December 2026)
+
+- The best CAL01 scores come from experiment scripts. **No trained weights are saved**, so the best model cannot run on new input.
+- `predict.py`, the model router and the final blind prediction file exist only on Praneeth's laptop. Task P1 brings the useful parts here.
+- In a local audit, renaming a blind scenario, or giving CAL01 a new name, dropped the pipeline to the weaker physics fallback. Moving the checkpoints still returned answers for the old checkpoints.
+- Known impossible values in the local blind predictions: fire on rock cells, the 30-minute forecast above the 60-minute forecast (4.7% of rows), and burning above affected (9.6% of rows).
+- Every score comes from one fire (CAL01) that was also used for tuning. Treat the scores as optimistic.
+- Placeholder files exist for the tasks below. Each function raises `NotImplementedError`, and its tests are skipped until the owner enables them.
+
+### 4.2 Data contracts (agree first, change only by telling everyone)
+
+| Step | Function | Owner | Returns |
+|---|---|---|---|
+| 1 | `clean.load_snapshot(scenario_id, cutoff_step)` | Sai | dict: `scenario_id`, `cutoff_step`, `thermal`, `weather`, `terrain`, `resources`, `history`. Only packets with `available_step <= cutoff_step` |
+| 2 | `train.load(weights_dir)` | Praneeth | trained bundle, loadable on CPU |
+| 3 | `forecast.predict_snapshot(snapshot, bundle)` | Praneeth | one row per cell: `burning_now`, `affected_now`, `new_affected_3`, `new_affected_6` |
+| 4 | `forecast.apply_constraints(pred, terrain)` | Praneeth | same columns, impossible values removed |
+| 5 | `tactical.plan_checkpoint(forecast, resources, state, now_min)` | Sai | crew plan and updated unit state |
+| 6 | `replay.run(data_dir, out_dir)` | Niranjan | output files, and which model really ran |
+
+Scenarios, cutoffs and ignition cells must come from `scenario_catalog.csv` and `checkpoints.csv`, never from constants.
+
+### 4.3 Praneeth (Claude, GPU): the model, issue #14
+
+| Task | File | Done when |
+|---|---|---|
+| P1 | `app/ps1/` | The local-only code we still need is in this repo. The prediction lookup is not copied |
+| P2 | `app/ps1/train.py` | `fit`, `save` and `load` work, with a fixed seed. Weights load on a CPU |
+| P3 | `app/ps1/forecast.py` | Predicts an unseen scenario name and an unseen cutoff without retraining |
+| P4 | `app/ps1/forecast.py` | No fire on rock, 30 min <= 60 min, burning <= affected |
+| P5 | `app/ps1/stages.py` | Fire no longer wraps from one grid edge to the other (`np.roll`). CAL01 scores re-measured |
+
+Order: P1, P2, P3, P4, P5. **P2 and P3 are the critical path.**
+
+### 4.4 Chaitanya (Claude, GPU): evidence on unseen fires, issue #14
+
+| Task | File | Done when |
+|---|---|---|
+| C1 | `app/ps1/synthetic.py` | Spread rule fitted from `historical_transitions.csv` (120 scenarios), with some scenarios held out |
+| C2 | `app/ps1/synthetic.py` | Simulates varied fires on the 64x64 grid, 10-minute steps |
+| C3 | `app/ps1/synthetic.py` | Adds missing, duplicate and invalid readings like the organizer data |
+| C4 | `app/ps1/forecast_eval.py` | Scores (PR-AUC, Brier) and a reliability table (do 30% forecasts come true 30% of the time?) |
+| C5 | `app/ps1/forecast_eval.py` | Train on some fires, test on others, naive baseline beside it |
+| C6 | `app/ps1/wind.py` | Local wind per cell. Only after C1 to C5; keep it only if C5 improves |
+
+Label synthetic results as synthetic. They never replace the CAL01 numbers.
+
+### 4.5 Sai (Claude, no GPU): input and crew planning, issues #13 and #2
+
+| Task | File | Done when |
+|---|---|---|
+| S1 | `app/ps1/clean.py` | `load_snapshot` returns the contract above and never uses late packets. **Do this first, others need it** |
+| S2 | `app/ps1/clean.py` | Unknown units and dropped rows are reported, not silently guessed |
+| S3 | `app/ps1/source_trust.py` | Each sensor source gets a trust score that can fall over time |
+| S4 | `app/ps1/tactical.py` | Crew plan keeps unit positions between checkpoints and obeys `cooldown_min` |
+| S5 | `app/ps1/tactical.py` | Compared with nearest-first and random crews at equal budget |
+
+Also owns the research write-up: what crew actions mean, marked `TODO: confirm` until the organizers answer.
+
+### 4.6 Niranjan (OpenRouter API, GPU): replay and integration, issue #15
+
+| Task | File | Done when |
+|---|---|---|
+| N1 | `requirements.txt` | One pinned dependency list that installs in a fresh clone on Windows, including CPU PyTorch only if the final model needs it |
+| N2 | `app/ps1/replay.py` | `read_requests` gets scenarios, cutoffs and ignition cells from the input folder |
+| N3 | `app/ps1/replay.py` | `--data` and `--out` run the whole chain. Start with fake forecasts, swap in the real model after P3 |
+| N4 | `tests/test_ps1_replay.py` | Passes with internet off, a renamed scenario, moved cutoffs and thermal readings removed |
+
+These are small, well-specified tasks. OpenRouter routing is in [`AGENTS.md`](AGENTS.md): DeepSeek Flash to implement, GLM 5.3 Heavy for the final check.
+
+### 4.7 Steps to a working prototype
+
+| Step | What happens | Who |
+|---|---|---|
+| 1 | Send the organizer questions, deadline first (22 or 24 Dec) | Praneeth |
+| 2 | Put the organizer CSVs in `data/ps1/` (ignored by git) | Everyone |
+| 3 | Start S1, P1, C1 and N1 at the same time | Everyone |
+| 4 | Save trained weights (P2) and predict any snapshot (P3) | Praneeth |
+| 5 | Remove impossible values (P4) | Praneeth |
+| 6 | Crew plan with cooldown (S4) | Sai |
+| 7 | Join everything in `replay.py` (N2, N3) | Niranjan |
+| 8 | Pass the replay tests offline (N4). **This is the working prototype** | Niranjan |
+| 9 | Improve: synthetic fires, trust scores, calibration, local wind (C2 to C6, S3) | Chaitanya, Sai |
+| 10 | README, disclosure, submission checklist, demo recording | Everyone |
+
+If time runs out, ship step 8 and drop step 9.
+
+### 4.8 Do not
+
+- Return stored predictions as if a model had just run.
+- Start new model families or large dataset downloads before step 8.
+- Quote CAL01 scores without saying they come from one fire that was also used for tuning.
+- Edit another member's file without telling them.
+
+---
+
+## 5. Run Commands (Verified Against Code)
 
 ```powershell
 # Setup (Python 3.12, deps in requirements.txt)
@@ -125,7 +229,7 @@ python robust.py             # corruption test
 
 ---
 
-## 5. Evidence & Guardrails (Non-Negotiable)
+## 6. Evidence & Guardrails (Non-Negotiable)
 
 ### Evidence Separation
 - **PS1 CAL01 evidence** (`docs/ps1_blackout/reports/`, `outputs/`) ≠ **Mission 01 regional results** (`human-facing/research/results/`)
@@ -142,7 +246,7 @@ python robust.py             # corruption test
 
 ---
 
-## 6. Key Documents to Read First
+## 7. Key Documents to Read First
 
 | File | Purpose |
 |------|---------|
@@ -158,7 +262,7 @@ python robust.py             # corruption test
 
 ---
 
-## 7. Quick Cross-Verification Checklist
+## 8. Quick Cross-Verification Checklist
 
 When starting work on any issue, verify:
 
@@ -172,7 +276,7 @@ When starting work on any issue, verify:
 
 ---
 
-## 8. Staging Area
+## 9. Staging Area
 
 `../incoming/` (outside git) = drop zone for new files from team/organizers.  
 **Workflow**: drop → review for duplicates → move to canonical location → delete from incoming.  
