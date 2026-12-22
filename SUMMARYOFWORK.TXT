@@ -32,7 +32,8 @@ CONTENTS
 - Best measured skill at "which cells catch fire next": clearly better than doing
   nothing clever (about 0.52 and 0.66 against 0.17 and 0.26, see section 6).
 - All of that comes from ONE fire, which we also tuned on. Expect lower scores on
-  the judges' data. We have no score on an unseen fire yet.
+  the judges' data. Synthetic unseen-fire scores were measured on 22 Dec; we still
+  have no score on a second real fire.
 - The crew planner is still weak: Adaptive reaches about 7% of the cells that
   newly catch fire on physics-only forecasts and about 13% on saved-model
   forecasts (which are in-sample because the model was trained on CAL01). A
@@ -282,7 +283,8 @@ Finished and pushed
    internet: the trained model ran.
 
 Not finished
- - Score on unseen fires.
+ - Score on a second real fire (synthetic unseen-fire scores were measured 22 Dec;
+   see docs/ps1_blackout/README.md).
  - Router connected to the replay.
  - Image input working end to end.
  - Crew score on an unseen fire (CAL01 saved-model crew score is in-sample; CVaR did not beat Adaptive on CAL01).
@@ -346,7 +348,8 @@ Part                     Improve?  Suggestion
 M2 blend + CNN           NO        Do not tune more; we would fit CAL01 noise.
 Physics / ignition       NO        Plateau reached.
 M1                       NO        Keep as record.
-Unseen-fire evaluation   YES       Finish it; judges score predictive accuracy.
+Unseen-fire evaluation   YES       Synthetic fires measured 22 Dec; add a second real fire if available.
+                                  Judges score predictive accuracy.
 Router                   YES       Connect it to replay, or stop presenting it.
 Image reader (M5)        YES       Accept unit "norm"; test one image through.
 Crew planner             YES       Re-scored on CAL01 (physics-only and saved-model
@@ -359,7 +362,7 @@ Extra models (M3-M7,
 Wildfire-FM, FirePFN)    NO        No time and no way to prove a gain.
 
 Order of work until 24 December
- 1. Unseen synthetic fire scores (machine time, start now).
+ 1. Second real fire for unseen-fire validation (synthetic scores are done).
  2. Fix the image unit problem (small).
  3. Connect the router, or remove it from the pitch.
  4. Crew re-score and improvement.

@@ -61,7 +61,8 @@ ootyhacks/                          # git repo root
 │   │                         submission (DISCLOSURE, MISSION, checklist), reference, inputs, study
 │   ├── research/        → FINDINGS.md, LIMITATIONS.md, catalogs/, DATA_CARDS.md,
 │   │                         PRIOR_WORK.md, MODEL_COMBINATION.md, attachments/, results/
-│   └── archive/         → received_20261222/ (unique auditor items only)
+│   └── archive/         → received_20261222/ (unique auditor items only);
+│                            praneeth_laptop_20261222/ (older laptop snapshot, not maintained)
 ├── tests/                          # pytest suite (Mission 01 + PS1 fixtures + API/UI tests)
 └── ../incoming/                    # STAGING (outside git; at repo parent)
 ```

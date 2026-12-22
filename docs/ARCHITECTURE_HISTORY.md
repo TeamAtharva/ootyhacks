@@ -44,7 +44,11 @@ All dates are commit dates from the local Git history (2026). "Implemented" mean
 | `3f2b558` | 2026-12-22 | Add summary of work for the team | Added `SUMMARYOFWORK.TXT` (team-facing summary and known problems) |
 | `d203156` | 2026-12-22 | Add Mission 01 risk trust layer with synthetic-fixture tests | Added `app/risk/trust.py` (prior-shift + Platt calibration, conformal sets/intervals, OOD/low-support flags, report CLI) and `tests/test_risk_trust.py` (12 tests at this commit; 13 after the later audit fix); tests pass on synthetic fixtures, real-data report is blocked |
 | `532adfa` | 2026-12-22 | Document Mission 01 trust layer and blocked real-data measurement | Added `human-facing/research/results/trust_nilgiris.json` (`not_run_insufficient_data`, synthetic selftest labelled non-evidence) and updated findings, limitations, status and onboarding docs |
-| later 22 Dec follow-up | 2026-12-22 | Finish #21 trust reporting and blockers | `TrustLayer.evaluate` reports trusted/untrusted coverage for both `prior_shift` and `platt` (legacy Platt aliases kept); CLI defaults to `trust_report.json` for multi/all patches and `trust_{patch}.json` for one patch; reports include `build_prerequisites` with exact missing FIRMS files; `tests/test_risk_trust.py` 16 passed; real measurement still blocked (`trust_report.json` + single-patch `trust_nilgiris.json` remain `not_run_insufficient_data`) after installing `lightgbm`/`rasterio`/`pyarrow` |
+| `a49655d` | 2026-12-22 20:04:29 +0530 | Measure unseen synthetic-fire scores, hold out whole fires when training on several, update docs | Held-out scoring on synthetic fires (6 train / 4 test) written to `docs/ps1_blackout/synthetic_scores.json`; `train._out_of_fold` groups by whole fire when training on several fires; docs updated |
+| `4ae1a33` | 2026-12-22 20:07:56 +0530 | Re-score PS1 crew policies and add uncertainty-aware CVaR policy | Added CVaR policy (200 sampled futures, alpha 0.9, risk weight 0.5), `evaluate_policies`, CLI, 14 tactical tests and `docs/ps1_blackout/outputs/crew_policies.json`; CVaR lost to Adaptive on both physics-only and saved-model forecasts |
+| `27419f2` | 2026-12-22 20:39:50 +0530 | Archive laptop-only working files (snapshot, not maintained) | Added `human-facing/archive/praneeth_laptop_20261222/` (49 files, ~3.8 MB, including `wildfire_pipeline_multimodel.md`); older copies, not maintained |
+| `89aa099` | 2026-12-22 21:20:13 +0530 | Finish trust coverage breakdown, report naming and missing-input report | `TrustLayer.evaluate` reports trusted/untrusted coverage for both `prior_shift` and `platt` (legacy Platt aliases kept); CLI defaults to `trust_report.json` for multi/all patches and `trust_{patch}.json` for one patch; reports include `build_prerequisites` with exact missing FIRMS files; `tests/test_risk_trust.py` 16 passed; real measurement still blocked (`trust_report.json` + single-patch `trust_nilgiris.json` remain `not_run_insufficient_data`) after installing `lightgbm`/`rasterio`/`pyarrow` |
+| `ff2c195` | 2026-12-22 21:20:18 +0530 | Document finalized trust reporting and exact data blockers | Synced docs to the final trust report names, 16 tests, installed dependencies, and exact missing FIRMS file count (60/60 under `FIRELINE_DATA/raw/firms_country`) |
 
 ## 2. Architecture variants
 
@@ -60,7 +64,7 @@ All dates are commit dates from the local Git history (2026). "Implemented" mean
 
 - **Where:** `app/data/patches.py`, `fetch_patches.py`, `firms_check.py`; profile outputs in `human-facing/research/results/`.
 - **Scope:** Nilgiris plus Kutai, Simlipal, Blue Mountains, Wood Buffalo and Kumaon.
-- **Status:** patch definitions, FIRMS counts, partial raw-data downloads and a month-level profile exist. `app/data/dataset.py`, the unified xarray Dataset, and `app/eval/lobo.py` leave-one-biome-out training were never created.
+- **Status:** patch definitions, FIRMS counts, raw downloads and a month-level profile exist. `app/data/dataset.py` was added on 22 Dec (`7381a17`) and builds per-patch daily tables; leave-one-biome-out evaluation is implemented in `app/risk/transfer.py` and evaluated on six patches. The originally planned `app/eval/lobo.py` and a unified xarray Dataset were never created.
 - **Relationship to four-region variant:** the six patches are a **different inventory**. Do not describe the four-region transfer table as leave-one-biome-out over six patches, or vice versa. Both share only Nilgiris and the general pipeline.
 - **Proposal record:** `DECISIONS.md` (20 Dec entries) and `TASKS.md` record the six-patch plan; `ARCHITECTURE_OVERHAUL.md` argues for stronger data/calibration gates.
 
@@ -109,7 +113,7 @@ All dates are commit dates from the local Git history (2026). "Implemented" mean
 - **Implemented in:** `648cc5b`, `a35f8f0`, `fd4c682`, `c68f4e5` (2026-12-22).
 - **What it does:** `read_tables` → `adapt.adapt` → `build_snapshot` → `features.build` → `forecast.predict_snapshot` (Blend + CNN + isotonic; fallback to physics if weights fail) → `apply_constraints` → `tactical.plan_checkpoint` → `forecasts.csv`, `crew_plan.csv`, `run_info.json`.
 - **Supported command:** `python app/ps1/replay.py --data data/ps1 --out out`.
-- **Standing:** current supported path. `predict.py` and `mm` are experiment records; `source_trust.py` and `wind.py` are not used by the saved model; synthetic unseen-fire evaluation is not yet measured.
+- **Standing:** current supported path. `predict.py` and `mm` are experiment records; `source_trust.py` and `wind.py` are not used by the saved model; synthetic unseen-fire scores were measured on 22 Dec (`a49655d`, synthetic only, not the shipped weights).
 - **Architecture record:** [`app/ps1/ARCHITECTURE.md`](../app/ps1/ARCHITECTURE.md), [`app/ps1/mm/ARCHITECTURE.md`](../app/ps1/mm/ARCHITECTURE.md).
 
 ### 2.9 Six-patch patch-aware Mission 01 risk evaluation
@@ -133,6 +137,13 @@ All dates are commit dates from the local Git history (2026). "Implemented" mean
 - `docs/ps1_blackout/{FINAL_WORKFLOW_PLAN.md,PS1_PIPELINE_MAP.txt,ORGANIZER_QUESTIONS.md}`, `human-facing/hackathon/submission/MISSION.md`, `WHAT_ALL_YOU_NEED_TO_IMPROVE.md` (pre-fix audit snapshot), `SUMMARYOFWORK.TXT` (team summary, commit `3f2b558`).
 - These record planning/status, not runnable behaviour. `docs/FINAL_WORKFLOW_PLAN.md` section 7 supersedes earlier statuses in that file.
 
+### 2.12 Synthetic-fire evaluation and crew policy re-score (22 Dec 2026)
+
+- **Synthetic evaluation (`a49655d`):** `app/ps1/forecast_eval.py` + `synthetic.py`; full output `docs/ps1_blackout/synthetic_scores.json`. Trained on 6 synthetic fires and tested on 4 (one test fire, SYN006, had almost no fire). Mean PR-AUC trained blend: burning .339, affected .695, new 30 min .093, new 60 min .189; physics fallback .068/.641/.018/.036; no-skill base rate .028/.069/.010/.022. Synthetic only: same simulator/terrain, and the shipped weights are not what is scored.
+- **Crew policy re-score (`4ae1a33`):** `app/ps1/tactical.py` adds CVaR policy (200 sampled Bernoulli futures, alpha 0.9, risk weight 0.5) and `evaluate_policies` (10 seeds). `docs/ps1_blackout/outputs/crew_policies.json` is the current table. Physics-only: Adaptive 125/1,693 (~7%) vs CVaR 120.8 (108–129). Saved-model (in-sample, weights trained/tuned on CAL01): Adaptive 219 (~13%) vs CVaR 210.6 (199–221). CVaR is a negative result vs Adaptive.
+- **Laptop archive (`27419f2`):** `human-facing/archive/praneeth_laptop_20261222/` is a 49-file snapshot (~3.8 MB) of laptop-only files (including `wildfire_pipeline_multimodel.md` and a gzipped `router_weights.log.gz`). It is older, unmaintained and not a source of current numbers.
+- **Trust-layer follow-ups (`89aa099`, `ff2c195`):** `app/risk/trust.py` CLI default is now `trust_report.json` for multi/all patches and `trust_{patch}.json` for one patch; reports include `build_prerequisites` with exact missing FIRMS files; trusted/untrusted coverage is reported for both `prior_shift` and `platt`; 16 synthetic-fixture tests pass; real measurement remains blocked (`not_run_insufficient_data`).
+
 ## 3. Current architecture in one line
 
 For the runnable repository:
@@ -141,4 +152,4 @@ For the runnable repository:
 2. **Mission 01 six-patch extension:** `app/data/dataset.py` builds patch-aware tables → `app/risk/evaluate.py` and `app/risk/transfer.py` produce six-patch risk and LOBO results.
 3. **PS1 Blackout:** `app/ps1/replay.py` runs `clean/adapt → features/prior → saved Blend+CNN forecast → constraints → tactical crew planner` and writes forecasts, crew plan and run info; `app/api` serves the run read-only; `app/ui` builds an offline map. Experimental M1/M2 variants and retained outputs are under `docs/ps1_blackout/`.
 
-The live router, image input, saved-model synthetic evaluation, and Mission 01 agent/UI are not complete. Mission 01 Stage 2 trust code was added later on 22 Dec 2026 (`app/risk/trust.py`, fixture-tested; real six-patch measurement blocked), separate from PS1 calibration.
+The live router, image input working end to end, and Mission 01 agent/UI are not complete. Synthetic unseen-fire evaluation for the trained recipe is measured (synthetic only); Mission 01 Stage 2 trust code is in `app/risk/trust.py` (fixture-tested; real six-patch measurement blocked), separate from PS1 calibration.
