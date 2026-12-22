@@ -1,11 +1,11 @@
 """M2 CNN+blend ensemble test: honest LOCO on CAL01, rank-averages the blend v2 probabilities (m2_eval.run logic) with the U-Net (m2_cnn.train_predict).
-Run by hand: cd app/ps1 && python ../../m2/m2_cnn_blend.py. Called by nothing. Writes stdout only.
+Run by hand: cd app/ps1 && python ../../docs/ps1_blackout/m2_ml_blend/m2_cnn_blend.py. Called by nothing. Writes stdout only.
 No duplicate: m2_eval.run returns only mean PR, m2_cnn.py has CNN alone; neither combines predictions per cutoff.
 Data: same CAL01 frames as m2_cnn (columns cell_id, cutoff_step, burnable, affected_now, burning_now, new_affected_3/6 + features; cell_id 0..4095 row-major 64x64).
 User said: "make it better" / "goo yeaaa" (improve CNN baseline / CNN+blend ensemble; join only if > +.02 PR).
 """
 import sys, os, numpy as np, pandas as pd
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "..", "app", "ps1"))
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "app", "ps1"))
 import m2_boost as B, m2_blend as BL, m2_cnn as C
 from scipy.stats import rankdata
 from sklearn.isotonic import IsotonicRegression

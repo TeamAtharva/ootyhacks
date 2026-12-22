@@ -1,5 +1,5 @@
 """M2 blend: fit() = weighted average of bagged LightGBM + GPU MLP ensemble (+ optional ExtraTrees), on boost features; plugs into m2_eval.run (honest LOCO).
-Run by hand: cd app/ps1 && python ../../m2/m2_blend.py. Called by nothing. No duplicate: m2_eval has LGBM-only fits, m2_boost has features only.
+Run by hand: cd app/ps1 && python ../../docs/ps1_blackout/m2_ml_blend/m2_blend.py. Called by nothing. No duplicate: m2_eval has LGBM-only fits, m2_boost has features only.
 Reads frames from m2_eval.run (cols cell_id, cutoff_step, features, targets). Writes stdout only. User said: "make it best is what i asked do whatever u can change the model make architecutre best and betterm".
 """
 import sys, os, numpy as np, torch, torch.nn as nn

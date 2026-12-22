@@ -1,11 +1,11 @@
 """M2 CNN baseline: small U-Net on stacked 64x64 feature maps, honest leave-one-cutoff-out on CAL01 (train 4 frames, test the 5th).
 Purpose: test the standard grid-CNN approach against the LightGBM/MLP/ET blend; time-boxed ablation, not a replacement.
-Run by hand: cd app/ps1 && python ../../m2/m2_cnn.py. Called by nothing. Reads CAL01 via stages.load and m2_boost.boost_feats; writes stdout only.
+Run by hand: cd app/ps1 && python ../../docs/ps1_blackout/m2_ml_blend/m2_cnn.py. Called by nothing. Reads CAL01 via stages.load and m2_boost.boost_feats; writes stdout only.
 Heads: burning_now, new_affected_3, new_affected_6 (masked like m2_eval.run). Metric: mean PR-AUC over 5 held-out cutoffs.
 User said: "goo yeaaa" (go on the CNN baseline).
 """
 import sys, os, numpy as np, pandas as pd, torch, torch.nn as nn, torch.nn.functional as Fn
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "..", "app", "ps1"))
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "app", "ps1"))
 import m2_boost as B
 from sklearn.metrics import average_precision_score as AP
 from sklearn.preprocessing import QuantileTransformer

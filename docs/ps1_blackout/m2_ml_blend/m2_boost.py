@@ -1,5 +1,5 @@
 """M2 boost: adds state-estimate features (evidence time profile, cumulative strong counts, recency, distance to strong evidence, neighbour aggregates) and reruns the honest LOCO from m2_eval.run.
-Run by hand: cd app/ps1 && python ../../m2/m2_boost.py. Called by nothing. No duplicate: m2_eval.py only has spatial smoothing features, none from the evidence time series.
+Run by hand: cd app/ps1 && python ../../docs/ps1_blackout/m2_ml_blend/m2_boost.py. Called by nothing. No duplicate: m2_eval.py only has spatial smoothing features, none from the evidence time series.
 Reuses m2_eval.run (monkeypatching its add_feats) and prior.evidence(th, scn, cutoff)->E[cutoff+1,N,N]. Writes stdout only. User said (m01599): "make m1 and m2 the awsome period".
 """
 import sys, os, numpy as np

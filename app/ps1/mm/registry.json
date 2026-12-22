@@ -1,0 +1,78 @@
+{
+ "version": 1,
+ "note": "Router reads this. status: active = runs; skip = weights unavailable; pending = not built. Numbers = CAL01 leave-one-cutoff-out PR (new3/new6). Single fire, tuned on CAL01.",
+ "models": [
+  {
+   "id": "M1",
+   "name": "CA simulator (physics prior)",
+   "plugin": "plugins:m1_ca",
+   "needs": [
+    "thermal",
+    "weather",
+    "terrain"
+   ],
+   "status": "active",
+   "fallback": true,
+   "cal01": [
+    0.29,
+    0.42
+   ],
+   "weight": 0.0,
+   "weight_note": "CAL01 LOCO: w=.1 gives +.013/+.014 (<+.02 bar), w=.5 hurts (.490/.640 vs .522/.666). Fallback only."
+  },
+  {
+   "id": "M2",
+   "name": "LightGBM+boost blend + 30% augmented U-Net CNN, isotonic",
+   "plugin": "plugins:m2_blend_cnn",
+   "needs": [
+    "thermal",
+    "weather",
+    "terrain"
+   ],
+   "status": "active",
+   "cal01": [
+    0.547,
+    0.698
+   ],
+   "weight": 1.0
+  },
+  {
+   "id": "M3",
+   "name": "ASUFM",
+   "plugin": null,
+   "needs": [],
+   "status": "skip",
+   "reason": "weights unavailable"
+  },
+  {
+   "id": "M4",
+   "name": "eitanlebras U-Net",
+   "plugin": null,
+   "needs": [],
+   "status": "skip",
+   "reason": "HF repo not found"
+  },
+  {
+   "id": "M5",
+   "name": "image-to-grid reader",
+   "plugin": "m5_image.py",
+   "needs": [
+    "image"
+   ],
+   "status": "active",
+   "role": "input reader: image -> 64x64 grid -> thermal packets"
+  },
+  {
+   "id": "M6",
+   "name": "greedy crew",
+   "plugin": "crew.py",
+   "needs": [],
+   "status": "active",
+   "role": "downstream of forecast"
+  }
+ ],
+ "ensemble": {
+  "rule": "weighted mean of active models passing contract.validate, weights in registry; zero-weight models only used when all weighted models fail",
+  "calibrate": "isotonic"
+ }
+}

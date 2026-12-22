@@ -1,10 +1,10 @@
 """M2 experiments: LightGBM stage A/B + isotonic, LOCO on CAL01, with variants (seed bagging, params, extra features).
-Run by hand: cd app/ps1 && python ../../m2/m2_eval.py. Called by nothing else. No existing file serves this: app/ps1/pipeline.py main() is the fixed baseline; this copies its loop with a pluggable fit().
+Run by hand: cd app/ps1 && python ../../docs/ps1_blackout/m2_ml_blend/m2_eval.py. Called by nothing else. No existing file serves this: app/ps1/pipeline.py main() is the fixed baseline; this copies its loop with a pluggable fit().
 Reads CAL01 packets via stages.load(); writes only stdout. User said: "go m2".
 """
 import sys, os, numpy as np, pandas as pd, lightgbm as lgb
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "..", "app", "ps1"))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "app", "ps1"))
 from scipy.ndimage import maximum_filter, uniform_filter
 from sklearn.metrics import average_precision_score as AP, brier_score_loss as BR
 from sklearn.isotonic import IsotonicRegression

@@ -4,7 +4,7 @@ Reads CAL01 truth + BLIND thermal/weather/terrain via pipeline.load; writes cols
 User said: "ok nexct" (next pending: blind predictions stale vs improved M2).
 """
 import sys, numpy as np, pandas as pd
-sys.path.insert(0, "../../m2")
+sys.path.insert(0, "../m2_ml_blend")
 from pipeline import *
 import m2_boost as MB, m2_blend as BL
 from sklearn.isotonic import IsotonicRegression
