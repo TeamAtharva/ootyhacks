@@ -1,0 +1,963 @@
+{
+  "synthetic_only": true,
+  "config": {
+    "train": [
+      "SYN000",
+      "SYN001",
+      "SYN002",
+      "SYN003",
+      "SYN004",
+      "SYN005"
+    ],
+    "test": [
+      "SYN006",
+      "SYN007",
+      "SYN008",
+      "SYN009"
+    ],
+    "seed": 0,
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "cutoffs": [
+      18,
+      30,
+      42,
+      54,
+      66
+    ],
+    "steps_per_seed": 600,
+    "batch": 16,
+    "crop": 40,
+    "learning_rate": 0.002,
+    "model_class": "ResNet18UNet",
+    "width": 16,
+    "comparator": "models.make_unet (four heads)",
+    "blend_config": {
+      "bag": 5,
+      "lgb_trees": 300,
+      "et_trees": 300,
+      "mlp_epochs": 40,
+      "cnn_seeds": 5,
+      "cnn_steps": 600
+    },
+    "device": "cuda",
+    "cuda_available": true,
+    "device_name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+    "torch_version": "2.15.0+cu134",
+    "cuda_version": "13.4",
+    "python": "3.14.10",
+    "versions": {
+      "numpy": "2.5.4",
+      "pandas": "3.1.2",
+      "lightgbm": "4.7.0",
+      "scikit-learn": "1.10.0",
+      "scipy": "1.18.1"
+    },
+    "features": [
+      "DRONE_A_all_max",
+      "DRONE_A_all_mean",
+      "DRONE_A_all_n",
+      "DRONE_A_r3_max",
+      "DRONE_A_r3_mean",
+      "DRONE_A_r3_n",
+      "DRONE_A_r8_max",
+      "DRONE_A_r8_mean",
+      "DRONE_A_r8_n",
+      "DRONE_A_age",
+      "DRONE_B_all_max",
+      "DRONE_B_all_mean",
+      "DRONE_B_all_n",
+      "DRONE_B_r3_max",
+      "DRONE_B_r3_mean",
+      "DRONE_B_r3_n",
+      "DRONE_B_r8_max",
+      "DRONE_B_r8_mean",
+      "DRONE_B_r8_n",
+      "DRONE_B_age",
+      "SAT_A_all_max",
+      "SAT_A_all_mean",
+      "SAT_A_all_n",
+      "SAT_A_r3_max",
+      "SAT_A_r3_mean",
+      "SAT_A_r3_n",
+      "SAT_A_r8_max",
+      "SAT_A_r8_mean",
+      "SAT_A_r8_n",
+      "SAT_A_age",
+      "GROUND_A_all_max",
+      "GROUND_A_all_mean",
+      "GROUND_A_all_n",
+      "GROUND_A_r3_max",
+      "GROUND_A_r3_mean",
+      "GROUND_A_r3_n",
+      "GROUND_A_r8_max",
+      "GROUND_A_r8_mean",
+      "GROUND_A_r8_n",
+      "GROUND_A_age",
+      "nb_r3",
+      "nb_all",
+      "prior_b",
+      "prior_a",
+      "asm_b",
+      "asm_a",
+      "asm_b_nb",
+      "asm_new3",
+      "asm_new6",
+      "prior_b_nb",
+      "prior_a_nb",
+      "prior_new3",
+      "prior_new6",
+      "ev_last1",
+      "ev_max3",
+      "ev_max6",
+      "ev_max12",
+      "ev_mean6",
+      "ev_cum_strong",
+      "ev_cum_sum",
+      "ev_since_strong",
+      "ev_dist_recent",
+      "ev_dist_ever",
+      "ev_nb_max6_5",
+      "ev_nb_mean6_9",
+      "ev_nb_cum_5",
+      "ev_trend"
+    ]
+  },
+  "spread_rule": {
+    "pr_auc": 0.5346727533372306,
+    "base_rate": 0.19693918646798228,
+    "rows_tested": 2483
+  },
+  "positives": {
+    "SYN000": {
+      "burning_now": 666,
+      "affected_now": 2045,
+      "new_affected_3": 208,
+      "new_affected_6": 455
+    },
+    "SYN001": {
+      "burning_now": 86,
+      "affected_now": 364,
+      "new_affected_3": 39,
+      "new_affected_6": 72
+    },
+    "SYN002": {
+      "burning_now": 0,
+      "affected_now": 15,
+      "new_affected_3": 0,
+      "new_affected_6": 0
+    },
+    "SYN003": {
+      "burning_now": 581,
+      "affected_now": 1962,
+      "new_affected_3": 274,
+      "new_affected_6": 535
+    },
+    "SYN004": {
+      "burning_now": 303,
+      "affected_now": 1059,
+      "new_affected_3": 130,
+      "new_affected_6": 258
+    },
+    "SYN005": {
+      "burning_now": 702,
+      "affected_now": 2346,
+      "new_affected_3": 242,
+      "new_affected_6": 507
+    },
+    "SYN006": {
+      "burning_now": 0,
+      "affected_now": 5,
+      "new_affected_3": 0,
+      "new_affected_6": 0
+    },
+    "SYN007": {
+      "burning_now": 943,
+      "affected_now": 3032,
+      "new_affected_3": 299,
+      "new_affected_6": 674
+    },
+    "SYN008": {
+      "burning_now": 396,
+      "affected_now": 1086,
+      "new_affected_3": 179,
+      "new_affected_6": 387
+    },
+    "SYN009": {
+      "burning_now": 332,
+      "affected_now": 1256,
+      "new_affected_3": 105,
+      "new_affected_6": 212
+    }
+  },
+  "caveat": "Simulator-generated fires share spread assumptions. No real-fire evidence. CAL01 is one tuned fire. Native CNN borrows affected_now from the synthetic blend.",
+  "command": "python -m app.ps1.neural_spread.evaluate --data data/ps1 --seed 0 --steps 600 --members 5",
+  "models": {
+    "trained_blend": {
+      "fires": {
+        "SYN006": {
+          "burning_now": {
+            "pr_auc": null,
+            "baseline_pr_auc": 0.0,
+            "brier": 0.0006880101118360678,
+            "baseline_brier": 0.0,
+            "positives": 0,
+            "rows": 19450
+          },
+          "affected_now": {
+            "pr_auc": 0.0813872215552888,
+            "baseline_pr_auc": 0.0002570694087403599,
+            "brier": 0.006079655510801085,
+            "baseline_brier": 0.00025700332405944974,
+            "positives": 5,
+            "rows": 19450
+          },
+          "new_affected_3": {
+            "pr_auc": null,
+            "baseline_pr_auc": 0.0,
+            "brier": 0.00022412637793280734,
+            "baseline_brier": 0.0,
+            "positives": 0,
+            "rows": 19450
+          },
+          "new_affected_6": {
+            "pr_auc": null,
+            "baseline_pr_auc": 0.0,
+            "brier": 0.0009731126002961677,
+            "baseline_brier": 0.0,
+            "positives": 0,
+            "rows": 19450
+          }
+        },
+        "SYN007": {
+          "burning_now": {
+            "pr_auc": 0.36912607015011595,
+            "baseline_pr_auc": 0.04848329048843188,
+            "brier": 0.03688849450069012,
+            "baseline_brier": 0.046132661031846205,
+            "positives": 943,
+            "rows": 19450
+          },
+          "affected_now": {
+            "pr_auc": 0.9208306341394679,
+            "baseline_pr_auc": 0.15588688946015425,
+            "brier": 0.03825727009148632,
+            "baseline_brier": 0.1315861671545919,
+            "positives": 3032,
+            "rows": 19450
+          },
+          "new_affected_3": {
+            "pr_auc": 0.0988034771226842,
+            "baseline_pr_auc": 0.015372750642673521,
+            "brier": 0.014396928079167853,
+            "baseline_brier": 0.015136429180351702,
+            "positives": 299,
+            "rows": 19450
+          },
+          "new_affected_6": {
+            "pr_auc": 0.19051305127282403,
+            "baseline_pr_auc": 0.03465295629820051,
+            "brier": 0.030573400563484735,
+            "baseline_brier": 0.03345212891799552,
+            "positives": 674,
+            "rows": 19450
+          }
+        },
+        "SYN008": {
+          "burning_now": {
+            "pr_auc": 0.37318063221055614,
+            "baseline_pr_auc": 0.020359897172236505,
+            "brier": 0.015469115482346743,
+            "baseline_brier": 0.01994537175937246,
+            "positives": 396,
+            "rows": 19450
+          },
+          "affected_now": {
+            "pr_auc": 0.8759932085957752,
+            "baseline_pr_auc": 0.05583547557840617,
+            "brier": 0.016671197349700836,
+            "baseline_brier": 0.05271787524533938,
+            "positives": 1086,
+            "rows": 19450
+          },
+          "new_affected_3": {
+            "pr_auc": 0.09765174972835879,
+            "baseline_pr_auc": 0.009203084832904884,
+            "brier": 0.008649174634244548,
+            "baseline_brier": 0.009118388062463241,
+            "positives": 179,
+            "rows": 19450
+          },
+          "new_affected_6": {
+            "pr_auc": 0.1888057192000813,
+            "baseline_pr_auc": 0.019897172236503856,
+            "brier": 0.017567651674385756,
+            "baseline_brier": 0.019501274773494757,
+            "positives": 387,
+            "rows": 19450
+          }
+        },
+        "SYN009": {
+          "burning_now": {
+            "pr_auc": 0.2762206652482701,
+            "baseline_pr_auc": 0.017069408740359896,
+            "brier": 0.013997150893589794,
+            "baseline_brier": 0.016778044025614423,
+            "positives": 332,
+            "rows": 19450
+          },
+          "affected_now": {
+            "pr_auc": 0.8812446441090519,
+            "baseline_pr_auc": 0.06457583547557841,
+            "brier": 0.019720168103512892,
+            "baseline_brier": 0.06040579694820943,
+            "positives": 1256,
+            "rows": 19450
+          },
+          "new_affected_3": {
+            "pr_auc": 0.07602175331140419,
+            "baseline_pr_auc": 0.005398457583547558,
+            "brier": 0.005123363336120232,
+            "baseline_brier": 0.005369314239266196,
+            "positives": 105,
+            "rows": 19450
+          },
+          "new_affected_6": {
+            "pr_auc": 0.1741315770520072,
+            "baseline_pr_auc": 0.010899742930591259,
+            "brier": 0.009767876344173112,
+            "baseline_brier": 0.010780938534638285,
+            "positives": 212,
+            "rows": 19450
+          }
+        }
+      },
+      "mean_pr_auc": {
+        "burning_now": 0.33950912253631405,
+        "affected_now": 0.689863927099896,
+        "new_affected_3": 0.09082566005414906,
+        "new_affected_6": 0.18448344917497084
+      },
+      "mean_brier": {
+        "burning_now": 0.016760692747115682,
+        "affected_now": 0.020182072763875285,
+        "new_affected_3": 0.00709839810686636,
+        "new_affected_6": 0.014720510295584945
+      }
+    },
+    "physics_baseline": {
+      "fires": {
+        "SYN006": {
+          "burning_now": {
+            "pr_auc": null,
+            "baseline_pr_auc": 0.0,
+            "brier": 0.02763247632320112,
+            "baseline_brier": 0.0,
+            "positives": 0,
+            "rows": 19450
+          },
+          "affected_now": {
+            "pr_auc": 1.0,
+            "baseline_pr_auc": 0.0002570694087403599,
+            "brier": 0.21126482946573646,
+            "baseline_brier": 0.00025700332405944974,
+            "positives": 5,
+            "rows": 19450
+          },
+          "new_affected_3": {
+            "pr_auc": null,
+            "baseline_pr_auc": 0.0,
+            "brier": 0.006651172998647615,
+            "baseline_brier": 0.0,
+            "positives": 0,
+            "rows": 19450
+          },
+          "new_affected_6": {
+            "pr_auc": null,
+            "baseline_pr_auc": 0.0,
+            "brier": 0.024044529063637507,
+            "baseline_brier": 0.0,
+            "positives": 0,
+            "rows": 19450
+          }
+        },
+        "SYN007": {
+          "burning_now": {
+            "pr_auc": 0.11327074527574814,
+            "baseline_pr_auc": 0.04848329048843188,
+            "brier": 0.06597134169970173,
+            "baseline_brier": 0.046132661031846205,
+            "positives": 943,
+            "rows": 19450
+          },
+          "affected_now": {
+            "pr_auc": 0.6702367108625639,
+            "baseline_pr_auc": 0.15588688946015425,
+            "brier": 0.1698553048553573,
+            "baseline_brier": 0.1315861671545919,
+            "positives": 3032,
+            "rows": 19450
+          },
+          "new_affected_3": {
+            "pr_auc": 0.027687502490261147,
+            "baseline_pr_auc": 0.015372750642673521,
+            "brier": 0.022599251611735954,
+            "baseline_brier": 0.015136429180351702,
+            "positives": 299,
+            "rows": 19450
+          },
+          "new_affected_6": {
+            "pr_auc": 0.06181812558265566,
+            "baseline_pr_auc": 0.03465295629820051,
+            "brier": 0.05973425503735067,
+            "baseline_brier": 0.03345212891799552,
+            "positives": 674,
+            "rows": 19450
+          }
+        },
+        "SYN008": {
+          "burning_now": {
+            "pr_auc": 0.03706202966985073,
+            "baseline_pr_auc": 0.020359897172236505,
+            "brier": 0.050324225582995034,
+            "baseline_brier": 0.01994537175937246,
+            "positives": 396,
+            "rows": 19450
+          },
+          "affected_now": {
+            "pr_auc": 0.4007316066790767,
+            "baseline_pr_auc": 0.05583547557840617,
+            "brier": 0.1856222628471717,
+            "baseline_brier": 0.05271787524533938,
+            "positives": 1086,
+            "rows": 19450
+          },
+          "new_affected_3": {
+            "pr_auc": 0.01056725076346049,
+            "baseline_pr_auc": 0.009203084832904884,
+            "brier": 0.01934924694683197,
+            "baseline_brier": 0.009118388062463241,
+            "positives": 179,
+            "rows": 19450
+          },
+          "new_affected_6": {
+            "pr_auc": 0.021444324315281038,
+            "baseline_pr_auc": 0.019897172236503856,
+            "brier": 0.05659295174517643,
+            "baseline_brier": 0.019501274773494757,
+            "positives": 387,
+            "rows": 19450
+          }
+        },
+        "SYN009": {
+          "burning_now": {
+            "pr_auc": 0.05349471325991217,
+            "baseline_pr_auc": 0.017069408740359896,
+            "brier": 0.034356609049839074,
+            "baseline_brier": 0.016778044025614423,
+            "positives": 332,
+            "rows": 19450
+          },
+          "affected_now": {
+            "pr_auc": 0.4917898532856993,
+            "baseline_pr_auc": 0.06457583547557841,
+            "brier": 0.12994584565751977,
+            "baseline_brier": 0.06040579694820943,
+            "positives": 1256,
+            "rows": 19450
+          },
+          "new_affected_3": {
+            "pr_auc": 0.01413854014886129,
+            "baseline_pr_auc": 0.005398457583547558,
+            "brier": 0.010298760637984081,
+            "baseline_brier": 0.005369314239266196,
+            "positives": 105,
+            "rows": 19450
+          },
+          "new_affected_6": {
+            "pr_auc": 0.024970900314332405,
+            "baseline_pr_auc": 0.010899742930591259,
+            "brier": 0.029914769423264393,
+            "baseline_brier": 0.010780938534638285,
+            "positives": 212,
+            "rows": 19450
+          }
+        }
+      },
+      "mean_pr_auc": {
+        "burning_now": 0.06794249606850368,
+        "affected_now": 0.640689542706835,
+        "new_affected_3": 0.017464431134194307,
+        "new_affected_6": 0.0360777834040897
+      },
+      "mean_brier": {
+        "burning_now": 0.04457116316393424,
+        "affected_now": 0.1741720607064463,
+        "new_affected_3": 0.014724608048799903,
+        "new_affected_6": 0.04257162631735725
+      }
+    },
+    "native_cnn_with_blend_affected": {
+      "fires": {
+        "SYN006": {
+          "burning_now": {
+            "pr_auc": null,
+            "baseline_pr_auc": 0.0,
+            "brier": 0.0010435614321671984,
+            "baseline_brier": 0.0,
+            "positives": 0,
+            "rows": 19450
+          },
+          "affected_now": {
+            "pr_auc": 0.0813872215552888,
+            "baseline_pr_auc": 0.0002570694087403599,
+            "brier": 0.006629409714096262,
+            "baseline_brier": 0.00025700332405944974,
+            "positives": 5,
+            "rows": 19450
+          },
+          "new_affected_3": {
+            "pr_auc": null,
+            "baseline_pr_auc": 0.0,
+            "brier": 0.0011466446152096177,
+            "baseline_brier": 0.0,
+            "positives": 0,
+            "rows": 19450
+          },
+          "new_affected_6": {
+            "pr_auc": null,
+            "baseline_pr_auc": 0.0,
+            "brier": 0.0024891712520111776,
+            "baseline_brier": 0.0,
+            "positives": 0,
+            "rows": 19450
+          }
+        },
+        "SYN007": {
+          "burning_now": {
+            "pr_auc": 0.36602500826271706,
+            "baseline_pr_auc": 0.04848329048843188,
+            "brier": 0.04702819717296113,
+            "baseline_brier": 0.046132661031846205,
+            "positives": 943,
+            "rows": 19450
+          },
+          "affected_now": {
+            "pr_auc": 0.935160206268347,
+            "baseline_pr_auc": 0.15588688946015425,
+            "brier": 0.03356670846993513,
+            "baseline_brier": 0.1315861671545919,
+            "positives": 3032,
+            "rows": 19450
+          },
+          "new_affected_3": {
+            "pr_auc": 0.09996160456146194,
+            "baseline_pr_auc": 0.015372750642673521,
+            "brier": 0.020984457531414653,
+            "baseline_brier": 0.015136429180351702,
+            "positives": 299,
+            "rows": 19450
+          },
+          "new_affected_6": {
+            "pr_auc": 0.19259416422959907,
+            "baseline_pr_auc": 0.03465295629820051,
+            "brier": 0.04014570931327388,
+            "baseline_brier": 0.03345212891799552,
+            "positives": 674,
+            "rows": 19450
+          }
+        },
+        "SYN008": {
+          "burning_now": {
+            "pr_auc": 0.33104681324876484,
+            "baseline_pr_auc": 0.020359897172236505,
+            "brier": 0.02167398260878461,
+            "baseline_brier": 0.01994537175937246,
+            "positives": 396,
+            "rows": 19450
+          },
+          "affected_now": {
+            "pr_auc": 0.8791250866774427,
+            "baseline_pr_auc": 0.05583547557840617,
+            "brier": 0.017982856844741477,
+            "baseline_brier": 0.05271787524533938,
+            "positives": 1086,
+            "rows": 19450
+          },
+          "new_affected_3": {
+            "pr_auc": 0.09256565357553051,
+            "baseline_pr_auc": 0.009203084832904884,
+            "brier": 0.0121980359871121,
+            "baseline_brier": 0.009118388062463241,
+            "positives": 179,
+            "rows": 19450
+          },
+          "new_affected_6": {
+            "pr_auc": 0.19704582807121346,
+            "baseline_pr_auc": 0.019897172236503856,
+            "brier": 0.022231757086736158,
+            "baseline_brier": 0.019501274773494757,
+            "positives": 387,
+            "rows": 19450
+          }
+        },
+        "SYN009": {
+          "burning_now": {
+            "pr_auc": 0.28448707166893794,
+            "baseline_pr_auc": 0.017069408740359896,
+            "brier": 0.02177628696145683,
+            "baseline_brier": 0.016778044025614423,
+            "positives": 332,
+            "rows": 19450
+          },
+          "affected_now": {
+            "pr_auc": 0.8918641997922503,
+            "baseline_pr_auc": 0.06457583547557841,
+            "brier": 0.018530951107962733,
+            "baseline_brier": 0.06040579694820943,
+            "positives": 1256,
+            "rows": 19450
+          },
+          "new_affected_3": {
+            "pr_auc": 0.10159998396773967,
+            "baseline_pr_auc": 0.005398457583547558,
+            "brier": 0.008762687122079213,
+            "baseline_brier": 0.005369314239266196,
+            "positives": 105,
+            "rows": 19450
+          },
+          "new_affected_6": {
+            "pr_auc": 0.19054957917622248,
+            "baseline_pr_auc": 0.010899742930591259,
+            "brier": 0.01618435500544193,
+            "baseline_brier": 0.010780938534638285,
+            "positives": 212,
+            "rows": 19450
+          }
+        }
+      },
+      "mean_pr_auc": {
+        "burning_now": 0.32718629772680663,
+        "affected_now": 0.6968841785733322,
+        "new_affected_3": 0.09804241403491071,
+        "new_affected_6": 0.19339652382567832
+      },
+      "mean_brier": {
+        "burning_now": 0.022880507043842445,
+        "affected_now": 0.0191774815341839,
+        "new_affected_3": 0.010772956313953896,
+        "new_affected_6": 0.02026274816436579
+      }
+    },
+    "small_unet_4head": {
+      "fires": {
+        "SYN006": {
+          "burning_now": {
+            "pr_auc": null,
+            "baseline_pr_auc": 0.0,
+            "brier": 0.0013874244770535912,
+            "baseline_brier": 0.0,
+            "positives": 0,
+            "rows": 19450
+          },
+          "affected_now": {
+            "pr_auc": 0.2999124088800147,
+            "baseline_pr_auc": 0.0002570694087403599,
+            "brier": 0.0031688363113189645,
+            "baseline_brier": 0.00025700332405944974,
+            "positives": 5,
+            "rows": 19450
+          },
+          "new_affected_3": {
+            "pr_auc": null,
+            "baseline_pr_auc": 0.0,
+            "brier": 0.0008118404578120698,
+            "baseline_brier": 0.0,
+            "positives": 0,
+            "rows": 19450
+          },
+          "new_affected_6": {
+            "pr_auc": null,
+            "baseline_pr_auc": 0.0,
+            "brier": 0.002370860740782015,
+            "baseline_brier": 0.0,
+            "positives": 0,
+            "rows": 19450
+          }
+        },
+        "SYN007": {
+          "burning_now": {
+            "pr_auc": 0.3672025750390554,
+            "baseline_pr_auc": 0.04848329048843188,
+            "brier": 0.0364577609744596,
+            "baseline_brier": 0.046132661031846205,
+            "positives": 943,
+            "rows": 19450
+          },
+          "affected_now": {
+            "pr_auc": 0.9331625637924437,
+            "baseline_pr_auc": 0.15588688946015425,
+            "brier": 0.03129033176252305,
+            "baseline_brier": 0.1315861671545919,
+            "positives": 3032,
+            "rows": 19450
+          },
+          "new_affected_3": {
+            "pr_auc": 0.08770920997462782,
+            "baseline_pr_auc": 0.015372750642673521,
+            "brier": 0.0148082172944777,
+            "baseline_brier": 0.015136429180351702,
+            "positives": 299,
+            "rows": 19450
+          },
+          "new_affected_6": {
+            "pr_auc": 0.17463035421909834,
+            "baseline_pr_auc": 0.03465295629820051,
+            "brier": 0.030756807793561217,
+            "baseline_brier": 0.03345212891799552,
+            "positives": 674,
+            "rows": 19450
+          }
+        },
+        "SYN008": {
+          "burning_now": {
+            "pr_auc": 0.34535214994507113,
+            "baseline_pr_auc": 0.020359897172236505,
+            "brier": 0.01599284876378524,
+            "baseline_brier": 0.01994537175937246,
+            "positives": 396,
+            "rows": 19450
+          },
+          "affected_now": {
+            "pr_auc": 0.8676279978487175,
+            "baseline_pr_auc": 0.05583547557840617,
+            "brier": 0.015915418751918497,
+            "baseline_brier": 0.05271787524533938,
+            "positives": 1086,
+            "rows": 19450
+          },
+          "new_affected_3": {
+            "pr_auc": 0.08825437099591496,
+            "baseline_pr_auc": 0.009203084832904884,
+            "brier": 0.009127278396093046,
+            "baseline_brier": 0.009118388062463241,
+            "positives": 179,
+            "rows": 19450
+          },
+          "new_affected_6": {
+            "pr_auc": 0.16499264743776307,
+            "baseline_pr_auc": 0.019897172236503856,
+            "brier": 0.018225437441689786,
+            "baseline_brier": 0.019501274773494757,
+            "positives": 387,
+            "rows": 19450
+          }
+        },
+        "SYN009": {
+          "burning_now": {
+            "pr_auc": 0.28195520689831977,
+            "baseline_pr_auc": 0.017069408740359896,
+            "brier": 0.014573047803083074,
+            "baseline_brier": 0.016778044025614423,
+            "positives": 332,
+            "rows": 19450
+          },
+          "affected_now": {
+            "pr_auc": 0.8915888231521645,
+            "baseline_pr_auc": 0.06457583547557841,
+            "brier": 0.016614544749978623,
+            "baseline_brier": 0.06040579694820943,
+            "positives": 1256,
+            "rows": 19450
+          },
+          "new_affected_3": {
+            "pr_auc": 0.1567670221371694,
+            "baseline_pr_auc": 0.005398457583547558,
+            "brier": 0.005344413652414335,
+            "baseline_brier": 0.005369314239266196,
+            "positives": 105,
+            "rows": 19450
+          },
+          "new_affected_6": {
+            "pr_auc": 0.2378452397457157,
+            "baseline_pr_auc": 0.010899742930591259,
+            "brier": 0.010147337018929168,
+            "baseline_brier": 0.010780938534638285,
+            "positives": 212,
+            "rows": 19450
+          }
+        }
+      },
+      "mean_pr_auc": {
+        "burning_now": 0.3315033106274821,
+        "affected_now": 0.748072948418335,
+        "new_affected_3": 0.11091020103590406,
+        "new_affected_6": 0.19248941380085904
+      },
+      "mean_brier": {
+        "burning_now": 0.017102770504595376,
+        "affected_now": 0.016747282893934783,
+        "new_affected_3": 0.007522937450199288,
+        "new_affected_6": 0.015375110748740548
+      }
+    },
+    "m7": {
+      "fires": {
+        "SYN006": {
+          "burning_now": {
+            "pr_auc": null,
+            "baseline_pr_auc": 0.0,
+            "brier": 0.0006782517862802176,
+            "baseline_brier": 0.0,
+            "positives": 0,
+            "rows": 19450
+          },
+          "affected_now": {
+            "pr_auc": 0.40329671127128064,
+            "baseline_pr_auc": 0.0002570694087403599,
+            "brier": 0.0023987121006333353,
+            "baseline_brier": 0.00025700332405944974,
+            "positives": 5,
+            "rows": 19450
+          },
+          "new_affected_3": {
+            "pr_auc": null,
+            "baseline_pr_auc": 0.0,
+            "brier": 0.0003159483019790961,
+            "baseline_brier": 0.0,
+            "positives": 0,
+            "rows": 19450
+          },
+          "new_affected_6": {
+            "pr_auc": null,
+            "baseline_pr_auc": 0.0,
+            "brier": 0.0014729420567603532,
+            "baseline_brier": 0.0,
+            "positives": 0,
+            "rows": 19450
+          }
+        },
+        "SYN007": {
+          "burning_now": {
+            "pr_auc": 0.37832412262763776,
+            "baseline_pr_auc": 0.04848329048843188,
+            "brier": 0.03625430686377349,
+            "baseline_brier": 0.046132661031846205,
+            "positives": 943,
+            "rows": 19450
+          },
+          "affected_now": {
+            "pr_auc": 0.9349120357773546,
+            "baseline_pr_auc": 0.15588688946015425,
+            "brier": 0.03192841379315236,
+            "baseline_brier": 0.1315861671545919,
+            "positives": 3032,
+            "rows": 19450
+          },
+          "new_affected_3": {
+            "pr_auc": 0.09981821035963917,
+            "baseline_pr_auc": 0.015372750642673521,
+            "brier": 0.014436459441906635,
+            "baseline_brier": 0.015136429180351702,
+            "positives": 299,
+            "rows": 19450
+          },
+          "new_affected_6": {
+            "pr_auc": 0.17640031238695583,
+            "baseline_pr_auc": 0.03465295629820051,
+            "brier": 0.030777949818772476,
+            "baseline_brier": 0.03345212891799552,
+            "positives": 674,
+            "rows": 19450
+          }
+        },
+        "SYN008": {
+          "burning_now": {
+            "pr_auc": 0.36605918426220596,
+            "baseline_pr_auc": 0.020359897172236505,
+            "brier": 0.015574651718582275,
+            "baseline_brier": 0.01994537175937246,
+            "positives": 396,
+            "rows": 19450
+          },
+          "affected_now": {
+            "pr_auc": 0.88200879709542,
+            "baseline_pr_auc": 0.05583547557840617,
+            "brier": 0.01555098359099024,
+            "baseline_brier": 0.05271787524533938,
+            "positives": 1086,
+            "rows": 19450
+          },
+          "new_affected_3": {
+            "pr_auc": 0.08203994354504143,
+            "baseline_pr_auc": 0.009203084832904884,
+            "brier": 0.00884319207197575,
+            "baseline_brier": 0.009118388062463241,
+            "positives": 179,
+            "rows": 19450
+          },
+          "new_affected_6": {
+            "pr_auc": 0.1649182094193148,
+            "baseline_pr_auc": 0.019897172236503856,
+            "brier": 0.018451324979023517,
+            "baseline_brier": 0.019501274773494757,
+            "positives": 387,
+            "rows": 19450
+          }
+        },
+        "SYN009": {
+          "burning_now": {
+            "pr_auc": 0.2815581465552081,
+            "baseline_pr_auc": 0.017069408740359896,
+            "brier": 0.013801707354438633,
+            "baseline_brier": 0.016778044025614423,
+            "positives": 332,
+            "rows": 19450
+          },
+          "affected_now": {
+            "pr_auc": 0.8883144046398359,
+            "baseline_pr_auc": 0.06457583547557841,
+            "brier": 0.017116158056825842,
+            "baseline_brier": 0.06040579694820943,
+            "positives": 1256,
+            "rows": 19450
+          },
+          "new_affected_3": {
+            "pr_auc": 0.15375642595351152,
+            "baseline_pr_auc": 0.005398457583547558,
+            "brier": 0.005166645788317031,
+            "baseline_brier": 0.005369314239266196,
+            "positives": 105,
+            "rows": 19450
+          },
+          "new_affected_6": {
+            "pr_auc": 0.25678429617925247,
+            "baseline_pr_auc": 0.010899742930591259,
+            "brier": 0.010440531541284097,
+            "baseline_brier": 0.010780938534638285,
+            "positives": 212,
+            "rows": 19450
+          }
+        }
+      },
+      "mean_pr_auc": {
+        "burning_now": 0.341980484481684,
+        "affected_now": 0.7771329871959727,
+        "new_affected_3": 0.11187152661939737,
+        "new_affected_6": 0.19936760599517436
+      },
+      "mean_brier": {
+        "burning_now": 0.016577229430768652,
+        "affected_now": 0.016748566885400443,
+        "new_affected_3": 0.007190561401044628,
+        "new_affected_6": 0.015285687098960112
+      }
+    }
+  },
+  "runtime_seconds": 1142.071
+}

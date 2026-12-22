@@ -1,0 +1,159 @@
+"""Run from the repository root with python -m app.ps1.neural_spread.evaluate."""
+import argparse
+import json
+import platform
+import sys
+import time
+from importlib.metadata import version
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import torch
+
+from .fit import BATCH, CROP, LR, ensemble
+from .model import ResNet18UNet, TARGETS, small_unet
+
+# Legacy PS1 modules import one another by bare name.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import clean
+import features
+import forecast
+import forecast_eval
+import models
+import replay
+import synthetic
+import train
+
+OUTPUT = Path("docs/ps1_blackout/outputs/neural_spread.json")
+
+
+def split(train_ids, test_ids):
+    ids = [*train_ids, *test_ids]
+    if not train_ids or not test_ids or len(set(ids)) != len(ids):
+        raise ValueError("fire lists must be nonempty, unique and disjoint")
+    return [[f"SYN{i:03d}" for i in group] for group in (train_ids, test_ids)]
+
+
+def generate(tables, train_ids, test_ids, seed):
+    names, held = split(train_ids, test_ids)
+    history = tables["historical_transitions"]
+    rule = synthetic.fit_spread_rule(history, sorted(history.scenario_id.unique())[::5])
+    rows = []
+    for i, name in zip([*train_ids, *test_ids], names + held):
+        synthetic.add_fire(tables, rows, rule, name, 1000 * seed + i)
+    truth = pd.concat(rows, ignore_index=True)
+    return names, held, truth, {k: v for k, v in rule.items() if k != "model"}
+
+
+def frames(tables, truth, names, bundle, device, baselines=None):
+    grids, masks, labels, keys = [], [], [], []
+    for name in names:
+        for step in synthetic.CUTOFFS:
+            snap = clean.build_snapshot(tables, name, step)
+            f, _ = features.build(snap, bundle["ignition"])
+            raw = np.nan_to_num(f[bundle["f1"]].to_numpy(np.float32))
+            grid = bundle["cnn_scale"].transform(raw).reshape(64, 64, -1).transpose(2, 0, 1)
+            grids.append(grid)
+            masks.append(features.burnable(snap["terrain"]).reshape(64, 64))
+            keys.append(f[["cell_id", "cutoff_step"]].assign(scenario_id=name))
+            if baselines is None:
+                t = truth[(truth.scenario_id == name) & (truth.cutoff_step == step)].sort_values("cell_id")
+                if not np.array_equal(t.cell_id, f.cell_id):
+                    raise ValueError("training cell order mismatch")
+                labels.append(t[list(TARGETS)].to_numpy().T.reshape(4, 64, 64))
+            else:
+                blend = forecast.predict_snapshot(snap, bundle)
+                physics = replay.physics_forecast(snap, bundle["ignition"])
+                # Native 3-head CNN needs an external affected estimate for unconditional spread.
+                cnn = models.predict_cnn(bundle["cnn"], grid)
+                native = blend[["cell_id", "cutoff_step", "affected_now"]].copy()
+                for target, values in zip(models.HEADS, cnn):
+                    native[target] = values.ravel()
+                    if target.startswith("new_"):
+                        native[target] *= 1 - native.affected_now
+                native = forecast.apply_constraints(native, snap["terrain"])
+                for tag, df in (("trained_blend", blend), ("physics_baseline", physics),
+                                ("native_cnn_with_blend_affected", native)):
+                    baselines.setdefault(tag, []).append(df.assign(scenario_id=name))
+
+    def tensor(items):
+        return torch.as_tensor(np.stack(items), device=device, dtype=torch.float32)
+    return tensor(grids), tensor(masks), tensor(labels) if labels else None, pd.concat(keys, ignore_index=True)
+
+
+def summarize(pred, truth, held):
+    scores = {}
+    for name in held:
+        p = pred[pred.scenario_id == name]
+        if not np.isfinite(p[list(TARGETS)]).all().all():
+            raise ValueError(f"non-finite predictions on {name}")
+        scores[name] = forecast_eval.score(p, truth[truth.scenario_id == name])
+    summary = {"fires": scores}
+    for metric in ("pr_auc", "brier"):
+        means = {}
+        for target in TARGETS:
+            valid = [s[target][metric] for s in scores.values() if s[target][metric] is not None]
+            means[target] = float(np.mean(valid)) if valid else None
+        summary["mean_" + metric] = means
+    return summary
+
+
+def run(data, device, seed, steps, members):
+    started = time.perf_counter()
+    train_ids, test_ids = list(range(6)), list(range(6, 10))
+    seeds = list(range(seed, seed + members))
+    torch.set_num_threads(4)
+    torch.backends.cudnn.benchmark = False
+    torch.backends.cudnn.deterministic = True
+    torch.manual_seed(seed)
+    np.random.seed(seed)
+    tables = clean.read_tables(data)
+    names, held, truth, rule = generate(tables, train_ids, test_ids, seed)
+    config = dict(train=names, test=held, seed=seed, seeds=seeds, cutoffs=list(synthetic.CUTOFFS),
+                  steps_per_seed=steps, batch=BATCH, crop=CROP, learning_rate=LR,
+                  model_class="ResNet18UNet", width=16, comparator="models.make_unet (four heads)",
+                  blend_config=models.FULL, device=str(device), cuda_available=torch.cuda.is_available(),
+                  device_name=torch.cuda.get_device_name(0) if device.type == "cuda" else "CPU",
+                  torch_version=str(torch.__version__), cuda_version=torch.version.cuda,
+                  python=platform.python_version(),
+                  versions={p: version(p) for p in ("numpy", "pandas", "lightgbm", "scikit-learn", "scipy")})
+    print(json.dumps(config), flush=True)
+    pos = truth[truth.burnable == 1].groupby("scenario_id")[list(TARGETS)].sum().astype(int)
+    result = dict(synthetic_only=True, config=config, spread_rule=rule, positives=pos.to_dict("index"),
+                  caveat="Simulator-generated fires share spread assumptions. No real-fire evidence. "
+                         "CAL01 is one tuned fire. Native CNN borrows affected_now from the synthetic blend.",
+                  command="python -m app.ps1.neural_spread.evaluate " + " ".join(sys.argv[1:]),
+                  models={})
+    training = truth[truth.scenario_id.isin(names)]
+    bundle = train.fit(tables, training, names, seed)
+    x, mask, y, _ = frames(tables, training, names, bundle, device)
+    baselines = {}
+    tx, tm, _, keys = frames(tables, None, held, bundle, device, baselines)
+    config["features"] = bundle["f1"]
+    for tag, rows in baselines.items():
+        result["models"][tag] = summarize(pd.concat(rows, ignore_index=True), truth, held)
+    for tag, factory in (("small_unet_4head", small_unet), ("m7", ResNet18UNet)):
+        pred = ensemble(factory, x, y, mask, tx, tm, seeds, steps)
+        frame = keys.copy()
+        frame[list(TARGETS)] = pred.transpose(0, 2, 3, 1).reshape(-1, 4)
+        result["models"][tag] = summarize(frame, truth, held)
+    result["runtime_seconds"] = round(time.perf_counter() - started, 3)
+    return result
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data", type=Path, default=Path("data/ps1"))
+    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--steps", type=int, default=600)
+    parser.add_argument("--members", type=int, default=5)
+    args = parser.parse_args()
+    if min(args.steps, args.members) <= 0:
+        parser.error("steps and members must be positive")
+    result = run(args.data, torch.device("cuda" if torch.cuda.is_available() else "cpu"),
+                 args.seed, args.steps, args.members)
+    OUTPUT.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+    for tag, row in result["models"].items():
+        print(tag, row["mean_pr_auc"], row["mean_brier"])
+    print(f"{OUTPUT.as_posix()} runtime_seconds={result['runtime_seconds']}")
