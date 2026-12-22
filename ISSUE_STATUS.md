@@ -1,6 +1,6 @@
 # Issue Status
 
-**Snapshot:** 22 December 2026 (#21 trust update; prior docs snapshot `3f2b558`).
+**Snapshot:** 22 December 2026 (#2 crew update and #21 trust update; prior docs snapshot `3f2b558`).
 **Full reference:** [ONBOARDING.md](ONBOARDING.md) has ownership, contracts, commands and evidence separation. [ISSUE_WORKFLOW.md](ISSUE_WORKFLOW.md) has the dependency map. [ROADMAP.md](ROADMAP.md) has remaining priorities.
 
 ## Core PS1 delivery
@@ -10,7 +10,7 @@
 | [#12 - Core and extension roadmap](https://github.com/TeamAtharva/ootyhacks/issues/12) | Open (parent) | Context and work split | No code |
 | [#13 - CPU-only packet snapshots](https://github.com/TeamAtharva/ootyhacks/issues/13) | Implemented & fixture-tested | `clean.load_snapshot`/`build_snapshot`, `adapt.py`: late packets excluded; renamed columns/units/sensors, missing optional tables and smaller grids handled with warnings; unknown units reported | New sensor names map to the 4 trained source slots; grids >64x64 rejected |
 | [#14 - State reconstruction and forecasts](https://github.com/TeamAtharva/ootyhacks/issues/14) | Implemented; CAL01 and synthetic unseen-fire scores measured separately | Saved weights in `app/ps1/weights/` (Blend + CNN), `train.py`, `forecast.predict_snapshot`, `apply_constraints`, `forecast_eval.py` | One real fire, tuned on it. Synthetic scores are not real-fire evidence. `source_trust.py` and `wind.py` are not used by the model and their effect is untested |
-| [#2 - Tactical simulation and crew policies](https://github.com/TeamAtharva/ootyhacks/issues/2) | Implemented & fixture-tested | `tactical.py`: position carry-over, `cooldown_min`, capacity, 36-min arrival window; compares No Action/Random/Nearest/Greedy/Adaptive | Adaptive reaches 125 of 1,693 newly affected cells (~7%) on CAL01 physics-only forecasts. CVaR not included. Crew logic is our assumption, allowed by organizers; advice only |
+| [#2 - Tactical simulation and crew policies](https://github.com/TeamAtharva/ootyhacks/issues/2) | Implemented & evaluated on CAL01 | `tactical.py`: position carry-over, `cooldown_min`, capacity, 36-min arrival window; compares No Action/Random/Nearest/Greedy/Adaptive plus uncertainty-aware CVaR (200 sampled Bernoulli futures, alpha 0.9, risk weight 0.5); `evaluate_policies` 10-seed summary; CLI `python app/ps1/tactical.py --data data/ps1 --out docs/ps1_blackout/outputs/crew_policies.json`. Physics-only: Adaptive 125/1,693 (~7%), CVaR 120.8 (108-129); saved-model (in-sample, weights trained/tuned on CAL01): Adaptive 219 (~13%), CVaR 210.6 (199-221) | CVaR is a negative result vs Adaptive on both physics-only and saved-model forecasts (beats Random/Nearest/Greedy). CAL01 only and saved-model scores in-sample/optimistic. Crew logic is our assumption, allowed by organizers; advice only |
 | [#15 - Offline replay and packaging](https://github.com/TeamAtharva/ootyhacks/issues/15) | Implemented & fixture-tested | `python app/ps1/replay.py --data data/ps1 --out out` → `forecasts.csv`, `crew_plan.csv`, `run_info.json`; visible `physics_fallback`; reads checkpoints/scenarios from input | Clean install on another machine not verified in this audit; full offline run is reported by the team, not independently re-run here |
 | [#22 - Typed offline stage APIs](https://github.com/TeamAtharva/ootyhacks/issues/22) | Implemented & tested | Read-only FastAPI in `app/api/main.py` over replay output; provenance on every answer; no dispatch endpoint | Trust endpoint not served; `app/risk/trust.py` (#21) is not wired into the PS1 API |
 | [#17 - Transparent 2D map UI](https://github.com/TeamAtharva/ootyhacks/issues/17) | Implemented & tested | `app/ui/build_map.py` → one self-contained offline `map.html`; labelled as not an operational forecast | No satellite imagery layer (#18 not built) |
@@ -60,9 +60,9 @@ python app/ps1/replay.py --data data/ps1 --out out
 | Unseen synthetic-fire scores | Measured 22 Dec (`docs/ps1_blackout/synthetic_scores.json`); synthetic only |
 | Router/replay separation | `app/ps1/mm/` is not used by `replay.py`; its M2 plugin looks up `blind_predictions_v3.csv` |
 | M5 image input | **Broken end to end**: unit `"norm"` is rejected by cleaning and dropped |
-| Crew score | Adaptive planner reaches ~7% (125/1,693) of newly affected cells; re-score with M2 forecasts |
+| Crew score | Re-scored on CAL01 with physics-only and saved-model forecasts (`docs/ps1_blackout/outputs/crew_policies.json`): Adaptive 125/1,693 (~7%) physics-only and 219 (~13%) saved-model; new CVaR policy 120.8 and 210.6 respectively, losing to Adaptive. Saved-model crew score is in-sample/optimistic (weights trained/tuned on CAL01). Still no held-out fire |
 | `source_trust.py`, `wind.py` | Implemented, not used by model |
-| Tests | Partial run in audit env: 22 passed, 1 skipped; missing `torch`, `lightgbm`, `rasterio`, `ortools`, `fastapi` blocked others |
+| Tests | `tests/test_ps1_tactical.py` 14 passed; selective run after installing `lightgbm`/`torch` gave 78 passed in 97.04s, but full `tests` still blocked by missing `ortools`, `rasterio`, `fastapi` (`test_crew.py`, `test_dataset.py`, `test_features.py`, `test_api/test_api.py`) |
 | Fresh clone on another machine | Not verified in this audit; reported by team |
 | Blind predicted totals | 5-35% above CAL01-implied level; no blind truth |
 | Old `app/ps1/results*.md`, `PS1_FULL_REPORT.md` | Pre-22-Dec v1 records; prefer `docs/ps1_blackout/reports/` |

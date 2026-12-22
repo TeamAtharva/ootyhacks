@@ -1,5 +1,7 @@
 """Crew plan rules: cooldown, position, capacity, and the same limits for every policy."""
+import numpy as np
 import pandas as pd
+import pytest
 
 import ps1_fixtures  # noqa: F401  (puts app/ps1 on the path)
 import tactical as T
@@ -12,6 +14,13 @@ def units(**changes):
 
 def fire_at(*cells, step=6):
     p = [0.9 if i in cells else 0.0 for i in range(4096)]
+    return pd.DataFrame({"cell_id": [f"C{i:04d}" for i in range(4096)], "cutoff_step": step, "new_affected_6": p})
+
+
+def fire_probs(probs, step=6):
+    p = [0.0] * 4096
+    for i, v in probs.items():
+        p[i] = v
     return pd.DataFrame({"cell_id": [f"C{i:04d}" for i in range(4096)], "cutoff_step": step, "new_affected_6": p})
 
 
@@ -56,3 +65,103 @@ def test_all_policies_share_the_same_limits():
     assert list(got.index) == list(T.POLICIES)
     assert got.dispatches["No Action"] == 0 and got.dispatches.max() <= 2
     assert got.cells_reached["Adaptive"] == 2
+
+
+def test_cvar_prefers_certain_target_over_uncertain_equal_mean():
+    # Greedy sees equal expected mass (1.0): two 0.5 cells near C2001 vs one certain cell C3000.
+    # CVaR penalises the lower tail, so it picks C3000, which fires in every sampled future.
+    res = units(speed_m_per_min=120, capacity_cells=2)
+    f = fire_probs({2001: 0.5, 1937: 0.5, 3000: 1.0})
+    state = T.start_state(res)
+    greedy, _ = T.plan_checkpoint(f, res, state, 60, choose="greedy")
+    cvar, _ = T.plan_checkpoint(f, res, state, 60, choose="cvar", rng=np.random.default_rng(0))
+    assert greedy[0]["target_cell"] == "C2001"
+    assert cvar[0]["target_cell"] == "C3000"
+    assert cvar[0]["treated_cells"] == ["C3000"]
+
+
+def test_stochastic_modes_require_rng_and_unknown_mode_raises():
+    res, state, f = units(), T.start_state(units()), fire_at(2020)
+    for mode in ("random", "cvar"):
+        with pytest.raises(ValueError):
+            T.plan_checkpoint(f, res, state, 60, choose=mode)
+    with pytest.raises(ValueError):
+        T.plan_checkpoint(f, res, state, 60, choose="bogus")
+
+
+def test_unreachable_unit_stays_for_every_mode():
+    res = units(start_cell="C0000", speed_m_per_min=10)
+    state, f = T.start_state(res), fire_at(4095)
+    for mode in ("greedy", "nearest", "random", "cvar"):
+        sent, after = T.plan_checkpoint(f, res, state, 60, choose=mode, rng=np.random.default_rng(0))
+        assert sent == [] and after == state
+
+
+def test_capacity_zero_unit_is_skipped():
+    res = units(capacity_cells=0)
+    state = T.start_state(res)
+    sent, after = T.plan_checkpoint(fire_at(2020), res, state, 60)
+    assert sent == [] and after == state
+
+
+def test_every_mode_obeys_travel_capacity_cooldown_and_disjoint_treatment():
+    res = pd.concat([
+        units(unit_id="U1", start_cell="C2015", capacity_cells=4, speed_m_per_min=100),
+        units(unit_id="U2", start_cell="C2016", capacity_cells=3, speed_m_per_min=100),
+    ])
+    f = fire_at(*range(2000, 2040))
+    now = 60
+    for mode in ("greedy", "nearest", "random", "cvar"):
+        sent, after = T.plan_checkpoint(f, res, T.start_state(res), now, choose=mode,
+                                        rng=np.random.default_rng(1))
+        assert len(sent) <= 2
+        seen = set()
+        state = {u.unit_id: u for u in after}
+        for d in sent:
+            cap = 4 if d["unit_id"] == "U1" else 3
+            assert now <= d["depart_min"] <= d["arrive_min"] <= now + T.ARRIVE_WITHIN_MIN
+            assert 0 < len(d["treated_cells"]) <= cap
+            assert not seen & set(d["treated_cells"])
+            seen |= set(d["treated_cells"])
+            assert d["target_cell"] in d["treated_cells"]
+            assert state[d["unit_id"]].cell_id == d["target_cell"]
+            assert state[d["unit_id"]].ready_at_min == d["arrive_min"] + (
+                30 if d["unit_id"] == "U1" else 30)
+
+
+def test_repeated_checkpoint_does_not_credit_same_cell_twice():
+    res = units(cooldown_min=0, speed_m_per_min=100)
+    f = pd.concat([fire_at(2020, step=6), fire_at(2020, step=12)])
+    truth = f.assign(new_affected_6=(f.new_affected_6 > 0).astype(int))
+    got = T.compare_policies(f, truth, res).set_index("policy")
+    assert got.loc["Adaptive", "dispatches"] == 2
+    assert got.loc["Adaptive", "cells_reached"] == 1
+    assert got.loc["CVaR", "cells_reached"] == 1
+
+
+def test_cvar_and_compare_are_deterministic_for_a_fixed_seed():
+    res = units(capacity_cells=5)
+    f = pd.concat([fire_at(*range(2000, 2020), step=6), fire_at(*range(2000, 2020), step=12)])
+    truth = f.assign(new_affected_6=(f.new_affected_6 > 0).astype(int))
+    assert T.compare_policies(f, truth, res, seed=7).equals(T.compare_policies(f, truth, res, seed=7))
+    state = T.start_state(res)
+    a, _ = T.plan_checkpoint(f[f.cutoff_step == 6], res, state, 60, choose="cvar",
+                             rng=np.random.default_rng(7))
+    b, _ = T.plan_checkpoint(f[f.cutoff_step == 6], res, state, 60, choose="cvar",
+                             rng=np.random.default_rng(7))
+    assert a == b
+
+
+def test_equal_budget_bound_and_matched_seed_report():
+    res = pd.concat([units(), units(unit_id="U2", start_cell="C2048")])
+    f = pd.concat([fire_at(*range(2000, 2040), step=6), fire_at(*range(2000, 2040), step=12)])
+    truth = f.assign(new_affected_6=(f.new_affected_6 > 0).astype(int))
+    got = T.compare_policies(f, truth, res, seed=0).set_index("policy")
+    assert (got["dispatches"] >= 0).all()
+    assert got["dispatches"].max() <= len(res) * 2  # one dispatch per unit per checkpoint
+    assert got.loc["No Action", "dispatches"] == 0
+    report = T.evaluate_policies(f, truth, res, seeds=[0, 1, 2])
+    assert list(report) == list(T.POLICIES)
+    for name in T.POLICIES:
+        assert [r["seed"] for r in report[name]["by_seed"]] == [0, 1, 2]
+        assert report[name]["cells_reached_min"] <= report[name]["cells_reached_mean"] <= report[name]["cells_reached_max"]

@@ -1,0 +1,903 @@
+{
+  "scenario": "CAL01",
+  "date": "2026-12-22",
+  "command": "python app/ps1/tactical.py --data data/ps1 --out docs/ps1_blackout/outputs/crew_policies.json",
+  "caveat": "CAL01 is the only fire with truth and was also used to train/tune the saved model; saved-model forecasts on CAL01 are in-sample and optimistic. Crew travel, capacity, cooldown and arrival-window rules are our own assumptions (organizers allow own crew logic); plans are advice only, not operational dispatch.",
+  "assumptions": {
+    "cell_m": 100.0,
+    "step_min": 10,
+    "arrive_within_min": 36.0,
+    "min_p": 0.01,
+    "cvar_scenarios": 200,
+    "cvar_alpha": 0.9,
+    "cvar_risk_weight": 0.5,
+    "reached": "distinct treated cells truly newly affected within 6 steps at the same checkpoint"
+  },
+  "steps": [
+    18,
+    30,
+    42,
+    54,
+    66
+  ],
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "truth_new_affected_6_cells": 1693,
+  "truth_by_cutoff": {
+    "18": 172,
+    "30": 275,
+    "42": 415,
+    "54": 422,
+    "66": 409
+  },
+  "resources": [
+    {
+      "unit_id": "U1",
+      "start_cell": "C0000",
+      "speed_m_per_min": 90,
+      "capacity_cells": 8,
+      "cooldown_min": 30
+    },
+    {
+      "unit_id": "U2",
+      "start_cell": "C0063",
+      "speed_m_per_min": 80,
+      "capacity_cells": 10,
+      "cooldown_min": 40
+    },
+    {
+      "unit_id": "U3",
+      "start_cell": "C4032",
+      "speed_m_per_min": 70,
+      "capacity_cells": 12,
+      "cooldown_min": 45
+    },
+    {
+      "unit_id": "U4",
+      "start_cell": "C4095",
+      "speed_m_per_min": 100,
+      "capacity_cells": 6,
+      "cooldown_min": 25
+    },
+    {
+      "unit_id": "U5",
+      "start_cell": "C0032",
+      "speed_m_per_min": 60,
+      "capacity_cells": 14,
+      "cooldown_min": 50
+    },
+    {
+      "unit_id": "U6",
+      "start_cell": "C2048",
+      "speed_m_per_min": 85,
+      "capacity_cells": 9,
+      "cooldown_min": 35
+    }
+  ],
+  "policies": [
+    "No Action",
+    "Random",
+    "Nearest",
+    "Greedy",
+    "Adaptive",
+    "CVaR"
+  ],
+  "forecasts": {
+    "physics_only": {
+      "status": "ok",
+      "description": "replay.physics_forecast (features.build + apply_constraints, no learned weights)",
+      "new_affected_6_sum_by_cutoff": {
+        "18": 158.2154544971862,
+        "30": 294.94136712784854,
+        "42": 449.91733353331176,
+        "54": 501.96245229862507,
+        "66": 249.58892989749424
+      },
+      "policies": {
+        "No Action": {
+          "by_seed": [
+            {
+              "seed": 0,
+              "dispatches": 0,
+              "cells_reached": 0
+            },
+            {
+              "seed": 1,
+              "dispatches": 0,
+              "cells_reached": 0
+            },
+            {
+              "seed": 2,
+              "dispatches": 0,
+              "cells_reached": 0
+            },
+            {
+              "seed": 3,
+              "dispatches": 0,
+              "cells_reached": 0
+            },
+            {
+              "seed": 4,
+              "dispatches": 0,
+              "cells_reached": 0
+            },
+            {
+              "seed": 5,
+              "dispatches": 0,
+              "cells_reached": 0
+            },
+            {
+              "seed": 6,
+              "dispatches": 0,
+              "cells_reached": 0
+            },
+            {
+              "seed": 7,
+              "dispatches": 0,
+              "cells_reached": 0
+            },
+            {
+              "seed": 8,
+              "dispatches": 0,
+              "cells_reached": 0
+            },
+            {
+              "seed": 9,
+              "dispatches": 0,
+              "cells_reached": 0
+            }
+          ],
+          "seed_0": {
+            "seed": 0,
+            "dispatches": 0,
+            "cells_reached": 0
+          },
+          "cells_reached_mean": 0.0,
+          "cells_reached_min": 0,
+          "cells_reached_max": 0,
+          "dispatches_mean": 0.0,
+          "dispatches_min": 0,
+          "dispatches_max": 0
+        },
+        "Random": {
+          "by_seed": [
+            {
+              "seed": 0,
+              "dispatches": 28,
+              "cells_reached": 38
+            },
+            {
+              "seed": 1,
+              "dispatches": 28,
+              "cells_reached": 35
+            },
+            {
+              "seed": 2,
+              "dispatches": 28,
+              "cells_reached": 30
+            },
+            {
+              "seed": 3,
+              "dispatches": 28,
+              "cells_reached": 39
+            },
+            {
+              "seed": 4,
+              "dispatches": 28,
+              "cells_reached": 54
+            },
+            {
+              "seed": 5,
+              "dispatches": 28,
+              "cells_reached": 46
+            },
+            {
+              "seed": 6,
+              "dispatches": 28,
+              "cells_reached": 49
+            },
+            {
+              "seed": 7,
+              "dispatches": 28,
+              "cells_reached": 61
+            },
+            {
+              "seed": 8,
+              "dispatches": 28,
+              "cells_reached": 49
+            },
+            {
+              "seed": 9,
+              "dispatches": 28,
+              "cells_reached": 43
+            }
+          ],
+          "seed_0": {
+            "seed": 0,
+            "dispatches": 28,
+            "cells_reached": 38
+          },
+          "cells_reached_mean": 44.4,
+          "cells_reached_min": 30,
+          "cells_reached_max": 61,
+          "dispatches_mean": 28.0,
+          "dispatches_min": 28,
+          "dispatches_max": 28
+        },
+        "Nearest": {
+          "by_seed": [
+            {
+              "seed": 0,
+              "dispatches": 28,
+              "cells_reached": 27
+            },
+            {
+              "seed": 1,
+              "dispatches": 28,
+              "cells_reached": 27
+            },
+            {
+              "seed": 2,
+              "dispatches": 28,
+              "cells_reached": 27
+            },
+            {
+              "seed": 3,
+              "dispatches": 28,
+              "cells_reached": 27
+            },
+            {
+              "seed": 4,
+              "dispatches": 28,
+              "cells_reached": 27
+            },
+            {
+              "seed": 5,
+              "dispatches": 28,
+              "cells_reached": 27
+            },
+            {
+              "seed": 6,
+              "dispatches": 28,
+              "cells_reached": 27
+            },
+            {
+              "seed": 7,
+              "dispatches": 28,
+              "cells_reached": 27
+            },
+            {
+              "seed": 8,
+              "dispatches": 28,
+              "cells_reached": 27
+            },
+            {
+              "seed": 9,
+              "dispatches": 28,
+              "cells_reached": 27
+            }
+          ],
+          "seed_0": {
+            "seed": 0,
+            "dispatches": 28,
+            "cells_reached": 27
+          },
+          "cells_reached_mean": 27.0,
+          "cells_reached_min": 27,
+          "cells_reached_max": 27,
+          "dispatches_mean": 28.0,
+          "dispatches_min": 28,
+          "dispatches_max": 28
+        },
+        "Greedy": {
+          "by_seed": [
+            {
+              "seed": 0,
+              "dispatches": 20,
+              "cells_reached": 21
+            },
+            {
+              "seed": 1,
+              "dispatches": 20,
+              "cells_reached": 21
+            },
+            {
+              "seed": 2,
+              "dispatches": 20,
+              "cells_reached": 21
+            },
+            {
+              "seed": 3,
+              "dispatches": 20,
+              "cells_reached": 21
+            },
+            {
+              "seed": 4,
+              "dispatches": 20,
+              "cells_reached": 21
+            },
+            {
+              "seed": 5,
+              "dispatches": 20,
+              "cells_reached": 21
+            },
+            {
+              "seed": 6,
+              "dispatches": 20,
+              "cells_reached": 21
+            },
+            {
+              "seed": 7,
+              "dispatches": 20,
+              "cells_reached": 21
+            },
+            {
+              "seed": 8,
+              "dispatches": 20,
+              "cells_reached": 21
+            },
+            {
+              "seed": 9,
+              "dispatches": 20,
+              "cells_reached": 21
+            }
+          ],
+          "seed_0": {
+            "seed": 0,
+            "dispatches": 20,
+            "cells_reached": 21
+          },
+          "cells_reached_mean": 21.0,
+          "cells_reached_min": 21,
+          "cells_reached_max": 21,
+          "dispatches_mean": 20.0,
+          "dispatches_min": 20,
+          "dispatches_max": 20
+        },
+        "Adaptive": {
+          "by_seed": [
+            {
+              "seed": 0,
+              "dispatches": 28,
+              "cells_reached": 125
+            },
+            {
+              "seed": 1,
+              "dispatches": 28,
+              "cells_reached": 125
+            },
+            {
+              "seed": 2,
+              "dispatches": 28,
+              "cells_reached": 125
+            },
+            {
+              "seed": 3,
+              "dispatches": 28,
+              "cells_reached": 125
+            },
+            {
+              "seed": 4,
+              "dispatches": 28,
+              "cells_reached": 125
+            },
+            {
+              "seed": 5,
+              "dispatches": 28,
+              "cells_reached": 125
+            },
+            {
+              "seed": 6,
+              "dispatches": 28,
+              "cells_reached": 125
+            },
+            {
+              "seed": 7,
+              "dispatches": 28,
+              "cells_reached": 125
+            },
+            {
+              "seed": 8,
+              "dispatches": 28,
+              "cells_reached": 125
+            },
+            {
+              "seed": 9,
+              "dispatches": 28,
+              "cells_reached": 125
+            }
+          ],
+          "seed_0": {
+            "seed": 0,
+            "dispatches": 28,
+            "cells_reached": 125
+          },
+          "cells_reached_mean": 125.0,
+          "cells_reached_min": 125,
+          "cells_reached_max": 125,
+          "dispatches_mean": 28.0,
+          "dispatches_min": 28,
+          "dispatches_max": 28
+        },
+        "CVaR": {
+          "by_seed": [
+            {
+              "seed": 0,
+              "dispatches": 28,
+              "cells_reached": 108
+            },
+            {
+              "seed": 1,
+              "dispatches": 28,
+              "cells_reached": 121
+            },
+            {
+              "seed": 2,
+              "dispatches": 28,
+              "cells_reached": 125
+            },
+            {
+              "seed": 3,
+              "dispatches": 28,
+              "cells_reached": 125
+            },
+            {
+              "seed": 4,
+              "dispatches": 28,
+              "cells_reached": 129
+            },
+            {
+              "seed": 5,
+              "dispatches": 28,
+              "cells_reached": 125
+            },
+            {
+              "seed": 6,
+              "dispatches": 28,
+              "cells_reached": 122
+            },
+            {
+              "seed": 7,
+              "dispatches": 28,
+              "cells_reached": 114
+            },
+            {
+              "seed": 8,
+              "dispatches": 28,
+              "cells_reached": 124
+            },
+            {
+              "seed": 9,
+              "dispatches": 28,
+              "cells_reached": 115
+            }
+          ],
+          "seed_0": {
+            "seed": 0,
+            "dispatches": 28,
+            "cells_reached": 108
+          },
+          "cells_reached_mean": 120.8,
+          "cells_reached_min": 108,
+          "cells_reached_max": 129,
+          "dispatches_mean": 28.0,
+          "dispatches_min": 28,
+          "dispatches_max": 28
+        }
+      }
+    },
+    "saved_model": {
+      "status": "ok",
+      "description": "forecast.predict_snapshot with saved weights in app/ps1/weights (Blend + 30% CNN)",
+      "new_affected_6_sum_by_cutoff": {
+        "18": 195.44278942452274,
+        "30": 315.2248736527606,
+        "42": 458.0651598558413,
+        "54": 517.1754299574702,
+        "66": 387.6867703101477
+      },
+      "policies": {
+        "No Action": {
+          "by_seed": [
+            {
+              "seed": 0,
+              "dispatches": 0,
+              "cells_reached": 0
+            },
+            {
+              "seed": 1,
+              "dispatches": 0,
+              "cells_reached": 0
+            },
+            {
+              "seed": 2,
+              "dispatches": 0,
+              "cells_reached": 0
+            },
+            {
+              "seed": 3,
+              "dispatches": 0,
+              "cells_reached": 0
+            },
+            {
+              "seed": 4,
+              "dispatches": 0,
+              "cells_reached": 0
+            },
+            {
+              "seed": 5,
+              "dispatches": 0,
+              "cells_reached": 0
+            },
+            {
+              "seed": 6,
+              "dispatches": 0,
+              "cells_reached": 0
+            },
+            {
+              "seed": 7,
+              "dispatches": 0,
+              "cells_reached": 0
+            },
+            {
+              "seed": 8,
+              "dispatches": 0,
+              "cells_reached": 0
+            },
+            {
+              "seed": 9,
+              "dispatches": 0,
+              "cells_reached": 0
+            }
+          ],
+          "seed_0": {
+            "seed": 0,
+            "dispatches": 0,
+            "cells_reached": 0
+          },
+          "cells_reached_mean": 0.0,
+          "cells_reached_min": 0,
+          "cells_reached_max": 0,
+          "dispatches_mean": 0.0,
+          "dispatches_min": 0,
+          "dispatches_max": 0
+        },
+        "Random": {
+          "by_seed": [
+            {
+              "seed": 0,
+              "dispatches": 30,
+              "cells_reached": 47
+            },
+            {
+              "seed": 1,
+              "dispatches": 30,
+              "cells_reached": 28
+            },
+            {
+              "seed": 2,
+              "dispatches": 30,
+              "cells_reached": 23
+            },
+            {
+              "seed": 3,
+              "dispatches": 30,
+              "cells_reached": 46
+            },
+            {
+              "seed": 4,
+              "dispatches": 30,
+              "cells_reached": 41
+            },
+            {
+              "seed": 5,
+              "dispatches": 30,
+              "cells_reached": 57
+            },
+            {
+              "seed": 6,
+              "dispatches": 30,
+              "cells_reached": 18
+            },
+            {
+              "seed": 7,
+              "dispatches": 30,
+              "cells_reached": 41
+            },
+            {
+              "seed": 8,
+              "dispatches": 30,
+              "cells_reached": 19
+            },
+            {
+              "seed": 9,
+              "dispatches": 30,
+              "cells_reached": 27
+            }
+          ],
+          "seed_0": {
+            "seed": 0,
+            "dispatches": 30,
+            "cells_reached": 47
+          },
+          "cells_reached_mean": 34.7,
+          "cells_reached_min": 18,
+          "cells_reached_max": 57,
+          "dispatches_mean": 30.0,
+          "dispatches_min": 30,
+          "dispatches_max": 30
+        },
+        "Nearest": {
+          "by_seed": [
+            {
+              "seed": 0,
+              "dispatches": 30,
+              "cells_reached": 10
+            },
+            {
+              "seed": 1,
+              "dispatches": 30,
+              "cells_reached": 10
+            },
+            {
+              "seed": 2,
+              "dispatches": 30,
+              "cells_reached": 10
+            },
+            {
+              "seed": 3,
+              "dispatches": 30,
+              "cells_reached": 10
+            },
+            {
+              "seed": 4,
+              "dispatches": 30,
+              "cells_reached": 10
+            },
+            {
+              "seed": 5,
+              "dispatches": 30,
+              "cells_reached": 10
+            },
+            {
+              "seed": 6,
+              "dispatches": 30,
+              "cells_reached": 10
+            },
+            {
+              "seed": 7,
+              "dispatches": 30,
+              "cells_reached": 10
+            },
+            {
+              "seed": 8,
+              "dispatches": 30,
+              "cells_reached": 10
+            },
+            {
+              "seed": 9,
+              "dispatches": 30,
+              "cells_reached": 10
+            }
+          ],
+          "seed_0": {
+            "seed": 0,
+            "dispatches": 30,
+            "cells_reached": 10
+          },
+          "cells_reached_mean": 10.0,
+          "cells_reached_min": 10,
+          "cells_reached_max": 10,
+          "dispatches_mean": 30.0,
+          "dispatches_min": 30,
+          "dispatches_max": 30
+        },
+        "Greedy": {
+          "by_seed": [
+            {
+              "seed": 0,
+              "dispatches": 30,
+              "cells_reached": 25
+            },
+            {
+              "seed": 1,
+              "dispatches": 30,
+              "cells_reached": 25
+            },
+            {
+              "seed": 2,
+              "dispatches": 30,
+              "cells_reached": 25
+            },
+            {
+              "seed": 3,
+              "dispatches": 30,
+              "cells_reached": 25
+            },
+            {
+              "seed": 4,
+              "dispatches": 30,
+              "cells_reached": 25
+            },
+            {
+              "seed": 5,
+              "dispatches": 30,
+              "cells_reached": 25
+            },
+            {
+              "seed": 6,
+              "dispatches": 30,
+              "cells_reached": 25
+            },
+            {
+              "seed": 7,
+              "dispatches": 30,
+              "cells_reached": 25
+            },
+            {
+              "seed": 8,
+              "dispatches": 30,
+              "cells_reached": 25
+            },
+            {
+              "seed": 9,
+              "dispatches": 30,
+              "cells_reached": 25
+            }
+          ],
+          "seed_0": {
+            "seed": 0,
+            "dispatches": 30,
+            "cells_reached": 25
+          },
+          "cells_reached_mean": 25.0,
+          "cells_reached_min": 25,
+          "cells_reached_max": 25,
+          "dispatches_mean": 30.0,
+          "dispatches_min": 30,
+          "dispatches_max": 30
+        },
+        "Adaptive": {
+          "by_seed": [
+            {
+              "seed": 0,
+              "dispatches": 30,
+              "cells_reached": 219
+            },
+            {
+              "seed": 1,
+              "dispatches": 30,
+              "cells_reached": 219
+            },
+            {
+              "seed": 2,
+              "dispatches": 30,
+              "cells_reached": 219
+            },
+            {
+              "seed": 3,
+              "dispatches": 30,
+              "cells_reached": 219
+            },
+            {
+              "seed": 4,
+              "dispatches": 30,
+              "cells_reached": 219
+            },
+            {
+              "seed": 5,
+              "dispatches": 30,
+              "cells_reached": 219
+            },
+            {
+              "seed": 6,
+              "dispatches": 30,
+              "cells_reached": 219
+            },
+            {
+              "seed": 7,
+              "dispatches": 30,
+              "cells_reached": 219
+            },
+            {
+              "seed": 8,
+              "dispatches": 30,
+              "cells_reached": 219
+            },
+            {
+              "seed": 9,
+              "dispatches": 30,
+              "cells_reached": 219
+            }
+          ],
+          "seed_0": {
+            "seed": 0,
+            "dispatches": 30,
+            "cells_reached": 219
+          },
+          "cells_reached_mean": 219.0,
+          "cells_reached_min": 219,
+          "cells_reached_max": 219,
+          "dispatches_mean": 30.0,
+          "dispatches_min": 30,
+          "dispatches_max": 30
+        },
+        "CVaR": {
+          "by_seed": [
+            {
+              "seed": 0,
+              "dispatches": 30,
+              "cells_reached": 214
+            },
+            {
+              "seed": 1,
+              "dispatches": 30,
+              "cells_reached": 212
+            },
+            {
+              "seed": 2,
+              "dispatches": 30,
+              "cells_reached": 218
+            },
+            {
+              "seed": 3,
+              "dispatches": 30,
+              "cells_reached": 199
+            },
+            {
+              "seed": 4,
+              "dispatches": 30,
+              "cells_reached": 211
+            },
+            {
+              "seed": 5,
+              "dispatches": 30,
+              "cells_reached": 219
+            },
+            {
+              "seed": 6,
+              "dispatches": 30,
+              "cells_reached": 205
+            },
+            {
+              "seed": 7,
+              "dispatches": 30,
+              "cells_reached": 221
+            },
+            {
+              "seed": 8,
+              "dispatches": 30,
+              "cells_reached": 205
+            },
+            {
+              "seed": 9,
+              "dispatches": 30,
+              "cells_reached": 202
+            }
+          ],
+          "seed_0": {
+            "seed": 0,
+            "dispatches": 30,
+            "cells_reached": 214
+          },
+          "cells_reached_mean": 210.6,
+          "cells_reached_min": 199,
+          "cells_reached_max": 221,
+          "dispatches_mean": 30.0,
+          "dispatches_min": 30,
+          "dispatches_max": 30
+        }
+      }
+    }
+  }
+}

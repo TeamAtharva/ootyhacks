@@ -3,6 +3,18 @@
 A unit keeps its position between checkpoints and rests for `cooldown_min` after it arrives.
 Our own operational rule, which the organizers allow (22 December 2026): a unit travels in a straight line,
 must arrive within ARRIVE_WITHIN_MIN, and then treats the `capacity_cells` cells nearest its target.
+
+All constants below are explicit modelling assumptions, not measured organizer rules:
+- CELL_M / STEP_MIN / N: 100 m cells, 10-minute steps, 64x64 grid.
+- ARRIVE_WITHIN_MIN: 36 minutes, i.e. 60% of the 60-minute forecast horizon.
+- MIN_P: forecast cells at or below 1% probability are not worth a target.
+- CVAR_*: the uncertainty-aware policy samples independent Bernoulli fire futures from the
+  forecast probabilities (`new_affected_6`) and maximises a mix of mean saved cells and
+  lower-tail CVaR (average over the worst `1 - CVAR_ALPHA` share of sampled futures).
+
+The crew-plan score is also our assumption: a cell is "reached" if a unit treats it at a checkpoint
+and the truth shows it newly affected within 6 steps (60 min) at that same checkpoint. Treated cells
+are never credited twice, and every policy uses the same units, travel rules, capacity and cooldown.
 """
 from dataclasses import dataclass, replace
 
@@ -14,6 +26,9 @@ CELL_M = 100.0
 STEP_MIN = 10
 ARRIVE_WITHIN_MIN = 36.0  # assumption: 60% of the 60-minute forecast window
 MIN_P = 0.01
+CVAR_SCENARIOS = 200  # sampled fire futures per checkpoint (assumption)
+CVAR_ALPHA = 0.9  # worst 1 - alpha = 10% lower tail in the CVaR objective
+CVAR_RISK_WEIGHT = 0.5  # weight on lower-tail CVaR; 1 - weight on mean saved cells
 RR, CC = np.divmod(np.arange(N * N), N)
 
 
@@ -51,15 +66,50 @@ def _grid(forecast):
     return p
 
 
+def _futures(p, rng, n_scenarios=CVAR_SCENARIOS):
+    """Sample `n_scenarios` independent Bernoulli fire-future grids from forecast probabilities.
+
+    Returns a (N*N, n_scenarios) boolean array. Same rng state -> same sampled futures.
+    """
+    if rng is None:
+        raise ValueError("choose='cvar' needs rng")
+    return rng.random((N * N, int(n_scenarios))) < p[:, None]
+
+
+def risk_score(gains, alpha=CVAR_ALPHA, risk_weight=CVAR_RISK_WEIGHT):
+    """Risk-averse score for scenario gains (saved cells per sampled fire future).
+
+    Mixes the mean saved cells with the lower-tail CVaR: the average of the worst
+    `max(ceil((1 - alpha) * n), 1)` sampled futures. This penalises targets that look good on
+    average but often miss, mirroring the mean/CVaR mix in `app/crew/plan.py`.
+    """
+    gains = np.asarray(gains, dtype=float)
+    if not len(gains):
+        return 0.0
+    k = max(int(np.ceil(len(gains) * (1.0 - alpha))), 1)
+    lower_tail = float(np.sort(gains)[:k].mean())
+    return float((1.0 - risk_weight) * gains.mean() + risk_weight * lower_tail)
+
+
 def plan_checkpoint(forecast, resources, state, now_min, choose="greedy", rng=None):
-    """Return (dispatches, new_state). `choose` is greedy, nearest or random.
+    """Return (dispatches, new_state). `choose` is greedy, nearest, random or cvar.
 
     `new_affected_6` already excludes affected cells, so it is used as it is.
+    `greedy` maximises the expected probability mass over the treated footprint; `nearest` picks
+    the reachable positive cell with the earliest arrival; `random` samples one reachable target;
+    `cvar` samples Bernoulli fire futures from `new_affected_6` and maximises `risk_score`
+    (mean + lower-tail CVaR of treated cells that catch fire). All policies share the same
+    arrival window, capacity, cooldown and no-double-treatment rule.
     """
+    if choose in ("random", "cvar") and rng is None:
+        raise ValueError(f"choose={choose!r} needs rng")
     p = _grid(forecast)
+    futures = _futures(p, rng) if choose == "cvar" else None
     units = {u.unit_id: u for u in state}
     dispatches = []
     for r in resources.sort_values(["capacity_cells", "unit_id"], ascending=[False, True]).itertuples():
+        if int(r.capacity_cells) <= 0:
+            continue
         unit = units[r.unit_id]
         arrive = arrival_times(unit, r.speed_m_per_min, now_min)
         targets = np.flatnonzero((arrive <= now_min + ARRIVE_WITHIN_MIN) & (p > MIN_P))
@@ -72,33 +122,47 @@ def plan_checkpoint(forecast, resources, state, now_min, choose="greedy", rng=No
             target = targets[int(np.argmin(arrive[targets]))]
         elif choose == "random":
             target = rng.choice(targets)
+        elif choose == "cvar":
+            best_score, target = -np.inf, None
+            for t in targets:
+                cells = footprint(t, r.capacity_cells)
+                cells = cells[p[cells] > 0]
+                if not len(cells):
+                    continue
+                score = risk_score(futures[cells].sum(axis=0))
+                if score > best_score:
+                    best_score, target = score, t
+            if target is None:
+                continue
         else:
             raise ValueError(f"unknown choose: {choose}")
         cells = footprint(target, r.capacity_cells)
         cells = cells[p[cells] > 0]
         dispatches.append({
-            "unit_id": r.unit_id, "from_cell": unit.cell_id, "target_cell": f"C{target:04d}",
+            "unit_id": r.unit_id, "from_cell": unit.cell_id, "target_cell": f"C{int(target):04d}",
             "depart_min": float(max(now_min, unit.ready_at_min)), "arrive_min": float(arrive[target]),
             "expected_cells": float(p[cells].sum()), "treated_cells": [f"C{i:04d}" for i in cells],
         })
         p[cells] = 0.0  # no two units get credit for the same cell
-        units[r.unit_id] = replace(unit, cell_id=f"C{target:04d}",
+        units[r.unit_id] = replace(unit, cell_id=f"C{int(target):04d}",
                                    ready_at_min=float(arrive[target] + r.cooldown_min))
     return dispatches, [units[u.unit_id] for u in state]
 
 
 POLICIES = {  # name: (how a target is chosen, uses the newest forecast at each checkpoint)
     "No Action": (None, False), "Random": ("random", True), "Nearest": ("nearest", True),
-    "Greedy": ("greedy", False), "Adaptive": ("greedy", True),
+    "Greedy": ("greedy", False), "Adaptive": ("greedy", True), "CVaR": ("cvar", True),
 }
 
 
 def compare_policies(forecasts, truth, resources, seed=0):
-    """One scenario, one row per policy, all under the same unit limits.
+    """One scenario, one row per policy, all under the same unit limits and same seed.
 
-    Greedy keeps the first checkpoint's forecast; Adaptive replans on each new forecast.
-    `cells_reached` counts distinct treated cells that truly became affected within 6 steps.
-    CVaR is not included: it needs sampled fire scenarios, which PS1 does not have here.
+    Greedy keeps the first checkpoint's forecast; Adaptive replans on each new forecast;
+    CVaR replans each checkpoint on 200 Bernoulli futures sampled from `new_affected_6`
+    (mean + lower-tail CVaR, alpha 0.9, risk weight 0.5).
+    `cells_reached` counts distinct treated cells that truly became affected within 6 steps;
+    a cell treated at several checkpoints is still counted once.
     """
     steps = sorted(forecasts.cutoff_step.unique())
     hits = {s: set(g.cell_id[g.new_affected_6 == 1]) for s, g in truth.groupby("cutoff_step")}
@@ -113,3 +177,149 @@ def compare_policies(forecasts, truth, resources, seed=0):
                 reached |= set(d["treated_cells"]) & hits.get(s, set())
         rows.append({"policy": name, "dispatches": trips, "cells_reached": len(reached)})
     return pd.DataFrame(rows)
+
+
+def evaluate_policies(forecasts, truth, resources, seeds=range(10)):
+    """Run `compare_policies` once per seed and summarise per policy.
+
+    Returns {policy: {by_seed: [{seed, dispatches, cells_reached}, ...], seed_0, mean/min/max}}.
+    Deterministic policies repeat the same numbers for every seed; stochastic policies
+    (Random, CVaR) use the same seed list for a matched comparison.
+    """
+    seeds = list(seeds)
+    per_policy = {name: [] for name in POLICIES}
+    for seed in seeds:
+        got = compare_policies(forecasts, truth, resources, seed=seed).set_index("policy")
+        for name in POLICIES:
+            per_policy[name].append({"seed": int(seed),
+                                     "dispatches": int(got.loc[name, "dispatches"]),
+                                     "cells_reached": int(got.loc[name, "cells_reached"])})
+    out = {}
+    for name, rows in per_policy.items():
+        reached = [r["cells_reached"] for r in rows]
+        trips = [r["dispatches"] for r in rows]
+        out[name] = {
+            "by_seed": rows,
+            "seed_0": rows[0] if rows else None,
+            "cells_reached_mean": float(np.mean(reached)),
+            "cells_reached_min": int(min(reached)),
+            "cells_reached_max": int(max(reached)),
+            "dispatches_mean": float(np.mean(trips)),
+            "dispatches_min": int(min(trips)),
+            "dispatches_max": int(max(trips)),
+        }
+    return out
+
+
+def _forecast_frames(data_dir, scenario, steps, tables=None, weights_dir=None):
+    """Build forecasts for one scenario. Temporarily sets clean.DATA so truth lookup matches."""
+    from pathlib import Path
+
+    import clean
+    import features
+    import forecast as FC
+    import replay
+    import train
+
+    clean.DATA = Path(data_dir)
+    tables = tables or clean.read_tables(data_dir)
+    snaps = {c: clean.build_snapshot(tables, scenario, int(c)) for c in steps}
+    frames = {}
+
+    # Physics-only forecasts: same fallback path as replay.py.
+    ign = features.fit_ignition(tables["historical_transitions"])
+    frames["physics_only"] = {
+        "status": "ok",
+        "description": "replay.physics_forecast (features.build + apply_constraints, no learned weights)",
+        "forecasts": pd.concat([replay.physics_forecast(snaps[int(c)], ign) for c in steps], ignore_index=True),
+    }
+
+    # Saved-model forecasts: replay's trained_blend path (Blend + 30% CNN, constraints).
+    try:
+        bundle = train.load(Path(weights_dir) if weights_dir else train.WEIGHTS_DIR)
+        pred = [FC.predict_snapshot(snaps[int(c)], bundle) for c in steps]
+        frames["saved_model"] = {
+            "status": "ok",
+            "description": "forecast.predict_snapshot with saved weights in app/ps1/weights (Blend + 30% CNN)",
+            "forecasts": pd.concat(pred, ignore_index=True),
+        }
+    except Exception as e:  # keep physics result when optional deps/weights are unavailable
+        frames["saved_model"] = {"status": "unavailable", "error": f"{type(e).__name__}: {e}"}
+    truth = clean.load("calibration_truth")
+    truth = truth[(truth.scenario_id == scenario) & (truth.cutoff_step.isin(steps))]
+    return frames, tables, truth
+
+
+def _main():
+    import argparse
+    import json
+    from datetime import date
+    from pathlib import Path
+
+    ap = argparse.ArgumentParser(description="Evaluate PS1 crew policies on one calibration scenario.")
+    ap.add_argument("--data", default="data/ps1", help="folder with organizer CSVs")
+    ap.add_argument("--out", default="docs/ps1_blackout/outputs/crew_policies.json")
+    ap.add_argument("--scenario", default="CAL01")
+    ap.add_argument("--seeds", type=int, default=10, help="evaluate seeds 0..N-1")
+    ap.add_argument("--weights", default=None, help="optional weights folder")
+    a = ap.parse_args()
+
+    import clean
+    clean.DATA = Path(a.data)
+    tables = clean.read_tables(a.data)
+    cp = tables["checkpoints"]
+    steps = sorted(int(c) for c in cp.loc[cp.scenario_id == a.scenario, "cutoff_step"].unique())
+    frames, tables, truth = _forecast_frames(a.data, a.scenario, steps, tables=tables, weights_dir=a.weights)
+    resources = tables["resources"]
+    seeds = list(range(a.seeds))
+    total_truth = int(truth.new_affected_6.sum())
+    result = {
+        "scenario": a.scenario,
+        "date": date.today().isoformat(),
+        "command": "python app/ps1/tactical.py --data data/ps1 --out docs/ps1_blackout/outputs/crew_policies.json",
+        "caveat": ("CAL01 is the only fire with truth and was also used to train/tune the saved model; "
+                   "saved-model forecasts on CAL01 are in-sample and optimistic. Crew travel, capacity, "
+                   "cooldown and arrival-window rules are our own assumptions (organizers allow own crew "
+                   "logic); plans are advice only, not operational dispatch."),
+        "assumptions": {
+            "cell_m": CELL_M, "step_min": STEP_MIN, "arrive_within_min": ARRIVE_WITHIN_MIN,
+            "min_p": MIN_P, "cvar_scenarios": CVAR_SCENARIOS, "cvar_alpha": CVAR_ALPHA,
+            "cvar_risk_weight": CVAR_RISK_WEIGHT,
+            "reached": "distinct treated cells truly newly affected within 6 steps at the same checkpoint",
+        },
+        "steps": steps,
+        "seeds": seeds,
+        "truth_new_affected_6_cells": total_truth,
+        "truth_by_cutoff": {str(int(s)): int(g.new_affected_6.sum()) for s, g in truth.groupby("cutoff_step")},
+        "resources": resources.to_dict(orient="records"),
+        "policies": list(POLICIES),
+        "forecasts": {},
+    }
+    for source in ("physics_only", "saved_model"):
+        block = frames[source]
+        entry = {"status": block["status"]}
+        if block["status"] == "ok":
+            entry["description"] = block["description"]
+            entry["new_affected_6_sum_by_cutoff"] = {
+                str(int(s)): float(g.new_affected_6.sum()) for s, g in block["forecasts"].groupby("cutoff_step")}
+            entry["policies"] = evaluate_policies(block["forecasts"], truth, resources, seeds=seeds)
+        else:
+            entry["error"] = block["error"]
+        result["forecasts"][source] = entry
+    out = Path(a.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(result, indent=2), encoding="utf-8")
+    print(f"wrote {out}")
+    for source, entry in result["forecasts"].items():
+        print(f"\n{source}: {entry['status']}")
+        if entry["status"] != "ok":
+            print(" ", entry["error"])
+            continue
+        for name in result["policies"]:
+            p = entry["policies"][name]
+            print(f"  {name:10s} seed0={p['seed_0']['cells_reached']:4d} cells / {p['seed_0']['dispatches']:2d} trips"
+                  f"  mean={p['cells_reached_mean']:.1f} range={p['cells_reached_min']}-{p['cells_reached_max']}")
+
+
+if __name__ == "__main__":
+    _main()

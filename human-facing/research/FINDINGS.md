@@ -136,24 +136,31 @@ The supported command is `python app/ps1/replay.py --data data/ps1 --out out` (s
 - Experiment record (hand-run scripts, not saved model): blend v2 `.450/.522/.666`; blend v2 + 30% CNN `.446/.547/.698`; blend v2 + 30% augmented CNN `.448/.554/.696`; naive `.177/.166/.259`. These count new fire only on cells truly unaffected. Seed noise about ±.01; 3-seed mean about `.546/.691`.
 - The organizers have not stated which mask/metric they use (`TODO: confirm`); never quote `.525/.665` without "counted only on cells truly not affected yet".
 
-**Crew policies (CAL01, physics-only forecasts because the saved model was trained on CAL01):**
+**Crew policies (CAL01, 1,693 newly affected cells; same budget and seeds 0-9):**
 
-| Policy | Trips | Cells reached (treated and truly newly affected within 60 min; 1,693 total) |
+Current output: `docs/ps1_blackout/outputs/crew_policies.json`, produced by
+`python app/ps1/tactical.py --data data/ps1 --out docs/ps1_blackout/outputs/crew_policies.json`.
+All policies share the same 6 units, travel/arrival window, capacity, cooldown and no-double-treatment rules; "reached" = distinct treated cells truly newly affected within 60 minutes at the same checkpoint. This is our own assumed crew semantics (organizers allow own logic); plans are advice only. CAL01 is the only fire with truth and was also used for tuning, so **all crew numbers are optimistic, not held-out**.
+
+| Policy | Physics-only trips / cells reached (10-seed mean, range) | Saved-model trips / cells reached (10-seed mean, range) |
 |---|---|---|
-| No action | 0 | 0 |
-| Random (10 seeds) | 28 | 44 (30-61) |
-| Nearest first | 28 | 27 |
-| Greedy on first forecast only | 20 | 21 |
-| Adaptive, replans each checkpoint | 28 | 125 (~7%) |
+| No action | 0 / 0 | 0 / 0 |
+| Random | 28 / 44.4 (30-61) | 30 / 34.7 (18-57) |
+| Nearest first | 28 / 27 | 30 / 10 |
+| Greedy on first forecast only | 20 / 21 | 30 / 25 |
+| Adaptive, replans each checkpoint | 28 / 125 (~7%) | 30 / 219 (~13%) |
+| CVaR, 200 sampled futures (alpha 0.9, risk weight 0.5) | 28 / 120.8 (108-129) | 30 / 210.6 (199-221) |
 
-The older v1 greedy result (`157 of 1,693` vs `42` random) used a different pipeline; the current table supersedes it.
+- **Saved-model forecasts on CAL01 are in-sample/optimistic** because the saved weights were trained and tuned on CAL01; they check the planner path, not held-out crew performance.
+- **Uncertainty-aware CVaR is a negative result vs Adaptive** on both forecast sources (121 vs 125 physics; 211 vs 219 saved model), though it beats Random, Nearest and Greedy. This matches the Mission 01 finding that CVaR did not beat greedy. The CVaR policy samples 200 independent Bernoulli fire futures from forecast probabilities and maximises 0.5 × mean saved cells + 0.5 × lower-tail CVaR (worst 10%). It is slower than greedy.
+- The older v1 greedy result (`157 of 1,693` vs `42` random) used a different pipeline; the current table supersedes it.
 
 **Other 22 Dec results and audit findings (from `SUMMARYOFWORK.TXT`, `WHAT_ALL_YOU_NEED_TO_IMPROVE.md`, and code inspection):**
 - M5 image input does **not** work end to end: `mm/m5_image.grid_to_packets` sets `thermal_unit="norm"`; `clean.THERMAL_UNITS` accepts only `fraction`/`pct`, so every image reading is dropped and reported as an unknown unit.
 - Router/replay are separate paths: `replay.py` does not use `app/ps1/mm/`; `mm/plugins.py::m2_blend_cnn` looks up stored rows in `app/ps1/blind_predictions_v3.csv`.
 - Unseen synthetic-fire scores (6 train, 4 test fires, one test fire had almost no fire): mean PR-AUC burning .339 / affected .695 / new in 30 min .093 / new in 60 min .189, against .068 / .641 / .018 / .036 for the physics fallback. Synthetic only, never to be mixed with CAL01 numbers.
 - `source_trust.py` and `wind.py` are implemented and tested but not consumed by the saved forecast model.
-- `tests/test_crew.py` was not run on the build laptop (missing `ortools`). In this audit environment, `tests/test_ps1_input.py tests/test_ps1_tactical.py tests/test_ui/test_map.py tests/test_api/test_api.py` gave 22 passed, 1 skipped; `torch`, `lightgbm`, `rasterio` were missing, blocking other tests.
+- `tests/test_crew.py` was not run on the build laptop (missing `ortools`). In the audit environment, `tests/test_ps1_input.py tests/test_ps1_tactical.py tests/test_ui/test_map.py tests/test_api/test_api.py` gave 22 passed, 1 skipped; `torch`, `lightgbm`, `rasterio` were missing, blocking other tests. After installing `lightgbm` and `torch` here on 22 Dec, `python -m pytest tests/test_ps1_tactical.py -q` gave **14 passed** and a selective suite excluding files needing `ortools`, `rasterio` or `fastapi` gave **78 passed in 97.04s**; full-suite collection is still blocked by those three packages.
 - Organizer answers (22 Dec): deadline 24 Dec; no fixed input/output format; use provided datasets; own crew logic allowed; core simulation offline. Still `TODO: confirm`: scoring metric and whether the known ignition cell may be used for blind scenarios (`docs/ps1_blackout/ORGANIZER_QUESTIONS.md`).
 
 ## Architecture audit observations (22 Dec 2026)

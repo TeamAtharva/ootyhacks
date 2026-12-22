@@ -15,7 +15,7 @@ Read next: [`FINAL_WORKFLOW_PLAN.md`](FINAL_WORKFLOW_PLAN.md), [`ORGANIZER_QUEST
 | `pipeline/` | Backup of core v1 code: `clean.py`, `stages.py`, `prior.py`, `pipeline.py` (LightGBM + isotonic, leave-one-cutoff-out), `crew.py`, `robust.py`, `baseline.py`, `run_cal.py`, `try_assim.py`, `predict_blind.py`, `predict_blind2.py` (blend v2 blind predictions) |
 | `m1_cellular_automaton/` | M1 fire-spread simulator tests, tuning, improvements and [`RESULTS.md`](m1_cellular_automaton/RESULTS.md); see [`ARCHITECTURE.md`](m1_cellular_automaton/ARCHITECTURE.md) |
 | `m2_ml_blend/` | M2 experiments: LightGBM + MLP + ExtraTrees blend (`m2_blend.py`), boost features (`m2_boost.py`), U-Net CNN (`m2_cnn.py`, `m2_cnn_aug.py`), CNN+blend (`m2_cnn_blend.py`), corruption tests (`m2_robust.py`, `m2_robust_final.py`), seed spread and router weight sweeps, [`RESULTS.md`](m2_ml_blend/RESULTS.md); see [`ARCHITECTURE.md`](m2_ml_blend/ARCHITECTURE.md) |
-| `outputs/` | Predictions and result tables: `blind_predictions.csv` (v1), `blind_predictions_v2.csv`, `cal01_*.csv`, `crew_results.csv`, `robust_results.csv`. The v3 blind predictions (blend v2 + 30% augmented CNN) are at `app/ps1/blind_predictions_v3.csv`. |
+| `outputs/` | Predictions and result tables: `blind_predictions.csv` (v1), `blind_predictions_v2.csv`, `cal01_*.csv`, `crew_results.csv`, `crew_policies.json` (current crew policies on physics-only and saved-model forecasts), `robust_results.csv`. The v3 blind predictions (blend v2 + 30% augmented CNN) are at `app/ps1/blind_predictions_v3.csv`. |
 | `logs/` | Raw run logs (cleaning, blind v1/v2/v3, crew, corruption v1/v2/final levels 1 and 2, CNN runs, seed spread) |
 
 Component architecture records: [`../../app/ps1/ARCHITECTURE.md`](../../app/ps1/ARCHITECTURE.md), [`../../app/ps1/mm/ARCHITECTURE.md`](../../app/ps1/mm/ARCHITECTURE.md), [`../../app/api/ARCHITECTURE.md`](../../app/api/ARCHITECTURE.md), [`../../app/ui/ARCHITECTURE.md`](../../app/ui/ARCHITECTURE.md), [`../../app/crew/ARCHITECTURE.md`](../../app/crew/ARCHITECTURE.md), [`m1_cellular_automaton/ARCHITECTURE.md`](m1_cellular_automaton/ARCHITECTURE.md), [`m2_ml_blend/ARCHITECTURE.md`](m2_ml_blend/ARCHITECTURE.md). Commit history is in [`../ARCHITECTURE_HISTORY.md`](../ARCHITECTURE_HISTORY.md).
@@ -85,17 +85,37 @@ What this shows: the training recipe ranks cells on another fire from the same s
 
 ## Crew policies (CAL01, 1,693 newly affected cells)
 
-Physics-only forecasts were used, because the saved weights were trained on CAL01. "Reached" means treated cells that truly became affected within 60 minutes. The organizers allow our own crew logic, so this meaning is our assumption.
+The current evaluation is in `outputs/crew_policies.json`, produced by:
 
-| Policy | Trips | Cells reached |
+```powershell
+python app/ps1/tactical.py --data data/ps1 --out docs/ps1_blackout/outputs/crew_policies.json
+```
+
+Every policy uses the same 6 units and the same straight-line travel, capacity, cooldown, 36-minute arrival window and no-double-treatment rules. "Reached" means distinct treated cells that truly became newly affected within 60 minutes at the same checkpoint. The organizers allow our own crew logic, so this meaning is our assumption; plans are advice only. Random and CVaR are stochastic, shown as 10-seed mean (min-max); deterministic policies are identical for every seed. **CAL01 is the only fire with truth and was also used for tuning; all crew numbers are optimistic, not held-out.**
+
+Physics-only forecasts (same as the replay fallback):
+
+| Policy | Trips | Cells reached (mean; range over seeds 0-9) |
 |---|---|---|
 | No action | 0 | 0 |
-| Random (10 seeds) | 28 | 44 (30 to 61) |
+| Random | 28 | 44.4 (30-61) |
 | Nearest first | 28 | 27 |
 | Greedy on the first forecast | 20 | 21 |
-| Adaptive, replans at each checkpoint | 28 | 125 |
+| Adaptive, replans at each checkpoint | 28 | 125 (about 7%) |
+| CVaR, 200 sampled futures (alpha 0.9, risk weight 0.5) | 28 | 120.8 (108-129) |
 
-Adaptive reaches about 7% of the newly affected cells. This is one fire.
+Saved-model forecasts (`forecast.predict_snapshot`, Blend + 30% CNN; **in-sample/optimistic on CAL01 because the saved weights were trained and tuned on CAL01**):
+
+| Policy | Trips | Cells reached (mean; range over seeds 0-9) |
+|---|---|---|
+| No action | 0 | 0 |
+| Random | 30 | 34.7 (18-57) |
+| Nearest first | 30 | 10 |
+| Greedy on the first forecast | 30 | 25 |
+| Adaptive, replans at each checkpoint | 30 | 219 (about 13%) |
+| CVaR, 200 sampled futures (alpha 0.9, risk weight 0.5) | 30 | 210.6 (199-221) |
+
+The uncertainty-aware CVaR policy does **not** beat Adaptive on either forecast source (121 vs 125 physics; 211 vs 219 saved model), although it beats Random, Nearest and Greedy. Keep this as a negative result; it matches the Mission 01 CVaR crew result.
 
 ## Caveats (read before quoting)
 
@@ -104,10 +124,10 @@ Adaptive reaches about 7% of the newly affected cells. This is one fire.
 - Blind predicted new-affected totals run 5-35% high versus CAL01 truth; blind truth is unavailable.
 - The CNN is not in `blind_predictions_v2.csv` (v2 is the blend without CNN). The CNN is included in `app/ps1/blind_predictions_v3.csv` and in the saved weights used by `replay.py`.
 - Scoring metric: `TODO: confirm`. Other organizer answers (deadline 24 Dec, no fixed format, own crew logic allowed, offline core): [ORGANIZER_QUESTIONS.md](ORGANIZER_QUESTIONS.md).
-- The organizers allow our own crew logic; the travel/arrival/capacity rules in `app/ps1/tactical.py` remain our assumptions, and crew plans are advice only.
+- The organizers allow our own crew logic; the travel/arrival/capacity/cooldown/window rules in `app/ps1/tactical.py` remain our assumptions, and crew plans are advice only. The CVaR policy samples 200 independent Bernoulli futures per checkpoint (alpha 0.9, risk weight 0.5), also an assumption, and did not beat Adaptive on CAL01.
 - Not comparable to published wildfire papers (different scale and task).
 - The multi-model detector/router in `app/ps1/mm/` is an experiment. `replay.py` does not use it; `mm/plugins.py::m2_blend_cnn` looks up `app/ps1/blind_predictions_v3.csv`. The M5 image reader writes `thermal_unit="norm"`, which cleaning rejects, so image input is not working end to end.
-- Test verification: in the 22 Dec audit environment `tests/test_ps1_input.py`, `tests/test_ps1_tactical.py`, `tests/test_ui/test_map.py` and `tests/test_api/test_api.py` gave 22 passed, 1 skipped; tests needing `torch`, `lightgbm`, `rasterio`, `ortools` or `fastapi` could not run/collect there. The team reports a fresh-copy offline run with no GPU and no internet; not independently re-run in this audit.
+- Test verification: an earlier 22 Dec audit environment run gave 22 passed, 1 skipped with `torch`, `lightgbm`, `rasterio`, `ortools` or `fastapi` missing. Later on 22 Dec with `lightgbm` and `torch` installed here, `tests/test_ps1_tactical.py` gave 14 passed and a selective suite excluding files needing `ortools`/`rasterio`/`fastapi` gave 78 passed in 97.04s; full-suite collection is still blocked by `ortools` (`test_crew.py`), `rasterio` (`test_dataset.py`, `test_features.py`) and `fastapi` (`test_api/test_api.py`). The team reports a fresh-copy offline run with no GPU and no internet; not independently re-run in this audit.
 
 ## Rules
 

@@ -2,7 +2,7 @@
 
 **Current state:** [ISSUE_STATUS.md](ISSUE_STATUS.md). **Full reference, contracts and run commands:** [ONBOARDING.md](ONBOARDING.md). **Dependency map:** [ISSUE_WORKFLOW.md](ISSUE_WORKFLOW.md). **Team summary:** [SUMMARYOFWORK.TXT](SUMMARYOFWORK.TXT).
 
-Snapshot: 22 December 2026 (#21 trust update; earlier docs snapshot through `3f2b558`).
+Snapshot: 22 December 2026 (#2 crew update and #21 trust update; earlier docs snapshot through `3f2b558`).
 
 ## Minimum deliverable (PS1 "The Blackout" offline replay)
 
@@ -14,7 +14,7 @@ python app/ps1/replay.py --data data/ps1 --out out
 
 It reads any organizer-style folder through the adapter, predicts with saved weights (`app/ps1/weights/`), falls back to physics with a visible label, applies output constraints, and writes forecasts, crew plan and run info. Remaining risks before submission:
 
-1. **Verify the full test suite and a clean offline run** in a fresh environment with all packages from `requirements.txt`; only a subset could be run in the audit environment (`22 passed, 1 skipped`).
+1. **Verify the full test suite and a clean offline run** in a fresh environment with all packages from `requirements.txt`; in the current environment `tests/test_ps1_tactical.py` gave 14 passed and a selective suite gave 78 passed, while `ortools`, `rasterio` and `fastapi` were still missing, blocking `test_crew.py`, `test_dataset.py`, `test_features.py` and `test_api/test_api.py`.
 2. **Confirm the scoring metric and whether the known ignition cell may be used for blind scenarios** with the organizers. Deadline is answered: **24 December 2026**. See `docs/ps1_blackout/ORGANIZER_QUESTIONS.md`.
 3. **Fix M5 image unit mismatch** (`thermal_unit="norm"` is rejected by `clean.py`) if image input will be shown as working end to end.
 4. **Decide the role of `app/ps1/mm/` router**: wire it into `replay.py`, or stop presenting it as live. Its `m2_blend_cnn` plugin currently looks up stored rows in `blind_predictions_v3.csv`.
@@ -22,8 +22,8 @@ It reads any organizer-style folder through the adapter, predicts with saved wei
 
 ## Next evidence work (in the order recorded in `SUMMARYOFWORK.TXT`)
 
-1. **Unseen-fire evidence** — the synthetic score is measured on synthetic fires only (22 Dec), see docs/ps1_blackout/README.md. Still missing: truth from a second real fire.
-2. **Crew re-score and improvement** — current adaptive planner reaches 125 of 1,693 newly affected cells (~7%) using physics-only forecasts. Re-score with M2 forecasts and investigate the low reach.
+1. **Unseen-fire evidence** - the synthetic score is measured on synthetic fires only (22 Dec), see docs/ps1_blackout/README.md. Still missing: truth from a second real fire.
+2. **Crew re-score and improvement** - re-scored on CAL01 with physics-only and saved-model forecasts (`docs/ps1_blackout/outputs/crew_policies.json`). Adaptive reaches 125/1,693 (~7%) physics-only and 219 (~13%) saved-model (in-sample; weights trained/tuned on CAL01). New uncertainty-aware CVaR policy (200 sampled Bernoulli futures) reached 120.8 and 210.6, losing to Adaptive; keep as negative result. Remaining: validate on an unseen fire, not CAL01.
 3. **Connect router or remove it from the pitch** — see item 4 above.
 4. **Clean-install test** on another machine; `tests/test_crew.py` needs `ortools`.
 5. **Get the bonus mission text** (not held, per `SUMMARYOFWORK.TXT`) and check its requirements.

@@ -33,8 +33,10 @@ CONTENTS
   nothing clever (about 0.52 and 0.66 against 0.17 and 0.26, see section 6).
 - All of that comes from ONE fire, which we also tuned on. Expect lower scores on
   the judges' data. We have no score on an unseen fire yet.
-- The crew planner is our weakest visible part: it reaches about 7% of the cells
-  that newly catch fire.
+- The crew planner is still weak: Adaptive reaches about 7% of the cells that
+  newly catch fire on physics-only forecasts and about 13% on saved-model
+  forecasts (which are in-sample because the model was trained on CAL01). A
+  new uncertainty-aware CVaR policy did not beat Adaptive.
 
 --------------------------------------------------------------------------------
 2. WORDS USED IN THIS FILE
@@ -218,17 +220,24 @@ answers to pick cells.
 
 6.3 Unseen synthetic fires: measured on synthetic fires only (22 Dec), see docs/ps1_blackout/README.md. New in 60 min PR-AUC 0.189 vs 0.036 physics fallback.
 
-6.4 Crew policies (1,693 newly affected cells; physics-only forecasts, because the
-    saved model was trained on this fire)
-Policy                               Trips   Cells reached
------------------------------------  -----   -------------
-No action                              0       0
-Random (10 tries)                     28      44 (30 to 61)
-Nearest first                         28      27
-Greedy on the first forecast only     20      21
-Adaptive, re-plans each checkpoint    28     125  (about 7%)
-"Reached" = treated cells that really caught fire within 60 minutes. This meaning
-is our own assumption; the organizers allow that.
+6.4 Crew policies (1,693 newly affected cells; same 6 units, budget and seeds
+    0-9; CAL01 only and also used for tuning, so all numbers are optimistic.
+    Saved-model forecasts are in-sample because the weights were trained on CAL01.)
+Policy                               Trips   Cells reached: physics / saved model
+-----------------------------------  -----   ----------------------------------------
+No action                              0      0 / 0
+Random (10-seed mean, range)          28/30   44.4 (30-61) / 34.7 (18-57)
+Nearest first                         28/30   27 / 10
+Greedy on the first forecast only     20/30   21 / 25
+Adaptive, re-plans each checkpoint    28/30   125 (~7%) / 219 (~13%)
+CVaR, 200 sampled futures             28/30   120.8 (108-129) / 210.6 (199-221)
+"Reached" = distinct treated cells that really caught fire within 60 minutes at
+the same checkpoint. This meaning is our own assumption; the organizers allow
+that. Plans are advice only. CVaR samples independent Bernoulli fire futures
+from the forecast and maximises mean + lower-tail CVaR (alpha 0.9, risk 0.5);
+it loses to Adaptive on both forecasts, so keep it as a negative result.
+Output: docs/ps1_blackout/outputs/crew_policies.json, command:
+  python app/ps1/tactical.py --data data/ps1 --out docs/ps1_blackout/outputs/crew_policies.json
 An older run shows 157 of 1,693 against 42 for random. It used a different
 pipeline. Quote the table above, not that number.
 
@@ -240,7 +249,8 @@ pipeline. Quote the table above, not that number.
 - Changing the spread exponent: the default was already best.
 - Mixing M1 into M2: at 10% weight +.013/+.014, at 50% it hurts.
 - CNN augmentation: no clear gain over the plain CNN mix.
-- CVaR crew policy: left out, it needs many sampled fire futures.
+- PS1 CVaR crew policy: tried on CAL01 with 200 sampled fire futures; did not
+  beat Adaptive (120.8 vs 125 physics; 210.6 vs 219 saved model in-sample).
 
 --------------------------------------------------------------------------------
 8. THE EARLIER ENTRY, "THE FIRELINE"  (separate; The Blackout does not use it)
@@ -275,7 +285,7 @@ Not finished
  - Score on unseen fires.
  - Router connected to the replay.
  - Image input working end to end.
- - Crew score using the trained model.
+ - Crew score on an unseen fire (CAL01 saved-model crew score is in-sample; CVaR did not beat Adaptive on CAL01).
  - Clean install of the packages on a new machine (not tested).
  - One test file (tests/test_crew.py) not run: the ortools package is missing on
    the build laptop.
@@ -339,7 +349,9 @@ M1                       NO        Keep as record.
 Unseen-fire evaluation   YES       Finish it; judges score predictive accuracy.
 Router                   YES       Connect it to replay, or stop presenting it.
 Image reader (M5)        YES       Accept unit "norm"; test one image through.
-Crew planner             YES       Re-score with M2 forecasts; find why only 7%.
+Crew planner             YES       Re-scored on CAL01 (physics-only and saved-model
+                                  in-sample); CVaR lost to Adaptive; validate on
+                                  an unseen fire.
 Data handling            YES       Test more damaged inputs.
 Demo                     YES       Rehearse offline on a clean machine.
 Docs                     YES       README still leads with the old entry.

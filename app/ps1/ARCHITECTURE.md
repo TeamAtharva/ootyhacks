@@ -9,7 +9,7 @@ This directory is the **runnable PS1 implementation**. The supported entry point
 | Input adaptation and cleaning (`adapt.py`, `clean.py`) | Implemented and fixture-tested | `tests/test_ps1_input.py`, `tests/test_ps1_replay.py` |
 | Saved-weight training and loading (`models.py`, `train.py`, `weights/`) | Implemented and fixture-tested | `tests/test_ps1_forecast.py`; weights `tabular.joblib` (38.1 MB), `cnn.pt` (9.9 MB) |
 | Snapshot prediction and output constraints (`features.py`, `forecast.py`) | Implemented and fixture-tested | `tests/test_ps1_forecast.py` |
-| Crew planning with position carry-over and cooldown (`tactical.py`) | Implemented and fixture-tested | `tests/test_ps1_tactical.py` |
+| Crew planning with position carry-over, cooldown and CVaR policy (`tactical.py`) | Implemented and evaluated on CAL01 (negative result for CVaR vs Adaptive) | `tests/test_ps1_tactical.py` (14 passed); `docs/ps1_blackout/outputs/crew_policies.json` |
 | Offline end-to-end command (`replay.py`) | Implemented and fixture-tested | `tests/test_ps1_replay.py` |
 | Read-only API (`app/api/main.py`) | Implemented and tested | `tests/test_api/test_api.py`; [`app/api/ARCHITECTURE.md`](../api/ARCHITECTURE.md) |
 | Offline HTML map (`app/ui/`) | Implemented and tested | `tests/test_ui/test_map.py`; [`app/ui/ARCHITECTURE.md`](../ui/ARCHITECTURE.md) |
@@ -71,7 +71,7 @@ forecasts.csv + crew_plan.csv + run_info.json (+ cells.csv if input cell IDs wer
 | `models.py` | `Blend`, `MLPBag`, `make_unet`, `fit_cnn`, `predict_cnn`, `FULL`, `QUICK` | `Blend` = 0.5 LightGBM (5-seed bag, 300 trees, 7 leaves) + 0.3 MLP bag + 0.2 ExtraTrees. `MLPBag.predict` uses NumPy so inference is deterministic on CPU. CNN is a 3-level U-Net averaged over seeds. |
 | `train.py` | `fit`, `save`, `load`, `check` | Fits Stage A, Stage B, isotonic calibrators, feature quantile scaler and CNN from CAL01 truth; saves `tabular.joblib` + `cnn.pt`; `load` works on CPU. `--check` runs leave-one-cutoff-out scoring. |
 | `forecast.py` | `predict_snapshot`, `apply_constraints` | Runs the bundle on any snapshot. Applies the 30% CNN rank-weight to `new_affected_3/6` while keeping the calibrated probability scale. `apply_constraints` clips to [0,1], zeroes rock cells, enforces `new_affected_6 >= new_affected_3` and `affected_now >= burning_now`. Default `new_affected_*` is multiplied by `(1 - affected_now)` once; `given_unaffected=True` returns the conditional probability instead. |
-| `tactical.py` | `UnitState`, `start_state`, `footprint`, `arrival_times`, `plan_checkpoint`, `compare_policies`, `POLICIES` | Stateful crew planner. A unit starts at its `start_cell`, keeps its position between checkpoints, and rests for `cooldown_min` after arrival. It can act only if it can arrive within 36 minutes of the checkpoint (`ARRIVE_WITHIN_MIN`), and treats the `capacity_cells` nearest target cells. Policies: No Action, Random, Nearest, Greedy (first forecast), Adaptive (replans each checkpoint). No CVaR/scenario sampling. |
+| `tactical.py` | `UnitState`, `start_state`, `footprint`, `arrival_times`, `plan_checkpoint`, `compare_policies`, `evaluate_policies`, `risk_score`, `POLICIES` | Stateful crew planner. A unit starts at its `start_cell`, keeps its position between checkpoints, and rests for `cooldown_min` after arrival. It can act only if it can arrive within 36 minutes of the checkpoint (`ARRIVE_WITHIN_MIN`), and treats the `capacity_cells` nearest target cells. Policies: No Action, Random, Nearest, Greedy (first forecast), Adaptive (replans each checkpoint), and CVaR (replans each checkpoint on 200 independent Bernoulli fire futures sampled from `new_affected_6`; objective = 0.5 × mean saved cells + 0.5 × lower-tail CVaR at alpha 0.9). All policies use the same units, travel/arrival rules, capacity, cooldown and no-double-treatment rule. `python app/ps1/tactical.py --data data/ps1 --out docs/ps1_blackout/outputs/crew_policies.json` re-scores every policy on both physics-only and saved-model forecasts. |
 | `replay.py` | `read_requests`, `physics_forecast`, `run` | Reads requests from `checkpoints.csv`, loads saved weights, predicts every requested scenario/cutoff, falls back to physics per checkpoint with an explicit reason, runs crew planning, and writes outputs. |
 | `synthetic.py` | `fit_spread_rule`, `simulate_fire`, `degrade_sensors`, `add_fire` | Generates synthetic fires from `historical_transitions.csv`, with sensor noise/delay. Used only for synthetic evaluation. |
 | `forecast_eval.py` | `score`, `reliability_table`, `evaluate_held_out_fires` | Scores predictions (PR-AUC, Brier, baseline) and reliability bins; trains on some synthetic fires and tests others. |
@@ -114,6 +114,9 @@ python app/ps1/train.py --data data/ps1
 # Synthetic unseen-fire evaluation
 python app/ps1/forecast_eval.py --data data/ps1 --train 6 --test 4 --out scores.json
 
+# Re-score crew policies on CAL01 (physics-only + saved model, seeds 0-9)
+python app/ps1/tactical.py --data data/ps1 --out docs/ps1_blackout/outputs/crew_policies.json
+
 # Tests (fixtures need no organizer data; some need torch/lightgbm/rasterio/ortools/fastapi)
 python -m pytest tests
 ```
@@ -150,26 +153,48 @@ Experiment numbers count `new_affected_3/6` only on cells that are truly not yet
 
 The organizers have not confirmed the scoring metric or cell mask (`TODO: confirm`). Always quote the mask with the number.
 
-### Crew policies (CAL01, physics-only forecasts, 1,693 newly affected cells)
+### Crew policies (CAL01, 1,693 newly affected cells, same budget and seeds 0-9)
 
-| Policy | Trips | Cells reached |
+Source: `docs/ps1_blackout/outputs/crew_policies.json`, produced by:
+
+```powershell
+python app/ps1/tactical.py --data data/ps1 --out docs/ps1_blackout/outputs/crew_policies.json
+```
+
+Every policy uses the same 6 units, straight-line travel, capacity, cooldown, 36-min arrival window and no double credit. "Reached" = distinct treated cells that truly became newly affected within 60 minutes at the same checkpoint. Random and CVaR are stochastic: values are 10-seed mean (min-max); deterministic policies repeat the same value for every seed. Each table is CAL01 only, which was also used for tuning, so treat all crew numbers as optimistic, not held-out. Crew semantics are our assumptions (organizers allow own crew logic); plans are advice only.
+
+**Physics-only forecasts** (`replay.physics_forecast`, same as replay's fallback):
+
+| Policy | Trips | Cells reached (mean; range over seeds 0-9) |
 |---|---|---|
 | No action | 0 | 0 |
-| Random (10 seeds) | 28 | 44 (30-61) |
+| Random | 28 | 44.4 (30-61) |
 | Nearest first | 28 | 27 |
 | Greedy on first forecast only | 20 | 21 |
 | Adaptive, replans each checkpoint | 28 | 125 (about 7%) |
+| CVaR (200 futures, alpha 0.9, risk weight 0.5) | 28 | 120.8 (108-129) |
 
-This table is the current crew result. The older v1 greedy result (157 of 1,693 vs 42 random) used a different pipeline and is historical.
+**Saved-model forecasts** (`forecast.predict_snapshot`, Blend + 30% CNN from `app/ps1/weights/`):
+
+| Policy | Trips | Cells reached (mean; range over seeds 0-9) |
+|---|---|---|
+| No action | 0 | 0 |
+| Random | 30 | 34.7 (18-57) |
+| Nearest first | 30 | 10 |
+| Greedy on first forecast only | 30 | 25 |
+| Adaptive, replans each checkpoint | 30 | 219 (about 13%) |
+| CVaR (200 futures, alpha 0.9, risk weight 0.5) | 30 | 210.6 (199-221) |
+
+Saved-model forecasts on CAL01 are **in-sample/optimistic** because the saved weights were trained and tuned on CAL01; they are useful to check the planner path, not as held-out evidence. The uncertainty-aware CVaR policy is a **negative result** versus Adaptive on both forecast sources (121 vs 125 physics; 211 vs 219 saved model), though it beats Random, Nearest and Greedy. This matches the Mission 01 crew finding that CVaR did not beat greedy. The older v1 greedy result (157 of 1,693 vs 42 random) used a different pipeline and is historical.
 
 ## Tests and verification
 
 - `tests/test_ps1_input.py`: leakage guard, missing vs zero, wrong grid, unknown units, unknown scenario/checkpoint, source scores, adapter invariance, unit aliases, minute rounding, ignition estimation, grid limit.
 - `tests/test_ps1_forecast.py`: saved model reproduces predictions, output completeness/range, deleting thermal changes output, renamed scenario uses full model, impossible values removed, no edge wrap, synthetic train/test separation, held-out scoring, simulation consistency, score/reliability, local wind.
 - `tests/test_ps1_replay.py`: requested checkpoints used, 4,096 cells, visible fallback, no thermal, no network (socket blocked), smaller grid with own cell names, renamed columns/units/sources, missing optional tables, unknown units reported.
-- `tests/test_ps1_tactical.py`: cooldown respected, position carries between checkpoints, capacity, unreachable unit stays, units do not share cells, policies share limits.
+- `tests/test_ps1_tactical.py`: cooldown respected, position carries between checkpoints, capacity, unreachable unit stays, units do not share cells, policies share limits, CVaR prefers a certain target over an equal-mean uncertain target, all modes obey travel/capacity/cooldown/disjoint rules, capacity-zero unit skipped, repeated checkpoints do not double-credit a cell, deterministic seeds, matched-seed evaluation report.
 - `tests/test_api/test_api.py` and `tests/test_ui/test_map.py` cover the API and map.
-- In the audit environment on 22 Dec 2026, the subset `tests/test_ps1_input.py tests/test_ps1_tactical.py tests/test_ui/test_map.py tests/test_api/test_api.py` gave **22 passed, 1 skipped**. `torch`, `lightgbm`, `rasterio` and `ortools` were not installed, so `test_ps1_forecast.py` skipped and `test_ps1_replay.py`, `test_crew.py`, `test_dataset.py`, `test_features.py` could not be collected. Full-suite pass and fresh-clone offline run are therefore **not independently verified in this checkout**.
+- On 22 Dec 2026 `python -m pytest tests/test_ps1_tactical.py -q` gave **14 passed**. `python -m pytest tests -q` could not collect `tests/test_crew.py` (`ortools` missing), `tests/test_dataset.py` and `tests/test_features.py` (`rasterio` missing); excluding those three and `tests/test_api/test_api.py` (`fastapi` missing in this environment) gave **78 passed in 97.04s** (with `lightgbm` and `torch` installed in this environment). Full-suite pass and fresh-clone offline run are therefore **not independently verified in this checkout**.
 
 ## Known limitations and implementation notes
 
@@ -181,7 +206,7 @@ This table is the current crew result. The older v1 greedy result (157 of 1,693 
 - **`predict.py` is old:** hardcoded `CUTOFFS`, blind scenarios only, `cached` mode returns stored rows. Use `replay.py`.
 - **Blind totals:** blind predicted new-affected totals run 5-35% high versus CAL01 truth; blind truth is unavailable.
 - **Input adaptation limits:** grids larger than 64x64 are rejected; new source names are mapped to one of the four trained source slots; unknown units are dropped and reported; missing terrain fields use filled defaults. These are documented behaviours, not silent guesses.
-- **Crew assumptions:** straight-line travel, 36-minute arrival window (60% of the 60-minute horizon), capacity footprint, cooldown. The organizers allow the team's own crew logic (22 Dec answer), but it remains an assumption, and the planner is advice only.
+- **Crew assumptions:** straight-line travel, 36-minute arrival window (60% of the 60-minute horizon), capacity footprint, cooldown, and CVaR sampling of 200 independent Bernoulli futures (alpha 0.9, risk weight 0.5). The organizers allow the team's own crew logic (22 Dec answer), but it remains an assumption, and the planner is advice only. CVaR is slower and did not beat Adaptive on CAL01; both saved-model and physics-only crew scores use the one fire CAL01, which was also used for tuning, so they are optimistic not held-out.
 - **Organizer confirmations:** on 22 Dec 2026 the organizers answered: deadline **24 December 2026**, no fixed input/output format, use provided datasets, own crew logic allowed, core simulation offline; judging areas listed. Still `TODO: confirm`: scoring metric and whether the known ignition cell may be used for blind scenarios. See [`docs/ps1_blackout/ORGANIZER_QUESTIONS.md`](../../docs/ps1_blackout/ORGANIZER_QUESTIONS.md).
 - **Older in-folder reports:** `app/ps1/results.md`, `app/ps1/results_explanation.md`, `app/ps1/PS1_FULL_REPORT.md` and `app/ps1/EXPLAINER_MODELS_AND_DATASETS.md` are older pre-22-Dec copies of the v1 experiment record; prefer `docs/ps1_blackout/reports/`.
 

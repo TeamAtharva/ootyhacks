@@ -1,6 +1,6 @@
 # Onboarding: `ootyhacks` Repository
 
-Single reference for humans and agents working in this repository. Cross-checked against the repository code and the issue set in `TeamAtharva/ootyhacks` as of **22 December 2026** (including the #21 trust update; earlier snapshot HEAD `3f2b558`). Where a claim has not been independently verified, it says so.
+Single reference for humans and agents working in this repository. Cross-checked against the repository code and the issue set in `TeamAtharva/ootyhacks` as of **22 December 2026** (including the #2 crew and #21 trust updates; earlier snapshot HEAD `3f2b558`). Where a claim has not been independently verified, it says so.
 
 For a plain-language team summary, read [`SUMMARYOFWORK.TXT`](SUMMARYOFWORK.TXT). For current submission-facing docs, see [`docs/README.md`](docs/README.md).
 
@@ -17,7 +17,8 @@ This repository combines **two distinct tracks**. Do not mix their numbers.
 
 **Current PS1 state at a glance (22 Dec 2026):**
 - The supported offline path uses saved weights in `app/ps1/weights/` (Blend + 30% CNN) with physics fallback, input adaptation, output constraints, stateful crew planning, read-only API and offline map.
-- Fresh-clone offline run is **reported by the team**; in this audit environment the partial test run gave **22 passed, 1 skipped**, while tests needing `torch`, `lightgbm`, `rasterio`, `ortools` or `fastapi` could not run/collect because those packages are not installed here. Full-suite pass is **not independently verified in this checkout**.
+- Fresh-clone offline run is **reported by the team**; in the earlier audit environment the partial test run gave **22 passed, 1 skipped**. After installing `lightgbm`/`torch` here on 22 Dec, `tests/test_ps1_tactical.py` gave **14 passed** and a selective suite excluding files needing `ortools`/`rasterio`/`fastapi` gave **78 passed in 97.04s**; full-suite collection is still blocked by those three packages in this checkout.
+- Crew policies were re-scored on CAL01 (`docs/ps1_blackout/outputs/crew_policies.json`): physics-only Adaptive reaches 125 of 1,693 newly affected cells (~7%); saved-model (in-sample, weights trained/tuned on CAL01) Adaptive reaches 219 (~13%). A new uncertainty-aware CVaR policy (200 sampled Bernoulli futures) reached 120.8 and 210.6 respectively and **did not beat Adaptive** (negative result kept).
 - `app/ps1/mm/` router is an experiment, **not used by `replay.py`**. Its M2 plugin looks up stored rows in `app/ps1/blind_predictions_v3.csv`, and its M5 image reading writes `thermal_unit="norm"`, which `clean.py` rejects — so image input does **not** work end to end.
 - `source_trust.py` and `wind.py` are implemented but **not used** by the saved forecast model.
 - Unseen synthetic-fire scores: measured 22 Dec on synthetic fires only; see `docs/ps1_blackout/README.md`.
@@ -79,7 +80,7 @@ ootyhacks/                          # git repo root
 | [#12](https://github.com/TeamAtharva/ootyhacks/issues/12) | Core & extension roadmap | — | Parent context; no code |
 | [#13](https://github.com/TeamAtharva/ootyhacks/issues/13) | CPU-only packet snapshots | `app/ps1/clean.py`, `app/ps1/adapt.py`, `tests/test_ps1_input.py` | **Implemented & fixture-tested**: `load_snapshot`/`build_snapshot`; `available_step <= cutoff`; renamed columns/units/sensors/missing tables/smaller grids handled with warnings; unknown units dropped and reported. No GPU needed. |
 | [#14](https://github.com/TeamAtharva/ootyhacks/issues/14) | State reconstruction & CAL01 forecasts | `app/ps1/{features,models,train,forecast,synthetic,forecast_eval,wind,source_trust}.py`, `weights/` | **Implemented**: saved weights, `predict_snapshot`, constraints, `train.py --check`; CAL01 and synthetic unseen-fire scores measured separately; `source_trust`/`wind` not consumed (effect untested). |
-| [#2](https://github.com/TeamAtharva/ootyhacks/issues/2) | Tactical simulation & crew policies | `app/ps1/tactical.py`, `app/ps1/crew.py`, `tests/test_ps1_tactical.py` | **Implemented & fixture-tested**: position carry-over, cooldown, capacity, 36-min arrival window, policies No Action/Random/Nearest/Greedy/Adaptive. CVaR not included. Organizers allow own crew logic. |
+| [#2](https://github.com/TeamAtharva/ootyhacks/issues/2) | Tactical simulation & crew policies | `app/ps1/tactical.py`, `app/ps1/crew.py`, `tests/test_ps1_tactical.py` | **Implemented & evaluated on CAL01**: position carry-over, cooldown, capacity, 36-min arrival window, policies No Action/Random/Nearest/Greedy/Adaptive plus uncertainty-aware CVaR (200 sampled Bernoulli futures, alpha 0.9, risk 0.5); `evaluate_policies` matched-seed summary and CLI. Physics-only Adaptive 125/1,693 (~7%), CVaR 120.8 (108-129); saved-model (in-sample caveat) Adaptive 219 (~13%), CVaR 210.6 (199-221). CVaR loses to Adaptive, negative result kept. Organizers allow own crew logic; advice only |
 | [#15](https://github.com/TeamAtharva/ootyhacks/issues/15) | Offline replay & packaging | `app/ps1/replay.py`, `tests/test_ps1_replay.py`, `requirements.txt` | **Implemented & fixture-tested**: reads scenarios/cutoffs from input, writes forecasts/crew plan/run info, visible physics fallback. Clean install on another laptop **not verified here**. |
 
 **Dependency order:** `#13 → #14 → #2`; `#15` integrates all three. The plan in section 4 records the original task split.
@@ -164,7 +165,7 @@ Scenarios, cutoffs and ignition cells come from `scenario_catalog.csv` and `chec
 |---|---|---|
 | S1–S2 | `app/ps1/clean.py`, `adapt.py` | Done: `load_snapshot`, unit reporting, input adaptation |
 | S3 | `app/ps1/source_trust.py` | Implemented; **not used** in forecasts |
-| S4–S5 | `app/ps1/tactical.py` | Done: cooldown, position carry-over, policy comparison |
+| S4–S5 | `app/ps1/tactical.py` | Done: cooldown, position carry-over, policy comparison; later 22 Dec added uncertainty-aware CVaR policy, matched-seed evaluation CLI and `crew_policies.json` (CAL01 only, CVaR below Adaptive) |
 
 ### 4.6 Original plan: replay and integration, issue #15
 
@@ -205,7 +206,7 @@ Order recorded in `SUMMARYOFWORK.TXT` (22 Dec 2026):
 1. **Trust and wind in the forecast** — `source_trust.py` and `wind.py` are not used; test on held-out synthetic fires before keeping either (each full run takes about 15 minutes).
 2. **Fix M5 image unit bug** — accept `"norm"` (or change M5 to write `"fraction"`) and test one image through `detector` → cleaning → model.
 3. **Connect the router to replay or stop presenting it** — currently `mm/` is a separate path; `m2_blend_cnn` is a CSV lookup.
-4. **Crew re-score and improvement** — current adaptive policy reaches 125 of 1,693 newly affected cells (~7%) using physics-only forecasts; re-score with M2 forecasts, investigate why so low.
+4. **Crew re-score and improvement** — re-scored on CAL01 with physics-only and saved-model forecasts (`docs/ps1_blackout/outputs/crew_policies.json`); Adaptive reaches 125/1,693 (~7%) physics-only and 219 (~13%) saved-model in-sample. New uncertainty-aware CVaR policy reached 120.8 / 210.6 (loses to Adaptive); no held-out fire yet.
 5. **Clean-install test and demo rehearsal**; `tests/test_crew.py` also needs `ortools`.
 6. **Get the bonus mission text** (team summary says it is not held) and confirm scoring metric + ignition-cell rule.
 7. **Mission 01 extensions**: #21 trust/conformal code is implemented and fixture-tested in `app/risk/trust.py`; real six-patch measurement still needs `FIRELINE_DATA/processed_patches` (plus `lightgbm`/`rasterio`/`pyarrow`) and a run of `python -m app.risk.trust`. #18 satellite/CV and #23 grounded explanation evaluation remain not built.
@@ -230,6 +231,7 @@ python -m uvicorn app.api.main:app                                        # read
 python app/ps1/train.py --data data/ps1                                   # retrain saved weights (~13 min with GPU)
 python app/ps1/train.py --data data/ps1 --check                           # CAL01 LOCO saved-model scores
 python app/ps1/forecast_eval.py --data data/ps1 --train 6 --test 4 --out scores.json  # synthetic fires
+python app/ps1/tactical.py --data data/ps1 --out docs/ps1_blackout/outputs/crew_policies.json  # crew policies (CAL01)
 
 # Earlier PS1 experiment scripts (bare imports; run from app/ps1)
 cd app\ps1
@@ -257,7 +259,7 @@ python -m app.risk.transfer
 python -m app.risk.trust                 # all six patches -> human-facing/research/results/trust_nilgiris.json
 ```
 
-**Tests:** `python -m pytest tests` (fixtures need no organizer data). In this checkout's environment, `tests/test_ps1_input.py`, `tests/test_ps1_tactical.py`, `tests/test_ui/test_map.py` passed; `tests/test_risk_trust.py` passed (13 tests, synthetic fixtures); tests requiring `torch`, `lightgbm`, `rasterio`, `ortools` or `fastapi` could not run or were skipped. See each component's `ARCHITECTURE.md`.
+**Tests:** `python -m pytest tests` (fixtures need no organizer data). In the earlier checkout environment, `tests/test_ps1_input.py`, `tests/test_ps1_tactical.py`, `tests/test_ui/test_map.py` passed; `tests/test_risk_trust.py` passed on synthetic fixtures. After installing `lightgbm` and `torch` here on 22 Dec, `python -m pytest tests/test_ps1_tactical.py -q` gave **14 passed**, and `python -m pytest tests -q --ignore=tests/test_crew.py --ignore=tests/test_dataset.py --ignore=tests/test_features.py --ignore=tests/test_api/test_api.py` gave **78 passed in 97.04s**; `ortools`, `rasterio` and `fastapi` are still missing here, so those files could not run/collect. See each component's `ARCHITECTURE.md`.
 
 ---
 
@@ -269,6 +271,7 @@ python -m app.risk.trust                 # all six patches -> human-facing/resea
 - **PS1 experiment records** (blend + 30% augmented CNN: `.448/.554/.696` on cells truly unaffected yet) ≠ **saved-model replay** (`train.py --check`: burning `.454`, affected `.957`; new-fire `.525/.665` with `given_unaffected=True` on truly unaffected cells, `.365/.521` default, `.257/.411` on all burnable cells with default factor, `.132/.236` without factor).
 - **PS1: one fire, LOCO on correlated cutoffs, blind truth unknown → optimistic, not a held-out test.**
 - **Mission 01 negative results:** spread IoU 0.155 < buffer 0.172; CVaR mean damage 103.9 > greedy 94.0 → keep and report them.
+- **PS1 crew negative result:** uncertainty-aware CVaR (200 sampled Bernoulli futures) did not beat Adaptive on CAL01 (120.8 vs 125 cells reached physics-only; 210.6 vs 219 saved-model, which is in-sample because weights were trained/tuned on CAL01). Keep the negative result; crew rules are our assumptions and plans are advice only.
 - **New six-patch transfer is mixed** (e.g., zero-shot + own history did not beat own fire history on Nilgiris, Kutai or Kumaon); do not describe it as a uniform cross-biome win.
 - **Mission 01 trust report (#21)** currently has no real-patch metrics: `trust_nilgiris.json` is `not_run_insufficient_data` with explicit per-patch reasons. Its `synthetic_fixture_selftest` block is labelled `synthetic_fixture_not_real_data`; never quote those synthetic numbers as wildfire evidence or mix them with `risk_nilgiris.json`/`risk_transfer.json`.
 
@@ -327,4 +330,4 @@ It does not need a `.gitignore` entry because it is outside the repository.
 
 ---
 
-*Last updated: 22 December 2026 (including #21 trust layer update; earlier snapshot through `3f2b558`).*
+*Last updated: 22 December 2026 (including #2 crew policy re-score/CVaR and #21 trust layer updates; earlier snapshot through `3f2b558`).*
