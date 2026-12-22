@@ -1,0 +1,25 @@
+{
+  "region": "nilgiris",
+  "events": {
+    "train": 177,
+    "val": 4,
+    "test": 40
+  },
+  "results": {
+    "grown buffer": {
+      "iou": 0.17176858839137715
+    },
+    "learned, no physics": {
+      "iou": 0.11299075507053755,
+      "pr_auc": 0.13187993305050327,
+      "threshold": 0.1,
+      "trees": 188
+    },
+    "learned + physics": {
+      "iou": 0.10600677381910825,
+      "pr_auc": 0.13086399192502945,
+      "threshold": 0.1,
+      "trees": 172
+    }
+  }
+}

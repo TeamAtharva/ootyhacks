@@ -1,0 +1,16 @@
+{
+ "events": 46,
+ "per_year": {
+  "2012": 30,
+  "2013": 2,
+  "2014": 5,
+  "2015": 4,
+  "2016": 5
+ },
+ "size_km2_median": 1.5,
+ "size_km2_max": 44.8,
+ "duration_days_median": 4.0,
+ "speed_median": 0.72,
+ "speed_p90": 1.3250000000000002,
+ "speed_max": 2.86
+}

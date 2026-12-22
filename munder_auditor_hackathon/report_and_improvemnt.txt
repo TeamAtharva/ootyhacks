@@ -1,0 +1,276 @@
+PROMPT FOR THE IMPROVEMENT AGENT
+================================
+Project: Team 0TY141, Mission 01 "The Fireline" (OOTY Hacks, https://ootyhacks.hackhere.in/)
+Repo: C:\Users\Som Praneeth\Documents\ooty_hacks
+Deadline: Tuesday night, 22 Dec 2026 (exact time: TODO confirm). Audit was written 20 Dec 2026 at about 23:40, so roughly 36 hours remain.
+
+YOUR ROLE
+---------
+A ruthless judge audited this repository. The full audit is below. You are the fix agent. Work through the problems in the priority order given in section 6, patch code, docs and results, and make the submission better. Do not argue with the audit. Where you disagree, check the code or the results file first, and record what you found.
+
+HARD RULES (from the repo's CLAUDE.md, which you must follow)
+- Never invent a rule, deadline, licence or number. Write "TODO: confirm" instead.
+- Do not suggest or build a new model or architecture unless the current one is provably broken. The risk model stays LightGBM. Defend or attack it on results.
+- Small modules, one job each. One FastAPI endpoint per stage (see hackathon/ARCHITECTURE.md).
+- Secrets only in .env. Never print, log or commit them.
+- After every step: update hackathon/TASKS.md, update hackathon/DISCLOSURE.md for any tool, dataset, model or library used, put observations in research/FINDINGS.md and weaknesses in research/LIMITATIONS.md.
+- Git: no AI co-author or attribution lines in commits or pull requests. Pull before you push. Push ONLY to the TeamAtharva organisation repos, never to Saireddy21072007/ooty_hacks. Do not commit or push unless the user asks.
+- Every number in a doc must match research/results/*.json. If you change a result, regenerate the JSON, then update every doc that quotes it.
+- Keep honest negative results. Never hide a failure to make a number look better.
+
+WHAT THE AUDIT DID NOT READ (you must audit these yourself)
+- Docs: hackathon/ARCHITECTURE.md, hackathon/DISCLOSURE.md, hackathon/RULES.md, hackathon/TIMELINE.md, research/DATA_CARDS.md, research/PRIOR_WORK.md, research/DATASET_INFO.md.
+- Code: app/spread/ca.py, app/spread/correct.py, app/data/fwi.py, and the five test files except for running them.
+- Anything in the audit that touches these files is unverified.
+
+============================================================
+SECTION 1. STATE OF THE REPO (facts the audit established)
+============================================================
+
+What exists
+- app/data (fetch, grid, features, fwi, osm, patches, fetch_patches, firms_check)
+- app/risk (model.py, metrics.py, transfer.py)
+- app/spread (ca.py, evaluate.py, correct.py)
+- app/crew (plan.py, evaluate.py)
+- app/config.py
+- tests/test_{crew,features,fwi,patches,spread}.py (11 tests)
+- research/ with FINDINGS.md, LIMITATIONS.md, DATA_CARDS.md, PRIOR_WORK.md, DATASET_INFO.md, results/*.json, figures
+- hackathon/ docs, including SUBMISSION_DOSSIER.md and SUBMISSION_CHECKLIST.md
+
+What does NOT exist
+- app/api, app/agent, app/eval and ui/ do not exist. Stage 2 (calibration and trust flag) and Stage 5 (agent and UI) are not built.
+- SOLUTION_APPROACH_CONCRETE_FINAL.md line 162 lists them as "not yet created". Success criteria #4 (end-to-end demo) and #5 (calibration) are marked NOT met in PROBLEM_STATEMENT_CONCRETE_FINAL.md lines 153-157.
+
+Test status on the audit machine
+- python -m pytest fails at collection: ModuleNotFoundError: ortools (from app/crew/plan.py line 9, imported by tests/test_crew.py). ortools is listed in hackathon/DEPENDENCIES.md line 13, so this is an install gap.
+- With tests/test_crew.py ignored, the other tests pass (11 passed in 9.05s). The "11 tests" claim holds only if ortools is installed; verify the exact count after installing it.
+
+Key reported results (all from research/results/)
+Risk, Nilgiris, test years 2023-2025 (risk_nilgiris.json). Train 2012-2020, validation 2021-2022, test 2023-2025. 4,837,824 test cell-days, 1,409 with fire, base rate 0.000291.
+  model                 PR-AUC   ROC-AUC  top-5% capture
+  history only          0.00147  0.774    28.0%
+  FWI only              0.00047  0.690    5.75%
+  weather + FWI         0.00107  0.794    14.6%
+  + terrain             0.00135  0.797    16.5%
+  + land cover          0.0025   0.837    26.6%
+  + roads               0.0030   0.852    28.5%
+  + past seasons        0.0035   0.867    31.9%
+  + last 3 days         0.0163   0.892    46.2%
+  Brier of every model is about 0.000290-0.000291, equal to the base rate 0.000291 (best 0.00028953, about 0.6% skill over a constant predictor). Tree counts vary from 69 to 1731 between rungs (unstable early stopping). SHAP top: et0 0.70, doy 0.50, hist_rate 0.35, grass 0.26; recent_near only 0.0726 (rank 14) despite giving the biggest metric jump.
+
+Transfer, leave-one-region-out (risk_transfer.json). Top-5% capture, own-region model / other-regions-only model / history; PR-AUC in brackets for own and other-only.
+  nilgiris     46.2% / 36.3% / 28.0%   (0.0163 / 0.0180)  other-only PR-AUC is HIGHER than own
+  uttarakhand  25.5% / 19.6% / 10.3%   (0.0267 / 0.0128)
+  central      24.0% / 24.6% / 14.4%   (0.0159 / 0.0146)  other-only top-5% is HIGHER than own
+  mizoram      21.2% / 20.5% / 17.8%   (0.0253 / 0.0145)  margin over history is 2.7 points
+  fire cell-days: 1409 / 6415 / 2930 / 6612
+
+Spread, Nilgiris (spread_nilgiris.json): 20 fit events, 40 test events, fitted rate 5 m/h (the lowest value on the grid), threshold 0.4, buffer 2 cells. IoU at 400 m: simulator 0.1547, persistence 0.1668, buffer 0.1718. Simulator beats the buffer on 15% of events.
+Spread correction (spread_correction_nilgiris.json): train 177 / val 4 / test 40 events. Grown buffer 0.1718, learned without physics 0.113, learned with physics 0.106.
+
+Crew, Nilgiris (crew_nilgiris_60/150/300.json): 5 crews, 60 days, 348 real fire cells. Assumptions: road 25 km/h, foot 3 km/h, 45 min response, built weight 20, detour 1.4. Real fires reached within 45 min: optimiser (CVaR) 0.408 at 60 and 150 samples, 0.342 at 300; greedy 0.471; fixed hotspots 0.394; random 0.103. Simulated damage mean (300 run): optimised 103.9, greedy 93.96, fixed 113.2, random 136.6, none 150.5. Worst 10%: optimised 286.6, greedy 286.5 (no tail benefit from CVaR). In-sample optimised damage 75.56 / 86.67 / 94.53 versus out-of-sample, so the optimiser overfits. Baselines shift between the 60/150/300 runs.
+
+Burned-area cross-check (burned_area_check.json): 4,450 FIRMS detections, 717 matched to MODIS MCD64A1 (16.1%), shuffled-location control 5.9% (runs 0.054-0.062), lift 2.7x. research/results/dataset_summary.json still holds an older entry (15.8% vs a 0.43% month-shuffle null, "37x") that was retired.
+
+============================================================
+SECTION 2. CRITICAL FAILURES (demo-breakers and point-losers)
+============================================================
+
+CF1. There is no product.
+- Stage 2 and Stage 5 are not built (hackathon/SUBMISSION_DOSSIER.md lines 33 and 36; SOLUTION_APPROACH_CONCRETE_FINAL.md line 162).
+- The task brief is "predict fire risk, simulate spread and plan crews, with an AI agent for decision support". The repo is a set of scripts that write JSON.
+- The "demo works from recorded outputs" fallback (SOLUTION_APPROACH_CONCRETE_FINAL.md lines 126-128) is a fallback for a demo that does not exist. A recorded-output demo of a nonexistent agent will look like a mock-up.
+- Judges will score "decision support" at or near zero.
+
+CF2. The headline claim leaks, and the docs misstate it.
+- PROBLEM_STATEMENT_CONCRETE_FINAL.md line 47 says Task A uses "only information available at end of day t-1". That is FALSE. app/data/features.py lines 51-59 compute FWI and every weather feature from same-day ERA5 values. features.py lines 3-4 say weather "stands in for a perfect forecast".
+- research/LIMITATIONS.md line 9 admits live scores would be lower but never says by how much.
+- The 46% figure comes mainly from recent_near (features.py lines 75-77). It is the sum of fire presence in the 3x3 neighbourhood (including the cell itself) over days t-1..t-3. That measures an ongoing fire continuing, not a new ignition.
+- The label (features.py line 88) is "any detection in the 1 km cell on day t". Ignition and continuation are mixed. The PR-AUC jump from 0.0035 to 0.0163 is mostly "a fire that was burning yesterday is burning today".
+- The docs admit this in prose (FINDINGS.md lines 68-69, SOLUTION_APPROACH line 86, PROBLEM_STATEMENT line 93) but still headline "28% to 46%" (PROBLEM_STATEMENT line 11).
+
+CF3. The transfer claim is weaker than "the central finding" (PROBLEM_STATEMENT line 104).
+- The held-out region still gets its own hist_rate and recent_near as inputs (app/risk/transfer.py lines 14-34; FINDINGS.md line 38). That is not transfer to an unseen forest with no local history.
+- In Central India the other-regions-only model beats the locally trained one on top-5% (24.6% vs 24.0%). In Nilgiris the other-only PR-AUC (0.0180) beats own (0.0163). So the "gap to the local model" is noise or unstable early stopping, and it is hand-waved.
+- Mizoram's margin over history is 2.7 points (20.5% vs 17.8%).
+- The five hackathon patches (Kumaon, Simlipal, Kutai, Blue Mountains, Wood Buffalo; app/data/patches.py) were never run through transfer. SOLUTION_APPROACH line 39 says "six patches built" while TASKS.md line 9 has "Data for all four regions" unchecked.
+- The evidence base is 4 Indian boxes of 0.9 x 1.2 degrees whose edges are "our choice" (app/config.py line 9). The docs call it "all four regions, beats history" and "the central finding".
+
+CF4. Tests do not run on a clean machine, and nothing is reproducible by a judge.
+- pytest fails at collection (ortools missing). SUBMISSION_CHECKLIST.md has "Fresh clone installs and runs" unchecked.
+- Data lives in ~/fireline-data and processed outputs are git-ignored (app/config.py). A judge cannot rerun any result from the repo alone. SUBMISSION_DOSSIER.md line 64 ("reproducible from the repository") and line 164 are unverifiable.
+
+============================================================
+SECTION 3. RESULTS AUDIT (claim, actual number, verdict, fix)
+============================================================
+
+R1. Claim: top-5% capture 46% vs FWI 6% (DOSSIER lines 72, 79). Verdict: CHERRY-PICKED baseline.
+  FWI has only about 9 distinct weather points a day (9 Open-Meteo points assigned by nearest point, features.py lines 73-74). app/risk/metrics.py lines 6-13 (caught_in_top, np.lexsort((-score, day))) break ties by original row order, which is geographic order. So FWI is structurally close to a coin flip spatially. It is a strawman.
+  Fix: add a persistence baseline (recent_near alone) and a weather+FWI+terrain baseline. Restate the FWI row as "ranks days, cannot rank places" (the dossier's own finding at line 104).
+
+R2. Claim: 46% is meaningful at 0.03% prevalence. Verdict: OVER-STATED.
+  Base rate 0.000291. Brier of every model equals the base rate (about 0.6% skill). Top-5% is pooled over all days, including days with zero fires (metrics.py lines 6-13: top = max(int(size*0.05), 1) cells per day). There is no CI, bootstrap or uncertainty anywhere.
+  Fix: bootstrap by day for CIs on top-5% and PR-AUC. Also report top-5% on fire days only.
+
+R3. Claim: "last 3 days" is a fair feature (32% to 46%). Verdict: OVER-STATED.
+  It is the fire already burning. SHAP rank is 14 (0.0726) despite the largest metric jump.
+  Fix: split the label into new-ignition vs continuation and report both, or rename the claim to "next-day fire-presence nowcast".
+
+R4. Claim: "trained 2012-20, calibrated 2021-22" (FINDINGS.md lines 3-15). Verdict: UNVERIFIABLE.
+  app/risk/model.py line 63 fits IsotonicRegression on validation predictions of a model trained on 30:1 resampled negatives (NEG_PER_POS=30, model.py lines 13-41). Early stopping at model.py lines 44-51 uses the SAMPLED validation set with metric average_precision (PR-AUC on resampled data is inflated and not comparable). Brier equals the base rate. No reliability diagram exists.
+  Fix: reliability diagram on the full (unsampled) validation and test sets, or delete the word "calibrated" from every doc.
+
+R5. Claim: PR-AUC 0.0163 (vs base rate 0.0003). Verdict: FAIR but weak.
+  Fix: state it as "56x lift over base rate, absolute precision about 1.6%". The dossier already says use it to rank patrol areas.
+
+R6. Claim: LORO transfer 36 / 20 / 25 / 20% vs history. Verdict: FAIR for 4 of 4 vs history, WEAK on margins.
+  See CF3. Only 4 Indian regions tested; 5 hackathon patches untested.
+  Fix: run 1-2 hackathon patches through app/risk/transfer.py and add CIs. Report the rest as untested.
+
+R7. Claim: spread simulator "negative result" (IoU 0.155 vs buffer 0.172 vs persistence 0.167). Verdict: UNVERIFIABLE.
+  Only 20 fit and 40 test events (app/spread/evaluate.py line 65). The three methods are within noise. The truth mask is itself dilated satellite detections (today and tomorrow masks dilated 2 cells, evaluate.py lines 27-66; IoU pooled at BLOCK=4, a 400 m block). The 400 m threshold and the 0.4 threshold were chosen on train IoU.
+  Fix: report "simulator does not beat a 200 m circle on 40 events", add a CI, and stop using the 400 m number as a headline.
+
+R8. Claim: spread is physics-based. Verdict: OVER-STATED.
+  The fitted rate is 5 m/h, the lower edge of RATES=[5,15,40,100] (evaluate.py lines 18-23, 104-105). The grid never goes below 5, so the physics is mis-specified (SOLUTION_APPROACH line 101).
+  Fix: extend RATES below 5 and rerun, or state that the fit is a boundary artefact.
+
+R9. Claim: crew greedy 47% vs CVaR 34-41%. Verdict: CHERRY-PICKED evaluation.
+  app/crew/evaluate.py lines 34-36 choose test days that contain at least one fire (np.sort(test[test.fire==1].date.unique()), then 60 random), which is selection bias and inflates reach versus all days. Line 66 uses one middle weather point of 9 (len(pts)//2) for the whole region's wind. Damage is simulated with the 60 m/h cellular automaton (app/crew/plan.py line 18, BASE_RATE=60), the same simulator that lost to a plain circle on IoU. The damage metric is therefore circular.
+  Fix: evaluate on random days; report reach only; drop simulated damage as evidence.
+
+R10. Claim: CVaR optimiser helps under uncertainty. Verdict: FAIR as a negative result, but it makes the headline method pointless.
+  Worst 10% damage: optimised 286.6 vs greedy 286.5 (no tail benefit). In-sample 75.56 vs out-of-sample 94.53 (overfit to its own samples). The solver has a 20 s limit (plan.py line 56) and FEASIBLE is accepted (plan.py line 79), so an unfinished solve is silently accepted and the gap is not logged (FINDINGS.md line 64).
+  Fix: ship greedy as the primary plan, present CVaR as an ablation, and log solver status and gap.
+
+R11. Claim: crew speeds 25 km/h road, 3 km/h foot, x1.4, 45 min response. Verdict: UNVERIFIABLE (assumptions).
+  app/crew/plan.py lines 14-19. No sensitivity run. EARLY_H=1 and LATE_H=6 are fixed, so travel time only enters as a binary "reach within 45 min", never as arrival time in damage. Travel is straight line x 1.4, with no road routing. Reach is computed only from "roadside" candidates (road_km < 0.6).
+  Fix: run three speed settings (plus or minus 30%) and report ranking stability.
+
+R12. Claim: "real fires reached" is the success metric. Verdict: OVER-STATED.
+  Only 348 real fire cells over 60 days; it rewards roadside fires and does not measure protection.
+  Fix: rename to "reachable in 45 min under assumed speeds".
+
+R13. Claim: FIRMS labels are validated by burned area (16.1% vs 5.9%, 2.7x lift). Verdict: FAIR but preliminary.
+  83.9% of detections are unmatched, one region, one tolerance, five shuffles.
+  Fix: delete the stale 37x entry from research/results/dataset_summary.json.
+
+Doc versus JSON/code contradictions (loud)
+- PROBLEM_STATEMENT_CONCRETE_FINAL.md line 165 says the FIRMS vs MCD64A1 match "has not been measured. We make no claim". FINDINGS.md line 84, SUBMISSION_DOSSIER.md line 135 and research/results/burned_area_check.json all show it WAS measured (16.1% vs 5.9%).
+- SOLUTION_APPROACH_CONCRETE_FINAL.md line 139 says "FIRMS vs burned-area: Not run". Same error.
+- SOLUTION_APPROACH line 41 plans "temperature scaling" for Stage 2. The code uses IsotonicRegression (model.py line 63).
+- hackathon/MISSION.md line 50 gives the Nilgiris box as 11.1-11.7 N, 76.2-77.0 E. The code (app/config.py) and DOSSIER line 129 use 11.1-12.0 N, 76.0-77.2 E.
+- PROBLEM_STATEMENT line 27 says the Nilgiris fire season is Dec to Apr, but app/config.py has SEASON_MONTHS=(1,2,3,4,5), which drops December and includes May. Weather was fetched for Nov-Apr; May weather may be forward-filled stale data (features.season_weather uses ffill/bfill). Unverified; check it.
+- SOLUTION_APPROACH line 39 says "Data and grid: Built, six patches" while hackathon/TASKS.md line 9 has "Data for all four regions" unchecked and TASKS.md line 11 says labels still missing.
+- PROBLEM_STATEMENT line 148 says "Do crew plans help? Beats fixed hotspots and random. Met", but the margin is 47% vs 39% on 348 fire cells with no CI.
+- LIMITATIONS.md line 10 says weather is "one value per 0.25 degrees", while the code uses 9 Open-Meteo points chosen by nearest neighbour for the whole box.
+
+============================================================
+SECTION 4. WEAK POINTS AND DRAWBACKS
+============================================================
+
+- Official problem statement is missing. hackathon/MISSION.md line 8 still says "Official problem statement: TODO: confirm (paste the exact text here)". The dossier admits it is a "working statement" (DOSSIER line 13). The secret mission is TODO with no work claimed (DOSSIER line 175).
+- Submission docs still contain many TODO: confirm items: deadline time and portal, repo access (repo is private, SUBMISSION_CHECKLIST.md line 5), data upload format and size, licences for FIRMS, Open-Meteo and MCD64A1, Copernicus attribution, the arXiv 0.997 vs 0.62 claim (abstract only, DOSSIER line 17), crop-burning share of FIRMS. TASKS.md has about 12 unchecked items, including "choose between the four-region and six-biome plans and one problem statement" (line 17) and "Confirm with organisers submission is Tuesday night" (line 26).
+- Weather is spatially almost constant: 9 points per region assigned by nearest point (features.py lines 73-74). That caps what the model can learn from weather and makes weather+FWI rank places poorly.
+- Weather and labels: the 2021-22 validation window is only two years. SEASON_MONTHS excludes December.
+- Only type==0 vegetation fires are kept (features.py line 21). Detection times are converted UTC to IST. FIRMS includes crop burning.
+- The held-out evidence base is India only, while Round 1 patches are global (Kutai, Blue Mountains, Wood Buffalo). Spike years dominate some forests (90% of Wood Buffalo detections in four years, 86% of Blue Mountains in two). Weather months cover only 68% of Kutai fire cell-days.
+- Spread correction cutoff was picked on 4 validation events and then re-picked (FINDINGS.md line 47). Two learned "improvements" (0.113 and 0.106) both lose to the grown buffer (0.172).
+- No uncertainty estimates (CI, bootstrap) on any number in any doc.
+- SHAP is computed on 20,000 random test rows (model.py lines 68-69). The test set is used for explanation only, which is fine, but the early stopping and isotonic fit are tied to the sampled validation set.
+- The same crew risk bundle (OUT/risk_model.pkl, the "+ last 3 days" model with same-day weather) feeds crew evaluation, so crew results inherit the same-day weather assumption.
+- The dossier says "every number below comes from a file in this repository" and "reproducible from the repository", but the data is outside the repo.
+
+============================================================
+SECTION 5. VERDICT SCORES FROM THE AUDIT (0-100)
+============================================================
+Research rigor 55 | Results honesty 62 | Deployability 25 | Explainability 40 | Demo readiness 10 | Submission docs 48 | Overall 40.
+Honesty credit: the docs do disclose the negative results and the leak-adjacent features. Points were lost where headlines contradict the body text (46% leads, the continuation caveat sits much later) and where code contradicts the problem statement. The biggest costs are the missing demo (CF1), the t-1 vs same-day inconsistency (CF2) and the missing baselines and CIs.
+
+Your job is to move these scores up. After finishing, re-score yourself using the same six dimensions, with evidence for each change.
+
+============================================================
+SECTION 6. FIX PLAN IN PRIORITY ORDER (about 36 hours)
+============================================================
+Do these in order. Time boxes are estimates. Tick items off in hackathon/TASKS.md as you finish them.
+
+FIX 1 (1 h). Make the repo install and test on a clean machine.
+  - Add requirements.txt built from hackathon/DEPENDENCIES.md (line 35 has the full pip command).
+  - Verify in a fresh virtual environment that python -m pytest collects and passes all tests (including tests/test_crew.py).
+  - Tick "Fresh clone installs and runs" in hackathon/SUBMISSION_CHECKLIST.md only after verifying.
+
+FIX 2 (2 h). Fix every doc-versus-JSON contradiction listed at the end of Section 3.
+  - PROBLEM_STATEMENT_CONCRETE_FINAL.md line 47: change "only information available at end of day t-1" to "same-day reanalysis weather, a perfect-forecast assumption".
+  - PROBLEM_STATEMENT line 165 and SOLUTION_APPROACH line 139: report the measured 16.1% vs 5.9% (2.7x lift).
+  - hackathon/MISSION.md line 50: use the code's Nilgiris box.
+  - SOLUTION_APPROACH line 41: say isotonic regression, not temperature scaling (or change the code and say so).
+  - app/config.py SEASON_MONTHS vs PROBLEM_STATEMENT line 27: make them agree and check whether May weather is forward-filled.
+  - Delete the stale 37x entry from research/results/dataset_summary.json.
+  - SOLUTION_APPROACH line 39 vs TASKS.md lines 9 and 11: make the status of the six patches consistent and honest.
+  - LIMITATIONS.md line 10: describe the 9-point weather correctly.
+
+FIX 3 (4 h). Add the missing baseline and uncertainty in app/risk/metrics.py and app/risk/model.py.
+  - Add a persistence baseline (recent_near alone) to the ladder.
+  - Bootstrap by day for CIs on top-5% capture and PR-AUC.
+  - Also report top-5% on days with at least one fire.
+  - Re-publish research/results/risk_nilgiris.json and the FINDINGS.md table (lines 3-15), SUBMISSION_DOSSIER.md section 5.1 and PROBLEM_STATEMENT with the CIs.
+  - Do not touch the LightGBM choice.
+
+FIX 4 (3 h). Resolve the leak question for the 46% headline.
+  - Option A (preferred): add an ignition-only variant (no fire in the 3x3 neighbourhood over t-3..t-1, or a label that excludes continuation) and report its numbers next to the 46%.
+  - Option B (if time is short): rename the claim everywhere to "next-day fire-presence nowcast" and say plainly that most of the gain is following fires already burning.
+  - Either way, make the t-1 vs same-day wording honest in all docs (see FIX 2).
+
+FIX 5 (3 h). Make calibration real, or remove the claim.
+  - Produce a reliability diagram and expected calibration error on the full (unsampled) validation and test sets (app/risk/model.py line 63).
+  - If calibration holds, update Stage 2 to "partly built". If it fails, delete "calibrated" from FINDINGS.md line 3, SUBMISSION_DOSSIER.md line 57, PROBLEM_STATEMENT and SOLUTION_APPROACH, and mark RQ5 and success criterion #5 as not met in plain words.
+  - Correct the Brier discussion: the models have about 0.6% skill over a constant predictor.
+
+FIX 6 (8-10 h). Build the minimum working demo. This is the largest point swing.
+  a) app/api: FastAPI with two endpoints at first, /risk (serves the cached top-5% cells for a date) and /crew (serves the cached greedy crew plan). One endpoint per stage, as ARCHITECTURE.md says. Precomputed results are acceptable, but label them as precomputed.
+  b) ui/: one map page showing the top-5% risk cells and the crew locations.
+  c) app/agent: a thin agent that answers "where should I send 5 crews today?" by calling those endpoints. Every number it shows must trace to a results file. Run it live at least once and save the transcript. Keep recorded output only as a clearly labelled fallback.
+  d) If time slips, cut the agent to a templated explainer and say so in hackathon/TASKS.md and the dossier. Never present a script as an agent.
+  e) Add a smoke test for the endpoints.
+
+FIX 7 (2 h). Re-run the crew evaluation properly (app/crew/evaluate.py lines 34-36, 66; app/crew/plan.py lines 14-19, 56, 79).
+  - Sample test days at random, not only days with a fire.
+  - Use the correct per-region weather point, not the middle point of nine.
+  - Run three speed settings (plus or minus 30%) and report whether the ranking of plans holds.
+  - Log solver status and gap; reject non-OPTIMAL solves or report them.
+  - Report reach only. Drop simulated damage as evidence because the damage oracle is the failed simulator.
+  - Ship greedy as the primary plan. Present CVaR as a stated ablation with its overfit numbers.
+  - Rename "real fires reached" to "reachable in 45 min under assumed speeds".
+
+FIX 8 (3 h). Strengthen the transfer evidence (app/risk/transfer.py, app/config.py lines 10-15).
+  - Run at least one or two hackathon patches (for example Kumaon and Simlipal) through the same leave-one-region-out code.
+  - Add CIs to risk_transfer.json.
+  - Consider a variant where the held-out region's own hist_rate and recent_near are removed or set to a neutral value, so the claim "unseen forest" is literally true.
+  - If you cannot run the five patches, write "untested on 5 of 6 patches" in the abstract, and stop using "central finding" in PROBLEM_STATEMENT line 104.
+
+FIX 9 (1 h). Close the TODOs you can in hackathon/MISSION.md, SUBMISSION_CHECKLIST.md and research/DATA_CARDS.md.
+  - Look up and fill the real licences for FIRMS, Open-Meteo, MCD64A1 and Copernicus.
+  - Paste the official problem statement into MISSION.md line 8 if the user has it.
+  - Confirm repo access method, portal and deadline time with the user or organisers. Do not guess. Leave "TODO: confirm" where you cannot confirm.
+
+FIX 10 (1 h). Spread honesty.
+  - Extend RATES in app/spread/evaluate.py below 5 m/h and rerun. If the fitted rate still sits at the bound, state in FINDINGS.md that the simulator is not calibrated to this region.
+  - Reword "negative result" to "no improvement over a 200 m buffer on 40 events", add a CI, and stop using the 400 m IoU as a headline number.
+  - Review app/spread/ca.py and app/spread/correct.py, which the audit did not read.
+
+FIX 11 (1 h, last). Final consistency pass.
+  - Grep all docs for every number you changed and make them match the regenerated JSONs.
+  - Update hackathon/TASKS.md, hackathon/DISCLOSURE.md, research/FINDINGS.md and research/LIMITATIONS.md.
+  - Re-run python -m pytest and confirm all tests pass.
+  - Re-score yourself against Section 5.
+
+============================================================
+SECTION 7. WHAT TO REPORT BACK
+============================================================
+When you finish (or run out of time), send the user a short report with:
+1. Which FIX numbers are done, partly done, or skipped, and why.
+2. For each changed number: old value, new value, file and line.
+3. Test result (how many pass) and the exact command you ran.
+4. Any claim you could not verify, listed as "TODO: confirm".
+5. Your own re-score on the six dimensions with one line of evidence each.
+Do not commit or push unless the user asks.

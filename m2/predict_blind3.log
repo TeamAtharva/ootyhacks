@@ -1,0 +1,35 @@
+C:\Users\Som Praneeth\Documents\ooty_hacks\m2\m2_blend.py:36: RuntimeWarning: overflow encountered in exp
+  p = 1 / (1 + np.exp(-lg))
+BLIND01 18 cnn done
+BLIND01 30 cnn done
+BLIND01 42 cnn done
+BLIND01 54 cnn done
+BLIND01 66 cnn done
+C:\Users\Som Praneeth\Documents\ooty_hacks\m2\m2_blend.py:36: RuntimeWarning: overflow encountered in exp
+  p = 1 / (1 + np.exp(-lg))
+BLIND02 18 cnn done
+BLIND02 30 cnn done
+BLIND02 42 cnn done
+BLIND02 54 cnn done
+BLIND02 66 cnn done
+                         bel_burning_now  ...  p_new_affected_6
+scenario_id cutoff_step                   ...                  
+BLIND01     18                      99.4  ...             202.7
+            30                     173.9  ...             317.8
+            42                     338.8  ...             496.8
+            54                     395.4  ...             538.4
+            66                     344.4  ...             420.5
+BLIND02     18                      99.1  ...             217.0
+            30                     197.9  ...             324.5
+            42                     327.3  ...             465.2
+            54                     424.6  ...             526.9
+            66                     351.9  ...             386.4
+
+[10 rows x 4 columns]
+             burning_now  affected_now  new_affected_3  new_affected_6
+cutoff_step                                                           
+18                    94           170              73             172
+30                   209           569             127             275
+42                   338          1211             229             415
+54                   404          2060             226             422
+66                   398          2920             242             409

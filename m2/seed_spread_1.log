@@ -1,0 +1,12 @@
+seed offset 1
+18 done
+30 done
+42 done
+54 done
+66 done
+w_cnn 0.0 {'burning_now': 0.448, 'new_affected_3': 0.525, 'new_affected_6': 0.665}
+w_cnn 0.3 {'burning_now': 0.458, 'new_affected_3': 0.542, 'new_affected_6': 0.688}
+w_cnn 0.5 {'burning_now': 0.45, 'new_affected_3': 0.528, 'new_affected_6': 0.682}
+w_cnn 0.7 {'burning_now': 0.43, 'new_affected_3': 0.508, 'new_affected_6': 0.669}
+w_cnn 1.0 {'burning_now': 0.383, 'new_affected_3': 0.46, 'new_affected_6': 0.642}
+ref blend v2 .450/.522/.666 (burning/new3/new6)

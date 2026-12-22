@@ -1,0 +1,12 @@
+corruption (lose, dup, garbage): (0.3, 0.15, 0.1)
+18 done
+30 done
+42 done
+54 done
+66 done
+w_cnn 0.0 {'burning_now': 0.393, 'new_affected_3': 0.464, 'new_affected_6': 0.632}
+w_cnn 0.3 {'burning_now': 0.382, 'new_affected_3': 0.474, 'new_affected_6': 0.656}
+w_cnn 0.5 {'burning_now': 0.372, 'new_affected_3': 0.46, 'new_affected_6': 0.651}
+w_cnn 0.7 {'burning_now': 0.356, 'new_affected_3': 0.444, 'new_affected_6': 0.636}
+w_cnn 1.0 {'burning_now': 0.323, 'new_affected_3': 0.414, 'new_affected_6': 0.6}
+ref blend v2 .450/.522/.666 (burning/new3/new6)

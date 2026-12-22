@@ -1,0 +1,105 @@
+WHAT I UNDERSTOOD FROM SAI'S MESSAGES (raw Telugu-English chat, 21 Dec 2026, 00:58 to 01:28)
+Written for Praneeth. Plain English. Items marked UNVERIFIED are things I have not checked myself.
+
+========================================================
+1. ONE-PARAGRAPH SUMMARY
+========================================================
+Sai pasted a table that lists, for each of our data sources, the "best model" found in a published paper. He wants the team to (a) download those papers, (b) decide today which dataset gets which model, (c) ask an AI whether newer models would now beat the paper winners, (d) tomorrow decide whether to reuse each paper's architecture or write our own, (e) tomorrow evening or night get code for most of the models and run them on our data, and (f) end up with one complete code architecture covering all eight datasets. He also pasted a short note on three ways to combine things, and says he has run two notebooks himself.
+
+Praneeth replied "oki oki" and "ardham aindi" (Telugu for "understood").
+
+========================================================
+2. THE TELUGU PARTS, TRANSLATED
+========================================================
+"నేను దీంట్లో ఇంకోటి involve చేయాలనుకుంటున్నాం, mama. ఏందంటే..."
+= "I want to bring one more thing into this, mama. It is this..."
+Then he says, in English: most of these models come from older papers, a few from 2024. Before we take them, we should ask AI whether these models still give the best results, or whether a newer model could do better, because AI has changed a lot. If AI says the old models still win, we continue with them. If not (for example a CNN that has been updated over the last four years), we test the newer ones too. Then we finalize and build one complete code architecture for all eight datasets.
+
+"ardham aindiii" (Praneeth) = "I understood."
+
+========================================================
+3. THE TABLE: PAPER WINNER PER DATASET
+========================================================
+Sai's numbered shortlist (his message at 1:09) matched against the table he pasted:
+
+1. NASA FIRMS VIIRS: LightGBM with trailing-window hotspot clustering (Soltan and Gonzalez-Martinez, 2026). Task: tell real wildfires from other thermal detections. F1 0.868, PR-AUC 0.93.
+2. Open-Meteo ERA5: XGBoost, ECMWF Probability of Fire (Di Giuseppe et al., 2025). Daily fire activity from weather, fuel and ignition inputs. Score 1.00 vs 0.71 for weather alone.
+3. Copernicus DEM GLO-30: XGBoost beat logistic regression (Ferhati et al., 2026). Susceptibility map. ROC-AUC 0.908, PR-AUC 0.623 vs 0.902 and 0.587.
+4. ESA WorldCover 2021: XGBoost (Shahidinejad et al., 2026). Burn-severity regression. R2 0.70, RMSE 0.11.
+5. OpenStreetMap: Random Forest, 500 trees (Milanovic et al., 2023). Susceptibility and cross-country transfer. Within-country ROC-AUC 0.848 Austria, 0.717 Czechia. Transfer 0.808 one way, 0.582 the other way.
+6. Next Day Wildfire Spread: Attention Swin U-Net with Focal Modulation, ASUFM (Li and Rad, 2024). PR-AUC 0.37. The original benchmark winner was a convolutional autoencoder (Huot et al., 2022) at PR-AUC 0.284.
+7. MODIS MCD64A1: Random Forest on Sentinel-2 before and after imagery (Gaveau et al., 2021). Burned-area mapping for Indonesia. It needs imagery taken after the fire.
+8. Global Fire Atlas: full-feature Random Forest (Mukunga et al., 2023). Monthly ignition-count regression. R2 0.63.
+9. Mesogeos: Gated Transformer Network for Track A (next-day fire danger), AUPRC 0.858 in the original release. Track B (burned area) was won by a U-Net with an EfficientNet-B1 encoder, AUPRC 0.418. Sai's shortlist includes only Track A.
+
+Every row says "No standardized benchmark found". Sai's own table admits the results come from different tasks, different labels, different regions and different splits.
+
+NUMBER MISMATCH TO FIX: Sai says "eight datasets" but the table has nine rows (Mesogeos has two tracks). Ask him which one is out, or whether Mesogeos counts as one.
+
+========================================================
+4. HIS PLAN AND TIMELINE
+========================================================
+- Now: find and download the papers first. Also find the "this one" paper he mentioned. Use both messages for the analysis.
+- Today (21 Dec): decide which dataset gets which model.
+- Tomorrow morning or afternoon (22 Dec): decide whether to reuse each paper's architecture or implement our own.
+- Tomorrow evening or night (22 Dec): get the code for most papers and models and run them on our datasets.
+- Also: ask an AI whether newer models than these (some from 2023 and 2024) would now do better; if yes, test them too.
+- End state: one complete code architecture for all eight datasets.
+
+PROBLEM WITH THE TIMELINE: the deadline is Tuesday night, 22 Dec 2026. "Tomorrow evening or night" is the deadline night. Running new models then leaves no time to fix, write up or rehearse the demo.
+
+========================================================
+5. THE "THREE WAYS TO COMBINE" NOTE
+========================================================
+This reads like pasted AI output about the pipeline. What it says:
+1. Combine feature columns for risk. Weather, terrain, vegetation, access roads and prior fire observations describe the same cell-day. One LightGBM learns them together.
+2. Pool training rows across regions. Train one shared LightGBM on earlier data from the four prepared Indian regions. Test transfer by training on three and testing on the fourth. The current transfer runs still use earlier fire observations from the target region (hist_rate, recent_near), so also run a version with those inputs withheld. The six study patches still have no transfer evaluation.
+3. Connect the stages through outputs. Risk ranking goes to greedy crew placement. The observed fire mask goes to the spread simulator. Keep XGBoost and blends in the risk benchmark. In the pooled development run XGBoost led on average precision, but single LightGBM led at the daily patrol budget, so LightGBM stays the default. The physics-plus-U-Net combination stays only if it beats the simple spread baselines on held-out events.
+
+Links in that note:
+- Transfer results: TeamAtharva/ootyhacks, docs/SUBMISSION_DOSSIER.md section 5.2.
+- Pooled model comparison: C:/Users/saire/OneDrive/Desktop/ooty hacks/research/MODEL_SELECTION.md. This is on Sai's own machine. I have not seen it.
+
+This note matches what I told you earlier: keep LightGBM, do not add models, and run the version without target-region fire history.
+
+========================================================
+6. THE NOTEBOOKS
+========================================================
+Sai says "THE NOTEBOOKS ARE RUN BY HIM". Attached:
+- C:\Users\Som Praneeth\Downloads\ooty1-ndws.ipynb
+- C:\Users\Som Praneeth\Downloads\Fireline_Kaggle.ipynb
+I understand that Sai ran them, so they probably hold his results. I have NOT opened them. Every number from them is UNVERIFIED until someone reads the output cells.
+
+========================================================
+7. MY CONCERNS (read these before you reply to Sai)
+========================================================
+A. Most rows in the table are not our task. Our task is next-day fire risk ranking, then spread, then crew planning. The paper winners solve other tasks: hotspot classification (FIRMS), burn severity (WorldCover), burned-area mapping (MCD64A1), monthly ignition counts (Global Fire Atlas), burned-area segmentation (Mesogeos Track B). A model that wins on a different task tells us nothing about our task. Only ERA5 (daily fire activity), NDWS (next-day spread) and Mesogeos Track A (next-day danger) are close.
+
+B. Several of these datasets are inputs, not prediction tasks. DEM, WorldCover, OSM and ERA5 are feature sources. They feed the one LightGBM as columns. Training a separate "best model" on each does not fit our pipeline and gives no number the judges can use.
+
+C. Paper numbers cannot be compared with our numbers. Different labels, regions, splits and base rates. Do not put a paper's F1 or AUC next to our 46 percent top-5 capture. The judges will notice.
+
+D. "Ask an AI whether the models are still the best" is not evidence. An AI answer can be wrong or invented. The only real test is our own held-out evaluation with confidence intervals.
+
+E. Verify every paper before it goes into a submission document. The table is AI-generated. Some citations are dated 2026 and some URLs are unusual. Open each link, confirm the authors, year and number. Anything that does not check out gets cut or written as "TODO: confirm" (CLAUDE.md rule: never invent a fact).
+
+F. New models cost time we do not have. The Mesogeos transformer, ASUFM and the Sentinel-2 random forest each need new data pipelines and probably a GPU. Past advice still holds: do not add a model that fails the current plan. The first priorities are still the working API and demo, the ignition-only risk number, the "calibrated" claim and a clean install that passes tests.
+
+G. Two people may be changing the same repo. If Sai builds a "complete code architecture for all datasets" while another agent edits the same tree, expect conflicts. Use a separate branch and push only to the TeamAtharva repo, never to Saireddy21072007/ooty_hacks.
+
+========================================================
+8. WHAT I WOULD REPLY TO SAI (short version)
+========================================================
+1. Yes, download and verify the papers, but spend at most 2 hours on it.
+2. Keep one global LightGBM as the risk model. Use the other datasets as feature inputs, not as separate models.
+3. Run the XGBoost and Random Forest rows only as challengers on our own splits, and only if time is left after the demo works.
+4. Treat NDWS and Mesogeos as optional. Do them only for a transfer or "does it generalise" side result, never as the headline.
+5. Fix the eight-versus-nine datasets count.
+6. Send the notebook result cells (or a screenshot) so I can check them.
+
+========================================================
+9. WHAT I STILL NEED
+========================================================
+- Sai's message may be cut off: the table's last row ends mid-sentence ("raised U-Net AUPRC from 0.394 with ignition alone to"). Ask for the rest if it matters.
+- The two notebooks' outputs, or permission for me to read them.
+- Sai's research/MODEL_SELECTION.md, to check the "XGBoost led on average precision, LightGBM led at the daily budget" claim.

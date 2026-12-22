@@ -1,0 +1,35 @@
+{
+  "region": "nilgiris",
+  "days": 60,
+  "crews": 5,
+  "scenarios_per_day": 150,
+  "optimised_damage_in_sample": 86.673,
+  "greedy_damage_in_sample": 95.02622222222222,
+  "assumptions": {
+    "road_kmh": 25.0,
+    "foot_kmh": 3.0,
+    "response_min": 45.0,
+    "built_weight": 20.0
+  },
+  "real_fire_cells": 348,
+  "real_fires_within_reach": {
+    "optimised": 0.40804597701149425,
+    "greedy on today's risk": 0.47126436781609193,
+    "fixed hotspots": 0.3936781609195402,
+    "random": 0.10344827586206896
+  },
+  "simulated_damage_mean": {
+    "optimised": 104.28833333333333,
+    "greedy on today's risk": 95.01844444444444,
+    "fixed hotspots": 114.31177777777778,
+    "random": 136.57944444444445,
+    "no crews": 150.5151111111111
+  },
+  "simulated_damage_worst10pct": {
+    "optimised": 288.5777777777778,
+    "greedy on today's risk": 288.3611111111111,
+    "fixed hotspots": 300.7344444444444,
+    "random": 306.16,
+    "no crews": 310.7577777777778
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "detections": 4450,
+  "window_days": 8,
+  "pixel_tolerance": 1,
+  "matched": 717,
+  "share_matched": 0.1611,
+  "control_shuffled_locations_share_mean": 0.0588,
+  "control_runs": [
+    0.0537,
+    0.062,
+    0.0578,
+    0.0609,
+    0.0596
+  ],
+  "lift_vs_control": 2.7,
+  "note": "FIRMS VIIRS 375 m vs MCD64A1 463 m; MCD64A1 misses small and cloud-covered burns, so a low share does not mean the detection is wrong. Not an accuracy of either product."
+}
