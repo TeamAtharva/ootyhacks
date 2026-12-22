@@ -39,4 +39,4 @@ See **ONBOARDING.md** for ownership, handoff contracts, dependency order, and gu
 |---|---|
 | All real-fire scores come from CAL01, also used for tuning | Open. No other real truth is supplied |
 | New-fire scores change a lot with the scoring mask, see [results](docs/ps1_blackout/README.md) | `TODO: confirm` metric with organizers |
-| Output format, crew meaning and deadline | `TODO: confirm` with organizers |
+| Output format, crew meaning and deadline | Answered 22 December: no fixed format, our own crew logic is allowed, deadline 24 December ([answers](docs/ps1_blackout/ORGANIZER_QUESTIONS.md)) |

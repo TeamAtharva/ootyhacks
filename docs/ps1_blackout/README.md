@@ -60,7 +60,7 @@ Not measured yet. The first full run (`python app/ps1/forecast_eval.py --data da
 
 ## Crew policies (CAL01, 1,693 newly affected cells)
 
-Physics-only forecasts were used, because the saved weights were trained on CAL01. "Reached" means treated cells that truly became affected within 60 minutes. What a treated cell means for scoring is `TODO: confirm`.
+Physics-only forecasts were used, because the saved weights were trained on CAL01. "Reached" means treated cells that truly became affected within 60 minutes. The organizers allow our own crew logic, so this meaning is our assumption.
 
 | Policy | Trips | Cells reached |
 |---|---|---|
@@ -78,10 +78,10 @@ Adaptive reaches about 7% of the newly affected cells. This is one fire.
 - LOCO folds come from the same fire and are correlated.
 - Blind predicted new-affected totals run 5-35% high versus CAL01 truth; blind truth is unavailable.
 - The CNN is not in `blind_predictions_v2.csv` (v2 is the blend without CNN).
-- Scoring metric, output format and deadline (22 vs 24 Dec): `TODO: confirm` with organizers.
-- Crew action semantics are assumed: `TODO: confirm`.
+- Scoring metric: `TODO: confirm`. Other organizer answers: [ORGANIZER_QUESTIONS.md](ORGANIZER_QUESTIONS.md).
+- Crew action semantics are our own assumptions, which the organizers allow.
 - Not comparable to published wildfire papers (different scale and task).
-- The multi-model router and adapter in `../FINAL_ARCHITECTURE.md` are proposed, not implemented.
+- The multi-model router and adapter in `../FINAL_ARCHITECTURE.md` have a first version in `app/ps1/mm`. The replay command does not use it yet.
 
 ## Rules
 

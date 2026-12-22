@@ -1,4 +1,4 @@
-"""Greedy crew plan. Assumed semantics (TODO: confirm): unit travels from start_cell at speed_m_per_min, then treats
+"""Greedy crew plan. Our own assumed semantics (organizers allow this): unit travels from start_cell at speed_m_per_min, then treats
 capacity_cells cells nearest its target within the 6-step (60 min) horizon; one dispatch per unit; treated cells disjoint."""
 import numpy as np, pandas as pd
 N = 64; CELL = 100.0

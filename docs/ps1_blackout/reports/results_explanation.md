@@ -22,6 +22,7 @@
 - Crew unit semantics, scoring metric and output format are unconfirmed.
 
 ## What to do next
-1. Confirm with organizers: scoring metric, output file format, unit action semantics, whether a model may use the CAL01 ignition cell for blind scenarios (we do).
-2. Re-run the corruption test (`robust.py`) on the v2 blend.
-3. Build the adapter and registry for unknown input formats.
+1. Confirm with organizers: scoring metric, and whether a model may use the known ignition cell for blind scenarios (we do).
+2. Done: corruption test re-run on the final model (blend v2 + 30% CNN); new_affected_3 PR .554 -> .394 at heavy corruption, still well above naive .166. See `results.md`, final-model section.
+3. Done: detector, registry JSON, router and image reader (`app/ps1/mm/`). Not scored: no image data in PS1.
+4. Open: Wildfire-FM / FirePFN plugins (scale mismatch, expected gain below the +.02 bar), blind-total rescale, any second fire to test on.

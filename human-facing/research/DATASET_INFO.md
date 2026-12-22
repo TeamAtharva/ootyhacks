@@ -90,8 +90,10 @@ Our labels come from FIRMS satellite detections. We compared 4,450 Nilgiris dete
 | Detections on or next to a MODIS burned pixel in the same month | 15.8% |
 | Same test with the month shuffled at random (null, mean of 5 shuffles) | 0.4% |
 | MODIS burned pixels seen in Nilgiris, 2012-2016 | 883 |
+| Stricter test (`human-facing/research/burned_area_check.py`): burn date within 8 days of the detection, 1-pixel slack | 16.1% (717 of 4,450) |
+| Same strict test with locations shuffled between detections, dates kept (mean of 5) | 5.9% |
 
-Reading: the match is about 37 times better than chance, so the two sources agree on where fires happened. But only 15.8% of detections line up. MODIS at 463 m misses small burns, and many Nilgiris fires are small grass or plantation fires. This is preliminary: one region, one tolerance, five shuffles. It is not yet a full validation (`TODO`: sweep the tolerance, report per-fire recall, run on other regions).
+Reading: the month-shuffle null (0.4%) is weak, because a fire in the wrong month can never match. The fairer null moves each detection to another detection's location and keeps its date: 5.9%. Against that, the 16.1% day-level match is 2.7 times better than chance. So the two sources agree on where fires happened, but less strongly than the first figure suggested. Most detections have no matching burn. MODIS at 463 m misses small burns, and many Nilgiris fires are small grass or plantation fires. This is preliminary: one region, one tolerance, five shuffles. It is not yet a full validation (`TODO`: sweep the tolerance, report per-fire recall, run on other regions).
 
 The Global Fire Atlas rasters for Nilgiris contain 898 pixels with a recorded spread speed in 2012-2016: median 1.23, maximum 6.89 (the unit is km per day according to the dataset description, `TODO: confirm`). This is an independent check on the spread rate our simulator fitted, which hit its lowest allowed value (5 m/h) and may be too slow.
 

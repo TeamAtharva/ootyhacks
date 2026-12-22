@@ -17,8 +17,8 @@
 - Tuned constants (scale 0.5, stay 0.9) were chosen on the same data.
 - Probabilities are overconfident in total mass, so a threshold for crew decisions would misfire without calibration.
 
-## What to do next (priority order)
-1. Calibrate: Platt or isotonic on LOCO outputs; check predicted count against truth.
-2. Corruption test on CAL01: duplicate packets, flipped wind, one sensor offline; report the drop against naive.
-3. Crew greedy planner on `resources.csv` (6 units; speed, capacity, cooldown), scored on forecast mass saved.
-4. Confirm with organizers: scoring metric, output file format, unit action semantics, whether a model may use CAL01 ignition cell for blind scenarios (we do).
+## What to do next
+1. Confirm with organizers: scoring metric, and whether a model may use the known ignition cell for blind scenarios (we do).
+2. Done: corruption test re-run on the final model (blend v2 + 30% CNN); new_affected_3 PR .554 -> .394 at heavy corruption, still well above naive .166. See `results.md`, final-model section.
+3. Done: detector, registry JSON, router and image reader (`app/ps1/mm/`). Not scored: no image data in PS1.
+4. Open: Wildfire-FM / FirePFN plugins (scale mismatch, expected gain below the +.02 bar), blind-total rescale, any second fire to test on.

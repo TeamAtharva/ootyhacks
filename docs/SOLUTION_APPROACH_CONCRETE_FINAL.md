@@ -40,7 +40,7 @@ One FastAPI endpoint serves each stage. See `hackathon/ARCHITECTURE.md`.
 |---|---|---|---|
 | Data and grid | Fetch, align, and store features for six patches | Built | `app/data/`; six patches in `data/raw/patches` (git-ignored) |
 | 1. Risk ranker | Daily ranking of wildland cells | Built | Top-5% capture 46% against 6% (FWI) and 28% (history) |
-| 2. Trust layer | Temperature scaling and split-conformal coverage | **Planned** | Not built |
+| 2. Trust layer | Prior-shift calibration and split-conformal coverage | **Planned** | Not built |
 | 3. Spread scenario | Cellular automaton, learned correction | Built, negative result | IoU 0.155 against buffer 0.172 |
 | 4. Crew planner | Reach-based staging, CVaR variant | Built, negative result for CVaR | Greedy reaches 47% of real fires, CVaR 34–41% |
 | 5. Agent and interface | Natural-language explanation, map, demo | **Planned** | Not built |
@@ -91,7 +91,7 @@ The full model's PR-AUC is 0.0163, 54 times its base rate of 0.0003. The biggest
 
 The risk ranker orders cells well, but its raw scores are not probabilities. We plan two steps, each cheap.
 
-1. **Temperature scaling** on the validation years, so a score of 0.8 means roughly that share of such cells burn. We report a reliability curve before and after.
+1. **Prior-shift calibration**: undo the 1:30 negative sampling so a score is a real daily fire probability (isotonic fitted on the 2021-22 validation years failed, because that period burned 3x less than training). We report a reliability curve before and after.
 2. **Split-conformal intervals** with a 90% coverage target, computed per region, so the interface can say "the true rate for this cell lies in this range, with the stated coverage". We check the realised coverage on the test years and report it even if it falls short.
 
 This stage answers research question RQ5. Until it is built and measured we do not claim calibrated probabilities.
@@ -153,7 +153,7 @@ Greedy on the risk map is best. The CVaR gain appears only in sample (75.6 again
 
 Done: data and grid, risk ranker, transfer test, spread and crew experiments, the submission documents. Remaining, in order:
 
-1. Trust layer (stage 2): temperature scaling, then conformal coverage.
+1. Trust layer (stage 2): prior-shift calibration, then conformal coverage.
 2. Agent and interface (stage 5) with the recorded-output fallback.
 3. Burned-area cross-check and the six-patch transfer re-run, if time allows. These must not block the demonstration.
 4. Package the repository, results, and disclosure.

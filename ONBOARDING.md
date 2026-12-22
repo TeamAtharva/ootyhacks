@@ -156,7 +156,7 @@ Label synthetic results as synthetic. They never replace the CAL01 numbers.
 | S4 | `app/ps1/tactical.py` | Crew plan keeps unit positions between checkpoints and obeys `cooldown_min` |
 | S5 | `app/ps1/tactical.py` | Compared with nearest-first and random crews at equal budget |
 
-Also owns the research write-up: what crew actions mean, marked `TODO: confirm` until the organizers answer.
+Also owns the research write-up: what crew actions mean (the organizers allow our own crew logic, so state our assumptions).
 
 ### 4.6 Niranjan (OpenRouter API, GPU): replay and integration, issue #15
 
@@ -248,7 +248,7 @@ python robust.py             # corruption test
 - Preserve **CPU path**; #13 explicitly requires no local GPU.
 - Keep raw data & organizer archives **outside Git**; record licenses, provenance, coverage, missingness.
 - All outputs = **decision support / scenarios**, not operational dispatch or guaranteed forecasts.
-- Every `TODO: confirm` in docs = unverified (metric, output format, licences, crew rules, deadline).
+- Every `TODO: confirm` in docs = unverified (mainly the scoring metric and licences). Deadline is 24 December.
 
 ---
 

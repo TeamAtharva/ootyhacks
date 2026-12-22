@@ -34,7 +34,7 @@
 - [ ] OSM roads and weather for the five transfer patches (running in the background; check `~/fireline-data/raw/patches/*/`)
 - [ ] Build `app/data/unified.py` and schema/coverage tests ([#19](https://github.com/TeamAtharva/ootyhacks/issues/19))
 - [ ] Build matched held-out patch evaluation and baselines ([#20](https://github.com/TeamAtharva/ootyhacks/issues/20))
-- [x] MCD64A1 access checked 20 Dec: works with no login through the Planetary Computer (`../../research/fetch_burned_area.py`); full 2012-2016 fetch and FIRMS match still to verify
+- [x] MCD64A1 access checked 20 Dec: works with no login through the Planetary Computer (`../../research/fetch_burned_area.py`); 2012-2016 fetched (60 months); 16.1% of FIRMS detections match a burn date within 8 days, 5.9% by chance
 - [ ] Assess imagery/CV evidence only after source, latency, license, and coverage checks ([#18](https://github.com/TeamAtharva/ootyhacks/issues/18))
 
 ## Next
@@ -54,4 +54,4 @@ Beyond-PS1 extensions are intentional, not mission blockers: [#19](https://githu
 
 The earlier #4/#5/#6/#8/#11 scopes were replaced with tailored new issues #20/#19/#21/#23/#22. #9 is expanded by #17, #7 remains closed because NDWS is poorly matched to the tactical task, #3 is consolidated into #2, and provider-specific/model-router issues remain closed.
 
-PS1 tasks per member: [ONBOARDING.md section 4](../../../ONBOARDING.md#4-ps1-implementation-plan-who-builds-what). Placeholder files are created; no task is started.
+PS1 tasks per member: [ONBOARDING.md section 4](../../../ONBOARDING.md#4-ps1-implementation-plan-who-builds-what). Current state: [ISSUE_STATUS.md](../../../ISSUE_STATUS.md).

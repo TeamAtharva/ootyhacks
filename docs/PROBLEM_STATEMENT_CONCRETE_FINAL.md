@@ -164,7 +164,7 @@ Predicting the exact ignition location or cause; real-time satellite ingest; aut
 
 ## 13. Open items
 
-- Burned-area cross-check (MCD64A1 and the Global Fire Atlas). The MCD64A1 monthly rasters for Nilgiris, 2012–2016, are downloaded. The Atlas layers are only partly downloaded and the match against FIRMS has not been measured. We make no claim from it yet.
+- Burned-area cross-check (MCD64A1 and the Global Fire Atlas). FIRMS vs MCD64A1 (Nilgiris, 2012–2016, 8-day window, 1-pixel tolerance) is measured: 717 of 4,450 detections (16.1%) fall in a burned pixel, against 5.9% for shuffled locations, a 2.7x lift (`human-facing/research/results/burned_area_check.json`). MCD64A1 misses small and cloud-covered burns, so this is not an accuracy of either product. The Atlas layers are only partly downloaded; no claim from them.
 - Re-running the transfer experiment across all six patches.
 - Calibration and conformal coverage (stage 2).
 - The agent and interface (stage 5).

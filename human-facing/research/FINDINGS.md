@@ -81,6 +81,9 @@ A negative result for the optimiser: it does not beat the greedy plan. Its advan
 - 20 Dec: Wood Buffalo OSM has 44 ways and no places, so road features carry no information there.
 - 20 Dec: Nilgiris fetched (box 11.1-12.0 N, 76.0-77.2 E). DEM 0-2632 m, mean 831 m. WorldCover: tree 63%, grass 19%, crop 14%, built 2%. Weather 9 points, Nov-Apr (months 11,12,1-4), 2011-11 to 2025-04, 22,842 rows, no nulls. OSM 67,753 ways, 1,032 places. Not yet profiled against the five patches.
 
+- 20 Dec, `human-facing/research/burned_area_check.py`: MCD64A1 (MODIS burned area) was fetched for Nilgiris 2012 to 2016 (60 months, no login via Planetary Computer). Of 4,450 FIRMS VIIRS detections, 16.1% (717) have a burn date within 8 days on or next to their pixel. Shuffling locations between detections gives 5.9%, so agreement is 2.7 times chance. The first check used a month-shuffle null (0.4%, "37 times") that was too easy; that figure is retired. Global Fire Atlas speeds: 898 pixels, median 1.23, max 6.89 (unit TODO: confirm).
+- 20 Dec, Global Fire Atlas ignitions (`human-facing/research/results/atlas_ignitions_nilgiris.json`): 46 Nilgiris fires in 2012 to 2016 (30 in 2012, 2 to 5 a year after, so later years look under-counted). Median size 1.5 km2, median duration 4 days, 63% in February. Speed is km/day (unit TODO: confirm): median 0.72, p90 about 1.4, max 2.86. That is about 30 m/h median and 119 m/h max over a day. Our simulator fit chose 5 m/h, its lowest allowed value, so the Atlas says the fit is probably too slow; 40 m/h is closer. Not yet re-run with a calibrated rate.
+
 ## Added visual evidence
 
 - The canonical submission figure set includes land-cover/terrain, FIRMS by year, fire season, weather correlations, Nilgiris FIRMS/MODIS coverage, risk ablation, regional transfer, and spread comparison.

@@ -41,3 +41,20 @@ Summed `p_new_affected_6` at cutoffs 18/30/42/54/66 for BLIND01 in v2: 200.6 / 3
 3. Calibrated mass is still 5-25% high on blind at some cutoffs; not rescaled.
 4. No ensemble Kalman filter; beliefs come from LightGBM stage A plus a deterministic noisy-OR simulator.
 5. Output file format and scoring metric are unconfirmed (`TODO: confirm`). GUI deliberately not built.
+
+## Final shipped model: blend v2 + 30% augmented U-Net CNN (as of 2026-12-22)
+CAL01 LOCO mean PR-AUC (burning / new3 / new6). Predictions: `app/ps1/blind_predictions_v3.csv`. Logs: `docs/ps1_blackout/logs/` (the router weight log is 15 MB and not in git). Scores count only cells that are truly not yet affected. These are experiment records; the supported command is `app/ps1/replay.py`, which runs the saved weights.
+
+| Setting | Blend v2 only | + 30% CNN |
+|---|---|---|
+| Clean, seed set 0 | .450 / .522 / .666 | .448 / .554 / .696 |
+| Clean, seed set 1 | .448 / .525 / .665 | .458 / .542 / .688 |
+| Clean, seed set 2 | .447 / .523 / .665 | .451 / .541 / .689 |
+| Corrupted level 1 (30% lost, 15% dup, 10% garbage) | .393 / .464 / .632 | .382 / .474 / .656 |
+| Corrupted level 2 (50% lost, 30% dup, 25% garbage) | .331 / .384 / .585 | .324 / .394 / .591 |
+
+- Seed noise about ±.01. Quote the 3-seed mean: new3 about .546, new6 about .691 (not the best seed .554/.696). CNN gain about +.02 on new3 and +.025 on new6; it costs about .01 on burning_now.
+- Under heavy corruption new3/new6 stay well above naive (.166/.259). New3 drops .554 -> .394 (-29%).
+- Router: M1 (physics) mixed into the blend gives at most +.013/+.014 (weight .1), below the +.02 bar; M1 weight is 0 and M1 is the fallback only. See `app/ps1/mm/registry.json`.
+- M5 image reader (`app/ps1/mm/m5_image.py`) proves the any-format input path; it is not scored (no image data in PS1). Assumptions: brighter = hotter, whole image = whole grid.
+- Caveats: one fire (CAL01), params tuned on it, no true test set, seed spread is not fire spread. Blind totals run 5-35% above the CAL01-implied level and were not rescaled. Scoring metric: `TODO: confirm`.

@@ -1,0 +1,48 @@
+PS1 "THE BLACKOUT" - PIPELINE MAP (what each piece contributes)
+Team 0TY141. Planning record, written 2026-12-22. docs/FINAL_ARCHITECTURE.md stays as the model list.
+Since then: a first version of runs 4 and 5 is in app/ps1/mm (not yet used by app/ps1/replay.py), and runs 6 and 7 are done.
+Scores below count only cells that are truly not yet affected.
+
+RULES
+- A run joins the final system ONLY if it beats the pre-set bar in its row, measured on CAL01 leave-one-cutoff-out (LOCO) PR-AUC. Otherwise it stays as a documented ablation.
+- Organizers answered (22 December): deadline 24 December, no fixed format, own crew logic allowed. Metric: TODO: confirm.
+
+PIPELINE
+ Input -> A Adapter/detector -> B Clean -> C Router (registry JSON) -> D Models -> E Ensemble + calibration -> F Crew planner -> Output
+
+STAGE A - ADAPTER / DETECTOR   (organizer rule: "handle all data, any format")
+ Run 5  Registry JSON + format detector   : reads CSV/JSON/GeoTIFF/Parquet, maps columns to our schema. Contributes: adaptability score. No PR gain.
+ Run 4  Image-to-grid reader (M5)         : sample of FIgLib / D-Fire / Sen2Fire -> 64x64 heat grid. Contributes: proves "any format" incl. images. No PR gain. Bar: runs end to end on 1 sample image.
+
+STAGE B - CLEAN                (organizer rule: robustness to dirty data)
+ DONE   clean.py                          : dup ids, -999/>1 values, unit mixes (pct/frac, m/s km/h, ft/m).
+ DONE   robust.py / m2_robust.py          : corruption test. Heavy (50% lost/30% dup/25% garbage): new3 .384 vs clean .522.
+ Run 3  ERA5 weather                      : fills weather gaps, adds wind. Contributes: robustness when weather packets are lost. Bar: heavy-corruption new3 > .384.
+
+STAGE C - ROUTER (registry JSON)
+ Run 5  same file as above                : picks which models run for which input type; fallback = M1 alone + banner.
+
+STAGE D - MODELS
+ DONE   M1 cellular-automaton simulator   : physics-style spread, GPU ensemble. new3 .29 / new6 .42. Frozen (bottleneck = start-state estimate).
+ DONE   M2 LightGBM + boost + MLP + ExtraTrees blend : new3 .522 / new6 .666 (burning .450).
+ DONE   U-Net CNN                         : alone new3 .468 / new6 .668. Joins blend at 30%.
+ Run 2  DEM + ESA WorldCover + OpenStreetMap : slope, fuel type, roads. Contributes: better spread physics for M1/M2 features; roads for stage F. Bar: new3 +.02.
+ Run 1  WildfireSpreadTS slice pretrain (U-Net) : more fires to pretrain on. RISK: scale mismatch (375 m daily vs 100 m / 10 min). Bar: new3 +.02 else drop. Lowest priority.
+ SKIPPED M3 ASUFM, M4 eitanlebras: weights unavailable. Wildfire-FM, FirePFN: downloaded, wrong scale, unused.
+
+STAGE E - ENSEMBLE + CALIBRATION
+ DONE   rank-average blend + isotonic     : calibrated probabilities.
+ Run 6  30% aug CNN in blind predictions  : predict_blind3.py -> blind_predictions_v3.csv. CAL01 LOCO new3 .547 / new6 .698 (burning .446). DONE.
+ Known flaw: blind p_new totals run 5-35% high vs CAL01 truth totals. Fix candidate: rescale per cutoff (not done).
+
+STAGE F - CREW PLANNER (M6)
+ DONE   greedy crew: treats 157 of 1693 true new-burning cells vs 42 random. Older pipeline; current planner scores are in README.md.
+ Run 2  roads (OSM) improve travel-time assumptions.
+
+HONEST LIMITS (say these to judges before they find them)
+- Every trained number is one fire (CAL01), 5 correlated cutoffs, params tuned on it. No true test set. Blind scenarios have no truth.
+- Published models (ASUFM .39 PR-AUC, WSTS ResNet18-UNet .468 AP) solve a different task (next-day, 375 m, many fires). Do NOT claim "beat the literature".
+- Blind totals biased high; metric unconfirmed.
+
+ORDER OF WORK (user decides go/no-go)
+ 6 -> 7 rerun robustness on final blend -> 5 registry/detector -> 2 DEM/land/roads -> 3 ERA5 -> 4 image reader -> 1 pretrain (only if time).

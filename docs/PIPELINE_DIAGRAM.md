@@ -33,7 +33,7 @@ flowchart TD
     end
 
     subgraph TRUST["4. Trust"]
-        T1["Temperature scaling"]
+        T1["Prior-shift calibration"]
         T2["Split conformal sets"]
         T3["Untrusted flag u(c,t)"]
     end

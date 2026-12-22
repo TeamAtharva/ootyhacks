@@ -136,13 +136,13 @@ The earlier issue-number reference for this cross-check belonged to a pre-migrat
 
 Fire detections are the weakest link in our labels. MCD64A1 and the Global Fire Atlas can be read for the Nilgiris with no login or key: MCD64A1 through the Planetary Computer, the Atlas by range reads from Zenodo. The fetch script is `research/fetch_burned_area.py`; MCD64A1 is complete for 2012 to 2016 (60 months) and the four Atlas raster layers are clipped for the same years. The Atlas ignition table did not download yet.
 
-First measurement (`research/make_dataset_report.py`): of 4,450 Nilgiris FIRMS detections in 2012 to 2016, 15.8% fall on or next to (one 463 m pixel) a MODIS burned pixel in the same month. With the month shuffled at random the figure is 0.4%, so agreement is about 37 times better than chance, but most detections are small fires MODIS cannot see. This is one region, one tolerance and five shuffles, so we treat it as preliminary. The full write-up is in `research/DATASET_INFO.md`.
+First measurement (`human-facing/research/make_dataset_report.py`): of 4,450 Nilgiris FIRMS detections in 2012 to 2016, 15.8% fall on or next to (one 463 m pixel) a MODIS burned pixel in the same month. The month-shuffle null gives 0.4%, but that null is weak. A stricter day-level test (burn date within 8 days) gives 16.1% against 5.9% when locations are shuffled, so agreement is 2.7 times better than chance, and most detections are small fires MODIS cannot see. This is one region, one tolerance and five shuffles, so we treat it as preliminary. The full write-up is in `human-facing/research/DATASET_INFO.md`.
 
 ## 8. Plan to finish
 
 1. **Labels and data (now).** Finish the burned-area fetch. Build one grid format for all six patches and re-run the profile with six patches.
 2. **Transfer (next).** Leave-one-biome-out folds across all six patches. Measure how many local labels (10%, 25%, 100%) recover the gap.
-3. **Trust.** Temperature scaling and split conformal prediction. Measure coverage on a held-out forest and report where it fails.
+3. **Trust.** Prior-shift calibration (isotonic on validation years failed; see human-facing/research/FINDINGS.md) and split conformal prediction. Measure coverage on a held-out forest and report where it fails.
 4. **Spread.** Use the Atlas speed and direction layers to calibrate the simulator. Test the neural correction on Next Day Wildfire Spread.
 5. **Dispatch.** Re-run the optimiser over the whole risk map, not a sample, and log the solver gap.
 6. **Agent and map.** Wrap the stages in FastAPI and an agent with a map. Every number it shows must trace to a table.
