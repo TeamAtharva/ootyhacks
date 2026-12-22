@@ -122,7 +122,7 @@ The six-patch LOBO result is mixed, not a uniform win: zero-shot transfer does n
 
 **Measured on real six-patch data for five patches; Wood Buffalo is insufficient.** `python -m pytest tests/test_risk_trust.py -q` → **16 passed** on synthetic fixtures (no raw data). `python -m app.risk.trust` wrote `human-facing/research/results/trust_report.json` (`status: "partial"`, `real_data_measured: true`); single-patch `python -m app.risk.trust nilgiris` wrote `trust_nilgiris.json` (`status: "measured"`).
 
-Data/build notes (kept outside Git): downloaded 56 FIRMS VIIRS-SNPP country files for 2012-2025 (India, Indonesia, Australia, Canada) into `~/fireline-data/raw/firms_country/`; the four 2011 URLs returned HTTP 404 from NASA and are recorded as missing in `build_prerequisites.firms.missing_files` (builder skips them). Built all six patches with `python -m app.data.dataset <patch>` under `~/fireline-data/processed_patches/` (14 yearly Parquet files each). Raw/processed data were not committed.
+Data/build notes (git-ignored, not committed): downloaded 56 FIRMS VIIRS-SNPP country files for 2012-2025 (India, Indonesia, Australia, Canada) into `data/raw/firms_country/`; the four 2011 URLs returned HTTP 404 from NASA and are recorded as missing in `build_prerequisites.firms.missing_files` (builder skips them). Built all six patches with `python -m app.data.dataset <patch>` under `data/processed_patches/` (14 yearly Parquet files each). Raw/processed data were not committed.
 
 Per-patch real results (train 2012-2020, validation 2021-2022 day-split 50/50 fit/conformal, test 2023-2025 only; lag-1 weather; **one patch at a time, not cross-biome validation**):
 
@@ -149,7 +149,7 @@ Nilgiris 4,837,824 wildland cell-days, 1,409 fires; recent-fire features raised 
 - `python -m pytest tests/test_risk_trust.py tests/test_fwi.py tests/test_patches.py -q` → **22 passed**.
 - `python -m pytest tests/test_features.py tests/test_dataset.py -q` → **7 passed** after installing `rasterio`/`pyarrow` from `requirements.txt`.
 - `python -m pytest tests -q` → collection interrupted by `test_crew.py` (`ModuleNotFoundError: No module named 'ortools'`); `test_api` also needs `fastapi` (not installed here). `torch`, `lightgbm`, `rasterio`, `pyarrow` are installed here.
-- `python -m app.risk.trust` ran on real data built under `~/fireline-data` for five patches (Wood Buffalo insufficient_data); `python -m app.risk.trust nilgiris` wrote `trust_nilgiris.json`. `python -m app.risk.model` / `evaluate.py` / `transfer.py` real-data mode still need the same processed tables (now present under `~/fireline-data/processed_patches`, outside Git).
+- `python -m app.risk.trust` ran on real data built under git-ignored `data/` for five patches (Wood Buffalo insufficient_data); `python -m app.risk.trust nilgiris` wrote `trust_nilgiris.json`. `python -m app.risk.model` / `evaluate.py` / `transfer.py` real-data mode can use the same processed tables (present under `data/processed_patches`, git-ignored).
 
 ## Limitations
 

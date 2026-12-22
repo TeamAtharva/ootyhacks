@@ -2,7 +2,7 @@
   "report": "mission01_trust_and_conformal",
   "code": "app/risk/trust.py",
   "pipeline": "six-patch (app/data/dataset.py -> app/risk/evaluate.py / tables.py); not four-region",
-  "generated_utc": "2026-12-22T17:12:31Z",
+  "generated_utc": "2026-12-22T17:32:59Z",
   "status": "partial",
   "real_data_measured": true,
   "primary_patch": "nilgiris",
@@ -51,7 +51,7 @@
     ],
     "leakage_rule": "Calibration, conformal quantiles and feature support fitted on train/validation only; test years 2023-2025 used only for scoring."
   },
-  "processed_root": "C:\\Users\\User\\fireline-data\\processed_patches",
+  "processed_root": "D:\\ArchivedLargeStuff\\Documents\\OotyHacks\\ootyhacks\\data\\processed_patches",
   "processed_root_exists": true,
   "dependency_status": {
     "lightgbm": true,
@@ -60,7 +60,7 @@
     "sklearn": true
   },
   "build_prerequisites": {
-    "expected_processed_root": "C:\\Users\\User\\fireline-data\\processed_patches",
+    "expected_processed_root": "D:\\ArchivedLargeStuff\\Documents\\OotyHacks\\ootyhacks\\data\\processed_patches",
     "raw_patch_inputs": {
       "nilgiris": {
         "found": false,
@@ -88,7 +88,7 @@
       }
     },
     "firms": {
-      "expected_dir": "C:\\Users\\User\\fireline-data\\raw\\firms_country",
+      "expected_dir": "D:\\ArchivedLargeStuff\\Documents\\OotyHacks\\ootyhacks\\data\\raw\\firms_country",
       "expected_years": [
         2011,
         2012,
@@ -115,10 +115,10 @@
       "expected_files_count": 60,
       "missing_files_count": 4,
       "missing_files": [
-        "C:\\Users\\User\\fireline-data\\raw\\firms_country\\viirs-snpp_2011_Australia.csv",
-        "C:\\Users\\User\\fireline-data\\raw\\firms_country\\viirs-snpp_2011_Canada.csv",
-        "C:\\Users\\User\\fireline-data\\raw\\firms_country\\viirs-snpp_2011_India.csv",
-        "C:\\Users\\User\\fireline-data\\raw\\firms_country\\viirs-snpp_2011_Indonesia.csv"
+        "D:\\ArchivedLargeStuff\\Documents\\OotyHacks\\ootyhacks\\data\\raw\\firms_country\\viirs-snpp_2011_Australia.csv",
+        "D:\\ArchivedLargeStuff\\Documents\\OotyHacks\\ootyhacks\\data\\raw\\firms_country\\viirs-snpp_2011_Canada.csv",
+        "D:\\ArchivedLargeStuff\\Documents\\OotyHacks\\ootyhacks\\data\\raw\\firms_country\\viirs-snpp_2011_India.csv",
+        "D:\\ArchivedLargeStuff\\Documents\\OotyHacks\\ootyhacks\\data\\raw\\firms_country\\viirs-snpp_2011_Indonesia.csv"
       ],
       "local_repo_data_raw_firms_files": [],
       "note": "Build uses app/data/dataset.py FIRMS_DIR. Existing local files under data/raw/firms were not renamed, copied or mapped; missing files are recorded."

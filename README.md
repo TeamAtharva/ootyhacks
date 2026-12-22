@@ -50,7 +50,7 @@ python -m pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-Set `FIRMS_MAP_KEY` in `.env` before downloading fire observations. Raw and processed data are stored outside this repository under `~/fireline-data` by default; `FIRELINE_DATA` overrides that location.
+Set `FIRMS_MAP_KEY` in `.env` before downloading fire observations. Raw and processed data are git-ignored and stored under repo `data/` when it exists (default; `FIRELINE_DATA` overrides), otherwise `~/fireline-data`.
 
 ## Run (Mission 01)
 

@@ -8,7 +8,7 @@ Implemented: download helpers, per-region grid construction, OSM extraction, Fir
 
 - **Regional pipeline:** controlled by `FIRELINE_REGION` in `app/config.py`; four regions are defined (`nilgiris`, `uttarakhand`, `central`, `mizoram`). Entry points `fetch.py`, `osm.py`, `grid.py`, `features.py` and `__main__.py` build tables under `FIRELINE_DATA/processed/{region}/`.
 - **Six-patch pipeline:** `patches.py` defines Nilgiris, Kutai, Simlipal, Blue Mountains, Wood Buffalo and Kumaon. `fetch_patches.py` and `firms_check.py` operate on those patches, and `dataset.py` builds aligned daily tables per patch under `FIRELINE_DATA/processed_patches/{patch}/` for `app/risk/evaluate.py` and `app/risk/transfer.py`.
-- Raw and processed data live outside Git under `FIRELINE_DATA` (default `~/fireline-data`).
+- Raw and processed data are git-ignored under `FIRELINE_DATA` (default repo `data/` when present, otherwise `~/fireline-data`).
 
 ## Flow
 

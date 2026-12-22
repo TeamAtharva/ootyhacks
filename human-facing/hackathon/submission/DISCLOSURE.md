@@ -10,7 +10,7 @@ Submit this with the project. Add a row when you start using anything. Times are
 | AI model | Claude Haiku 5.5 (`claude-haiku-5-5`) | Anthropic | Proprietary; terms TODO: confirm | GitHub repo creation; file and code search | Sai Reddy | 19 Dec, TODO: confirm |
 | AI tool | Claude Code (run through T3 Code), versions TODO: confirm | Anthropic; T3 Code | TODO: confirm | Coding assistant | Sai Reddy | 19 Dec, TODO: confirm |
 | Document | OOTY HACKS Resource Bank | Team prep file; how it was made TODO: confirm | TODO: confirm | Candidate datasets and tools | TODO: confirm | 19 Dec |
-| Dataset | NASA FIRMS VIIRS active fire, 2012-2025 (India, Indonesia, Australia, Canada country files; 2011 files return HTTP 404) | NASA country archive endpoint | NASA open data; TODO: confirm terms | Fire labels; 56 country files downloaded 22 Dec into `~/fireline-data/raw/firms_country` (outside Git) and six-patch tables built | Sai Reddy | 19-20 Dec, expanded 22 Dec |
+| Dataset | NASA FIRMS VIIRS active fire, 2012-2025 (India, Indonesia, Australia, Canada country files; 2011 files return HTTP 404) | NASA country archive endpoint | NASA open data; TODO: confirm terms | Fire labels; 56 country files downloaded 22 Dec into git-ignored `data/raw/firms_country` and six-patch tables built | Sai Reddy | 19-20 Dec, expanded 22 Dec |
 | Dataset | Open-Meteo historical weather | open-meteo.com | TODO: confirm | Weather features | Sai Reddy | 19-20 Dec |
 | Dataset | Copernicus DEM GLO-30 | AWS open data | Copernicus licence; TODO: confirm | Terrain | Sai Reddy | 19-20 Dec |
 | Dataset | ESA WorldCover 2021 v200 | AWS open data | CC BY 4.0 | Fuel map | Sai Reddy | 19-20 Dec |

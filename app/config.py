@@ -16,11 +16,14 @@ REGIONS = {
 REGION = os.getenv("FIRELINE_REGION", "nilgiris")
 SOUTH, NORTH, WEST, EAST, OSM_ZONE, FOREST_TYPE = REGIONS[REGION]
 
-# Large files stay outside the repo (OneDrive would sync them). Override with FIRELINE_DATA.
-DATA = Path(os.getenv("FIRELINE_DATA", Path.home() / "fireline-data"))
+# Large data files stay git-ignored (repo data/ when present; otherwise ~/fireline-data).
+# Override with FIRELINE_DATA.
+REPO = Path(__file__).resolve().parents[1]
+_LOCAL_DATA = REPO / "data"
+_DEFAULT_DATA = _LOCAL_DATA if _LOCAL_DATA.exists() else Path.home() / "fireline-data"
+DATA = Path(os.getenv("FIRELINE_DATA", _DEFAULT_DATA))
 RAW = DATA / "raw"
 OUT = DATA / "processed" / REGION
-REPO = Path(__file__).resolve().parents[1]
 RESULTS = REPO / "human-facing" / "research" / "results"
 
 CRS = f"EPSG:{32601 + int((WEST + EAST) / 2 + 180) // 6}"  # local UTM zone, metres

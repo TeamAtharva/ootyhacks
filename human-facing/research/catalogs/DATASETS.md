@@ -2,7 +2,7 @@
 
 Canonical inventory of datasets referenced in this project. Each entry records source, format, scope, licence status and whether the data is downloaded/processed in this repository.
 
-Licences marked `TODO: confirm` have not been verified on the source page; do not assume they are correct. Raw and processed data live outside Git under `FIRELINE_DATA` (default `~/fireline-data`). This catalog records what the code *can* fetch and what has been *measured*; it does not grant redistribution rights.
+Licences marked `TODO: confirm` have not been verified on the source page; do not assume they are correct. Raw and processed data are git-ignored under `FIRELINE_DATA` (default repo `data/` when present, otherwise `~/fireline-data`). This catalog records what the code *can* fetch and what has been *measured*; it does not grant redistribution rights.
 
 ## A. Core sources used by the implemented pipelines
 
