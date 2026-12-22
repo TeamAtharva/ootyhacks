@@ -1,13 +1,22 @@
-"""PLACEHOLDER. Owner: Chaitanya. Issue #14. Plan item 8. Start only after C1 to C5.
-
-Today one average wind vector covers the whole grid. Interpolate between stations instead.
-"""
+"""Wind per cell instead of one average for the whole grid. Issue #14, task C6."""
+import numpy as np
 
 
 def local_wind(weather, cells):
-    """Wind u and v per cell from the stations visible at the cutoff.
+    """Wind u and v per cell, from cleaned weather rows already limited to the wanted time window.
 
-    Average u and v, never raw compass angles (359 and 1 degree must not average to 180).
-    Fall back to the current grid-wide average when fewer than two stations report.
+    Averages u and v, never compass angles. Uses inverse squared distance to each station, and
+    falls back to the grid-wide average when fewer than two stations report. `cells` has x_m, y_m.
     """
-    raise NotImplementedError("C6: see ONBOARDING.md section 4")
+    n = len(cells)
+    if not len(weather):
+        return np.zeros(n), np.zeros(n)
+    a = np.deg2rad(weather.wind_from_deg)
+    w = weather.assign(u=-weather.wind_speed * np.sin(a), v=-weather.wind_speed * np.cos(a))
+    if w.station_id.nunique() < 2:
+        return np.full(n, w.u.mean()), np.full(n, w.v.mean())
+    s = w.groupby("station_id")[["x_m", "y_m", "u", "v"]].mean()
+    d2 = (cells.x_m.to_numpy()[:, None] - s.x_m.to_numpy()) ** 2 + (cells.y_m.to_numpy()[:, None] - s.y_m.to_numpy()) ** 2
+    k = 1 / (d2 + 1.0)
+    k /= k.sum(1, keepdims=True)
+    return k @ s.u.to_numpy(), k @ s.v.to_numpy()

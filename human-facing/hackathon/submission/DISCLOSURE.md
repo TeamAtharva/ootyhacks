@@ -45,3 +45,8 @@ Libraries installed but not used yet are listed in [`../reference/DEPENDENCIES.m
 | Document | Architecture records (8 components + history + catalogs) | This repository | Internal project work | Separates implemented behavior from proposals; inputs/outputs, commands, evidence, limitations, commit-linked history | Assistant | 22 Dec 2026 |
 | Document | Dataset catalog | `human-facing/research/catalogs/DATASETS.md` | Internal project work | 29 core + reference datasets with source, format, licence status, implementation status | Assistant | 22 Dec 2026 |
 | Document | Research reference catalog | `human-facing/research/catalogs/RESEARCH_REFERENCES.md` | Internal project work | 35+ papers/models/repos with claims, verification status, adaptation notes | Assistant | 22 Dec 2026 |
+| Library | PyTorch 2.11.0 | PyPI | BSD-style | CNN part of the PS1 forecast | Praneeth | 22 Dec |
+| Library | joblib 1.6.0 | PyPI | BSD-3-Clause | Saving the PS1 trained weights | Praneeth | 22 Dec |
+| Library | FastAPI 0.142.2, uvicorn 0.54.0 | PyPI | MIT, BSD-3-Clause | Read-only PS1 API | Praneeth | 22 Dec |
+| Model | PS1 forecast weights (LightGBM, neural net, ExtraTrees, CNN) in `app/ps1/weights/` | Trained by the team | Internal project work | Trained only on organizer CAL01 truth and `historical_transitions.csv`. No pretrained weights used | Praneeth | 22 Dec |
+| Dataset | Synthetic fires from `app/ps1/synthetic.py` | Generated from organizer `historical_transitions.csv` | Per organizer data, TODO: confirm | Unseen-fire scoring only. Not evidence about real fires | Praneeth | 22 Dec |

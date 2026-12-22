@@ -52,6 +52,19 @@ python -m app.crew.evaluate 300
 python -m pytest tests
 ```
 
+### PS1 "The Blackout"
+
+Put the organizer CSVs in `data/ps1/` (ignored by git), then:
+
+```powershell
+python app/ps1/replay.py --data data/ps1 --out out
+python app/ui/build_map.py --run out --html out/map.html --data data/ps1
+```
+
+This needs no internet and no GPU. It writes the forecasts, the crew plan and a map. Status and limits: [ISSUE_STATUS.md](ISSUE_STATUS.md).
+
+### Mission 01 regions
+
 Select a region with `FIRELINE_REGION`: `nilgiris` (default), `uttarakhand`, `central`, or `mizoram`. Some commands require their input data to have been downloaded and processed first.
 
 ## Repository layout

@@ -8,8 +8,11 @@ from ps1_fixtures import make_tables
 pytest.importorskip("torch")
 pytest.importorskip("lightgbm")
 import forecast  # noqa: E402
+import forecast_eval  # noqa: E402
 import models  # noqa: E402
+import synthetic  # noqa: E402
 import train  # noqa: E402
+import wind  # noqa: E402
 from clean import build_snapshot  # noqa: E402
 from prior import evidence  # noqa: E402
 
@@ -95,7 +98,50 @@ def test_fire_does_not_wrap_around_edges():
     assert E[8:13, 0].max() <= E[40, 30]
 
 
-@pytest.mark.skip(reason="C5 not built")
 def test_synthetic_train_and_test_do_not_overlap():
-    """No scenario is in both training and test lists."""
-    raise NotImplementedError
+    with pytest.raises(ValueError, match="separate"):
+        forecast_eval.evaluate_held_out_fires([1, 2], [2, 3])
+
+
+def test_held_out_fire_scores_beside_baseline():
+    r = forecast_eval.evaluate_held_out_fires([0], [1], tables=make_tables(), size=models.QUICK, cutoffs=(6, 12))
+    assert r["train"] == ["SYN000"] and list(r["fires"]) == ["SYN001"]
+    assert set(r["mean_pr_auc"]) == {"trained_blend", "physics_baseline"}
+
+
+def test_simulated_fire_is_consistent():
+    tables, rows = make_tables(), []
+    rule = synthetic.fit_spread_rule(tables["historical_transitions"],
+                                     sorted(tables["historical_transitions"].scenario_id.unique())[:1])
+    synthetic.add_fire(tables, rows, rule, "SYN", 3, (6, 12))
+    t = rows[0]
+    assert len(t) == 2 * N * N
+    assert (t.affected_now >= t.burning_now).all() and (t.new_affected_6 >= t.new_affected_3).all()
+    assert not t.loc[t.burnable == 0, "affected_now"].any()
+    assert not (t.affected_now & t.new_affected_6).any()
+    th = tables["thermal_packets"].query("scenario_id == 'SYN'")
+    assert (th.available_step >= th.event_step).all() and th.thermal_value.isna().any()
+    assert th.packet_id.duplicated().any()
+
+
+def test_score_and_reliability():
+    truth = pd.DataFrame({"cutoff_step": 6, "cell_id": list("abcd"), "burnable": [1, 1, 1, 0],
+                          "burning_now": [1, 0, 0, 1], "affected_now": [1, 0, 0, 1],
+                          "new_affected_3": [0, 1, 0, 0], "new_affected_6": [0, 1, 0, 0]})
+    s = forecast_eval.score(truth.drop(columns="burnable").astype({"burning_now": float}), truth)
+    assert s["burning_now"]["rows"] == 3 and s["new_affected_3"]["rows"] == 3
+    assert s["new_affected_3"]["pr_auc"] == 1 and s["new_affected_3"]["brier"] == 0
+    assert s["new_affected_3"]["baseline_pr_auc"] == pytest.approx(1 / 3)
+    assert forecast_eval.reliability_table(truth.drop(columns="burnable"), truth).groupby("target")["count"].sum()[
+        "new_affected_6"] == 3
+    with pytest.raises(ValueError, match="covers"):
+        forecast_eval.score(truth.drop(columns="burnable").iloc[:2], truth)
+
+
+def test_local_wind_averages_vectors_not_angles():
+    wx = pd.DataFrame({"station_id": ["a", "b"], "x_m": [0.0, 1000.0], "y_m": 0.0, "wind_speed": 10.0,
+                       "wind_from_deg": [359.0, 1.0]})
+    u, v = wind.local_wind(wx, pd.DataFrame({"x_m": [500.0, 0.0], "y_m": 0.0}))
+    assert abs(u[0]) < 1e-6 and v[0] < -9.9 and u[1] > 0.1
+    u, v = wind.local_wind(wx.iloc[:1], pd.DataFrame({"x_m": [500.0, 0.0], "y_m": 0.0}))
+    assert u[0] == u[1]

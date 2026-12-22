@@ -62,7 +62,7 @@ class MLPBag:
             h = np.maximum(x @ w1.T + b1, 0)
             h = np.maximum(h @ w2.T + b2, 0)
             z = z + (h @ w3.T + b3)[:, 0]
-        p = 1 / (1 + np.exp(-z / len(self.layers)))
+        p = 1 / (1 + np.exp(np.clip(-z / len(self.layers), -500, 500)))
         return p / (p + (1 - p) * self.pw)  # undo the class weighting
 
 

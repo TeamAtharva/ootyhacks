@@ -10,11 +10,13 @@ OUT_COLS = ["burning_now", "affected_now", "new_affected_3", "new_affected_6"]
 CNN_WEIGHT = 0.3
 
 
-def predict_snapshot(snapshot: dict, bundle: dict):
+def predict_snapshot(snapshot: dict, bundle: dict, given_unaffected: bool = False):
     """Snapshot from `clean.load_snapshot` -> DataFrame with cell_id, cutoff_step and OUT_COLS.
 
     One row per cell, 4,096 unique cells, every probability finite and in [0, 1].
     new_affected_* is the chance a cell is newly affected, so it already excludes cells affected now.
+    With given_unaffected=True it is instead the chance IF the cell is not affected yet. That ranks better
+    when only truly unaffected cells are scored, and worse when every cell is. Crew planning needs the default.
     """
     F, P = FT.build(snapshot, bundle["ignition"])
     for t, m in bundle["now"].items():
@@ -28,7 +30,8 @@ def predict_snapshot(snapshot: dict, bundle: dict):
         p = bundle["iso"][t].transform(m.predict(F[bundle["f2"]]))
         rank = np.argsort(np.argsort(cnn[MD.HEADS.index(t)].ravel(), kind="stable"), kind="stable")
         p = (1 - CNN_WEIGHT) * p + CNN_WEIGHT * np.sort(p)[rank]  # CNN re-orders cells, keeps the calibrated scale
-        out[t] = p * (1 - out.affected_now)  # model is conditional on "not affected yet"; applied once, here only
+        # the model is conditional on "not affected yet"; the factor is applied once, here only
+        out[t] = p if given_unaffected else p * (1 - out.affected_now)
     return apply_constraints(out, snapshot["terrain"])
 
 

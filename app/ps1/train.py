@@ -107,12 +107,15 @@ def check(tables, truth, scenario, seed=0):
     rows = []
     for c in sorted(truth.cutoff_step.unique()):
         b = fit(tables, truth[truth.cutoff_step != c], [scenario], seed)
-        p = predict_snapshot(build_snapshot(tables, scenario, int(c)), b)
+        snap = build_snapshot(tables, scenario, int(c))
+        p, q = predict_snapshot(snap, b), predict_snapshot(snap, b, given_unaffected=True)
         t = truth[truth.cutoff_step == c].sort_values("cell_id")
         burn = (t.burnable == 1).to_numpy()
         free = burn & (t.affected_now == 0).to_numpy()
         rows.append(dict(cutoff=c, **{k: pr(t[k][m], p[k][m]) for k, m in (
-            ("burning_now", burn), ("affected_now", burn), ("new_affected_3", free), ("new_affected_6", free))}))
+            ("burning_now", burn), ("affected_now", burn))},
+            **{f"{k}_all_cells": pr(t[k][burn], p[k][burn]) for k in FORECASTS},
+            **{f"{k}_unaffected_cells": pr(t[k][free], q[k][free]) for k in FORECASTS}))
         print(rows[-1], flush=True)
     print(pd.DataFrame(rows).set_index("cutoff").mean().round(3).to_string())
 

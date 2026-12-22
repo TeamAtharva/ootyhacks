@@ -1,0 +1,67 @@
+"""Turn one PS1 replay run into a single offline HTML map. Issue #17.
+
+    python app/ui/build_map.py --run out --html out/map.html [--data data/ps1] [--scores scores.json]
+
+--data adds the sensor readings that were visible at each checkpoint. --scores adds measured scores written by
+app/ps1/forecast_eval.py. Nothing is invented: what was not supplied is shown as not available.
+"""
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import pandas as pd
+
+LAYERS = ["burning_now", "affected_now", "new_affected_3", "new_affected_6"]
+WEIGHTS_NOTE = ("Blend 0.5 LightGBM, 0.3 neural net, 0.2 ExtraTrees, then 0.3 CNN. Chosen on CAL01, one fire that was "
+                "also used for tuning. No independently validated weight exists.")
+
+
+def readings(data_dir, checkpoints):
+    """Mean of each cell's cleaned readings from the last 3 steps visible at the checkpoint."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ps1"))
+    import clean
+    tables, out = clean.read_tables(Path(data_dir)), {}
+    for s, c in checkpoints:
+        t = clean.build_snapshot(tables, s, c)["thermal"]
+        m = t[t.event_step > c - 3].groupby("cell_id").thermal_value.mean()
+        out[s, c] = {int(k[1:]): round(float(v), 2) for k, v in m.items()}
+    return out
+
+
+def collect(run_dir, data_dir=None, scores=None) -> dict:
+    run = Path(run_dir)
+    forecasts, plan = pd.read_csv(run / "forecasts.csv"), pd.read_csv(run / "crew_plan.csv")
+    info = json.loads((run / "run_info.json").read_text(encoding="utf-8"))
+    seen = readings(data_dir, [(i["scenario_id"], i["cutoff_step"]) for i in info]) if data_dir else {}
+    views = []
+    for i in info:
+        key = i["scenario_id"], i["cutoff_step"]
+        f = forecasts[(forecasts.scenario_id == key[0]) & (forecasts.cutoff_step == key[1])].sort_values("cell_id")
+        p = plan[(plan.scenario_id == key[0]) & (plan.cutoff_step == key[1])]
+        views.append({"scenario": key[0], "step": key[1], "model": i["model"],
+                      # first part only: the full message can hold local file paths
+                      "fallback": (i.get("fallback_reason") or "").split(":")[0],
+                      "layers": {k: f[k].round(3).tolist() for k in LAYERS}, "readings": seen.get(key),
+                      "crew": [{"unit": d.unit_id, "from": int(d.from_cell[1:]), "to": int(d.target_cell[1:]),
+                                "arrive": round(d.arrive_min), "cells": round(d.expected_cells, 1)}
+                               for d in p.itertuples()]})
+    measured = json.loads(Path(scores).read_text(encoding="utf-8"))["mean_pr_auc"] if scores else None
+    return {"views": views, "scores": measured, "weights_note": WEIGHTS_NOTE}
+
+
+def build(run_dir, html, data_dir=None, scores=None):
+    data = json.dumps(collect(run_dir, data_dir, scores), separators=(",", ":")).replace("<", "\\u003c")
+    page = (Path(__file__).parent / "map.html").read_text(encoding="utf-8").replace("/*DATA*/null", data)
+    Path(html).write_text(page, encoding="utf-8")
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--run", required=True, help="the --out folder of replay.py")
+    ap.add_argument("--html", required=True)
+    ap.add_argument("--data", help="folder with the organizer CSVs")
+    ap.add_argument("--scores", help="JSON written by forecast_eval.py --out")
+    a = ap.parse_args()
+    build(a.run, a.html, a.data, a.scores)
+    print("wrote", a.html)

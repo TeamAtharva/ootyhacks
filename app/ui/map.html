@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Blackout: fire map</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;margin:0;background:#fff;color:#1c1c1c}
+header{padding:12px 20px;border-bottom:1px solid #ccc}
+h1{font-size:20px;margin:0}
+h2{font-size:16px;margin:20px 0 6px}
+main{display:flex;flex-wrap:wrap;gap:24px;padding:16px 20px}
+canvas{width:min(640px,92vw);aspect-ratio:1;border:1px solid #888;image-rendering:pixelated}
+aside{flex:1;min-width:280px;max-width:620px}
+label{margin-right:14px}
+select{font:inherit}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:4px 8px;border-bottom:1px solid #ddd}
+.warn{background:#fff3cd;color:#4d3a00;padding:6px 10px}
+#ramp{height:14px;max-width:300px;border:1px solid #888}
+</style>
+<header><h1>The Blackout: fire map</h1>
+<div class="warn">Simulated scenario, not an operational forecast. Crew moves are advice only and need a person to approve them.</div></header>
+<main>
+<div>
+<p><label>Scenario <select id="scenario"></select></label>
+<label>Checkpoint <select id="step"></select></label>
+<label>Layer <select id="layer"></select></label>
+<label><input type="checkbox" id="crew" checked> Crews</label></p>
+<canvas id="map" width="640" height="640" role="img" aria-label="Fire map"></canvas>
+<div id="ramp"></div><div id="legend"></div><div id="hover" aria-live="polite">Point at a cell to read its value.</div>
+</div>
+<aside>
+<h2>Crew plan</h2><table id="plan"></table>
+<h2>Model evidence</h2><table id="evidence"></table>
+<h2>Where each value comes from</h2>
+<table><tr><th>Shown</th><th>Source</th></tr>
+<tr><td>Fire layers</td><td>forecasts.csv from replay.py</td></tr>
+<tr><td>Sensor readings</td><td>organizer thermal packets visible at the checkpoint, cleaned</td></tr>
+<tr><td>Crew plan</td><td>crew_plan.csv from replay.py</td></tr>
+<tr><td>Model that ran</td><td>run_info.json from replay.py</td></tr>
+<tr><td>Scores</td><td>forecast_eval.py</td></tr></table>
+</aside>
+</main>
+<script>
+const D = /*DATA*/null, N = 64, S = 10, $ = id => document.getElementById(id);
+const LAYERS = {burning_now: "Burning now", affected_now: "Burnt or burning now",
+  new_affected_3: "Newly affected within 30 min", new_affected_6: "Newly affected within 60 min",
+  readings: "Sensor readings (last 30 min)"};
+const color = v => `rgb(${Math.round(255 - 115 * v)},${Math.round(247 - 235 * v)},${Math.round(225 - 200 * v)})`;
+const cell = (tag, t) => { const e = document.createElement(tag); e.textContent = t; return e; };
+const table = (el, rows) => { el.replaceChildren(...rows.map((r, i) => {
+  const tr = document.createElement("tr"); tr.append(...r.map(t => cell(i ? "td" : "th", t))); return tr; })); };
+const options = (el, pairs) => el.replaceChildren(...pairs.map(([v, t]) => { const o = cell("option", t); o.value = v; return o; }));
+const view = () => D.views.find(v => v.scenario === $("scenario").value && v.step === +$("step").value);
+const value = (v, i) => $("layer").value === "readings" ? (v.readings || {})[i] : v.layers[$("layer").value][i];
+function steps() {
+  const old = $("step").value, mine = D.views.filter(v => v.scenario === $("scenario").value);
+  options($("step"), mine.map(v => [v.step, `${v.step * 10} min`]));
+  if (mine.some(v => v.step === +old)) $("step").value = old;
+  draw();
+}
+function draw() {
+  const v = view(), g = $("map").getContext("2d");
+  for (let i = 0; i < N * N; i++) {
+    const p = value(v, i);
+    g.fillStyle = p === undefined ? "#e3e6ea" : color(p);
+    g.fillRect(i % N * S, Math.floor(i / N) * S, S, S);
+  }
+  if ($("crew").checked) for (const c of v.crew) {
+    const [x0, y0, x1, y1] = [c.from % N, Math.floor(c.from / N), c.to % N, Math.floor(c.to / N)].map(k => k * S + S / 2);
+    g.strokeStyle = g.fillStyle = "#0b4fa8"; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+    g.beginPath(); g.arc(x1, y1, 6, 0, 7); g.fill();
+    g.font = "bold 14px system-ui"; g.fillText(c.unit, Math.min(x1 + 8, 610), Math.max(y1 - 6, 14));
+  }
+  $("ramp").style.background = `linear-gradient(90deg,${color(0)},${color(1)})`;
+  $("legend").textContent = $("layer").value === "readings"
+    ? (v.readings ? "Heat reading, 0 (left) to 1 (right). Grey: no reading." : "Readings were not supplied for this map.")
+    : "Probability, 0 (left) to 1 (right). Blue line: crew route, dot: target.";
+  table($("plan"), [["Unit", "Arrives", "New fire cells it is expected to cover"],
+    ...(v.crew.length ? v.crew.map(c => [c.unit, `${c.arrive} min`, c.cells]) : [["No crew sent", "", ""]])]);
+  const s = m => D.scores && D.scores[m] ? Object.entries(D.scores[m]).map(([k, x]) => `${LAYERS[k]} ${x.toFixed(2)}`).join("; ") : "not supplied";
+  const used = m => v.model === m ? "active in this view" : "not used in this view";
+  table($("evidence"), [["Model", "Status", "PR-AUC on synthetic fires"],
+    ["Trained blend", used("trained_blend"), s("trained_blend")],
+    ["Physics only", used("physics_fallback") + (v.fallback ? ` (${v.fallback})` : ""), s("physics_baseline")],
+    ["Weights", v.model === "trained_blend" ? D.weights_note : "one model, no weights", ""]]);
+}
+options($("scenario"), [...new Set(D.views.map(v => v.scenario))].map(s => [s, s]));
+options($("layer"), Object.entries(LAYERS));
+$("scenario").onchange = steps;
+for (const id of ["step", "layer", "crew"]) $(id).onchange = draw;
+$("map").onmousemove = e => {
+  const r = $("map").getBoundingClientRect(), c = Math.floor((e.clientX - r.left) / r.width * N), w = Math.floor((e.clientY - r.top) / r.height * N);
+  if (c < 0 || w < 0 || c >= N || w >= N) return;
+  const i = w * N + c, p = value(view(), i);
+  $("hover").textContent = `Cell C${String(i).padStart(4, "0")}: ${p === undefined ? "no reading" : p.toFixed(2)}`;
+};
+steps();
+</script>
+</html>

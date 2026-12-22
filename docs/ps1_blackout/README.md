@@ -41,6 +41,33 @@ Data is dirty on purpose: duplicate packets, invalid values (-999, >1), mixed un
 
 `affected_now` PR-AUC is .950-.956 for the pipelines above. See `reports/results.md`, `m1_cellular_automaton/RESULTS.md` and `m2_ml_blend/RESULTS.md` for full tables.
 
+## Saved model: scores depend on which cells are counted
+
+The table above comes from experiment scripts that kept no weights. `app/ps1/train.py` now saves the same mix, and `python app/ps1/train.py --check` scores it with one CAL01 checkpoint left out at a time. Mean PR-AUC: burning now 0.454, burnt or burning now 0.957. The two new-fire targets depend on a definition we do not know (`TODO: confirm` with the organizers):
+
+| New-fire score counted on | Forecast multiplied by the chance the cell is not yet affected | 30 min | 60 min |
+|---|---|---|---|
+| Cells truly not affected yet | no (`given_unaffected=True`) | 0.525 | 0.665 |
+| Cells truly not affected yet | yes (default) | 0.365 | 0.521 |
+| All burnable cells | no | 0.132 | 0.236 |
+| All burnable cells | yes (default) | 0.257 | 0.411 |
+
+The default is what the crew planner needs. CAL01 is one fire and was also used for tuning, so these scores are optimistic. The older mix also ranked only truly unaffected cells, which uses the truth.
+
+## Crew policies (CAL01, 1,693 newly affected cells)
+
+Physics-only forecasts were used, because the saved weights were trained on CAL01. "Reached" means treated cells that truly became affected within 60 minutes. What a treated cell means for scoring is `TODO: confirm`.
+
+| Policy | Trips | Cells reached |
+|---|---|---|
+| No action | 0 | 0 |
+| Random (10 seeds) | 28 | 44 (30 to 61) |
+| Nearest first | 28 | 27 |
+| Greedy on the first forecast | 20 | 21 |
+| Adaptive, replans at each checkpoint | 28 | 125 |
+
+Adaptive reaches about 7% of the newly affected cells. This is one fire.
+
 ## Caveats (read before quoting)
 
 - One fire, parameters tuned on it, no true test set: numbers are optimistic.

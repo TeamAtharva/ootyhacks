@@ -98,17 +98,15 @@ ootyhacks/                          # git repo root
 **Goal:** one command turns any folder in the organizer CSV format into forecasts and a crew plan, on a CPU, with no internet.
 
 ```text
-python app/ps1/replay.py --data <folder> --out <folder>      (target, not working yet)
+python app/ps1/replay.py --data <folder> --out <folder>
 ```
 
 ### 4.1 Where we are (22 December 2026)
 
-- The best CAL01 scores come from experiment scripts. **No trained weights are saved**, so the best model cannot run on new input.
-- `predict.py`, the model router and the final blind prediction file exist only on Praneeth's laptop. Task P1 brings the useful parts here.
-- In a local audit, renaming a blind scenario, or giving CAL01 a new name, dropped the pipeline to the weaker physics fallback. Moving the checkpoints still returned answers for the old checkpoints.
-- Known impossible values in the local blind predictions: fire on rock cells, the 30-minute forecast above the 60-minute forecast (4.7% of rows), and burning above affected (9.6% of rows).
-- Every score comes from one fire (CAL01) that was also used for tuning. Treat the scores as optimistic.
-- Placeholder files exist for the tasks below. Each function raises `NotImplementedError`, and its tests are skipped until the owner enables them.
+- Steps 3 to 8 of the table in 4.7 are done: the command above works and its tests pass offline.
+- Current state per issue, and what was left out, is in [ISSUE_STATUS.md](ISSUE_STATUS.md).
+- Every real-fire score comes from one fire (CAL01) that was also used for tuning. Treat the scores as optimistic.
+- The task tables below are kept as a record of who planned what.
 
 ### 4.2 Data contracts (agree first, change only by telling everyone)
 
@@ -217,6 +215,14 @@ python -m app.risk.transfer
 python -m app.crew.evaluate 300
 
 # PS1 Blackout (requires organizer CSVs in data/ps1/)
+python app/ps1/replay.py --data data/ps1 --out out                        # forecasts and crew plan
+python app/ui/build_map.py --run out --html out/map.html --data data/ps1  # offline map
+python -m uvicorn app.api.main:app                                        # read-only API over out/
+python app/ps1/train.py --data data/ps1                                   # retrain, about 13 minutes with a GPU
+python app/ps1/train.py --data data/ps1 --check                           # CAL01 scores, each checkpoint left out once
+python app/ps1/forecast_eval.py --data data/ps1 --out scores.json         # synthetic fires
+
+# PS1 earlier experiment scripts
 cd app\ps1
 python clean.py
 python pipeline.py           # CAL01 LOCO
@@ -225,7 +231,7 @@ python crew.py               # crew_results.csv
 python robust.py             # corruption test
 ```
 
-**Tests**: `python -m pytest tests` (5 files: `test_crew`, `test_features`, `test_fwi`, `test_patches`, `test_spread`). Not executed in audit env (missing deps/data).
+**Tests**: `python -m pytest tests` (no organizer data needed; `test_crew` needs `ortools`).
 
 ---
 

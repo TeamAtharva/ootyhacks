@@ -12,25 +12,31 @@
 
 See **ONBOARDING.md** for ownership, handoff contracts, dependency order, and guardrails.
 
-## PS1 plan and first tasks (22 December 2026)
+## PS1 status (22 December 2026)
 
-**Status: not started.** Placeholder files exist and raise `NotImplementedError`. Update this table when a task starts or finishes. Task details are in [ONBOARDING.md section 4](ONBOARDING.md#4-ps1-implementation-plan-who-builds-what).
+**Status: the chain runs end to end, offline, from one command.** Run commands are in [ONBOARDING.md section 5](ONBOARDING.md#5-run-commands-verified-against-code).
 
-| Member | Tools | Issue | Start now | Then | Status |
-|---|---|---|---|---|---|
-| Praneeth | Claude, GPU | #14 | P1: bring local-only code into the repo | P2 save weights, P3 predict any snapshot, P4 remove impossible values, P5 grid edge fix | Not started |
-| Chaitanya | Claude, GPU | #14 | C1: spread rule from `historical_transitions.csv` | C2 and C3 synthetic fires, C4 and C5 unseen-fire scores, C6 local wind | Not started |
-| Sai | Claude, no GPU | #13, #2 | S1: `load_snapshot` | S2 unit checks, S3 source trust, S4 and S5 crew planner | Not started |
-| Niranjan | OpenRouter API, GPU | #15 | N1: one working `requirements.txt` | N2 and N3 replay command, N4 offline tests | Not started |
+| Issue | What works | What is missing |
+|---|---|---|
+| #13 input | `clean.load_snapshot` cleans readings and never uses late packets. `source_trust.py` gives an agreement score per source | The score is not used to weight readings |
+| #14 forecast | Trained weights are saved in `app/ps1/weights/`. Any scenario or checkpoint can be predicted. Impossible values are removed. Synthetic fires and scoring | Trained on one real fire (CAL01). `wind.py` is not used by the model, because no test shows it helps |
+| #2 crews | Units keep their position, capacity and cooldown between checkpoints. Compared with random and nearest-first | CVaR is left out: it needs sampled fire scenarios |
+| #15 replay | `replay.py` writes forecasts, crew plan and which model ran. Falls back to physics visibly | Clean install on another laptop |
+| #22 API | Read-only endpoints over the replay output | Trust endpoint, needs #21 |
+| #17 map | One offline HTML page | Satellite imagery, needs #18 |
+
+### Not built, on purpose
+
+| Issue | Reason |
+|---|---|
+| #18 satellite imagery | Needs new data and training. PS1 supplies no imagery |
+| #19 multi-biome data, #20 transfer, #21 trust across regions | Need new multi-region datasets. PS1 has one terrain map |
+| #23 briefing evaluation | Needs #20 and #21 first |
 
 ### Known problems
 
-| Problem | Fixed by |
+| Problem | State |
 |---|---|
-| No saved weights, so the best model cannot run on new input | P2, P3 |
-| Checkpoints and scenarios are fixed in the code | S1, N2 |
-| Fire predicted on rock, 30 min above 60 min, burning above affected | P4 |
-| Fire wraps around the grid edge | P5 |
-| All scores come from one fire, also used for tuning | C1 to C5 |
-| Crew planner ignores `cooldown_min` and uncertainty | S4, S5 |
-| Metric, output format, crew meaning and deadline unknown | `TODO: confirm` with organizers |
+| All real-fire scores come from CAL01, also used for tuning | Open. No other real truth is supplied |
+| New-fire scores change a lot with the scoring mask, see [results](docs/ps1_blackout/README.md) | `TODO: confirm` metric with organizers |
+| Output format, crew meaning and deadline | `TODO: confirm` with organizers |
