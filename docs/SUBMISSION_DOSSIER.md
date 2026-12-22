@@ -34,7 +34,7 @@ The official statement is classified until kickoff, so this is our working state
 | Stage | Method | Status on 20 Dec |
 |---|---|---|
 | 1. Risk | LightGBM on weather, Fire Weather Index, terrain, land cover, roads, fire history | Built and scored (Nilgiris plus three other Indian regions) |
-| 2. Trust | Calibration and conformal prediction, with an "untrusted" flag | Code built & fixture-tested (`app/risk/trust.py`, 16 tests); real six-patch measurement blocked (`results/trust_report.json` and `results/trust_nilgiris.json` explicit `insufficient_data`; missing processed tables and FIRMS country files) |
+| 2. Trust | Calibration and conformal prediction, with an "untrusted" flag | Code built & fixture-tested (`app/risk/trust.py`, 16 tests); real per-patch measurement on 5 of 6 patches (`results/trust_report.json` `status: partial`: nilgiris, kutai, simlipal, blue_mountains, kumaon measured; wood_buffalo `insufficient_data`). Coverage missed targets on most patches and fire-class inclusion was 0.0 at 0.90/0.95; not cross-biome validation |
 | 3. Spread | Cellular-automaton fire simulator plus a learned correction | Simulator built; learned correction built and did not help |
 | 4. Dispatch | Greedy placement and a CVaR mixed-integer optimiser | Both built and scored; greedy won |
 | 5. Agent and interface | Language-model agent over the stages, FastAPI, map | Planned, not built |

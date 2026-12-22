@@ -1,6 +1,6 @@
 # Solution Approach (Concrete, Final): Mission 01 "The Fireline"
 
-> **22 Dec 2026 update:** Newer six-patch results now exist in `human-facing/research/results/risk_nilgiris.json` and `risk_transfer.json` (`app/data/dataset.py` → `app/risk/evaluate.py` / `transfer.py`): Nilgiris 1,391 fire cell-days, top-5% 46.3%, PR-AUC 0.01579 same-day / 0.01745 lag-1; six-patch leave-one-biome-out transfer is mixed. Statements below about six-patch transfer not being run are the earlier 20 Dec snapshot; see `human-facing/research/FINDINGS.md` "22 Dec 2026 update". Stage 2 trust code now exists in `app/risk/trust.py` (#21: validation-only prior-shift + Platt/logit calibration, split-conformal sets/intervals, OOD/low-support flags, trusted/untrusted breakdown for both calibrators; 16 synthetic-fixture tests pass), but real six-patch measurement is blocked here (`human-facing/research/results/trust_report.json` and `trust_nilgiris.json` record `not_run_insufficient_data` because processed tables and FIRMS country files are missing; dependencies are installed; no real coverage numbers yet).
+> **22 Dec 2026 update:** Newer six-patch results now exist in `human-facing/research/results/risk_nilgiris.json` and `risk_transfer.json` (`app/data/dataset.py` → `app/risk/evaluate.py` / `transfer.py`): Nilgiris 1,391 fire cell-days, top-5% 46.3%, PR-AUC 0.01579 same-day / 0.01745 lag-1; six-patch leave-one-biome-out transfer is mixed. Statements below about six-patch transfer not being run are the earlier 20 Dec snapshot; see `human-facing/research/FINDINGS.md` "22 Dec 2026 update". Stage 2 trust code now exists in `app/risk/trust.py` (#21: validation-only prior-shift + Platt/logit calibration, split-conformal sets/intervals, OOD/low-support flags, trusted/untrusted breakdown for both calibrators; 16 synthetic-fixture tests pass). Real per-patch measurement ran on 5 of 6 patches: `human-facing/research/results/trust_report.json` is `status: partial`, `real_data_measured: true` (nilgiris, kutai, simlipal, blue_mountains, kumaon measured; wood_buffalo `insufficient_data` due to no validation calibration-fit positives); coverage missed targets on most patches and fire-class inclusion was 0.0 at the tested targets. These are separate per-patch measurements, not cross-biome validation.
 
 Team 0TY141. Working title: **Fireline Copilot**. This document implements the attached [`problemStatement.pdf`](../../research/attachments/problemStatement.pdf). Every stage is marked **built**, **partly built**, or **planned**. Numbers come from `research/results/` and `research/FINDINGS.md`. Items marked `TODO: confirm` are not verified.
 
@@ -40,7 +40,7 @@ One FastAPI endpoint serves each stage. See `hackathon/ARCHITECTURE.md`.
 |---|---|---|---|
 | Data and grid | Fetch, align, and store features for six patches | Built | `app/data/`; six patches in `data/raw/patches` (git-ignored) |
 | 1. Risk ranker | Daily ranking of wildland cells | Built | Top-5% capture 46% against 6% (FWI) and 28% (history) |
-| 2. Trust layer | Prior-shift/Platt calibration, split-conformal coverage, OOD/low-support flags | **Implemented & fixture-tested** | Real six-patch measurement blocked: `lightgbm`/`rasterio`/`pyarrow` installed here, but `FIRELINE_DATA/processed_patches` is absent and 60/60 expected FIRMS country files are missing under `FIRELINE_DATA/raw/firms_country`; see `results/trust_report.json` and `trust_nilgiris.json` explicit `insufficient_data` |
+| 2. Trust layer | Prior-shift/Platt calibration, split-conformal coverage, OOD/low-support flags | **Implemented & measured on 5 of 6 patches** | `results/trust_report.json` `status: partial`: nilgiris, kutai, simlipal, blue_mountains, kumaon measured; wood_buffalo `insufficient_data` (no validation fit positives). Coverage missed 0.90/0.95 targets on nilgiris/kutai/blue_mountains and 0.90 on kumaon (simlipal met both); fire-class inclusion 0.0 everywhere at these targets; per-patch, not cross-biome validation |
 | 3. Spread scenario | Cellular automaton, learned correction | Built, negative result | IoU 0.155 against buffer 0.172 |
 | 4. Crew planner | Reach-based staging, CVaR variant | Built, negative result for CVaR | Greedy reaches 47% of real fires, CVaR 34–41% |
 | 5. Agent and interface | Natural-language explanation, map, demo | **Planned** | Not built |
@@ -87,14 +87,14 @@ The full model's PR-AUC is 0.0163, 54 times its base rate of 0.0003. The biggest
 
 **Limits we state openly.** Labels are detections, not ignitions. The recent-fires feature means the model partly learns "where fire was just seen". The transfer test covers four Indian regions. The other five patches have not been through it yet (`TODO: confirm`).
 
-## 6. Stage 2: Trust layer (implemented; real-data measurement blocked)
+## 6. Stage 2: Trust layer (implemented; measured per-patch on 5 of 6 patches)
 
 The risk ranker orders cells well, but its raw scores are not probabilities. The implemented code in `app/risk/trust.py` does two steps:
 
 1. **Prior-shift / Platt calibration**: undo the 1:30 negative sampling so a score is a real daily fire probability (isotonic fitted on the 2021-22 validation years failed, because that period burned 3x less than training), and compare with smooth Platt/logit scaling fitted on validation rows only. We report a reliability curve before and after.
 2. **Split-conformal sets and intervals** at target coverages 0.90 and 0.95, fitted on a validation conformal split, so the interface can say "the true rate for this cell lies in this range, with the stated coverage". We check the realised coverage on the test years and report it even if it falls short.
 
-This stage answers research question RQ5. It is fixture-tested only so far: `human-facing/research/results/trust_report.json` (all six patches) and `trust_nilgiris.json` (single patch) record `status: not_run_insufficient_data` because `FIRELINE_DATA/processed_patches` is absent and 60/60 expected FIRMS country files are missing under `FIRELINE_DATA/raw/firms_country` (`lightgbm`/`rasterio`/`pyarrow` are installed in this environment). Until it is measured on real held-out data we do not claim calibrated probabilities or coverage.
+This stage answers research question RQ5. Real per-patch measurement was run on 5 of 6 patches after downloading FIRMS 2012-2025 country files (2011 HTTP 404) and building six-patch tables outside Git: `human-facing/research/results/trust_report.json` is `status: partial`, `real_data_measured: true` (nilgiris, kutai, simlipal, blue_mountains, kumaon measured; wood_buffalo `insufficient_data` because its validation calibration-fit split has no fire cell-days); `trust_nilgiris.json` is `measured`. On the measured patches, realised conformal coverage missed the 0.90/0.95 targets on nilgiris, kutai, blue_mountains and missed 0.90 on kumaon (simlipal met both); fire-class inclusion was 0.0 at these targets, and blue_mountains was 100% low-support/untrusted. These are separate one-patch measurements, not cross-biome validation, and we do not claim calibrated fire probabilities or coverage guarantees across patches.
 
 ## 7. Stage 3: Spread scenario (built, negative result)
 
@@ -153,7 +153,7 @@ Greedy on the risk map is best. The CVaR gain appears only in sample (75.6 again
 | Does the risk ranker beat baselines? | Nilgiris 2023–2025, top-5% capture, PR-AUC | Beats FWI and fire history. **Met** |
 | Does it transfer? | Leave-one-region-out against local history | Beats history in the held-out region. **Met** in four of four |
 | Does it transfer to the other five patches? | Same test, six patches | `TODO: confirm` after the re-run |
-| Are scores calibrated? | Reliability curve, conformal coverage | Realised coverage near 90%. **Not run on real patches**; code + synthetic-fixture tests exist, real report is `not_run_insufficient_data` |
+| Are scores calibrated? | Reliability curve, conformal coverage | Real per-patch results in `results/trust_report.json` (5 of 6 patches): coverage shortfalls on 4 patches, simlipal met targets, fire-class inclusion 0.0 everywhere at 0.90/0.95; Wood Buffalo insufficient |
 | Do FIRMS labels agree with burned-area maps? | MCD64A1 match with a shuffled-date null | Match rate above null. **Not run** |
 | Does spread help? | IoU against persistence and buffer | Beats buffer. **Not met** |
 | Do crew plans help? | Share of real fires reached | Beats fixed hotspots and random. **Met** |
@@ -162,7 +162,7 @@ Greedy on the risk map is best. The CVaR gain appears only in sample (75.6 again
 
 Done: data and grid, risk ranker, transfer test, spread and crew experiments, the submission documents. Remaining, in order:
 
-1. Trust layer (stage 2): prior-shift/Platt calibration and conformal coverage (code in `app/risk/trust.py`; real-data measurement blocked here).
+1. Trust layer (stage 2): prior-shift/Platt calibration and conformal coverage (code in `app/risk/trust.py`; measured per-patch on 5 of 6 patches, with coverage shortfalls and Wood Buffalo insufficient recorded in `results/trust_report.json`).
 2. Agent and interface (stage 5) with the recorded-output fallback.
 3. Burned-area cross-check and the six-patch transfer re-run, if time allows. These must not block the demonstration.
 4. Package the repository, results, and disclosure.

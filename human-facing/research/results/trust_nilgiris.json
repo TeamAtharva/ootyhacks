@@ -2,9 +2,9 @@
   "report": "mission01_trust_and_conformal",
   "code": "app/risk/trust.py",
   "pipeline": "six-patch (app/data/dataset.py -> app/risk/evaluate.py / tables.py); not four-region",
-  "generated_utc": "2026-12-22T15:47:02Z",
-  "status": "not_run_insufficient_data",
-  "real_data_measured": false,
+  "generated_utc": "2026-12-22T17:13:35Z",
+  "status": "measured",
+  "real_data_measured": true,
   "primary_patch": "nilgiris",
   "config": {
     "patches": [
@@ -47,7 +47,7 @@
     "leakage_rule": "Calibration, conformal quantiles and feature support fitted on train/validation only; test years 2023-2025 used only for scoring."
   },
   "processed_root": "C:\\Users\\User\\fireline-data\\processed_patches",
-  "processed_root_exists": false,
+  "processed_root_exists": true,
   "dependency_status": {
     "lightgbm": true,
     "rasterio": true,
@@ -58,27 +58,8 @@
     "expected_processed_root": "C:\\Users\\User\\fireline-data\\processed_patches",
     "raw_patch_inputs": {
       "nilgiris": {
-        "found": true,
-        "path": "D:\\ArchivedLargeStuff\\Documents\\OotyHacks\\ootyhacks\\data\\raw\\patches\\nilgiris",
-        "dem": true,
-        "worldcover": true,
-        "osm_roads": true,
-        "weather_years": [
-          2012,
-          2013,
-          2014,
-          2015,
-          2016,
-          2017,
-          2018,
-          2019,
-          2020,
-          2021,
-          2022,
-          2023,
-          2024,
-          2025
-        ]
+        "found": false,
+        "reason": "dem.tif not found under raw/patches"
       }
     },
     "firms": {
@@ -104,46 +85,708 @@
         "India"
       ],
       "expected_files_count": 15,
-      "missing_files_count": 15,
+      "missing_files_count": 1,
       "missing_files": [
-        "C:\\Users\\User\\fireline-data\\raw\\firms_country\\viirs-snpp_2011_India.csv",
-        "C:\\Users\\User\\fireline-data\\raw\\firms_country\\viirs-snpp_2012_India.csv",
-        "C:\\Users\\User\\fireline-data\\raw\\firms_country\\viirs-snpp_2013_India.csv",
-        "C:\\Users\\User\\fireline-data\\raw\\firms_country\\viirs-snpp_2014_India.csv",
-        "C:\\Users\\User\\fireline-data\\raw\\firms_country\\viirs-snpp_2015_India.csv",
-        "C:\\Users\\User\\fireline-data\\raw\\firms_country\\viirs-snpp_2016_India.csv",
-        "C:\\Users\\User\\fireline-data\\raw\\firms_country\\viirs-snpp_2017_India.csv",
-        "C:\\Users\\User\\fireline-data\\raw\\firms_country\\viirs-snpp_2018_India.csv",
-        "C:\\Users\\User\\fireline-data\\raw\\firms_country\\viirs-snpp_2019_India.csv",
-        "C:\\Users\\User\\fireline-data\\raw\\firms_country\\viirs-snpp_2020_India.csv",
-        "C:\\Users\\User\\fireline-data\\raw\\firms_country\\viirs-snpp_2021_India.csv",
-        "C:\\Users\\User\\fireline-data\\raw\\firms_country\\viirs-snpp_2022_India.csv",
-        "C:\\Users\\User\\fireline-data\\raw\\firms_country\\viirs-snpp_2023_India.csv",
-        "C:\\Users\\User\\fireline-data\\raw\\firms_country\\viirs-snpp_2024_India.csv",
-        "C:\\Users\\User\\fireline-data\\raw\\firms_country\\viirs-snpp_2025_India.csv"
+        "C:\\Users\\User\\fireline-data\\raw\\firms_country\\viirs-snpp_2011_India.csv"
       ],
-      "local_repo_data_raw_firms_files": [
-        "D:\\ArchivedLargeStuff\\Documents\\OotyHacks\\ootyhacks\\data\\raw\\firms\\viirs-snpp_2012_India.csv",
-        "D:\\ArchivedLargeStuff\\Documents\\OotyHacks\\ootyhacks\\data\\raw\\firms\\viirs-snpp_2013_India.csv",
-        "D:\\ArchivedLargeStuff\\Documents\\OotyHacks\\ootyhacks\\data\\raw\\firms\\viirs-snpp_2014_India.csv",
-        "D:\\ArchivedLargeStuff\\Documents\\OotyHacks\\ootyhacks\\data\\raw\\firms\\viirs-snpp_2015_India.csv",
-        "D:\\ArchivedLargeStuff\\Documents\\OotyHacks\\ootyhacks\\data\\raw\\firms\\viirs-snpp_2016_India.csv"
-      ],
+      "local_repo_data_raw_firms_files": [],
       "note": "Build uses app/data/dataset.py FIRMS_DIR. Existing local files under data/raw/firms were not renamed, copied or mapped; missing files are recorded."
     }
   },
   "per_patch": {
     "nilgiris": {
-      "status": "insufficient_data",
-      "reason": "processed_patches table not found at C:\\Users\\User\\fireline-data\\processed_patches\\nilgiris\\days (expected under FIRELINE_DATA/processed_patches; build with `python -m app.data.dataset nilgiris`). FIRMS country files missing under C:\\Users\\User\\fireline-data\\raw\\firms_country: 15/15 for India (see build_prerequisites.firms.missing_files)"
+      "patch": "nilgiris",
+      "status": "measured",
+      "lag": 1,
+      "features": [
+        "doy",
+        "tmax",
+        "rhmin",
+        "wind",
+        "rain",
+        "vpd",
+        "et0",
+        "soil",
+        "rain_7",
+        "rain_30",
+        "dry_days",
+        "ffmc",
+        "dmc",
+        "dc",
+        "isi",
+        "bui",
+        "fwi",
+        "elev",
+        "relief",
+        "slope",
+        "south_facing",
+        "west_facing",
+        "tree",
+        "shrub",
+        "grass",
+        "crop",
+        "built",
+        "road_km",
+        "hist_rate",
+        "recent_near"
+      ],
+      "split": {
+        "train_years": [
+          2012,
+          2013,
+          2014,
+          2015,
+          2016,
+          2017,
+          2018,
+          2019,
+          2020
+        ],
+        "val_years": [
+          2021,
+          2022
+        ],
+        "test_years": [
+          2023,
+          2024,
+          2025
+        ],
+        "validation_split": "day-level random half/half (fixed seed): Platt fit vs conformal",
+        "val_fit_days": 150,
+        "val_conformal_days": 150,
+        "test_days": 451
+      },
+      "counts": {
+        "train_sample_rows": 145731,
+        "train_sample_positives": 4701,
+        "train_full_rows": 14513472,
+        "train_full_fire_cell_days": 4701,
+        "val_rows": 3196800,
+        "val_fit_rows": 1598400,
+        "val_fit_positives": 143,
+        "val_conformal_rows": 1598400,
+        "val_conformal_positives": 163,
+        "test_rows": 4805856,
+        "test_fire_cell_days": 1391
+      },
+      "train_rate_full": 0.00032390595441256237,
+      "group_support": true,
+      "evaluation": {
+        "calibration": {
+          "prior_shift": {
+            "n": 4805856,
+            "positives": 1391,
+            "observed_rate": 0.00028943855163367357,
+            "mean_predicted": 0.0002743765381230046,
+            "ece": 3.2611763514064855e-05,
+            "brier": 0.0002870283811219627,
+            "baseline_rate": 0.00032390595441256237,
+            "no_skill_brier": 0.0002893559649603561,
+            "brier_skill": 0.008044015400589077,
+            "no_skill_brier_test_rate": 0.00028935477695850184,
+            "brier_skill_vs_test_rate": 0.008039942733942818,
+            "bins": [
+              {
+                "bin": 1,
+                "n": 480586,
+                "positives": 3,
+                "predicted_min": 1.1049742915563825e-06,
+                "predicted_max": 9.40964701514097e-06,
+                "predicted": 5.842350854879591e-06,
+                "observed": 6.242379095520885e-06
+              },
+              {
+                "bin": 2,
+                "n": 480586,
+                "positives": 5,
+                "predicted_min": 9.40965600805916e-06,
+                "predicted_max": 1.809498565599549e-05,
+                "predicted": 1.3439350461273913e-05,
+                "observed": 1.0403965159201475e-05
+              },
+              {
+                "bin": 3,
+                "n": 480586,
+                "positives": 5,
+                "predicted_min": 1.8095018306801806e-05,
+                "predicted_max": 3.115832262507692e-05,
+                "predicted": 2.4258973559509682e-05,
+                "observed": 1.0403965159201475e-05
+              },
+              {
+                "bin": 4,
+                "n": 480586,
+                "positives": 14,
+                "predicted_min": 3.1158328366873706e-05,
+                "predicted_max": 4.937004619052814e-05,
+                "predicted": 3.968763356811064e-05,
+                "observed": 2.913110244576413e-05
+              },
+              {
+                "bin": 5,
+                "n": 480586,
+                "positives": 32,
+                "predicted_min": 4.937006292438803e-05,
+                "predicted_max": 7.662040574074998e-05,
+                "predicted": 6.19852756520493e-05,
+                "observed": 6.658537701888944e-05
+              },
+              {
+                "bin": 6,
+                "n": 480586,
+                "positives": 36,
+                "predicted_min": 7.662040967316897e-05,
+                "predicted_max": 0.00012037440817135378,
+                "predicted": 9.67744772852081e-05,
+                "observed": 7.490854914625062e-05
+              },
+              {
+                "bin": 7,
+                "n": 480585,
+                "positives": 76,
+                "predicted_min": 0.00012037443813327387,
+                "predicted_max": 0.0001903775439481709,
+                "predicted": 0.00015250798287899065,
+                "observed": 0.00015814059947771985
+              },
+              {
+                "bin": 8,
+                "n": 480585,
+                "positives": 116,
+                "predicted_min": 0.00019037767145669755,
+                "predicted_max": 0.0003120788816683531,
+                "predicted": 0.0002448293876423782,
+                "observed": 0.00024137249393967769
+              },
+              {
+                "bin": 9,
+                "n": 480585,
+                "positives": 189,
+                "predicted_min": 0.00031207912904328863,
+                "predicted_max": 0.0005940625398355867,
+                "predicted": 0.0004282497116257114,
+                "observed": 0.0003932707013327507
+              },
+              {
+                "bin": 10,
+                "n": 480585,
+                "positives": 915,
+                "predicted_min": 0.0005940635551315185,
+                "predicted_max": 0.09987083863486847,
+                "predicted": 0.0016761931597056752,
+                "observed": 0.0019039295858172853
+              }
+            ]
+          },
+          "platt": {
+            "n": 4805856,
+            "positives": 1391,
+            "observed_rate": 0.00028943855163367357,
+            "mean_predicted": 0.0001748065458329012,
+            "ece": 0.00011463200580077239,
+            "brier": 0.000287153364343554,
+            "baseline_rate": 0.00032390595441256237,
+            "no_skill_brier": 0.0002893559649603561,
+            "brier_skill": 0.0076120795266961805,
+            "no_skill_brier_test_rate": 0.00028935477695850184,
+            "brier_skill_vs_test_rate": 0.007608005086653824,
+            "bins": [
+              {
+                "bin": 1,
+                "n": 480586,
+                "positives": 3,
+                "predicted_min": 1.57210383027817e-08,
+                "predicted_max": 3.953490236269967e-07,
+                "predicted": 2.032429562410706e-07,
+                "observed": 6.242379095520885e-06
+              },
+              {
+                "bin": 2,
+                "n": 480586,
+                "positives": 5,
+                "predicted_min": 3.9534959248922104e-07,
+                "predicted_max": 1.0581310478042124e-06,
+                "predicted": 6.850525346953399e-07,
+                "observed": 1.0403965159201475e-05
+              },
+              {
+                "bin": 3,
+                "n": 480586,
+                "positives": 5,
+                "predicted_min": 1.0581339224068321e-06,
+                "predicted_max": 2.398175560990446e-06,
+                "predicted": 1.6604899820012956e-06,
+                "observed": 1.0403965159201475e-05
+              },
+              {
+                "bin": 4,
+                "n": 480586,
+                "positives": 14,
+                "predicted_min": 2.3981762263590858e-06,
+                "predicted_max": 4.795516181806219e-06,
+                "predicted": 3.47501000488465e-06,
+                "observed": 2.913110244576413e-05
+              },
+              {
+                "bin": 5,
+                "n": 480586,
+                "positives": 32,
+                "predicted_min": 4.795518629079374e-06,
+                "predicted_max": 9.29462616881154e-06,
+                "predicted": 6.795956913668617e-06,
+                "observed": 6.658537701888944e-05
+              },
+              {
+                "bin": 6,
+                "n": 480586,
+                "positives": 36,
+                "predicted_min": 9.294626887054878e-06,
+                "predicted_max": 1.8349742527008507e-05,
+                "predicted": 1.3296282449673087e-05,
+                "observed": 7.490854914625062e-05
+              },
+              {
+                "bin": 7,
+                "n": 480585,
+                "positives": 76,
+                "predicted_min": 1.8349749404101332e-05,
+                "predicted_max": 3.659274627761601e-05,
+                "predicted": 2.637743478251363e-05,
+                "observed": 0.00015814059947771985
+              },
+              {
+                "bin": 8,
+                "n": 480585,
+                "positives": 116,
+                "predicted_min": 3.659278318221374e-05,
+                "predicted_max": 7.702314817294539e-05,
+                "predicted": 5.385757087575761e-05,
+                "observed": 0.00024137249393967769
+              },
+              {
+                "bin": 9,
+                "n": 480585,
+                "positives": 189,
+                "predicted_min": 7.702324011408101e-05,
+                "predicted_max": 0.0002030739280309338,
+                "predicted": 0.0001256695190207329,
+                "observed": 0.0003932707013327507
+              },
+              {
+                "bin": 10,
+                "n": 480585,
+                "positives": 915,
+                "predicted_min": 0.0002030744507637948,
+                "predicted_max": 0.3477804758270292,
+                "predicted": 0.0015160470268886636,
+                "observed": 0.0019039295858172853
+              }
+            ]
+          }
+        },
+        "conformal_sets": {
+          "prior_shift": {
+            "0.9": {
+              "method": "split_conformal_binary",
+              "alpha": 0.09999999999999998,
+              "target_coverage": 0.9,
+              "qhat": 0.0005262577959786301,
+              "n": 4805856,
+              "positives": 1391,
+              "n_calibration": 1598400,
+              "calibration_positives": 163,
+              "coverage": 0.8843800147153805,
+              "coverage_shortfall": 0.015619985284619498,
+              "meets_target": false,
+              "fire_class_inclusion": 0.0,
+              "nonfire_class_inclusion": 0.8846360624960323,
+              "mean_set_size": 0.8844717777644607,
+              "empty_rate": 0.11552822223553931,
+              "both_classes_rate": 0.0
+            },
+            "0.95": {
+              "method": "split_conformal_binary",
+              "alpha": 0.050000000000000044,
+              "target_coverage": 0.95,
+              "qhat": 0.0009436235061891783,
+              "n": 4805856,
+              "positives": 1391,
+              "n_calibration": 1598400,
+              "calibration_positives": 163,
+              "coverage": 0.9453737273859225,
+              "coverage_shortfall": 0.004626272614077442,
+              "meets_target": false,
+              "fire_class_inclusion": 0.0,
+              "nonfire_class_inclusion": 0.9456474342096363,
+              "mean_set_size": 0.9455004477870331,
+              "empty_rate": 0.054499552212966845,
+              "both_classes_rate": 0.0
+            }
+          },
+          "platt": {
+            "0.9": {
+              "method": "split_conformal_binary",
+              "alpha": 0.09999999999999998,
+              "target_coverage": 0.9,
+              "qhat": 0.00016919284343948587,
+              "n": 4805856,
+              "positives": 1391,
+              "n_calibration": 1598400,
+              "calibration_positives": 163,
+              "coverage": 0.8843800147153805,
+              "coverage_shortfall": 0.015619985284619498,
+              "meets_target": false,
+              "fire_class_inclusion": 0.0,
+              "nonfire_class_inclusion": 0.8846360624960323,
+              "mean_set_size": 0.8844717777644607,
+              "empty_rate": 0.11552822223553931,
+              "both_classes_rate": 0.0
+            },
+            "0.95": {
+              "method": "split_conformal_binary",
+              "alpha": 0.050000000000000044,
+              "target_coverage": 0.95,
+              "qhat": 0.0004077173393319182,
+              "n": 4805856,
+              "positives": 1391,
+              "n_calibration": 1598400,
+              "calibration_positives": 163,
+              "coverage": 0.9453737273859225,
+              "coverage_shortfall": 0.004626272614077442,
+              "meets_target": false,
+              "fire_class_inclusion": 0.0,
+              "nonfire_class_inclusion": 0.9456474342096363,
+              "mean_set_size": 0.9455004477870331,
+              "empty_rate": 0.054499552212966845,
+              "both_classes_rate": 0.0
+            }
+          }
+        },
+        "conformal_intervals": {
+          "prior_shift": {
+            "0.9": {
+              "method": "split_conformal_absolute_residual",
+              "alpha": 0.09999999999999998,
+              "target_coverage": 0.9,
+              "qhat": 0.0005262577959786301,
+              "n": 4805856,
+              "positives": 1391,
+              "n_calibration": 1598400,
+              "calibration_positives": 163,
+              "coverage": 0.8843800147153805,
+              "coverage_shortfall": 0.015619985284619498,
+              "meets_target": false,
+              "fire_class_inclusion": 0.0,
+              "nonfire_class_inclusion": 0.8846360624960323,
+              "mean_width": 0.0006851351860417943
+            },
+            "0.95": {
+              "method": "split_conformal_absolute_residual",
+              "alpha": 0.050000000000000044,
+              "target_coverage": 0.95,
+              "qhat": 0.0009436235061891783,
+              "n": 4805856,
+              "positives": 1391,
+              "n_calibration": 1598400,
+              "calibration_positives": 163,
+              "coverage": 0.9453737273859225,
+              "coverage_shortfall": 0.004626272614077442,
+              "meets_target": false,
+              "fire_class_inclusion": 0.0,
+              "nonfire_class_inclusion": 0.9456474342096363,
+              "mean_width": 0.0011355802016987612
+            }
+          },
+          "platt": {
+            "0.9": {
+              "method": "split_conformal_absolute_residual",
+              "alpha": 0.09999999999999998,
+              "target_coverage": 0.9,
+              "qhat": 0.00016919284343948587,
+              "n": 4805856,
+              "positives": 1391,
+              "n_calibration": 1598400,
+              "calibration_positives": 163,
+              "coverage": 0.8843800147153805,
+              "coverage_shortfall": 0.015619985284619498,
+              "meets_target": false,
+              "fire_class_inclusion": 0.0,
+              "nonfire_class_inclusion": 0.8846360624960323,
+              "mean_width": 0.00020906409846495886
+            },
+            "0.95": {
+              "method": "split_conformal_absolute_residual",
+              "alpha": 0.050000000000000044,
+              "target_coverage": 0.95,
+              "qhat": 0.0004077173393319182,
+              "n": 4805856,
+              "positives": 1391,
+              "n_calibration": 1598400,
+              "calibration_positives": 163,
+              "coverage": 0.9453737273859225,
+              "coverage_shortfall": 0.004626272614077442,
+              "meets_target": false,
+              "fire_class_inclusion": 0.0,
+              "nonfire_class_inclusion": 0.9456474342096363,
+              "mean_width": 0.0004661499937973373
+            }
+          }
+        },
+        "coverage_by_trust": {
+          "0.9": {
+            "prior_shift": {
+              "trusted": {
+                "n": 4756251,
+                "coverage": 0.8836249390538893,
+                "fire_class_inclusion": 0.0
+              },
+              "untrusted": {
+                "n": 49605,
+                "coverage": 0.9567785505493398,
+                "fire_class_inclusion": 0.0
+              }
+            },
+            "platt": {
+              "trusted": {
+                "n": 4756251,
+                "coverage": 0.8836249390538893,
+                "fire_class_inclusion": 0.0
+              },
+              "untrusted": {
+                "n": 49605,
+                "coverage": 0.9567785505493398,
+                "fire_class_inclusion": 0.0
+              }
+            },
+            "trusted": {
+              "n": 4756251,
+              "coverage": 0.8836249390538893,
+              "fire_class_inclusion": 0.0
+            },
+            "untrusted": {
+              "n": 49605,
+              "coverage": 0.9567785505493398,
+              "fire_class_inclusion": 0.0
+            }
+          },
+          "0.95": {
+            "prior_shift": {
+              "trusted": {
+                "n": 4756251,
+                "coverage": 0.9449835595303948,
+                "fire_class_inclusion": 0.0
+              },
+              "untrusted": {
+                "n": 49605,
+                "coverage": 0.9827839935490374,
+                "fire_class_inclusion": 0.0
+              }
+            },
+            "platt": {
+              "trusted": {
+                "n": 4756251,
+                "coverage": 0.9449835595303948,
+                "fire_class_inclusion": 0.0
+              },
+              "untrusted": {
+                "n": 49605,
+                "coverage": 0.9827839935490374,
+                "fire_class_inclusion": 0.0
+              }
+            },
+            "trusted": {
+              "n": 4756251,
+              "coverage": 0.9449835595303948,
+              "fire_class_inclusion": 0.0
+            },
+            "untrusted": {
+              "n": 49605,
+              "coverage": 0.9827839935490374,
+              "fire_class_inclusion": 0.0
+            }
+          }
+        },
+        "trust": {
+          "n": 4805856,
+          "positives": 1391,
+          "ood_rate": 0.010321782425440962,
+          "low_support_rate": 0.0,
+          "untrusted_rate": 0.010321782425440962,
+          "calibration_metadata": {
+            "n_fit": 1598400,
+            "n_fit_positives": 143,
+            "n_conf": 1598400,
+            "n_conf_positives": 163,
+            "min_positives": 30,
+            "low_support_calibration": false,
+            "group_support_all": true,
+            "feature_support_available": true,
+            "support_threshold": 8.781907687957505
+          },
+          "platt": {
+            "method": "platt_logit",
+            "slope": 1.5055496934455004,
+            "intercept": -4.294635767445635,
+            "n_fit": 1598400,
+            "n_fit_positives": 143
+          },
+          "support_model": {
+            "method": "robust_scaled_distance",
+            "quantile": 0.99,
+            "threshold": 8.781907687957505,
+            "n_reference": 145731,
+            "n_features": 30,
+            "centre": [
+              75.0,
+              29.5,
+              37.0,
+              9.5,
+              0.0,
+              2.569999933242798,
+              4.519999980926514,
+              0.2800000011920929,
+              1.2999999523162842,
+              21.399999618530273,
+              7.0,
+              91.62895965576172,
+              73.38436126708984,
+              398.00909423828125,
+              8.73681640625,
+              94.33104705810547,
+              27.264711380004883,
+              828.819580078125,
+              98.82049560546875,
+              7.20938777923584,
+              -0.005878143478184938,
+              -0.001155805541202426,
+              0.9300000071525574,
+              0.0,
+              0.03999999910593033,
+              0.0,
+              0.0,
+              0.3351539671421051,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              74.0,
+              5.100002288818359,
+              22.0,
+              4.999999523162842,
+              0.6000000238418579,
+              1.4799998998641968,
+              1.2899997234344482,
+              0.13500000536441803,
+              10.5,
+              49.999999046325684,
+              19.0,
+              6.759696960449219,
+              107.98996925354004,
+              357.95361328125,
+              8.672446250915527,
+              121.04009246826172,
+              31.358182907104492,
+              526.0824890136719,
+              188.50807189941406,
+              10.898446083068848,
+              0.4959767013788223,
+              0.4650636613368988,
+              0.4300000071525574,
+              0.05389737826817362,
+              0.30000001192092896,
+              0.009999999776482582,
+              0.03537345188916451,
+              1.1631130203604698,
+              0.5,
+              0.3570421899966442
+            ]
+          },
+          "conformal_configs": {
+            "prior_shift": {
+              "0.9": {
+                "method": "split_conformal_binary",
+                "alpha": 0.09999999999999998,
+                "target_coverage": 0.9,
+                "qhat": 0.0005262577959786301,
+                "n_calibration": 1598400,
+                "n_positives": 163
+              },
+              "0.95": {
+                "method": "split_conformal_binary",
+                "alpha": 0.050000000000000044,
+                "target_coverage": 0.95,
+                "qhat": 0.0009436235061891783,
+                "n_calibration": 1598400,
+                "n_positives": 163
+              }
+            },
+            "platt": {
+              "0.9": {
+                "method": "split_conformal_binary",
+                "alpha": 0.09999999999999998,
+                "target_coverage": 0.9,
+                "qhat": 0.00016919284343948587,
+                "n_calibration": 1598400,
+                "n_positives": 163
+              },
+              "0.95": {
+                "method": "split_conformal_binary",
+                "alpha": 0.050000000000000044,
+                "target_coverage": 0.95,
+                "qhat": 0.0004077173393319182,
+                "n_calibration": 1598400,
+                "n_positives": 163
+              }
+            }
+          },
+          "interval_configs": {
+            "prior_shift": {
+              "0.9": {
+                "method": "split_conformal_absolute_residual",
+                "alpha": 0.09999999999999998,
+                "target_coverage": 0.9,
+                "qhat": 0.0005262577959786301,
+                "n_calibration": 1598400,
+                "n_positives": 163
+              },
+              "0.95": {
+                "method": "split_conformal_absolute_residual",
+                "alpha": 0.050000000000000044,
+                "target_coverage": 0.95,
+                "qhat": 0.0009436235061891783,
+                "n_calibration": 1598400,
+                "n_positives": 163
+              }
+            },
+            "platt": {
+              "0.9": {
+                "method": "split_conformal_absolute_residual",
+                "alpha": 0.09999999999999998,
+                "target_coverage": 0.9,
+                "qhat": 0.00016919284343948587,
+                "n_calibration": 1598400,
+                "n_positives": 163
+              },
+              "0.95": {
+                "method": "split_conformal_absolute_residual",
+                "alpha": 0.050000000000000044,
+                "target_coverage": 0.95,
+                "qhat": 0.0004077173393319182,
+                "n_calibration": 1598400,
+                "n_positives": 163
+              }
+            }
+          }
+        }
+      },
+      "caveats": [
+        "Model is trained/evaluated on the same patch as app/risk/evaluate.py; this is not cross-biome transfer.",
+        "Validation years were also used for LightGBM early stopping, so calibration/conformal is validation-only with respect to test years but not an independent third split.",
+        "Split conformal assumes exchangeable days; realised test coverage can fall short when seasons or biomes shift. Check flags before trusting coverage."
+      ]
     }
   },
-  "insufficient_data": [
-    {
-      "patch": "nilgiris",
-      "reason": "processed_patches table not found at C:\\Users\\User\\fireline-data\\processed_patches\\nilgiris\\days (expected under FIRELINE_DATA/processed_patches; build with `python -m app.data.dataset nilgiris`). FIRMS country files missing under C:\\Users\\User\\fireline-data\\raw\\firms_country: 15/15 for India (see build_prerequisites.firms.missing_files)"
-    }
-  ],
+  "insufficient_data": [],
   "synthetic_fixture_selftest": {
     "evidence": "synthetic_fixture_not_real_data",
     "warning": "SYNTHETIC FIXTURE ONLY. Generated by app.risk.trust.make_synthetic_fixture; these numbers are not real wildfire evidence and must not be quoted as results.",
