@@ -9,7 +9,7 @@
 |---|---|---|---|
 | [#12 - Core and extension roadmap](https://github.com/TeamAtharva/ootyhacks/issues/12) | Open (parent) | Context and work split | No code |
 | [#13 - CPU-only packet snapshots](https://github.com/TeamAtharva/ootyhacks/issues/13) | Implemented & fixture-tested | `clean.load_snapshot`/`build_snapshot`, `adapt.py`: late packets excluded; renamed columns/units/sensors, missing optional tables and smaller grids handled with warnings; unknown units reported | New sensor names map to the 4 trained source slots; grids >64x64 rejected |
-| [#14 - State reconstruction and forecasts](https://github.com/TeamAtharva/ootyhacks/issues/14) | Implemented & evaluated on CAL01 only | Saved weights in `app/ps1/weights/` (Blend + CNN), `train.py`, `forecast.predict_snapshot`, `apply_constraints`; `train.py --check` scores CAL01 LOCO | One fire, tuned on it; no separate test set. Unseen synthetic-fire score not measured. `source_trust.py` and `wind.py` are not used by the model |
+| [#14 - State reconstruction and forecasts](https://github.com/TeamAtharva/ootyhacks/issues/14) | Implemented; CAL01 and synthetic unseen-fire scores measured separately | Saved weights in `app/ps1/weights/` (Blend + CNN), `train.py`, `forecast.predict_snapshot`, `apply_constraints`, `forecast_eval.py` | One real fire, tuned on it. Synthetic scores are not real-fire evidence. `source_trust.py` and `wind.py` are not used by the model and their effect is untested |
 | [#2 - Tactical simulation and crew policies](https://github.com/TeamAtharva/ootyhacks/issues/2) | Implemented & fixture-tested | `tactical.py`: position carry-over, `cooldown_min`, capacity, 36-min arrival window; compares No Action/Random/Nearest/Greedy/Adaptive | Adaptive reaches 125 of 1,693 newly affected cells (~7%) on CAL01 physics-only forecasts. CVaR not included. Crew logic is our assumption, allowed by organizers; advice only |
 | [#15 - Offline replay and packaging](https://github.com/TeamAtharva/ootyhacks/issues/15) | Implemented & fixture-tested | `python app/ps1/replay.py --data data/ps1 --out out` → `forecasts.csv`, `crew_plan.csv`, `run_info.json`; visible `physics_fallback`; reads checkpoints/scenarios from input | Clean install on another machine not verified in this audit; full offline run is reported by the team, not independently re-run here |
 | [#22 - Typed offline stage APIs](https://github.com/TeamAtharva/ootyhacks/issues/22) | Implemented & tested | Read-only FastAPI in `app/api/main.py` over replay output; provenance on every answer; no dispatch endpoint | Trust endpoint not served; `app/risk/trust.py` (#21) is not wired into the PS1 API |
@@ -57,7 +57,7 @@ python app/ps1/replay.py --data data/ps1 --out out
 |---|---|
 | All real-fire scores come from CAL01, which was also used for tuning | Open. No other real truth supplied |
 | New-fire scores change a lot with the scoring mask | `TODO: confirm` metric with organizers |
-| Unseen synthetic-fire scores | **Not measured** (run did not finish) |
+| Unseen synthetic-fire scores | Measured 22 Dec (`docs/ps1_blackout/synthetic_scores.json`); synthetic only |
 | Router/replay separation | `app/ps1/mm/` is not used by `replay.py`; its M2 plugin looks up `blind_predictions_v3.csv` |
 | M5 image input | **Broken end to end**: unit `"norm"` is rejected by cleaning and dropped |
 | Crew score | Adaptive planner reaches ~7% (125/1,693) of newly affected cells; re-score with M2 forecasts |

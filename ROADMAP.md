@@ -22,7 +22,7 @@ It reads any organizer-style folder through the adapter, predicts with saved wei
 
 ## Next evidence work (in the order recorded in `SUMMARYOFWORK.TXT`)
 
-1. **Unseen synthetic-fire scores** — finish `python app/ps1/forecast_eval.py --data data/ps1 --train 6 --test 4 --out scores.json`. Currently **not measured** (run did not finish).
+1. **Unseen-fire evidence** — the synthetic score is measured on synthetic fires only (22 Dec), see docs/ps1_blackout/README.md. Still missing: truth from a second real fire.
 2. **Crew re-score and improvement** — current adaptive planner reaches 125 of 1,693 newly affected cells (~7%) using physics-only forecasts. Re-score with M2 forecasts and investigate the low reach.
 3. **Connect router or remove it from the pitch** — see item 4 above.
 4. **Clean-install test** on another machine; `tests/test_crew.py` needs `ortools`.

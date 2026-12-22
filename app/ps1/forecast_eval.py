@@ -82,15 +82,23 @@ def evaluate_held_out_fires(train_ids: list, test_ids: list, seed: int = 0, tabl
     bundle = train.fit(tables, truth[truth.scenario_id.isin(train_names)], train_names, seed, size or models.FULL)
     ign = fit_ignition(history)
     result = {"spread_rule": {k: v for k, v in rule.items() if k != "model"}, "train": train_names, "fires": {}}
+    pooled = {}
     for i in test_ids:
         t = truth[truth.scenario_id == name[i]]
         snaps = [clean.build_snapshot(tables, name[i], c) for c in cutoffs]
-        result["fires"][name[i]] = {
-            "trained_blend": score(pd.concat([predict_snapshot(s, bundle) for s in snaps]), t),
-            "physics_baseline": score(pd.concat([physics_forecast(s, ign) for s in snaps]), t)}
+        preds = {"trained_blend": pd.concat([predict_snapshot(s, bundle) for s in snaps]),
+                 "physics_baseline": pd.concat([physics_forecast(s, ign) for s in snaps])}
+        result["fires"][name[i]] = {m: score(p, t) for m, p in preds.items()}
+        for m, p in preds.items():
+            pooled.setdefault(m, []).append(p.assign(scenario_id=name[i]))
     result["mean_pr_auc"] = {m: {k: float(np.nanmean([np.nan if f[m][k]["pr_auc"] is None else f[m][k]["pr_auc"]
                                                       for f in result["fires"].values()]))
                                  for k in NOW + LATER} for m in ("trained_blend", "physics_baseline")}
+    result["mean_brier"] = {m: {k: float(np.mean([f[m][k]["brier"] for f in result["fires"].values()]))
+                                for k in NOW + LATER} for m in ("trained_blend", "physics_baseline")}
+    held = truth[truth.scenario_id.isin([name[i] for i in test_ids])]
+    result["reliability"] = {m: json.loads(reliability_table(pd.concat(p), held).to_json(orient="records"))
+                             for m, p in pooled.items()}
     return result
 
 

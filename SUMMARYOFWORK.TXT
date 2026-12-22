@@ -216,7 +216,7 @@ The organizers have not told us which counting they use. Quote .525/.665 only
 together with "counted on cells not already affected". The counting uses the true
 answers to pick cells.
 
-6.3 Unseen synthetic fires: NOT MEASURED. The run did not finish.
+6.3 Unseen synthetic fires: measured on synthetic fires only (22 Dec), see docs/ps1_blackout/README.md. New in 60 min PR-AUC 0.189 vs 0.036 physics fallback.
 
 6.4 Crew policies (1,693 newly affected cells; physics-only forecasts, because the
     saved model was trained on this fire)
@@ -323,7 +323,7 @@ Say
 Do not say
  - "Nine-model ensemble." One model family predicts.
  - "Beats published models." We cannot compare.
- - "Works on any fire." Not measured.
+ - "Works on any fire." Only synthetic fires measured; no second real fire.
  - Any score without "one calibration fire, also used for tuning".
 
 --------------------------------------------------------------------------------

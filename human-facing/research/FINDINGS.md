@@ -151,7 +151,7 @@ The older v1 greedy result (`157 of 1,693` vs `42` random) used a different pipe
 **Other 22 Dec results and audit findings (from `SUMMARYOFWORK.TXT`, `WHAT_ALL_YOU_NEED_TO_IMPROVE.md`, and code inspection):**
 - M5 image input does **not** work end to end: `mm/m5_image.grid_to_packets` sets `thermal_unit="norm"`; `clean.THERMAL_UNITS` accepts only `fraction`/`pct`, so every image reading is dropped and reported as an unknown unit.
 - Router/replay are separate paths: `replay.py` does not use `app/ps1/mm/`; `mm/plugins.py::m2_blend_cnn` looks up stored rows in `app/ps1/blind_predictions_v3.csv`.
-- Unseen synthetic-fire scores: **not measured** (the run did not finish).
+- Unseen synthetic-fire scores (6 train, 4 test fires, one test fire had almost no fire): mean PR-AUC burning .339 / affected .695 / new in 30 min .093 / new in 60 min .189, against .068 / .641 / .018 / .036 for the physics fallback. Synthetic only, never to be mixed with CAL01 numbers.
 - `source_trust.py` and `wind.py` are implemented and tested but not consumed by the saved forecast model.
 - `tests/test_crew.py` was not run on the build laptop (missing `ortools`). In this audit environment, `tests/test_ps1_input.py tests/test_ps1_tactical.py tests/test_ui/test_map.py tests/test_api/test_api.py` gave 22 passed, 1 skipped; `torch`, `lightgbm`, `rasterio` were missing, blocking other tests.
 - Organizer answers (22 Dec): deadline 24 Dec; no fixed input/output format; use provided datasets; own crew logic allowed; core simulation offline. Still `TODO: confirm`: scoring metric and whether the known ignition cell may be used for blind scenarios (`docs/ps1_blackout/ORGANIZER_QUESTIONS.md`).

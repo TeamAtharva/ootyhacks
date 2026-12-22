@@ -203,7 +203,7 @@ Status as of 22 Dec 2026: this list mixes the Mission 01 prototype with newer PS
 - Global Fire Atlas ignition table: 46 Nilgiris events downloaded (`results/atlas_ignitions_nilgiris.json`); per-fire speed comparison not done.
 - NDWS data download and neural spread model on the RTX 5060.
 - Burned-area cross-check on the other five patches.
-- Unseen synthetic-fire score for the PS1 saved model (not measured; run did not finish).
+- Unseen-fire score on a second real fire for the PS1 saved model (the synthetic-fire score is measured on synthetic fires only (22 Dec), see docs/ps1_blackout/README.md).
 - M5 image input end to end (currently blocked by `"norm"` unit being rejected).
 
 ## 7. Limits to remember

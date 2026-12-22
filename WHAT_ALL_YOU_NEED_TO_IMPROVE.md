@@ -14,7 +14,7 @@ Labels: **[Tested]** means it was run or measured in this audit. **[Read]** mean
 > | Edge wrap (`np.roll`) and double `(1 - affected)` discount | **Fixed in the saved-model path**: `stages.neighbour`, `prior.py`, `forecast.predict_snapshot` multiplies once |
 > | Unknown units and grid sizes | **Partly fixed**: unknown units are reported and dropped; grids up to 64x64 are accepted; larger grids are still refused |
 > | Crew cooldown and position carry-over | **Fixed**: `app/ps1/tactical.py`; CVaR/uncertainty scenarios are not used |
-> | Synthetic fires and held-out evaluation | **Built, not measured**: `synthetic.py` and `forecast_eval.py` exist; full run did not finish |
+> | Synthetic fires and held-out evaluation | **Built and measured** (synthetic only, 22 Dec): see `docs/ps1_blackout/README.md` |
 > | Local wind / source reliability | **Built, not used**: `wind.py`, `source_trust.py` are not consumed by the forecast model |
 > | Router / `mm/` as a live path | **Still open**: `replay.py` does not use `mm/`; `mm/plugins.py::m2_blend_cnn` is a stored-CSV lookup |
 > | M5 image input | **Still broken**: `mm/m5_image.py` writes `thermal_unit="norm"`, which `clean.py` rejects and drops |

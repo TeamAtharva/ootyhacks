@@ -16,7 +16,7 @@ This directory is the **runnable PS1 implementation**. The supported entry point
 | Multi-model detector/router/image reader (`mm/`) | Experimental; **not used by `replay.py`** | `mm/test_mm.py`; [`mm/ARCHITECTURE.md`](mm/ARCHITECTURE.md) |
 | Per-source agreement score (`source_trust.py`) | Implemented but **not used** by the forecast model | `tests/test_ps1_input.py` |
 | Local wind interpolation (`wind.py`) | Implemented but **not used** by the forecast model | `tests/test_ps1_forecast.py` |
-| Synthetic fires and unseen-fire scoring (`synthetic.py`, `forecast_eval.py`) | Implemented; full unseen-fire score **not measured yet** | `tests/test_ps1_forecast.py`; `docs/ps1_blackout/README.md` |
+| Synthetic fires and unseen-fire scoring (`synthetic.py`, `forecast_eval.py`) | Implemented and measured (synthetic only, not the shipped weights) | `docs/ps1_blackout/synthetic_scores.json`; `docs/ps1_blackout/README.md` |
 | Earlier v1 LightGBM + isotonic experiment (`pipeline.py`, `predict_blind.py`, `robust.py`, etc.) | Implemented experiment; superseded as the main entry point by `replay.py` | `docs/ps1_blackout/reports/` |
 
 **Not built:** a live multi-model router inside `replay.py`, an agent, image input working end to end, a trust endpoint for Mission 01 (#21), and real blind-scenario accuracy evidence (no blind truth).
@@ -174,7 +174,7 @@ This table is the current crew result. The older v1 greedy result (157 of 1,693 
 ## Known limitations and implementation notes
 
 - **One calibration fire:** every trained score comes from CAL01, which was also used for tuning. The five cutoffs are correlated. Treat scores as optimistic, not held-out evidence.
-- **Unseen fires:** synthetic fires share the simulator's assumptions; the full synthetic score has **not been measured** (the run did not finish).
+- **Unseen fires:** measured 22 Dec on synthetic fires only; see `docs/ps1_blackout/README.md`. The fires come from our own simulator on the same terrain, so this is not evidence about real fires.
 - **M5 image input does not work end to end:** `mm/m5_image.grid_to_packets` writes `thermal_unit = "norm"`, but `clean.THERMAL_UNITS` accepts only `fraction` and `pct`; every image-derived reading is dropped as an unknown unit.
 - **Router/replay are separate paths:** `replay.py` does not call `mm/`. `mm/plugins.py::m2_blend_cnn` looks up stored rows in `blind_predictions_v3.csv`; it is not a live model. Do not describe the router as live.
 - **Not integrated:** `source_trust.source_scores` and `wind.local_wind` are implemented and tested but are not consumed by `features.build`/`forecast.predict_snapshot`.

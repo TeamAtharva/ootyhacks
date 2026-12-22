@@ -27,10 +27,11 @@ SIM_COLS = ["bel_burning_now", "bel_affected_now", "sim_new3", "sim_new6"]
 
 
 def _out_of_fold(X, y, group, size, seed):
-    """Predict each checkpoint with a model that never saw it."""
+    """Predict each group (a checkpoint, or a whole fire) with a model that never saw it."""
     out = np.zeros(len(X))
     for g in np.unique(group):
         k = group == g
+        print(f"  out-of-fold {g + 1}/{group.max() + 1}", flush=True)
         out[k] = MD.Blend(size, seed).fit(X[~k], y[~k]).predict(X[k])
     return out
 
@@ -58,10 +59,14 @@ def fit(tables: dict, truth, train_scenarios: list, seed: int = 0, size: dict = 
     A = pd.concat(frames, ignore_index=True)
     group = np.repeat(np.arange(len(keys)), N * N)
 
+    # several fires: hold out a whole fire (fewer refits, no same-fire leakage). One fire: hold out a checkpoint.
+    fires = sorted({s for s, _ in keys})
+    fold = np.repeat([fires.index(s) for s, _ in keys], N * N) if len(fires) > 1 else group
+
     bundle = dict(ignition=ign, f1=f1, f2=f1 + SIM_COLS, now={}, later={}, iso={})
     for t in BELIEFS:
         bundle["now"][t] = MD.Blend(size, seed).fit(A[f1], A[t].to_numpy())
-        A["bel_" + t] = _out_of_fold(A[f1], A[t].to_numpy(), group, size, seed)
+        A["bel_" + t] = _out_of_fold(A[f1], A[t].to_numpy(), fold, size, seed)
     A = pd.concat([FT.add_simulation(A[group == g].copy(), P) for g, P in enumerate(spread)])
     ok = ((A.burnable == 1) & (A.affected_now == 0)).to_numpy()
     X = A.loc[ok, bundle["f2"]]
@@ -69,7 +74,7 @@ def fit(tables: dict, truth, train_scenarios: list, seed: int = 0, size: dict = 
         y = A.loc[ok, t].to_numpy()
         bundle["later"][t] = MD.Blend(size, seed).fit(X, y)
         bundle["iso"][t] = IsotonicRegression(out_of_bounds="clip", y_min=0, y_max=1).fit(
-            _out_of_fold(X, y, group[ok], size, seed), y)
+            _out_of_fold(X, y, fold[ok], size, seed), y)
 
     Z = np.nan_to_num(A[f1].to_numpy(np.float32))
     bundle["cnn_scale"] = MD.quantile().fit(Z)

@@ -60,7 +60,28 @@ The default is what the crew planner needs. CAL01 is one fire and was also used 
 
 ## Unseen synthetic fires
 
-Not measured yet. The first full run (`python app/ps1/forecast_eval.py --data data/ps1 --train 6 --test 4 --out scores.json`) had not finished when this was written. Do not claim the model works on unseen fires until these scores are here.
+**Synthetic fires only. These are not real-fire results and do not replace the CAL01 numbers above.**
+
+Command: `python app/ps1/forecast_eval.py --data data/ps1 --train 6 --test 4 --out scores.json`. Run time 879 s on the build laptop. Full output: `synthetic_scores.json` in this folder. The models are refitted on 6 synthetic fires (SYN000-005) and scored on 4 others (SYN006-009); the shipped weights are not what is scored.
+
+| Mean over test fires | Burning now | Affected now | New in 30 min | New in 60 min |
+|---|---|---|---|---|
+| PR-AUC, trained blend | .339 | .695 | .093 | .189 |
+| PR-AUC, physics fallback | .068 | .641 | .018 | .036 |
+| PR-AUC, no skill (base rate) | .028 | .069 | .010 | .022 |
+| Brier, trained blend | .0168 | .0202 | .0071 | .0147 |
+| Brier, physics fallback | .0446 | .1742 | .0147 | .0426 |
+| Brier, always predict base rate | .0207 | .0613 | .0074 | .0160 |
+
+Tests after the code change: `python -m pytest tests -q -p no:cacheprovider --ignore=tests/test_crew.py` gave `70 passed in 98.10s`. `python -m pytest tests/test_crew.py -q -p no:cacheprovider` did not run: `ModuleNotFoundError: No module named 'ortools'`.
+
+Brier score: mean squared error of the probability, lower is better. SYN006 barely caught fire (no burning or new-fire cells, 5 affected rows), so PR-AUC for burning and new fire averages only 3 fires.
+
+Reliability (pooled, new fire in 60 min): the blend predicted .012-.239 on average in its three main bins and the observed rate was .011-.277. The physics fallback badly over-predicts (predicted .55, observed .02). Blend predictions almost never exceed .3 for new fire.
+
+What this shows: the training recipe ranks cells on another fire from the same simulator better than the physics fallback. What it does not show: anything about a second real fire, another terrain, or a different spread process. New-fire probabilities are only slightly better than a constant by Brier score.
+
+`source_trust.py` and `wind.py` were not tested in the forecast; this run is without them.
 
 ## Crew policies (CAL01, 1,693 newly affected cells)
 

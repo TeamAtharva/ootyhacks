@@ -20,7 +20,7 @@ This repository combines **two distinct tracks**. Do not mix their numbers.
 - Fresh-clone offline run is **reported by the team**; in this audit environment the partial test run gave **22 passed, 1 skipped**, while tests needing `torch`, `lightgbm`, `rasterio`, `ortools` or `fastapi` could not run/collect because those packages are not installed here. Full-suite pass is **not independently verified in this checkout**.
 - `app/ps1/mm/` router is an experiment, **not used by `replay.py`**. Its M2 plugin looks up stored rows in `app/ps1/blind_predictions_v3.csv`, and its M5 image reading writes `thermal_unit="norm"`, which `clean.py` rejects — so image input does **not** work end to end.
 - `source_trust.py` and `wind.py` are implemented but **not used** by the saved forecast model.
-- Unseen synthetic-fire scores are **not measured** (the run did not finish).
+- Unseen synthetic-fire scores: measured 22 Dec on synthetic fires only; see `docs/ps1_blackout/README.md`.
 - Organizer answers received 22 Dec: deadline **24 December 2026**, no fixed input/output format, use provided datasets, own crew logic allowed, core simulation offline. Still `TODO: confirm`: scoring metric and whether the known ignition cell may be used for blind scenarios. See [`docs/ps1_blackout/ORGANIZER_QUESTIONS.md`](docs/ps1_blackout/ORGANIZER_QUESTIONS.md).
 
 ---
@@ -78,7 +78,7 @@ ootyhacks/                          # git repo root
 |-------|-------|------------------------|--------------------------|
 | [#12](https://github.com/TeamAtharva/ootyhacks/issues/12) | Core & extension roadmap | — | Parent context; no code |
 | [#13](https://github.com/TeamAtharva/ootyhacks/issues/13) | CPU-only packet snapshots | `app/ps1/clean.py`, `app/ps1/adapt.py`, `tests/test_ps1_input.py` | **Implemented & fixture-tested**: `load_snapshot`/`build_snapshot`; `available_step <= cutoff`; renamed columns/units/sensors/missing tables/smaller grids handled with warnings; unknown units dropped and reported. No GPU needed. |
-| [#14](https://github.com/TeamAtharva/ootyhacks/issues/14) | State reconstruction & CAL01 forecasts | `app/ps1/{features,models,train,forecast,synthetic,forecast_eval,wind,source_trust}.py`, `weights/` | **Implemented & evaluated on CAL01 only**: saved weights, `predict_snapshot`, constraints, `train.py --check`; synthetic harness built but full unseen-fire score **not measured**; `source_trust`/`wind` not consumed. |
+| [#14](https://github.com/TeamAtharva/ootyhacks/issues/14) | State reconstruction & CAL01 forecasts | `app/ps1/{features,models,train,forecast,synthetic,forecast_eval,wind,source_trust}.py`, `weights/` | **Implemented**: saved weights, `predict_snapshot`, constraints, `train.py --check`; CAL01 and synthetic unseen-fire scores measured separately; `source_trust`/`wind` not consumed (effect untested). |
 | [#2](https://github.com/TeamAtharva/ootyhacks/issues/2) | Tactical simulation & crew policies | `app/ps1/tactical.py`, `app/ps1/crew.py`, `tests/test_ps1_tactical.py` | **Implemented & fixture-tested**: position carry-over, cooldown, capacity, 36-min arrival window, policies No Action/Random/Nearest/Greedy/Adaptive. CVaR not included. Organizers allow own crew logic. |
 | [#15](https://github.com/TeamAtharva/ootyhacks/issues/15) | Offline replay & packaging | `app/ps1/replay.py`, `tests/test_ps1_replay.py`, `requirements.txt` | **Implemented & fixture-tested**: reads scenarios/cutoffs from input, writes forecasts/crew plan/run info, visible physics fallback. Clean install on another laptop **not verified here**. |
 
@@ -155,7 +155,7 @@ Scenarios, cutoffs and ignition cells come from `scenario_catalog.csv` and `chec
 | Task | File | Outcome |
 |---|---|---|
 | C1–C3 | `app/ps1/synthetic.py` | Done: spread rule from `historical_transitions.csv`, synthetic fires, degraded sensors |
-| C4–C5 | `app/ps1/forecast_eval.py` | Done: PR-AUC/Brier/reliability, train/test fire separation; **full run not measured** |
+| C4–C5 | `app/ps1/forecast_eval.py` | Done: PR-AUC/Brier/reliability, train/test fire separation; full synthetic run measured |
 | C6 | `app/ps1/wind.py` | Implemented; not used by the model (no measured benefit yet) |
 
 ### 4.5 Original plan: input and crew planning, issues #13 and #2
@@ -186,7 +186,7 @@ Scenarios, cutoffs and ignition cells come from `scenario_catalog.csv` and `chec
 | 6 | Crew plan with cooldown (S4) | Done |
 | 7 | Join everything in `replay.py` (N2/N3) | Done |
 | 8 | Pass replay tests offline (N4) | Implemented and fixture-tested; full offline run reported by team, not independently re-run here |
-| 9 | Improve: synthetic fires, trust scores, calibration, local wind | Partial: synthetic harness built, full score not measured; trust/wind not integrated |
+| 9 | Improve: synthetic fires, trust scores, calibration, local wind | Partial: synthetic evaluation measured; trust/wind not integrated or tested |
 | 10 | README, disclosure, submission checklist, demo recording | In progress |
 
 ### 4.8 Do not
@@ -202,7 +202,7 @@ Scenarios, cutoffs and ignition cells come from `scenario_catalog.csv` and `chec
 ### 4.9 Remaining work to continue implementation
 
 Order recorded in `SUMMARYOFWORK.TXT` (22 Dec 2026):
-1. **Unseen synthetic-fire scores** — run `python app/ps1/forecast_eval.py --data data/ps1 --train 6 --test 4 --out scores.json`; the first full run did not finish.
+1. **Trust and wind in the forecast** — `source_trust.py` and `wind.py` are not used; test on held-out synthetic fires before keeping either (each full run takes about 15 minutes).
 2. **Fix M5 image unit bug** — accept `"norm"` (or change M5 to write `"fraction"`) and test one image through `detector` → cleaning → model.
 3. **Connect the router to replay or stop presenting it** — currently `mm/` is a separate path; `m2_blend_cnn` is a CSV lookup.
 4. **Crew re-score and improvement** — current adaptive policy reaches 125 of 1,693 newly affected cells (~7%) using physics-only forecasts; re-score with M2 forecasts, investigate why so low.

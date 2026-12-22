@@ -51,7 +51,7 @@
 - [ ] Held-out real-data calibration/conformal/OOD evidence for [#21](https://github.com/TeamAtharva/ootyhacks/issues/21) — blocked here: `FIRELINE_DATA/processed_patches` absent and `lightgbm`/`rasterio`/`pyarrow` missing; run `python -m app.risk.trust` after building six-patch tables. `results/trust_nilgiris.json` currently records explicit `insufficient_data` and a labelled synthetic selftest only
 - [x] Typed offline stage API ([#22](https://github.com/TeamAtharva/ootyhacks/issues/22)) — read-only FastAPI in `app/api/main.py`, tested
 - [x] Transparent 2D map and model evidence panel ([#17](https://github.com/TeamAtharva/ootyhacks/issues/17)) — offline HTML map in `app/ui/build_map.py`, tested
-- [ ] Finish unseen synthetic-fire score (`python app/ps1/forecast_eval.py --data data/ps1 --train 6 --test 4 --out scores.json`) — not measured yet
+- [x] Unseen synthetic-fire score measured 22 Dec (`docs/ps1_blackout/synthetic_scores.json`)
 - [ ] Decide whether to connect `app/ps1/mm/` router to replay or remove it from the pitch
 - [ ] Re-score/improve crew planner with M2 forecasts (adaptive currently reaches 125 of 1,693 newly affected cells)
 - [ ] Fix M5 image unit handling and test one image end to end
