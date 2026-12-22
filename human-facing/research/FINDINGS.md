@@ -92,3 +92,29 @@ A negative result for the optimiser: it does not beat the greedy plan. Its advan
 - OSM Nilgiris, 67,753 ways: 29.3 MB JSON to 11.9 MB; Simlipal 3.2 MB to 1.7 MB.
 - Synthetic 5M x 23 table: CSV 1,157 MB, Parquet 443 MB; full read 11 s vs 0.3 s; two columns 0.03 to 0.07 s.
 - Verdict: Parquet for processed tables, GeoTIFF for rasters, CSV for small result tables. See [`../DATA_AND_PIPELINE.md`](../DATA_AND_PIPELINE.md); the benchmark is partly synthetic.
+
+## Architecture audit observations (22 Dec 2026)
+
+### Contradictions and stale material found
+
+- **Trust layer vs PS1 calibration confusion**: `docs/SOLUTION_APPROACH_CONCRETE_FINAL.md`, `docs/PIPELINE_DIAGRAM.md`, `docs/PROBLEM_STATEMENT_CONCRETE_FINAL.md` and `docs/SUBMISSION_DOSSIER.md` describe a Stage 2 trust layer (temperature scaling, split conformal, untrusted flag) as "planned, not built" for the Mission 01 four-region prototype. Separately, `app/ps1/pipeline.py` implements cross-fitted *isotonic* calibration for PS1 forecasts. These are different systems for different tasks; the Mission 01 trust layer remains unimplemented.
+- **Four-region vs six-patch scope**: `app/config.py` defines four Indian regions; `app/data/patches.py` defines six cross-biome patches. The four-region transfer table (FINDINGS lines 28-38) is measured. The six-patch FIRMS inventory and month-level profile are a separate screening dataset. Do not describe the four-region results as six-biome leave-one-biome-out, or vice versa.
+- **Calibration/conformal status vs code**: `docs/PIPELINE_DIAGRAM.md` shows "Temperature scaling" and "Split conformal sets" as pipeline stages; `docs/DATASET_INFO.md` and `docs/SOLUTION_APPROACH_CONCRETE_FINAL.md` mark them "planned, not built". The code under `app/risk/model.py` fits isotonic calibration per ladder model, not temperature scaling, and no conformal sets are produced.
+- **Season/month discrepancies**: `app/data/fetch.py` fetches Open-Meteo Dec–May (with Dec from previous year); `app/data/features.py` uses `SEASON_MONTHS = (1,2,3,4,5)` (Jan–May); earlier Nilgiris profile notes (FINDINGS line 82) say weather was fetched Nov–Apr. These have not been reconciled.
+- **FIRMS labels missing**: `docs/PIPELINE_DIAGRAM.md` and `docs/DATASET_INFO.md` list "Fire detections with coordinates" as "Missing, blocked on a key", yet the four-region risk pipeline runs and produces scores. The labels used are FIRMS country CSVs (type 0 vegetation fires), which were downloaded without a key via the archive endpoint; the "missing" note refers to coordinate-level daily labels for all patches, not the four-region pipeline.
+- **MCD64A1 cross-check status**: `docs/SOLUTION_APPROACH_CONCRETE_FINAL.md` marks the MCD64A1 cross-check "Not run", while `docs/DATASET_INFO.md` and `human-facing/research/FINDINGS.md` report the fetch complete and a preliminary 15.8% month/pixel overlap measured.
+- **PS1 blind performance claims**: `docs/ps1_blackout/README.md` and `reports/PS1_FULL_REPORT.md` state blind predicted new-affected totals run 5–35% high vs CAL01 truth, and the CNN is not in `blind_predictions_v2.csv`. Older `app/ps1/results.md` and `app/ps1/PS1_FULL_REPORT.md` report different numbers (v1 only) and claim crew/GUI not built. The docs/ps1_blackout versions are newer and canonical.
+- **Figure duplicates**: 8 files in `docs/figures/` are byte-identical to `human-facing/research/results/figures/`; `landcover_bars.png` in `docs/figures/` is also identical to the older research copy. `docs/figures/05_nilgiris_map_burned_area.png` and `docs/figures/fire_calendar.png` are newer/different and canonical in `docs/`.
+- **Archive paths**: `human-facing/archive/received_20261222/README.md` references an `app_ps1/` folder that does not exist in the current tree; the received zip contents are only under `hackathon/`, `munder_auditor_hackathon/`, `research/`, plus the PS1 dataset zip.
+- **Unverified external issues**: `ISSUE_STATUS.md`, `ROADMAP.md`, `RESEARCH_CONCLUSION.md` reference `Saireddy21072007/ooty_hacks` issues #1–#4 and absent files `app/risk/compare.py`, `app/risk/explain.py`, `app/spread/ndws.py`. `ISSUE_WORKFLOW.md` references `TeamAtharva/ootyhacks` issues #1–#11. The two issue sets are from different repositories; the Saireddy issues are from a separate checkout not migrated here.
+
+### Verified implementations
+
+- `app/data`: fetch, grid, FWI, features, patches, OSM — runnable; produces `fine.npz`, `cells.parquet`, yearly `days` Parquet.
+- `app/risk`: LightGBM ablation ladder, isotonic calibration, transfer experiment — runnable; produces `risk_{region}.json`, `risk_transfer.json`.
+- `app/spread`: CA simulator, evaluation against persistence/buffer, learned correction — runnable; produces `spread_{region}.json`, `spread_correction_{region}.json`.
+- `app/crew`: CVaR optimiser, greedy baseline, evaluation on real/simulated fires — runnable; produces `crew_{region}_{N}.json`.
+- `app/ps1`: PS1 cleaning, prior/assimilation, Stage A/B LightGBM, isotonic calibration, blind predictions, greedy crew, corruption test — runnable from `app/ps1/`; canonical outputs in `docs/ps1_blackout/outputs/` and reports in `docs/ps1_blackout/reports/`.
+- `docs/ps1_blackout/m1_cellular_automaton`: GPU ensemble, LOCO tuning, improvement sweeps, sanity tests — hand-run experiments; retained results in `RESULTS.md`.
+- `docs/ps1_blackout/m2_ml_blend`: boost features, blend v2 (LGBM+MLP+ET), CNN U-Net, CNN+blend rank-avg, augmentation, corruption tests — hand-run experiments; retained results in `RESULTS.md`.
+- Tests: `test_fwi.py`, `test_features.py`, `test_patches.py`, `test_spread.py`, `test_crew.py` — syntax valid; not executed (missing deps/data).

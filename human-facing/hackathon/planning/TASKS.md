@@ -6,6 +6,10 @@
 - [x] Organized human-facing documents into archive, research and purpose-based hackathon folders; corrected repository-relative paths and preserved the original brainstorming notes as an archive (20 Dec)
 - [x] Narrowed problem statement (`PROBLEM_STATEMENT_CONCRETE_FINAL.md`)
 - [x] Downloaders for all sources, Fire Weather Index, spread simulator, tests
+- [x] Component architecture records: `app/data/ARCHITECTURE.md`, `app/risk/ARCHITECTURE.md`, `app/spread/ARCHITECTURE.md`, `app/crew/ARCHITECTURE.md`, `app/ps1/ARCHITECTURE.md`, `docs/ps1_blackout/m1_cellular_automaton/ARCHITECTURE.md`, `docs/ps1_blackout/m2_ml_blend/ARCHITECTURE.md`
+- [x] Architecture history: `docs/ARCHITECTURE_HISTORY.md` and `docs/README.md` (submission-facing index)
+- [x] Canonical catalogs: `human-facing/research/catalogs/{README,DATASETS,RESEARCH_REFERENCES}.md`
+- [x] PS1 docs updated: `docs/ps1_blackout/README.md` (caveats, status notes)
 
 ## Now
 - [ ] Data for all four regions
