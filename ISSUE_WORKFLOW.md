@@ -1,6 +1,6 @@
 # Issue Workflow
 
-**This file is now a minimal stub.** The consolidated workflow, ownership, and handoffs live in **[ONBOARDING.md](ONBOARDING.md#3-live-issue-registry-cross-verified)**.
+**This file is now a minimal stub.** The consolidated workflow, ownership, and handoffs live in [ONBOARDING.md](ONBOARDING.md#3-live-issue-registry-cross-verified).
 
 ### Mermaid Dependency Diagram (Core PS1 + Extensions)
 
@@ -24,6 +24,8 @@ flowchart LR
         I21["#21 Calibrated trust and uncertainty"]
         I22["#22 Typed offline stage APIs"]
         I23["#23 Grounded explanation evaluation"]
+        I18["#18 Satellite/CV evidence fusion"]
+        I17["#17 Transparent 2D map UI"]
         I19 --> I20
         I20 --> I21
         I19 --> I18
@@ -37,9 +39,7 @@ flowchart LR
         I23 -. optional scorecard .-> I17
         I22 --> I17
         I18 -. imagery layer when validated .-> I17
-        I18["#18 Satellite/CV evidence fusion"]
-        I17["#17 Transparent 2D map UI"]
     end
 ```
 
-**Use fixture contracts to parallelize.** The diagram shows useful handoffs, not blocking requirements. See ONBOARDING.md for ownership tables and dependency details.
+> **Use fixture contracts to parallelize.** The diagram shows useful handoffs, not blocking requirements. See ONBOARDING.md for ownership tables and dependency details.
