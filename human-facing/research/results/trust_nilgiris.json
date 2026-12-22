@@ -2,18 +2,13 @@
   "report": "mission01_trust_and_conformal",
   "code": "app/risk/trust.py",
   "pipeline": "six-patch (app/data/dataset.py -> app/risk/evaluate.py / tables.py); not four-region",
-  "generated_utc": "2026-12-22T14:05:34Z",
+  "generated_utc": "2026-12-22T15:47:02Z",
   "status": "not_run_insufficient_data",
   "real_data_measured": false,
   "primary_patch": "nilgiris",
   "config": {
     "patches": [
-      "nilgiris",
-      "kutai",
-      "simlipal",
-      "blue_mountains",
-      "wood_buffalo",
-      "kumaon"
+      "nilgiris"
     ],
     "lag": 1,
     "calibration_methods": [
@@ -54,61 +49,99 @@
   "processed_root": "C:\\Users\\User\\fireline-data\\processed_patches",
   "processed_root_exists": false,
   "dependency_status": {
-    "lightgbm": false,
-    "rasterio": false,
-    "pyarrow": false,
+    "lightgbm": true,
+    "rasterio": true,
+    "pyarrow": true,
     "sklearn": true
+  },
+  "build_prerequisites": {
+    "expected_processed_root": "C:\\Users\\User\\fireline-data\\processed_patches",
+    "raw_patch_inputs": {
+      "nilgiris": {
+        "found": true,
+        "path": "D:\\ArchivedLargeStuff\\Documents\\OotyHacks\\ootyhacks\\data\\raw\\patches\\nilgiris",
+        "dem": true,
+        "worldcover": true,
+        "osm_roads": true,
+        "weather_years": [
+          2012,
+          2013,
+          2014,
+          2015,
+          2016,
+          2017,
+          2018,
+          2019,
+          2020,
+          2021,
+          2022,
+          2023,
+          2024,
+          2025
+        ]
+      }
+    },
+    "firms": {
+      "expected_dir": "C:\\Users\\User\\fireline-data\\raw\\firms_country",
+      "expected_years": [
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "countries": [
+        "India"
+      ],
+      "expected_files_count": 15,
+      "missing_files_count": 15,
+      "missing_files": [
+        "C:\\Users\\User\\fireline-data\\raw\\firms_country\\viirs-snpp_2011_India.csv",
+        "C:\\Users\\User\\fireline-data\\raw\\firms_country\\viirs-snpp_2012_India.csv",
+        "C:\\Users\\User\\fireline-data\\raw\\firms_country\\viirs-snpp_2013_India.csv",
+        "C:\\Users\\User\\fireline-data\\raw\\firms_country\\viirs-snpp_2014_India.csv",
+        "C:\\Users\\User\\fireline-data\\raw\\firms_country\\viirs-snpp_2015_India.csv",
+        "C:\\Users\\User\\fireline-data\\raw\\firms_country\\viirs-snpp_2016_India.csv",
+        "C:\\Users\\User\\fireline-data\\raw\\firms_country\\viirs-snpp_2017_India.csv",
+        "C:\\Users\\User\\fireline-data\\raw\\firms_country\\viirs-snpp_2018_India.csv",
+        "C:\\Users\\User\\fireline-data\\raw\\firms_country\\viirs-snpp_2019_India.csv",
+        "C:\\Users\\User\\fireline-data\\raw\\firms_country\\viirs-snpp_2020_India.csv",
+        "C:\\Users\\User\\fireline-data\\raw\\firms_country\\viirs-snpp_2021_India.csv",
+        "C:\\Users\\User\\fireline-data\\raw\\firms_country\\viirs-snpp_2022_India.csv",
+        "C:\\Users\\User\\fireline-data\\raw\\firms_country\\viirs-snpp_2023_India.csv",
+        "C:\\Users\\User\\fireline-data\\raw\\firms_country\\viirs-snpp_2024_India.csv",
+        "C:\\Users\\User\\fireline-data\\raw\\firms_country\\viirs-snpp_2025_India.csv"
+      ],
+      "local_repo_data_raw_firms_files": [
+        "D:\\ArchivedLargeStuff\\Documents\\OotyHacks\\ootyhacks\\data\\raw\\firms\\viirs-snpp_2012_India.csv",
+        "D:\\ArchivedLargeStuff\\Documents\\OotyHacks\\ootyhacks\\data\\raw\\firms\\viirs-snpp_2013_India.csv",
+        "D:\\ArchivedLargeStuff\\Documents\\OotyHacks\\ootyhacks\\data\\raw\\firms\\viirs-snpp_2014_India.csv",
+        "D:\\ArchivedLargeStuff\\Documents\\OotyHacks\\ootyhacks\\data\\raw\\firms\\viirs-snpp_2015_India.csv",
+        "D:\\ArchivedLargeStuff\\Documents\\OotyHacks\\ootyhacks\\data\\raw\\firms\\viirs-snpp_2016_India.csv"
+      ],
+      "note": "Build uses app/data/dataset.py FIRMS_DIR. Existing local files under data/raw/firms were not renamed, copied or mapped; missing files are recorded."
+    }
   },
   "per_patch": {
     "nilgiris": {
       "status": "insufficient_data",
-      "reason": "processed_patches table not found at C:\\Users\\User\\fireline-data\\processed_patches\\nilgiris\\days (expected under FIRELINE_DATA/processed_patches; build with `python -m app.data.dataset nilgiris`)"
-    },
-    "kutai": {
-      "status": "insufficient_data",
-      "reason": "processed_patches table not found at C:\\Users\\User\\fireline-data\\processed_patches\\kutai\\days (expected under FIRELINE_DATA/processed_patches; build with `python -m app.data.dataset kutai`)"
-    },
-    "simlipal": {
-      "status": "insufficient_data",
-      "reason": "processed_patches table not found at C:\\Users\\User\\fireline-data\\processed_patches\\simlipal\\days (expected under FIRELINE_DATA/processed_patches; build with `python -m app.data.dataset simlipal`)"
-    },
-    "blue_mountains": {
-      "status": "insufficient_data",
-      "reason": "processed_patches table not found at C:\\Users\\User\\fireline-data\\processed_patches\\blue_mountains\\days (expected under FIRELINE_DATA/processed_patches; build with `python -m app.data.dataset blue_mountains`)"
-    },
-    "wood_buffalo": {
-      "status": "insufficient_data",
-      "reason": "processed_patches table not found at C:\\Users\\User\\fireline-data\\processed_patches\\wood_buffalo\\days (expected under FIRELINE_DATA/processed_patches; build with `python -m app.data.dataset wood_buffalo`)"
-    },
-    "kumaon": {
-      "status": "insufficient_data",
-      "reason": "processed_patches table not found at C:\\Users\\User\\fireline-data\\processed_patches\\kumaon\\days (expected under FIRELINE_DATA/processed_patches; build with `python -m app.data.dataset kumaon`)"
+      "reason": "processed_patches table not found at C:\\Users\\User\\fireline-data\\processed_patches\\nilgiris\\days (expected under FIRELINE_DATA/processed_patches; build with `python -m app.data.dataset nilgiris`). FIRMS country files missing under C:\\Users\\User\\fireline-data\\raw\\firms_country: 15/15 for India (see build_prerequisites.firms.missing_files)"
     }
   },
   "insufficient_data": [
     {
       "patch": "nilgiris",
-      "reason": "processed_patches table not found at C:\\Users\\User\\fireline-data\\processed_patches\\nilgiris\\days (expected under FIRELINE_DATA/processed_patches; build with `python -m app.data.dataset nilgiris`)"
-    },
-    {
-      "patch": "kutai",
-      "reason": "processed_patches table not found at C:\\Users\\User\\fireline-data\\processed_patches\\kutai\\days (expected under FIRELINE_DATA/processed_patches; build with `python -m app.data.dataset kutai`)"
-    },
-    {
-      "patch": "simlipal",
-      "reason": "processed_patches table not found at C:\\Users\\User\\fireline-data\\processed_patches\\simlipal\\days (expected under FIRELINE_DATA/processed_patches; build with `python -m app.data.dataset simlipal`)"
-    },
-    {
-      "patch": "blue_mountains",
-      "reason": "processed_patches table not found at C:\\Users\\User\\fireline-data\\processed_patches\\blue_mountains\\days (expected under FIRELINE_DATA/processed_patches; build with `python -m app.data.dataset blue_mountains`)"
-    },
-    {
-      "patch": "wood_buffalo",
-      "reason": "processed_patches table not found at C:\\Users\\User\\fireline-data\\processed_patches\\wood_buffalo\\days (expected under FIRELINE_DATA/processed_patches; build with `python -m app.data.dataset wood_buffalo`)"
-    },
-    {
-      "patch": "kumaon",
-      "reason": "processed_patches table not found at C:\\Users\\User\\fireline-data\\processed_patches\\kumaon\\days (expected under FIRELINE_DATA/processed_patches; build with `python -m app.data.dataset kumaon`)"
+      "reason": "processed_patches table not found at C:\\Users\\User\\fireline-data\\processed_patches\\nilgiris\\days (expected under FIRELINE_DATA/processed_patches; build with `python -m app.data.dataset nilgiris`). FIRMS country files missing under C:\\Users\\User\\fireline-data\\raw\\firms_country: 15/15 for India (see build_prerequisites.firms.missing_files)"
     }
   ],
   "synthetic_fixture_selftest": {
@@ -489,6 +522,30 @@
       },
       "coverage_by_trust": {
         "0.9": {
+          "prior_shift": {
+            "trusted": {
+              "n": 5931,
+              "coverage": 0.8974877760917215,
+              "fire_class_inclusion": 0.0
+            },
+            "untrusted": {
+              "n": 69,
+              "coverage": 0.7391304347826086,
+              "fire_class_inclusion": 0.0
+            }
+          },
+          "platt": {
+            "trusted": {
+              "n": 5931,
+              "coverage": 0.8974877760917215,
+              "fire_class_inclusion": 0.0
+            },
+            "untrusted": {
+              "n": 69,
+              "coverage": 0.7391304347826086,
+              "fire_class_inclusion": 0.0
+            }
+          },
           "trusted": {
             "n": 5931,
             "coverage": 0.8974877760917215,
@@ -501,6 +558,30 @@
           }
         },
         "0.95": {
+          "prior_shift": {
+            "trusted": {
+              "n": 5931,
+              "coverage": 0.9541392682515596,
+              "fire_class_inclusion": 0.0
+            },
+            "untrusted": {
+              "n": 69,
+              "coverage": 0.8115942028985508,
+              "fire_class_inclusion": 0.0
+            }
+          },
+          "platt": {
+            "trusted": {
+              "n": 5931,
+              "coverage": 0.9541392682515596,
+              "fire_class_inclusion": 0.0
+            },
+            "untrusted": {
+              "n": 69,
+              "coverage": 0.8115942028985508,
+              "fire_class_inclusion": 0.0
+            }
+          },
           "trusted": {
             "n": 5931,
             "coverage": 0.9541392682515596,

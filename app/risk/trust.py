@@ -23,8 +23,11 @@ What it provides
   ``min_positives`` or when ``group_support=False`` (e.g. an unseen shifted biome). ``untrusted``
   is the union of OOD and low-support flags.
 * ``run_patch(patch, lag=1)`` / ``build_report(...)`` / CLI ``python -m app.risk.trust``: evaluate
-  on the six-patch tables when ``FIRELINE_DATA/processed_patches`` exists. When data/deps are
-  missing the report records explicit ``insufficient_data`` entries and never invents metrics.
+  on the six-patch tables when ``FIRELINE_DATA/processed_patches`` exists. Default report path is
+  ``trust_report.json`` for all/multiple patches and ``trust_{patch}.json`` for a single patch
+  (``--out`` overrides both). When data/deps are missing the report records explicit
+  ``insufficient_data`` entries, build prerequisites and missing FIRMS files; it never invents
+  metrics.
 
 Leakage rule
 ------------
@@ -668,7 +671,13 @@ class TrustLayer:
         group_support: Any | None = None,
         n_bins: int = 10,
     ) -> dict:
-        """Report tables on a held-out set; labels are used only for scoring here."""
+        """Report tables on a held-out set; labels are used only for scoring here.
+
+        ``coverage_by_trust[coverage]`` contains ``prior_shift`` and ``platt`` sub-dicts with
+        ``trusted``/``untrusted`` subsets (``n``, ``coverage``, ``fire_class_inclusion``; empty
+        subsets report ``n=0`` and ``None`` metrics). The top-level ``trusted``/``untrusted`` keys
+        are kept as Platt aliases for backward compatibility.
+        """
         self._require_fitted()
         y = _as_1d_labels(y)
         p = _as_1d_float(p_raw, "p_raw")
@@ -691,26 +700,36 @@ class TrustLayer:
                 conformal_intervals[name][key] = self.intervals[(name, cov)].evaluate(y, probs)
         flags = pred["flags"]
         trusted = ~flags["untrusted"]
+
+        def _subset(sets_model: SplitConformalSets, probs: np.ndarray, mask: np.ndarray) -> dict:
+            if not mask.any():
+                return {"n": 0, "coverage": None, "fire_class_inclusion": None}
+            sub = sets_model.evaluate(y[mask], probs[mask])
+            return {
+                "n": sub["n"],
+                "coverage": sub["coverage"],
+                "fire_class_inclusion": sub["fire_class_inclusion"],
+            }
+
         coverage_by_trust: dict[str, dict] = {}
         for cov in self.target_coverages:
             key = f"{cov:g}"
-            sets_model = self.sets[("platt", cov)]
-            probs_platt = pred["probabilities"]["platt"]
-
-            def _subset(mask: np.ndarray) -> dict:
-                if not mask.any():
-                    return {"n": 0, "coverage": None, "fire_class_inclusion": None}
-                sub = sets_model.evaluate(y[mask], probs_platt[mask])
-                return {
-                    "n": sub["n"],
-                    "coverage": sub["coverage"],
-                    "fire_class_inclusion": sub["fire_class_inclusion"],
+            entry: dict[str, Any] = {}
+            for name in ("prior_shift", "platt"):
+                method_entry = {
+                    "trusted": _subset(
+                        self.sets[(name, cov)], pred["probabilities"][name], trusted
+                    ),
+                    "untrusted": _subset(
+                        self.sets[(name, cov)], pred["probabilities"][name], ~trusted
+                    ),
                 }
-
-            coverage_by_trust[key] = {
-                "trusted": _subset(trusted),
-                "untrusted": _subset(~trusted),
-            }
+                entry[name] = method_entry
+                if name == "platt":
+                    # Backward-compatible top-level keys: previously only Platt was reported.
+                    entry["trusted"] = method_entry["trusted"]
+                    entry["untrusted"] = method_entry["untrusted"]
+            coverage_by_trust[key] = entry
         meta = pred["support_metadata"]
         trust_summary = {
             "n": int(y.size),
@@ -1031,6 +1050,89 @@ def _json_default(obj: Any) -> Any:
     raise TypeError(f"Object of type {type(obj).__name__} is not JSON serializable")
 
 
+def _build_prerequisites(patches: Sequence[str], processed: Path) -> dict:
+    """Describe expected raw/build inputs and exact missing FIRMS country files."""
+    from app.config import DATA, REPO
+    from app.data.patches import PATCHES
+
+    try:
+        from app.data.dataset import FIRMS_DIR, SEASON_YEARS
+
+        firms_dir = Path(FIRMS_DIR)
+        fire_years = list(range(min(SEASON_YEARS) - 1, max(SEASON_YEARS) + 1))
+    except Exception:
+        firms_dir = Path(DATA) / "raw" / "firms_country"
+        fire_years = list(range(2011, 2026))
+
+    countries = sorted({PATCHES[p].firms_country for p in patches})
+    expected_firms = [
+        firms_dir / f"viirs-snpp_{year}_{country}.csv"
+        for country in countries
+        for year in fire_years
+    ]
+    missing_firms = [str(path) for path in expected_firms if not path.exists()]
+    local_firms_dir = Path(REPO) / "data" / "raw" / "firms"
+    local_firms = (
+        sorted(str(path) for path in local_firms_dir.glob("viirs-snpp_*.csv"))
+        if local_firms_dir.exists()
+        else []
+    )
+    raw_inputs: dict[str, dict] = {}
+    for patch in patches:
+        candidates = [
+            Path(DATA) / "raw" / "patches" / patch,
+            Path(REPO) / "data" / "raw" / "patches" / patch,
+        ]
+        raw_dir = next(
+            (path for path in candidates if (path / "dem.tif").exists()),
+            None,
+        )
+        if raw_dir is None:
+            raw_inputs[patch] = {"found": False, "reason": "dem.tif not found under raw/patches"}
+            continue
+        weather_dir = raw_dir / "weather"
+        weather_years = (
+            sorted(int(path.stem) for path in weather_dir.glob("*.csv"))
+            if weather_dir.exists()
+            else []
+        )
+        raw_inputs[patch] = {
+            "found": True,
+            "path": str(raw_dir),
+            "dem": (raw_dir / "dem.tif").exists(),
+            "worldcover": (raw_dir / "worldcover.tif").exists(),
+            "osm_roads": (raw_dir / "osm_roads.json").exists(),
+            "weather_years": weather_years,
+        }
+    return {
+        "expected_processed_root": str(processed),
+        "raw_patch_inputs": raw_inputs,
+        "firms": {
+            "expected_dir": str(firms_dir),
+            "expected_years": fire_years,
+            "countries": countries,
+            "expected_files_count": len(expected_firms),
+            "missing_files_count": len(missing_firms),
+            "missing_files": missing_firms,
+            "local_repo_data_raw_firms_files": local_firms,
+            "note": (
+                "Build uses app/data/dataset.py FIRMS_DIR. Existing local files under "
+                "data/raw/firms were not renamed, copied or mapped; missing files are recorded."
+            ),
+        },
+    }
+
+
+def default_report_path(
+    patches: Sequence[str] | None, *, results_dir: str | Path | None = None
+) -> Path:
+    """Default report filename: trust_{patch}.json for one patch, trust_report.json otherwise."""
+    base = Path(results_dir) if results_dir is not None else RESULTS
+    if patches is not None and len(patches) == 1:
+        return base / f"trust_{patches[0]}.json"
+    return base / "trust_report.json"
+
+
 def build_report(
     patches: Sequence[str] | None = None,
     *,
@@ -1053,15 +1155,28 @@ def build_report(
     processed = (
         Path(processed_root) if processed_root is not None else (Path(DATA) / "processed_patches")
     )
+    prerequisites = _build_prerequisites(patches, processed)
+    firms_missing_by_country: dict[str, int] = {}
+    for path in prerequisites["firms"]["missing_files"]:
+        for country in prerequisites["firms"]["countries"]:
+            if path.endswith(f"_{country}.csv"):
+                firms_missing_by_country[country] = firms_missing_by_country.get(country, 0) + 1
+                break
     per_patch: dict[str, dict] = {}
     insufficient: list[dict] = []
     for patch in patches:
         days_dir = processed / patch / "days"
         if not days_dir.exists() or not any(days_dir.glob("*.parquet")):
+            country = PATCHES[patch].firms_country
+            missing_count = firms_missing_by_country.get(country, 0)
+            expected_count = len(prerequisites["firms"]["expected_years"])
             reason = (
                 f"processed_patches table not found at {days_dir} "
                 f"(expected under FIRELINE_DATA/processed_patches; build with "
-                f"`python -m app.data.dataset {patch}`)"
+                f"`python -m app.data.dataset {patch}`). "
+                f"FIRMS country files missing under {prerequisites['firms']['expected_dir']}: "
+                f"{missing_count}/{expected_count} for {country} "
+                f"(see build_prerequisites.firms.missing_files)"
             )
             per_patch[patch] = {"status": "insufficient_data", "reason": reason}
             insufficient.append({"patch": patch, "reason": reason})
@@ -1129,6 +1244,7 @@ def build_report(
             "pyarrow": _module_available("pyarrow"),
             "sklearn": _module_available("sklearn"),
         },
+        "build_prerequisites": prerequisites,
         "per_patch": per_patch,
         "insufficient_data": insufficient,
     }
@@ -1154,12 +1270,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         include_selftest=not args.no_selftest,
         min_positives=args.min_positives,
     )
-    if args.out is not None:
-        out = args.out
-    elif patches is not None and len(patches) == 1:
-        out = RESULTS / f"trust_{patches[0]}.json"
-    else:
-        out = RESULTS / "trust_nilgiris.json"
+    out = args.out if args.out is not None else default_report_path(patches)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2, default=_json_default))
     measured = [p for p, v in report["per_patch"].items() if v.get("status") == "measured"]
