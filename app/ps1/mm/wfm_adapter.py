@@ -3,7 +3,10 @@ Channel contract: sota_models/weights/RAI-Lab__Wildfire-FM/models/wildfire_fm/in
 Assumptions (TODO confirm): weather uniform over grid (station mean, last 6 steps); fuel code / canopy are proxies from land_cover / fuel_density;
 housing & population = 0. Model was trained on 5 km California with 12 h lead; we run it unmodified at 100 m / 10 min."""
 import os, sys, numpy as np, torch
-WD = r"C:\Users\Som Praneeth\Documents\sota_models\weights\RAI-Lab__Wildfire-FM"
+# FIRELINE_SOTA_WEIGHTS = folder that holds RAI-Lab__Wildfire-FM (https://huggingface.co/RAI-Lab/Wildfire-FM)
+WD = os.path.join(os.environ.get("FIRELINE_SOTA_WEIGHTS", ""), "RAI-Lab__Wildfire-FM")
+if not os.path.isdir(WD):
+    raise ImportError("Wildfire-FM weights not found: set FIRELINE_SOTA_WEIGHTS to the folder holding RAI-Lab__Wildfire-FM")
 sys.path.insert(0, os.path.join(WD, "models", "wildfire_fm"))
 from modeling_unet import UNetSmallFlex
 from stages import visible, N

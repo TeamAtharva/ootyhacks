@@ -81,7 +81,55 @@ Reliability (pooled, new fire in 60 min): the blend predicted .012-.239 on avera
 
 What this shows: the training recipe ranks cells on another fire from the same simulator better than the physics fallback. What it does not show: anything about a second real fire, another terrain, or a different spread process. New-fire probabilities are only slightly better than a constant by Brier score.
 
-`source_trust.py` and `wind.py` were not tested in the forecast; this run is without them.
+This run is without `source_trust.py` and `wind.py`; both are measured in the next section.
+
+## Damaged sensors and tested additions (23 Dec 2026)
+
+**CAL01 is one fire and was also used for tuning.** Each checkpoint is scored by models refitted without it. Values are means over 5 checkpoints and all burnable cells. Damage is applied to the scored checkpoint only, seed 0. Light: 30% of readings lost, 15% repeated, 10% random. Heavy: 50%, 30%, 25%.
+
+```powershell
+python docs/ps1_blackout/score_damaged_sensors.py --data data/ps1 --out docs/ps1_blackout/outputs/damaged_sensors.json
+```
+
+| PR-AUC | Burning now | Affected now | New in 30 min | New in 60 min |
+|---|---|---|---|---|
+| No damage, trained | .454 | .957 | .257 | .411 |
+| No damage, physics | .383 | .936 | .279 | .417 |
+| Light, trained | .435 | .953 | .267 | .425 |
+| Light, physics | .373 | .936 | .270 | .409 |
+| Heavy, trained | .402 | .944 | .233 | .409 |
+| Heavy, physics | .343 | .937 | .239 | .391 |
+
+The trained model is better at what is burning or affected now. On new fires it does not beat physics at 30 minutes and is mixed at 60 minutes. The JSON also has the shipped weight files (`saved_files`), but those were trained on these checkpoints, so do not quote them as accuracy.
+
+Additions tested one at a time. Rule for trust and wind: mean PR-AUC over the four targets must rise by at least .02 on CAL01 without falling on held-out synthetic fires.
+
+| Mean PR-AUC of four targets | CAL01, no damage | Synthetic fires | Decision |
+|---|---|---|---|
+| Shipped recipe | .5195 | .3291 | |
+| + source trust | .5215 | .3344 | Left out, gain too small |
+| + local wind | .5285 | .3183 | Left out, gain too small and lower on synthetic fires |
+
+Local wind did gain more than .02 when only truly unaffected cells are counted (CAL01 .525/.665 to .553/.691), but it lowered synthetic new-fire scores (.093/.189 to .076/.163).
+
+Calibration of the two current-state outputs, fitted on out-of-fold predictions. Rule: Brier must fall for both.
+
+| Brier, before and after | Burning now | Affected now |
+|---|---|---|
+| CAL01 | .0534, .0531 | .0483, .0479 |
+| Synthetic fires | .01676, .01674 | .02015, .02018 |
+
+Left out, because affected now did not improve on the synthetic fires and all changes are tiny. The shipped weights did not change.
+
+```powershell
+python docs/ps1_blackout/score_damaged_sensors.py --data data/ps1 --use trust --out docs/ps1_blackout/outputs/damaged_sensors_trust.json
+python app/ps1/forecast_eval.py --data data/ps1 --train 6 --test 4 --use trust --out docs/ps1_blackout/outputs/synthetic_trust.json
+python app/ps1/forecast_eval.py --data data/ps1 --train 6 --test 4 --calibrated --out docs/ps1_blackout/outputs/synthetic_calibrated.json
+```
+
+Use `wind` in place of `trust` for the wind runs.
+
+**Wildfire-FM** (pretrained, run without retraining) was mixed into the older CAL01 blend, scored on truly unaffected cells. New in 30/60 min: .520/.650 without it, .444/.608 at weight .1, .128/.216 alone. Not used. Set `FIRELINE_SOTA_WEIGHTS` to the folder that holds `RAI-Lab__Wildfire-FM`, then run `python ../../docs/ps1_blackout/m2_ml_blend/m2_wfm_weights.py` from `app/ps1`.
 
 ## Crew policies (CAL01, 1,693 newly affected cells)
 

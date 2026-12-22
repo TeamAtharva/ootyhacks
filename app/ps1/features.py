@@ -6,7 +6,9 @@ from scipy.ndimage import distance_transform_edt, maximum_filter, uniform_filter
 import pipeline as PL
 from baseline import N
 from prior import evidence
-from stages import simulate
+from source_trust import source_scores
+from stages import pair_probs, simulate
+from wind import local_wind
 
 IGN_COLS = ["fuel_density", "moisture", "slope_deg", "wind_toward_target_ms", "distance_m"]
 
@@ -40,12 +42,46 @@ def add_evidence(F, thermal, scn, c):
     return F
 
 
-def build(snap, ign):
-    """-> (feature frame in cell_id order, spread probabilities for simulate())."""
+SWITCHES = ("trust", "wind")  # optional inputs, off unless a bundle was trained with them
+
+
+def add_trust(F, snap):
+    """Mean heat over the last 6 steps, each reading weighted by how reliable its source looks so far."""
+    c, th = snap["cutoff_step"], snap["thermal"]
+    trust = source_scores(th, snap["sources"], c).set_index("source_id").score
+    r = th[th.event_step > c - 6]
+    w = r.source_id.map(trust).fillna(0).astype(float)
+    total = w.groupby(r.cell_id).sum()
+    heat = (w * r.thermal_value).groupby(r.cell_id).sum() / total.where(total > 0)
+    F["trust_heat6"] = F.cell_id.map(heat).fillna(0).astype(float)
+    F["trust_weight6"] = F.cell_id.map(total).fillna(0).astype(float)
+    return F
+
+
+def add_local_wind(F, snap, ign, P):
+    """Wind per cell instead of one mean for the map. Also recomputes the spread probabilities with it."""
+    wx = snap["weather"]
+    wx = wx[wx.event_step >= snap["cutoff_step"] - 6]
+    if wx.empty:
+        return F.assign(local_u=0.0, local_v=0.0), P
+    ter = snap["terrain"].sort_values("cell_id").reset_index(drop=True)
+    u, v = (np.asarray(k, float) for k in local_wind(wx, ter))
+    return F.assign(local_u=u, local_v=v), pair_probs(ign, ter, u, v)
+
+
+def build(snap, ign, use=()):
+    """-> (feature frame in cell_id order, spread probabilities for simulate()). `use` picks from SWITCHES."""
+    if set(use) - set(SWITCHES):
+        raise ValueError(f"unknown feature switch {sorted(set(use) - set(SWITCHES))}, choose from {SWITCHES}")
     s, c = snap["scenario_id"], snap["cutoff_step"]
     F, P, _, _ = PL.build(s, c, snap["thermal"], snap["weather"], snap["terrain"], ign, snap["ignition_cell"])
     assert F.cell_id.is_monotonic_increasing and len(F) == N * N
-    return add_evidence(F.reset_index(drop=True), snap["thermal"], s, c), P
+    F = add_evidence(F.reset_index(drop=True), snap["thermal"], s, c)
+    if "trust" in use:
+        F = add_trust(F, snap)
+    if "wind" in use:
+        F, P = add_local_wind(F, snap, ign, P)
+    return F, P
 
 
 def add_simulation(F, P):

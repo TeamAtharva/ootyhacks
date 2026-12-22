@@ -1,5 +1,15 @@
 # Findings
 
+## PS1 forecast checks (#14), 23 Dec 2026
+
+CAL01 is one fire that was also used for tuning. Synthetic fires come from our own simulator and are not real-fire evidence. [Full tables and commands](../../docs/ps1_blackout/README.md).
+
+- **Damaged sensors:** left-out PR-AUC for burning now fell from .454 to .402 under heavy damage. Physics fell from .383 to .343.
+- **New fires on CAL01:** over all burnable cells the trained model did not beat physics at 30 minutes (.257 vs .279) and was slightly behind at 60 minutes (.411 vs .417).
+- **Left out:** source trust (+.002 mean PR-AUC on CAL01), local wind (+.009 on CAL01, lower on synthetic fires) and calibration (synthetic Brier for affected now did not fall).
+- **Wildfire-FM:** every blend weight lowered the older CAL01 blend. Not used.
+- The shipped weights did not change.
+
 ## PS1 M7 follow-up (#25) — synthetic only
 
 Across eight new test fires (seven with burning and spread positives), raw M7 averaged 0.115689 / 0.215620 spread PR-AUC at 30 / 60 minutes. Width-44 U-Net averaged 0.110378 / 0.200527 and the refitted blend 0.101678 / 0.194165. M7's mean spread advantage over both remained positive after removing any one eligible fire. The blend won current-burning PR-AUC (0.371450 vs 0.356437). Calibration fitted on four separate fires lowered all four M7 Brier scores under standard conditions. It increased 60-minute Brier under both damage levels. [Run record and full tables](../../docs/ps1_blackout/neural_spread/RESULTS.md) separate the one tuned CAL01 diagnostic. No change to the live model.
@@ -167,7 +177,7 @@ All policies share the same 6 units, travel/arrival window, capacity, cooldown a
 - M5 image input: M5 writes `fraction`, so image readings pass cleaning; `replay.py` takes no image files and no image input is scored (fixed 22 Dec; detector → cleaning test added).
 - Router/replay are separate paths: `replay.py` does not use `app/ps1/mm/`; `mm/plugins.py::m2_blend_cnn` looks up stored rows in `app/ps1/blind_predictions_v3.csv`.
 - Unseen synthetic-fire scores (6 train, 4 test fires, one test fire had almost no fire): mean PR-AUC burning .339 / affected .695 / new in 30 min .093 / new in 60 min .189, against .068 / .641 / .018 / .036 for the physics fallback. Synthetic only, never to be mixed with CAL01 numbers.
-- `source_trust.py` and `wind.py` are implemented and tested but not consumed by the saved forecast model.
+- `source_trust.py` and `wind.py` are not used by the saved forecast model. Both were measured on 23 Dec and left out.
 - Tests: after installing all root requirements here on 22 Dec, full `python -m pytest tests -q` gave **101 passed** (94.47s, 4 warnings) on 23 Dec 2026; `python -m pytest tests/test_ps1_tactical.py -q` gave **17 passed** (6.64s). `tests/test_crew.py` and `tests/test_api/test_api.py` now both run locally.
 - Organizer answers (22 Dec): deadline 24 Dec; no fixed input/output format; use provided datasets; own crew logic allowed; core simulation offline. Still `TODO: confirm`: scoring metric and whether the known ignition cell may be used for blind scenarios (`docs/ps1_blackout/ORGANIZER_QUESTIONS.md`).
 

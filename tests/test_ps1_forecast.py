@@ -1,4 +1,7 @@
 """Saved models and output constraints. Issue #14. Small made-up data only."""
+import hashlib
+import json
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -7,6 +10,7 @@ from ps1_fixtures import make_tables
 
 pytest.importorskip("torch")
 pytest.importorskip("lightgbm")
+import features  # noqa: E402
 import forecast  # noqa: E402
 import forecast_eval  # noqa: E402
 import models  # noqa: E402
@@ -49,6 +53,52 @@ def test_saved_models_reproduce_predictions(world, tmp_path):
     train.save(bundle, tmp_path)
     after = forecast.predict_snapshot(snap, train.load(tmp_path))
     np.testing.assert_allclose(before[forecast.OUT_COLS], after[forecast.OUT_COLS], atol=1e-4)
+
+
+def test_version_mismatch_is_reported(world, tmp_path):
+    train.save(world[1], tmp_path)
+    assert train.load(tmp_path)["warnings"] == []
+    path = tmp_path / train.MANIFEST
+    m = json.loads(path.read_text())
+    m["versions"]["scikit-learn"] = "0.0.1"
+    path.write_text(json.dumps(m))
+    with pytest.warns(UserWarning, match="scikit-learn 0.0.1"):
+        assert len(train.load(tmp_path)["warnings"]) == 1
+    (tmp_path / "tabular.joblib").write_bytes(b"broken")
+    with pytest.warns(UserWarning), pytest.raises(RuntimeError, match="scikit-learn 0.0.1"):
+        train.load(tmp_path)
+
+
+def test_manifest_records_training_data(world, tmp_path):
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "a.csv").write_bytes(b"x\n1\n")
+    train.save(world[1], tmp_path / "w", tmp_path / "data")
+    m = json.loads((tmp_path / "w" / train.MANIFEST).read_text())
+    assert m["data_sha256"] == {"a.csv": hashlib.sha256(b"x\n1\n").hexdigest()}
+    assert set(m["versions"]) == set(train.PACKAGES)
+
+
+def test_calibration_is_off_by_default_and_keeps_order(world):
+    tables, bundle = world
+    snap = build_snapshot(tables, "TEST_A", 12)
+    assert bundle["calibrate"] is False
+    p = np.linspace(0.01, 0.99, 50)
+    for m in bundle["now_cal"].values():
+        assert (np.diff(forecast.platt(m, p)) >= 0).all()
+    out = forecast.predict_snapshot(snap, {**bundle, "calibrate": True})
+    assert (out.affected_now >= out.burning_now).all() and out[forecast.OUT_COLS].max().max() <= 1
+
+
+def test_feature_switches(world):
+    tables, bundle = world
+    snap = build_snapshot(tables, "TEST_A", 12)
+    F, P = features.build(snap, bundle["ignition"])
+    G, Q = features.build(snap, bundle["ignition"], features.SWITCHES)
+    assert set(G) - set(F) == {"trust_heat6", "trust_weight6", "local_u", "local_v"}
+    assert np.isfinite(G[["trust_heat6", "trust_weight6", "local_u", "local_v"]]).all().all()
+    assert G.trust_weight6.max() > 0 and np.shape(P) == np.shape(Q)
+    with pytest.raises(ValueError, match="unknown feature switch"):
+        features.build(snap, bundle["ignition"], ("typo",))
 
 
 def test_output_is_complete_and_valid(world):

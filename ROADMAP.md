@@ -27,7 +27,7 @@ It reads any organizer-style folder through the adapter, predicts with saved wei
 3. **Connect router or remove it from the pitch** — see item 4 above.
 4. **Clean-install test** on another machine; full `python -m pytest tests -q` now passes locally (**99 passed**).
 5. **Get the bonus mission text** (not held, per `SUMMARYOFWORK.TXT`) and check its requirements.
-6. **Test more damaged inputs** through the adapter/replay (renamed columns, units, missing files, smaller grids are covered by fixtures; more corruption scenarios remain).
+6. **Test more damaged inputs** through the adapter/replay (renamed columns, units, missing files, smaller grids are covered by fixtures; more corruption scenarios remain). The saved-model pipeline is now scored with lost, repeated and random readings at two levels (`docs/ps1_blackout/outputs/damaged_sensors.json`, CAL01 only, one damage seed).
 
 Explicitly not planned unless the team decides otherwise: more M2/physics tuning on CAL01 (would fit noise), M1 tuning (plateau), more pretrained models (scale mismatch, no way to prove a gain).
 

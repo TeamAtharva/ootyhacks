@@ -10,6 +10,16 @@ OUT_COLS = ["burning_now", "affected_now", "new_affected_3", "new_affected_6"]
 CNN_WEIGHT = 0.3
 
 
+def logit(p):
+    p = np.clip(np.asarray(p, float), 1e-6, 1 - 1e-6)
+    return np.log(p / (1 - p)).reshape(-1, 1)
+
+
+def platt(model, p):
+    """Rescale probabilities with a one-input logistic regression. Keeps the order of the cells."""
+    return model.predict_proba(logit(p))[:, 1]
+
+
 def predict_snapshot(snapshot: dict, bundle: dict, given_unaffected: bool = False):
     """Snapshot from `clean.load_snapshot` -> DataFrame with cell_id, cutoff_step and OUT_COLS.
 
@@ -18,7 +28,7 @@ def predict_snapshot(snapshot: dict, bundle: dict, given_unaffected: bool = Fals
     With given_unaffected=True it is instead the chance IF the cell is not affected yet. That ranks better
     when only truly unaffected cells are scored, and worse when every cell is. Crew planning needs the default.
     """
-    F, P = FT.build(snapshot, bundle["ignition"])
+    F, P = FT.build(snapshot, bundle["ignition"], bundle.get("use", ()))
     for t, m in bundle["now"].items():
         F["bel_" + t] = m.predict(F[bundle["f1"]])
     F = FT.add_simulation(F, P)
@@ -26,6 +36,9 @@ def predict_snapshot(snapshot: dict, bundle: dict, given_unaffected: bool = Fals
     cnn = MD.predict_cnn(bundle["cnn"], x.reshape(N, N, -1).transpose(2, 0, 1))
     out = pd.DataFrame(dict(cell_id=F.cell_id, cutoff_step=snapshot["cutoff_step"],
                             burning_now=F.bel_burning_now, affected_now=F.bel_affected_now))
+    if bundle.get("calibrate"):  # only the outputs change; the later models were trained on the raw beliefs
+        for t, m in bundle["now_cal"].items():
+            out[t] = platt(m, out[t])
     for t, m in bundle["later"].items():
         p = bundle["iso"][t].transform(m.predict(F[bundle["f2"]]))
         rank = np.argsort(np.argsort(cnn[MD.HEADS.index(t)].ravel(), kind="stable"), kind="stable")

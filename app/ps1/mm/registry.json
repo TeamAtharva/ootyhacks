@@ -1,6 +1,6 @@
 {
  "version": 1,
- "note": "Router reads this. status: active = runs; skip = weights unavailable; pending = not built. Numbers = CAL01 leave-one-cutoff-out PR (new3/new6). Single fire, tuned on CAL01.",
+ "note": "Router reads this. status: active = runs; skip = not part of the live system, see reason; pending = not built. Numbers = CAL01 leave-one-cutoff-out PR (new3/new6). Single fire, tuned on CAL01.",
  "models": [
   {
    "id": "M1",
@@ -42,7 +42,7 @@
    "plugin": null,
    "needs": [],
    "status": "skip",
-   "reason": "weights unavailable"
+   "reason": "Weights unavailable: none published with https://github.com/bronteee/fire-asufm that we could download. Never run."
   },
   {
    "id": "M4",
@@ -50,7 +50,7 @@
    "plugin": null,
    "needs": [],
    "status": "skip",
-   "reason": "HF repo not found"
+   "reason": "Weights unavailable: Hugging Face repo eitanlebras/fire-spread-forecast-v1-small not found. Never run."
   },
   {
    "id": "M5",
@@ -69,6 +69,30 @@
    "needs": [],
    "status": "active",
    "role": "downstream of forecast"
+  },
+  {
+   "id": "M7",
+   "name": "ResNet18-UNet (WildfireSpreadTS)",
+   "plugin": null,
+   "needs": [],
+   "status": "skip",
+   "reason": "Experimental. Trained and scored on held-out synthetic fires only (app/ps1/neural_spread), not wired into the live system. Source: docs/ps1_blackout/neural_spread/RESULTS.md"
+  },
+  {
+   "id": "FirePFN",
+   "name": "FirePFN (LUHAI/FirePFN)",
+   "plugin": null,
+   "needs": [],
+   "status": "skip",
+   "reason": "Weights exist, but the model expects 16 fixed channels and 12 hour steps; our data has 10 minute steps on a 100 m grid. No adapter, never scored. Source: docs/ps1_blackout/FINAL_WORKFLOW_PLAN.md"
+  },
+  {
+   "id": "Wildfire-FM",
+   "name": "Wildfire-FM (RAI-Lab/Wildfire-FM)",
+   "plugin": null,
+   "needs": [],
+   "status": "skip",
+   "reason": "Run zero-shot through app/ps1/mm/wfm_adapter.py and mixed into the older CAL01 blend. Every weight lowered new3/new6: w0 .520/.650, w.1 .444/.608, w.5 .268/.414, w1 .128/.216. Bar was +.02. Command: docs/ps1_blackout/m2_ml_blend/m2_wfm_weights.py"
   }
  ],
  "ensemble": {

@@ -53,8 +53,12 @@ def reliability_table(pred, truth, bins: int = 10):
     return pd.DataFrame(rows)
 
 
-def evaluate_held_out_fires(train_ids: list, test_ids: list, seed: int = 0, tables=None, size=None, cutoffs=None):
+def evaluate_held_out_fires(train_ids: list, test_ids: list, seed: int = 0, tables=None, size=None, cutoffs=None,
+                            use=(), calibrated=False):
     """Train on some synthetic fires and score others. Ids are integers, one fire each.
+
+    `use` turns on optional inputs (features.SWITCHES). `calibrated` also scores the same model with its
+    burning_now and affected_now rescaled.
 
     Returns the trained blend and the no-training physics baseline, scored per test fire and averaged.
     """
@@ -79,7 +83,8 @@ def evaluate_held_out_fires(train_ids: list, test_ids: list, seed: int = 0, tabl
         synthetic.add_fire(tables, rows, rule, n, 1000 * seed + i, cutoffs)
     truth = pd.concat(rows, ignore_index=True)
     train_names = [name[i] for i in train_ids]
-    bundle = train.fit(tables, truth[truth.scenario_id.isin(train_names)], train_names, seed, size or models.FULL)
+    bundle = train.fit(tables, truth[truth.scenario_id.isin(train_names)], train_names, seed, size or models.FULL,
+                       use)
     ign = fit_ignition(history)
     result = {"spread_rule": {k: v for k, v in rule.items() if k != "model"}, "train": train_names, "fires": {}}
     pooled = {}
@@ -88,14 +93,17 @@ def evaluate_held_out_fires(train_ids: list, test_ids: list, seed: int = 0, tabl
         snaps = [clean.build_snapshot(tables, name[i], c) for c in cutoffs]
         preds = {"trained_blend": pd.concat([predict_snapshot(s, bundle) for s in snaps]),
                  "physics_baseline": pd.concat([physics_forecast(s, ign) for s in snaps])}
+        if calibrated:
+            preds["trained_blend_calibrated"] = pd.concat(
+                [predict_snapshot(s, {**bundle, "calibrate": True}) for s in snaps])
         result["fires"][name[i]] = {m: score(p, t) for m, p in preds.items()}
         for m, p in preds.items():
             pooled.setdefault(m, []).append(p.assign(scenario_id=name[i]))
     result["mean_pr_auc"] = {m: {k: float(np.nanmean([np.nan if f[m][k]["pr_auc"] is None else f[m][k]["pr_auc"]
                                                       for f in result["fires"].values()]))
-                                 for k in NOW + LATER} for m in ("trained_blend", "physics_baseline")}
+                                 for k in NOW + LATER} for m in pooled}
     result["mean_brier"] = {m: {k: float(np.mean([f[m][k]["brier"] for f in result["fires"].values()]))
-                                for k in NOW + LATER} for m in ("trained_blend", "physics_baseline")}
+                                for k in NOW + LATER} for m in pooled}
     held = truth[truth.scenario_id.isin([name[i] for i in test_ids])]
     result["reliability"] = {m: json.loads(reliability_table(pd.concat(p), held).to_json(orient="records"))
                              for m, p in pooled.items()}
@@ -109,9 +117,11 @@ if __name__ == "__main__":
     ap.add_argument("--train", type=int, default=6, help="number of training fires")
     ap.add_argument("--test", type=int, default=4, help="number of test fires")
     ap.add_argument("--out", type=Path)
+    ap.add_argument("--use", nargs="*", default=[], choices=("trust", "wind"), help="optional inputs to turn on")
+    ap.add_argument("--calibrated", action="store_true", help="also score rescaled burning_now and affected_now")
     a = ap.parse_args()
     r = evaluate_held_out_fires(list(range(a.train)), list(range(a.train, a.train + a.test)),
-                                tables=clean.read_tables(a.data))
+                                tables=clean.read_tables(a.data), use=a.use, calibrated=a.calibrated)
     print(json.dumps({k: r[k] for k in ("spread_rule", "mean_pr_auc")}, indent=1))
     if a.out:
         a.out.write_text(json.dumps(r, indent=1))
