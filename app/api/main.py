@@ -86,7 +86,9 @@ def create_app(run_dir=None) -> FastAPI:
                 raise HTTPException(503, f"No replay results: {', '.join(missing)} missing. Run app/ps1/replay.py, "
                                          "then set PS1_RUN_DIR to its --out folder.")
             try:
-                loaded = dict(forecasts=pd.read_csv(folder / FILES[0]), plan=pd.read_csv(folder / FILES[1]),
+                text = {c: str for c in ("scenario_id", "unit_id", "cell_id", "from_cell", "target_cell", "treated_cells")}
+                loaded = dict(forecasts=pd.read_csv(folder / FILES[0], dtype=text),
+                              plan=pd.read_csv(folder / FILES[1], dtype=text),
                               info={(i["scenario_id"], i["cutoff_step"]): i
                                     for i in json.loads((folder / FILES[2]).read_text(encoding="utf-8"))})
             except (ValueError, KeyError, TypeError) as e:

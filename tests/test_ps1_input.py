@@ -3,6 +3,7 @@ import pandas as pd
 import pytest
 
 from ps1_fixtures import make_tables
+import adapt
 from clean import build_snapshot
 from source_trust import source_scores
 
@@ -66,3 +67,47 @@ def test_disagreeing_source_scores_lower():
     th["thermal_value"] = th.source_id.map({"A": 0.9, "B": 0.9, "C": 0.0})
     s = source_scores(th, pd.DataFrame({"source_id": ["A", "B", "C"]}), 6).set_index("source_id").score
     assert s["C"] < 0.1
+
+
+def test_adapter_leaves_standard_tables_alone():
+    t = make_tables()
+    out, warnings, names = adapt.adapt(t)
+    assert warnings == [] and names is None
+    for k in t:
+        pd.testing.assert_frame_equal(out[k], t[k], check_dtype=False)
+
+
+def test_wind_in_mph_is_converted():
+    t = make_tables()
+    t["weather_packets"] = t["weather_packets"].assign(speed_unit="mph", wind_speed=10.0)
+    out, _, _ = adapt.adapt(t)
+    assert set(out["weather_packets"].speed_unit) == {"m/s"}
+    assert out["weather_packets"].wind_speed.round(4).eq(4.4704).all()
+
+
+def test_minutes_round_so_packets_are_never_early():
+    t = make_tables()
+    th = t["thermal_packets"]
+    t["thermal_packets"] = th.assign(available_minute=th.available_step * 10 - 1).drop(columns="available_step")
+    out, _, _ = adapt.adapt(t)
+    assert (out["thermal_packets"].available_step == th.available_step).all()
+
+
+def test_missing_ignition_uses_only_readings_that_had_arrived():
+    t = make_tables()
+    del t["scenario_catalog"]
+    row = t["thermal_packets"].iloc[[0]]
+    hot = dict(thermal_value=0.9, thermal_unit="fraction")
+    t["thermal_packets"] = pd.concat([row.assign(cell_id="C0100", event_step=1, available_step=50, **hot),
+                                      row.assign(cell_id="C0200", event_step=3, available_step=4, **hot)])
+    out, warnings, _ = adapt.adapt(t.copy())
+    assert out["scenario_catalog"].initial_ignition_cell.tolist() == ["C0200"]
+    assert any("estimated" in w for w in warnings)
+
+
+def test_too_large_grid_is_refused_clearly():
+    t = make_tables()
+    t["terrain"] = pd.DataFrame({"cell_id": [f"X{i}" for i in range(4900)], "x_m": [i % 70 * 100 for i in range(4900)],
+                                 "y_m": [i // 70 * 100 for i in range(4900)]})
+    with pytest.raises(ValueError, match="at most 64x64"):
+        adapt.adapt(t)

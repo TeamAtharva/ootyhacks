@@ -1,7 +1,7 @@
 """Crew plan for PS1: which unit goes where at each checkpoint.
 
 A unit keeps its position between checkpoints and rests for `cooldown_min` after it arrives.
-TODO: confirm with organizers what a dispatch does. We assume a unit travels in a straight line,
+Our own operational rule, which the organizers allow (22 December 2026): a unit travels in a straight line,
 must arrive within ARRIVE_WITHIN_MIN, and then treats the `capacity_cells` cells nearest its target.
 """
 from dataclasses import dataclass, replace

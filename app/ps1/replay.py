@@ -22,9 +22,9 @@ PLAN_COLS = ["scenario_id", "cutoff_step", "unit_id", "from_cell", "target_cell"
              "arrive_min", "expected_cells", "treated_cells", "model"]
 
 
-def read_requests(data_dir):
+def read_requests(data_dir, tables=None):
     """(scenario_id, cutoff_step) pairs asked for by checkpoints.csv, in time order."""
-    c = clean.read_tables(data_dir)["checkpoints"]
+    c = (tables or clean.read_tables(data_dir))["checkpoints"]
     c = c[["scenario_id", "cutoff_step"]].drop_duplicates().sort_values(["scenario_id", "cutoff_step"])
     return [(s, int(k)) for s, k in c.itertuples(index=False)]
 
@@ -39,16 +39,32 @@ def physics_forecast(snapshot, ignition):
     return FC.apply_constraints(out, snapshot["terrain"])
 
 
+def dropped(report):
+    """Plain-language lines for what `clean.build_snapshot` had to drop or found in conflict."""
+    out = [f"{n} {what} readings in unknown unit '{unit}' ignored"
+           for what in ("thermal", "speed", "elevation") for unit, n in report[f"unknown_{what}_units"].items()]
+    clash = len(report["conflicting_terrain_cells"])
+    return out + ([f"{clash} terrain cells have conflicting heights, first one used"] if clash else [])
+
+
 def run(data_dir, out_dir, weights_dir=None):
     tables = clean.read_tables(data_dir)
+    names = tables["cell_names"]
+    for w in tables["warnings"]:
+        print("WARNING:", w, flush=True)
     try:
         bundle, problem = train.load(weights_dir or train.WEIGHTS_DIR), None
     except Exception as e:  # any load problem must still leave a usable, labelled run
         bundle, problem = None, f"{type(e).__name__}: {e}"
-    ignition = features.fit_ignition(tables["historical_transitions"])
+    if len(tables["historical_transitions"]):
+        ignition = features.fit_ignition(tables["historical_transitions"])
+    elif bundle:
+        ignition = bundle["ignition"]
+    else:
+        raise ValueError(f"no usable historical_transitions and no saved weights ({problem}): nothing can forecast")
 
     forecasts, plan, info, state, current = [], [], [], [], None
-    for scenario, cutoff in read_requests(data_dir):
+    for scenario, cutoff in read_requests(data_dir, tables):
         snap = clean.build_snapshot(tables, scenario, cutoff)
         model, reason, pred = TRAINED, None, None
         if bundle is None:
@@ -63,11 +79,16 @@ def run(data_dir, out_dir, weights_dir=None):
         if scenario != current:
             state, current = tactical.start_state(snap["resources"]), scenario
         sent, state = tactical.plan_checkpoint(pred, snap["resources"], state, cutoff * tactical.STEP_MIN)
+        if names:  # back to the input's own cell ids; empty grid places are left out
+            pred = pred[pred.cell_id.isin(names)].assign(cell_id=lambda d: d.cell_id.map(names))
+            sent = [{**d, "from_cell": names[d["from_cell"]], "target_cell": names[d["target_cell"]],
+                     "treated_cells": [names[c] for c in d["treated_cells"]]} for d in sent]
         forecasts.append(pred.assign(scenario_id=scenario, model=model))
         plan += [{**d, "scenario_id": scenario, "cutoff_step": cutoff, "model": model,
                   "treated_cells": " ".join(d["treated_cells"])} for d in sent]
         info.append({"scenario_id": scenario, "cutoff_step": cutoff, "model": model,
-                     "fallback_reason": reason, "units_sent": len(sent)})
+                     "fallback_reason": reason, "units_sent": len(sent),
+                     "warnings": tables["warnings"] + dropped(snap["report"])})
         print(f"{scenario} step {cutoff}: {model}, {len(sent)} units sent"
               + (f" (FALLBACK: {reason})" if reason else ""), flush=True)
 
@@ -76,6 +97,10 @@ def run(data_dir, out_dir, weights_dir=None):
     pd.concat(forecasts)[["scenario_id", "cutoff_step", "cell_id", *FC.OUT_COLS, "model"]].to_csv(
         out / "forecasts.csv", index=False)
     pd.DataFrame(plan, columns=PLAN_COLS).to_csv(out / "crew_plan.csv", index=False)
+    cells = out / "cells.csv"  # lets the map place renamed cells
+    cells.unlink(missing_ok=True)
+    if names:
+        pd.DataFrame({"cell_id": names.values(), "grid_id": names.keys()}).to_csv(cells, index=False)
     (out / "run_info.json").write_text(json.dumps(info, indent=2), encoding="utf-8")
 
 

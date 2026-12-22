@@ -33,11 +33,17 @@ def collect(run_dir, data_dir=None, scores=None) -> dict:
     run = Path(run_dir)
     forecasts, plan = pd.read_csv(run / "forecasts.csv"), pd.read_csv(run / "crew_plan.csv")
     info = json.loads((run / "run_info.json").read_text(encoding="utf-8"))
+    if (run / "cells.csv").exists():  # the input used other cell ids: draw on the 64x64 grid
+        cells = pd.read_csv(run / "cells.csv", dtype=str)
+        grid = dict(zip(cells.cell_id, cells.grid_id))
+        forecasts["cell_id"] = forecasts.cell_id.astype(str).map(grid)
+        plan[["from_cell", "target_cell"]] = plan[["from_cell", "target_cell"]].apply(lambda c: c.astype(str).map(grid))
     seen = readings(data_dir, [(i["scenario_id"], i["cutoff_step"]) for i in info]) if data_dir else {}
     views = []
     for i in info:
         key = i["scenario_id"], i["cutoff_step"]
-        f = forecasts[(forecasts.scenario_id == key[0]) & (forecasts.cutoff_step == key[1])].sort_values("cell_id")
+        f = forecasts[(forecasts.scenario_id == key[0]) & (forecasts.cutoff_step == key[1])]
+        f = f.set_index("cell_id").reindex([f"C{n:04d}" for n in range(4096)], fill_value=0)
         p = plan[(plan.scenario_id == key[0]) & (plan.cutoff_step == key[1])]
         views.append({"scenario": key[0], "step": key[1], "model": i["model"],
                       # first part only: the full message can hold local file paths

@@ -6,6 +6,7 @@ import pandas as pd
 import pytest
 
 import ps1_fixtures
+from ps1_fixtures import make_tables
 import models
 import replay
 import train
@@ -62,3 +63,71 @@ def test_runs_without_network(tmp_path, weights, monkeypatch):
         raise OSError("network blocked by test")
     monkeypatch.setattr(socket.socket, "connect", blocked)
     replayed(ps1_fixtures.make_tables(), tmp_path, weights)
+
+
+def small(tables, side=20, name="R{r}K{c}"):
+    """The fixture fire cut to a side x side block around the ignition, with its own cell names."""
+    r0, c0 = 2015 // 64 - side // 2, 2015 % 64 - side // 2
+    names = {f"C{(r0 + r) * 64 + c0 + c:04d}": name.format(r=r, c=c) for r in range(side) for c in range(side)}
+    t = {k: v.copy() for k, v in tables.items()}
+    for table, col in (("terrain", "cell_id"), ("thermal_packets", "cell_id")):
+        t[table] = t[table][t[table][col].isin(names)].assign(**{col: lambda d, c=col: d[c].map(names)})
+    t["terrain"]["x_m"] += 500_000
+    t["resources"]["start_cell"] = name.format(r=5, c=5)
+    t["scenario_catalog"]["initial_ignition_cell"] = names["C2015"]
+    return t, set(names.values())
+
+
+def warned(info, text):
+    return any(text in w for i in info for w in i["warnings"])
+
+
+def test_standard_data_gives_no_input_warnings(weights, tmp_path):
+    f, info = replayed(make_tables(), tmp_path, weights)
+    assert not any(i["warnings"] for i in info)
+
+
+def test_smaller_grid_keeps_its_own_cell_names(weights, tmp_path):
+    t, cells = small(make_tables())
+    f, info = replayed(t, tmp_path, weights)
+    assert {i["model"] for i in info} == {"trained_blend"}
+    assert all(set(g.cell_id) == cells and len(g) == 400 for _, g in f.groupby("cutoff_step"))
+    assert warned(info, "400 cells placed")
+
+
+def test_renamed_columns_units_and_sources_give_the_same_forecast(weights, tmp_path):
+    base, _ = replayed(make_tables(), tmp_path / "a", weights)
+    t = make_tables()
+    th = t["thermal_packets"]
+    pct = th.thermal_unit == "pct"
+    t["thermal_packets"] = th.assign(thermal_unit=pct.map({True: "Percent", False: "ratio"})).rename(
+        columns={"thermal_value": "Temperature", "cell_id": "Cell"})
+    f, info = replayed(t, tmp_path / "b", weights)
+    pd.testing.assert_frame_equal(base, f)
+    assert warned(info, "'temperature' read as 'thermal_value'")
+
+
+def test_new_source_names_are_used_not_ignored(weights, tmp_path):
+    base, _ = replayed(make_tables(), tmp_path / "a", weights)
+    t = make_tables()
+    for name in ("thermal_packets", "sensor_sources"):
+        t[name]["source_id"] = t[name]["source_id"].replace({"DRONE_A": "UAV_7", "SAT_A": "SATELLITE_X"})
+    f, info = replayed(t, tmp_path / "b", weights)
+    pd.testing.assert_frame_equal(base, f)
+    assert warned(info, "source 'UAV_7' is new")
+
+
+@pytest.mark.parametrize("gone", ["weather_packets", "thermal_packets", "resources", "historical_transitions",
+                                  "sensor_sources"])
+def test_missing_optional_table_still_forecasts(weights, tmp_path, gone):
+    t = make_tables()
+    del t[gone]
+    f, info = replayed(t, tmp_path, weights)
+    assert len(f) and warned(info, f"{gone}: not supplied")
+
+
+def test_unknown_unit_is_reported_to_the_user(weights, tmp_path):
+    t = make_tables()
+    t["thermal_packets"]["thermal_unit"] = "celsius"
+    _, info = replayed(t, tmp_path, weights)
+    assert warned(info, "unknown unit 'celsius'")
