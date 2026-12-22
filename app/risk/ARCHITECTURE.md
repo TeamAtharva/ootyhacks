@@ -8,7 +8,7 @@ Implemented:
 - `tables.py` — loaders for the six-patch daily tables produced by `app/data/dataset.py` (negatives sampled 30:1, lagged weather option, train/val/test splits).
 - `evaluate.py` — patch-level evaluation on the six-patch tables: baselines, ablation ladder, ignition split, day-bootstrap 95% CIs, calibration (prior-shift vs isotonic on validation), SHAP; writes `risk_{patch}.json`.
 - `transfer.py` — six-patch leave-one-biome-out (LOBO) transfer with few-shot shares (0/10/25/100% of own days) and optional own-history features; writes `risk_transfer.json`.
-- `trust.py` — Mission 01 Stage 2 trust layer (#21): validation-only prior-shift and Platt/logit calibration (no isotonic default), reliability/ECE/Brier with no-skill baselines, split-conformal binary prediction sets and absolute-residual probability intervals at stated target coverage, robust feature-distance OOD detection, low-support/`untrusted` flags, and a report CLI. Synthetic-fixture tests pass; real six-patch measurement is not run in this checkout because `FIRELINE_DATA/processed_patches` and `lightgbm`/`rasterio`/`pyarrow` are unavailable (recorded as explicit `insufficient_data` in `human-facing/research/results/trust_nilgiris.json`).
+- `trust.py` — Mission 01 Stage 2 trust layer (#21): validation-only prior-shift and Platt/logit calibration (no isotonic default), reliability/ECE/Brier with no-skill baselines, split-conformal binary prediction sets and absolute-residual probability intervals at stated target coverage, robust feature-distance OOD detection, low-support/`untrusted` flags, trusted/untrusted breakdown for both calibrators, and a report CLI. Synthetic-fixture tests pass; real six-patch measurement is still blocked because `FIRELINE_DATA/processed_patches` and the expected FIRMS country files are absent (all six patches recorded as explicit `insufficient_data` in `human-facing/research/results/trust_report.json`; single-patch `trust_nilgiris.json` generated separately). `lightgbm`, `rasterio` and `pyarrow` are installed in this checkout.
 
 Not built: Mission 01 API/agent/UI and a live deployment path. The Stage 2 trust code exists in `app/risk/trust.py`, but no real-data calibration/coverage has been measured yet; `app/ps1/` calibration is a different system and is not used here.
 
@@ -61,9 +61,9 @@ Because the old JSON files were overwritten, the earlier four-region numbers rem
 - `fit_split_conformal_sets(...)` / `SplitConformalSets` — split-conformal binary prediction sets using score `1 - p(true class)`; reports target coverage, realised coverage, shortfall, set size, empty/both-class rates and fire-class inclusion.
 - `fit_split_conformal_interval(...)` / `SplitConformalInterval` — split-conformal absolute-residual interval on the binary outcome; reports realised coverage, shortfall, fire-class inclusion and mean width.
 - `FeatureSupportDetector` — robust median/IQR scaled Euclidean distance fitted on training features; rows above the training 0.99 quantile are flagged OOD.
-- `TrustLayer` — fits calibration + conformal on a validation fit split and a separate validation conformal split, never accepts test labels in `fit`/`predict`; combines OOD with low-support (fewer than `min_positives=30` fit/conformal positives, or `group_support=False`) into `untrusted`.
+- `TrustLayer` — fits calibration + conformal on a validation fit split and a separate validation conformal split, never accepts test labels in `fit`/`predict`; combines OOD with low-support (fewer than `min_positives=30` fit/conformal positives, or `group_support=False`) into `untrusted`. `evaluate` reports `coverage_by_trust[coverage]` with `prior_shift` and `platt` sub-dicts, each containing `trusted`/`untrusted` (`n`, `coverage`, `fire_class_inclusion`; empty subsets give `n=0` and `None` metrics); the existing top-level `trusted`/`untrusted` keys remain Platt aliases for compatibility.
 - `split_validation_days(...)` — deterministic day-level half/half split of validation years so Platt fitting and conformal quantiles use different days.
-- `run_patch(...)` / `build_report(...)` / `python -m app.risk.trust` — evaluates on `processed_patches` when present; missing tables/dependencies become explicit `insufficient_data` entries. `run_patch` uses the final ladder columns from `evaluate.py`, trains the patch model as in `evaluate.py`, defaults to lag-1 weather, and reports test years only for scoring.
+- `run_patch(...)` / `build_report(...)` / `python -m app.risk.trust` — evaluates on `processed_patches` when present; missing tables/dependencies become explicit `insufficient_data` entries. `run_patch` uses the final ladder columns from `evaluate.py`, trains the patch model as in `evaluate.py`, defaults to lag-1 weather, and reports test years only for scoring. Default output is `trust_report.json` for all/multiple patches and `trust_{patch}.json` for one patch; `--out` overrides both. Reports also include `build_prerequisites` (raw patch inputs, expected FIRMS dir, exact missing FIRMS files).
 - `make_synthetic_fixture(...)` / `synthetic_selftest()` — deterministic synthetic data used by tests and the clearly labelled selftest block in the report. Synthetic numbers are not real fire evidence.
 
 ## Inputs and outputs
@@ -76,8 +76,8 @@ Because the old JSON files were overwritten, the earlier four-region numbers rem
 | Per-region ablation | `human-facing/research/results/risk_{region}.json` |
 | Six-patch per-patch result | `human-facing/research/results/risk_{patch}.json` |
 | Transfer table | `human-facing/research/results/risk_transfer.json` |
-| Trust report (#21) | `human-facing/research/results/trust_nilgiris.json` |
-| Metrics | PR-AUC, ROC-AUC, daily top-5% capture, base rate, 95% day-bootstrap CIs, ECE, Brier, Brier skill; trust report adds reliability bins, conformal coverage/shortfall/fire-class inclusion, set size/interval width, OOD and untrusted rates |
+| Trust report (#21) | `human-facing/research/results/trust_report.json` (all/multi-patch default), `human-facing/research/results/trust_nilgiris.json` (single Nilgiris patch) |
+| Metrics | PR-AUC, ROC-AUC, daily top-5% capture, base rate, 95% day-bootstrap CIs, ECE, Brier, Brier skill; trust report adds reliability bins, conformal coverage/shortfall/fire-class inclusion, set size/interval width, OOD and untrusted rates, and trusted/untrusted breakdown for both `prior_shift` and `platt` |
 
 ## Commands
 
@@ -87,12 +87,13 @@ python -m app.risk.model
 # Six-patch evaluation (requires FIRELINE_DATA/processed_patches; build with app.data.dataset)
 python -m app.risk.evaluate nilgiris
 python -m app.risk.transfer
-# Mission 01 trust/conformal report (requires processed_patches + lightgbm/rasterio/pyarrow for real data)
-python -m app.risk.trust                 # all six patches -> human-facing/research/results/trust_nilgiris.json
-python -m app.risk.trust nilgiris --no-selftest
+# Mission 01 trust/conformal report (requires processed_patches + FIRMS country files for real data)
+python -m app.risk.trust                 # all six patches -> human-facing/research/results/trust_report.json
+python -m app.risk.trust nilgiris        # single patch -> human-facing/research/results/trust_nilgiris.json
+python -m app.risk.trust nilgiris --out custom.json
 # Tests
 python -m pytest tests/test_risk_trust.py -q
-python -m pytest tests/test_features.py tests/test_dataset.py -q   # needs rasterio
+python -m pytest tests/test_features.py tests/test_dataset.py -q   # needs rasterio (installed here)
 ```
 
 Environment: `FIRELINE_REGION` (default `nilgiris`), `FIRELINE_DATA`. Current result files require the six-patch raw data and `rasterio`/`lightgbm` to regenerate.
@@ -121,22 +122,23 @@ The six-patch LOBO result is mixed, not a uniform win: zero-shot transfer does n
 
 Implemented and fixture-tested, **not measured on real six-patch data in this checkout**:
 
-- `python -m pytest tests/test_risk_trust.py -q` → **13 passed** on synthetic fixtures (no raw data).
-- `python -m app.risk.trust` wrote `human-facing/research/results/trust_nilgiris.json` with `status: "not_run_insufficient_data"` and `real_data_measured: false`. All six patches have explicit `insufficient_data` entries because `FIRELINE_DATA/processed_patches/{patch}/days` is absent (default `~/fireline-data`; the local git-ignored checkout has raw patch files only) and `lightgbm`, `rasterio`, `pyarrow` are not installed here.
+- `python -m pytest tests/test_risk_trust.py -q` → **16 passed** on synthetic fixtures (no raw data), including both-method trusted/untrusted coverage and empty-subset cases, CLI default naming, and exact missing-input reporting.
+- `python -m app.risk.trust` wrote `human-facing/research/results/trust_report.json` (all six patches) with `status: "not_run_insufficient_data"` and `real_data_measured: false`; `python -m app.risk.trust nilgiris` wrote `human-facing/research/results/trust_nilgiris.json` for the single primary patch. All six patches have explicit `insufficient_data` entries.
+- Blocker after installing `lightgbm`/`rasterio`/`pyarrow` here: `FIRELINE_DATA/processed_patches/{patch}/days` is absent (default `~/fireline-data/processed_patches`). The six raw patch folders exist under the git-ignored repo `data/raw/patches/` with 14 weather files each, but the builder expects FIRMS country files under `FIRELINE_DATA/raw/firms_country/viirs-snpp_{year}_{country}.csv` (60 files for 2011-2025 across India, Indonesia, Australia, Canada); **60/60 are missing under the expected directory**. The repo `data/raw/firms/` has only 5 India files for 2012-2016; they were not renamed, copied or mapped. The report lists the exact missing files in `build_prerequisites.firms.missing_files`.
 - The report includes a `synthetic_fixture_selftest` block explicitly labelled `evidence: "synthetic_fixture_not_real_data"` and a warning. For the deterministic synthetic fixture (4,000 train / 4,000 validation-fit / 4,000 validation-conformal / 6,000 test rows): Platt ECE 0.00510, Brier skill 0.0525 vs prior-shift ECE 0.00596, Brier skill 0.0493; conformal binary set coverage at target 0.90 was 0.8957 (shortfall 0.0043, meeting target `false`) and at target 0.95 was 0.9525 (`true`), with fire-class inclusion 0.0 at both targets because the 2% synthetic base rate is below alpha; the far OOD probe was flagged (`distance 5.97 > threshold 1.45`). **These are synthetic mechanics checks, not real wildfire results.**
-- No real calibration or coverage number is reported for Nilgiris or any other patch until the six-patch tables and dependencies are available; pre-existing `risk_nilgiris.json` / `risk_transfer.json` numbers above are unchanged.
+- No real calibration, conformal, OOD or low-support numbers are reported for Nilgiris or any other patch; pre-existing `risk_nilgiris.json` / `risk_transfer.json` numbers above are unchanged.
 
 ### Earlier four-region result (historical, from earlier JSON before `7381a17`)
 Nilgiris 4,837,824 wildland cell-days, 1,409 fires; recent-fire features raised top-5% capture from 32% to 46% and PR-AUC to 0.0163 (FWI 0.0005, fire history 0.0015). Earlier four-region other-regions-only training beat local fire history on top-5% capture (Nilgiris 36% vs 28%, Uttarakhand 20% vs 10%, Central 25% vs 14%, Mizoram 20% vs 18%). These numbers are retained only in older docs; current JSON files no longer contain them.
 
 ## Verification
 
-- `python -m compileall -q app` passed in this audit.
-- `python -m pytest tests/test_risk_trust.py -q` → **13 passed** in 2.75s (22 Dec 2026, #21).
-- `python -m pytest tests/test_fwi.py tests/test_patches.py -q` → **6 passed**; these do not require raw data.
-- `python -m pytest tests/test_features.py tests/test_dataset.py -q` failed at collection in this environment because `rasterio` is not installed (both test modules import `app.data.grid`/`app.data.dataset`).
-- `python -m app.risk.model` / `evaluate.py` / `transfer.py` / `trust.py` real-data mode need `lightgbm`, `rasterio` (data build), `pyarrow`, processed Parquet data and raw files; not available in this environment. `trust.py` synthetic tests and `python -m app.risk.trust` report generation do run here.
-- `metrics.top_hits`/`caught_in_top` logic was inspected; the current `tests/test_features.py` test could not be run due to the rasterio import in the same file.
+- `python -m compileall -q app/risk` passed (22 Dec 2026, #21).
+- `python -m pytest tests/test_risk_trust.py -q` → **16 passed** (22 Dec 2026, #21).
+- `python -m pytest tests/test_risk_trust.py tests/test_fwi.py tests/test_patches.py -q` → **22 passed**.
+- `python -m pytest tests/test_features.py tests/test_dataset.py -q` → **7 passed** after installing `rasterio`/`pyarrow` from `requirements.txt`.
+- `python -m pytest tests -q` → collection interrupted by `test_crew.py` (`ModuleNotFoundError: No module named 'ortools'`); `test_api` also needs `fastapi` (not installed here). `torch`, `lightgbm`, `rasterio`, `pyarrow` are installed here.
+- `python -m app.risk.model` / `evaluate.py` / `transfer.py` / `trust.py` real-data mode still need processed Parquet data and raw FIRMS country files; those are absent here. `trust.py` synthetic tests and `python -m app.risk.trust` report generation do run here.
 
 ## Limitations
 
@@ -153,4 +155,4 @@ Nilgiris 4,837,824 wildland cell-days, 1,409 fires; recent-fire features raised 
 
 ## History
 
-Core risk code was populated in `dc63a1e` (2026-12-20); findings/docs in `8f39e11`, `85b5e47`, `1f88beb`; architecture proposals in `bd7aa62`. The six-patch dataset builder, `evaluate.py`, `tables.py`, updated `metrics.py`/`transfer.py` and regenerated result JSONs arrived in `7381a17` (2026-12-22). Mission 01 Stage 2 trust layer `app/risk/trust.py`, its synthetic-fixture tests and blocked real-data report were added on 2026-12-22 for #21. PS1 pivoted to a separate task and does not replace this risk pipeline. See `docs/ARCHITECTURE_HISTORY.md`.
+Core risk code was populated in `dc63a1e` (2026-12-20); findings/docs in `8f39e11`, `85b5e47`, `1f88beb`; architecture proposals in `bd7aa62`. The six-patch dataset builder, `evaluate.py`, `tables.py`, updated `metrics.py`/`transfer.py` and regenerated result JSONs arrived in `7381a17` (2026-12-22). Mission 01 Stage 2 trust layer `app/risk/trust.py`, its synthetic-fixture tests and blocked real-data report were added on 2026-12-22 for #21; a later 2026-12-22 follow-up added both-method trusted/untrusted breakdown, explicit `trust_report.json` multi-patch naming and missing-FIRMS build prerequisites. PS1 pivoted to a separate task and does not replace this risk pipeline. See `docs/ARCHITECTURE_HISTORY.md`.

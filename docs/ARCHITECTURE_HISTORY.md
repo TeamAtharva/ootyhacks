@@ -44,6 +44,7 @@ All dates are commit dates from the local Git history (2026). "Implemented" mean
 | `3f2b558` | 2026-12-22 | Add summary of work for the team | Added `SUMMARYOFWORK.TXT` (team-facing summary and known problems) |
 | `d203156` | 2026-12-22 | Add Mission 01 risk trust layer with synthetic-fixture tests | Added `app/risk/trust.py` (prior-shift + Platt calibration, conformal sets/intervals, OOD/low-support flags, report CLI) and `tests/test_risk_trust.py` (12 tests at this commit; 13 after the later audit fix); tests pass on synthetic fixtures, real-data report is blocked |
 | `532adfa` | 2026-12-22 | Document Mission 01 trust layer and blocked real-data measurement | Added `human-facing/research/results/trust_nilgiris.json` (`not_run_insufficient_data`, synthetic selftest labelled non-evidence) and updated findings, limitations, status and onboarding docs |
+| later 22 Dec follow-up | 2026-12-22 | Finish #21 trust reporting and blockers | `TrustLayer.evaluate` reports trusted/untrusted coverage for both `prior_shift` and `platt` (legacy Platt aliases kept); CLI defaults to `trust_report.json` for multi/all patches and `trust_{patch}.json` for one patch; reports include `build_prerequisites` with exact missing FIRMS files; `tests/test_risk_trust.py` 16 passed; real measurement still blocked (`trust_report.json` + single-patch `trust_nilgiris.json` remain `not_run_insufficient_data`) after installing `lightgbm`/`rasterio`/`pyarrow` |
 
 ## 2. Architecture variants
 

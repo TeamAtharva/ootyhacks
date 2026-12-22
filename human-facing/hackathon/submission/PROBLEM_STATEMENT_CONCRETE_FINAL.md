@@ -73,7 +73,7 @@ Let a region be a grid of cells *c* at 1 km resolution and let *t* be a day.
 - **RQ2.** How much does each feature group add: weather, terrain, land cover, roads and villages, past seasons, recent detections? *Answered for Nilgiris (section 8).*
 - **RQ3.** Can a physics-based cellular automaton, with or without a learned correction, beat a simple buffer for next-day spread? *Answered: not on our events.*
 - **RQ4.** Does optimising crews against many sampled scenarios (CVaR) beat placing them greedily on today's risk map? *Answered: not once enough scenarios are used.*
-- **RQ5.** Are the risk scores calibrated, and can we give a coverage guarantee? *Code implemented and synthetic-fixture tested in `app/risk/trust.py` (prior-shift/Platt calibration, split-conformal sets/intervals, OOD/low-support flags); real six-patch measurement is blocked here (`results/trust_nilgiris.json` records explicit `insufficient_data`). No real coverage claim yet.*
+- **RQ5.** Are the risk scores calibrated, and can we give a coverage guarantee? *Code implemented and synthetic-fixture tested in `app/risk/trust.py` (prior-shift/Platt calibration, split-conformal sets/intervals, OOD/low-support flags, both-method trusted/untrusted coverage); real six-patch measurement is blocked here (`results/trust_report.json` and `trust_nilgiris.json` record explicit `insufficient_data`; processed tables and FIRMS country files are missing). No real coverage claim yet.*
 
 ## 8. What we have measured so far
 
