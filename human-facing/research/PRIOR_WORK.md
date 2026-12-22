@@ -66,3 +66,16 @@ India or FSI deep-learning papers, ignition-cause work, CVaR facility-location t
 
 ## Skipped on purpose
 CHIRPS, Sentinel-2, WildfireSpreadTS (48 GB), TS-SatFire (71 GB), FLAME.
+
+## Follow-up: Stark et al. transfer study (20 Dec 2026)
+Source: https://arxiv.org/html/2609.34602v1. Reviewed sections 3.1, 4.1-4.5 and 6; this is not yet a full-paper review.
+
+The task is burned-versus-control pixel discrimination, not daily ignition forecasting. The primary cross-region experiment uses four 2023 Mediterranean/Macaronesian fires, pre-fire descriptors, 10 m pixels and sampled controls. Two nearby fires support a separate temporal comparison.
+
+On matched spatial folds, mean within-fire to held-out-fire ROC AUC was 0.865 to 0.690 for TESSERA, 0.854 to 0.707 for AlphaEarth and 0.765 to 0.711 for Sentinel-2 indices (section 4.3). The embedding advantage largely disappears across fires; this is not evidence that the indices always win.
+
+Eight labelled target blocks, 11-26% of target training blocks, recovered much of the embedding advantage. Adding remote-fire pixels to target blocks could make the probe worse than target-only training (section 4.4). Do not assume the same gains for FIRMS cell-days or for a particular label percentage.
+
+Limitations: the study covers a small set of fires, sampled controls and a limited temporal comparison. Its scores are not operational daily ignition forecasts at natural prevalence.
+
+Implication for Fireline: predefine region and year splits before tuning. Compare within-region and leave-one-region-out performance with an untouched target test set; evaluate zero and few local labels, including target-only versus pooled training. Report PR-AUC, top-k and calibration alongside ROC AUC, and document prevalence.

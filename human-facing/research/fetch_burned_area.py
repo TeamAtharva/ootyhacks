@@ -6,7 +6,7 @@ No login or key needed:
 Writes small clipped files under data/raw/{mcd64a1,atlas}/nilgiris/ (git-ignored).
 Safe to re-run: existing files are kept.
 
-    python research/fetch_burned_area.py [--years 2012 2013 ...] [--only mcd64a1 rasters ignitions]
+    python human-facing/research/fetch_burned_area.py [--years 2012 2013 ...] [--only mcd64a1 rasters ignitions]
 """
 import argparse
 import csv
@@ -21,7 +21,7 @@ from rasterio.env import Env
 from rasterio.warp import transform_bounds
 from rasterio.windows import from_bounds
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data" / "raw"
 BOX = (76.0, 11.1, 77.2, 12.0)  # west, south, east, north: same box as patches/nilgiris
 STAC = "https://planetarycomputer.microsoft.com/api/stac/v1/search"
@@ -110,12 +110,14 @@ def fetch_atlas_rasters(years):
                 print("atlas", layer, y, flush=True)
 
 
-def fetch_atlas_ignitions(years):
+def fetch_atlas_ignitions(years, local_zip=None):
     """Ignition points inside BOX, one csv for all years (yearly shapefile read from the zip)."""
     dst = DATA / "atlas" / "nilgiris" / "ignitions.csv"
     if dst.exists():
         return
-    zf = zipfile.ZipFile(io.BufferedReader(RangeFile(ZENODO.format(z="SHP_ignitions")), 1 << 16))
+    # Range reads of the Zenodo zip failed with BadZipFile, so a plain download (--ignitions-zip) is the reliable path
+    src = local_zip or io.BufferedReader(RangeFile(ZENODO.format(z="SHP_ignitions")), 1 << 16)
+    zf = zipfile.ZipFile(src)
     rows, fields = [], None
     for y in years:
         parts = {e: io.BytesIO(zf.read(f"GFA_v20260408_ignitions_{y}.{e}")) for e in ("shp", "dbf", "shx")}
@@ -135,6 +137,7 @@ def fetch_atlas_ignitions(years):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
+    ap.add_argument("--ignitions-zip", help="local SHP_ignitions.zip (plain download from Zenodo)")
     ap.add_argument("--years", nargs="+", type=int, default=[2012, 2013, 2014, 2015, 2016])
     ap.add_argument("--only", nargs="+", choices=["mcd64a1", "rasters", "ignitions"],
                     default=["mcd64a1", "rasters", "ignitions"])
@@ -144,4 +147,4 @@ if __name__ == "__main__":
     if "rasters" in a.only:
         fetch_atlas_rasters(a.years)
     if "ignitions" in a.only:
-        fetch_atlas_ignitions(a.years)
+        fetch_atlas_ignitions(a.years, a.ignitions_zip)

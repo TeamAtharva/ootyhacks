@@ -1,50 +1,83 @@
 OOTY HACKS - Team 0TY141 - Mission 01 "The Fireline"
 DATASETS AND LINKS FOR TRAINING AND TESTING ON KAGGLE
-Licences marked "TODO: confirm" have not been checked.
+Licences marked "TODO: confirm" have not been checked yet.
 
-A. DATASETS
+=====================================================================
+A. DATASETS (all open, no login)
+=====================================================================
 
-1. NASA FIRMS VIIRS (S-NPP) active fire, 2012-2025.
+1. NASA FIRMS VIIRS (S-NPP) active fire, 2012-2025. Fire labels.
+   One file per country and year:
    https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/{YEAR}/viirs-snpp_{YEAR}_{COUNTRY}.csv
-   Keep type == 0. Licence: NASA open data, TODO: confirm terms.
+   COUNTRY = India, Indonesia, Australia, Canada
+   Example: https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/2014/viirs-snpp_2014_India.csv
+   Keep rows with type == 0 (vegetation fire). Licence: NASA open data, TODO: confirm terms.
 
-2. Open-Meteo historical weather.
+2. Open-Meteo historical weather (ERA5 reanalysis). Weather features.
    https://archive-api.open-meteo.com/v1/archive
+   Daily variables used: temperature_2m_max, relative_humidity_2m_min, wind_speed_10m_max,
+   wind_direction_10m_dominant, precipitation_sum, vapour_pressure_deficit_max,
+   et0_fao_evapotranspiration, soil_moisture_0_to_7cm_mean.
    Licence: TODO: confirm.
 
-3. Copernicus DEM GLO-30.
+3. Copernicus DEM GLO-30 (30 m terrain). AWS open data.
    https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_{TILE}_00_DEM/
-   Licence: Copernicus licence, TODO: confirm attribution.
+   Licence: Copernicus licence, TODO: confirm.
 
-4. ESA WorldCover 2021 v200.
+4. ESA WorldCover 2021 v200 (10 m land cover, used as the fuel map). AWS open data.
    https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/
    Licence: CC BY 4.0.
 
-5. OpenStreetMap roads and villages.
-   https://overpass-api.de/api/interpreter
-   https://download.geofabrik.de/asia/india/{ZONE}-latest.osm.pbf
+5. OpenStreetMap (roads and villages).
+   Overpass API: https://overpass-api.de/api/interpreter
+   Geofabrik India extracts: https://download.geofabrik.de/asia/india/{ZONE}-latest.osm.pbf
    Licence: ODbL 1.0.
 
-6. Next Day Wildfire Spread.
+6. Next Day Wildfire Spread (NDWS), zarr copy. For the neural spread model (GPU).
    https://huggingface.co/datasets/TheRootOf3/next-day-wildfire-spread
-   Licence: CC BY 4.0. US-only and no location/biome metadata.
+   Licence: CC BY 4.0 (dataset card). US only, 64 x 64 tiles, no location or biome metadata.
 
-7. MODIS MCD64A1 v061 burned area.
+7. MODIS MCD64A1 v061 burned area. Independent cross-check of FIRMS labels.
+   Microsoft Planetary Computer, collection modis-64A1-061, anonymous signed URLs:
    https://planetarycomputer.microsoft.com/api/stac/v1/search
+   https://planetarycomputer.microsoft.com/api/sas/v1/sign
    Licence: per source, TODO: confirm.
 
-8. Global Fire Atlas.
-   https://zenodo.org/records/17669692
+8. Global Fire Atlas (day of burn, speed, direction, fire line, ignitions).
+   Record: https://zenodo.org/records/17669692
+   Ignitions: https://zenodo.org/records/17669692/files/SHP_ignitions.zip?download=1  (852 MB)
+   Use a plain download. Range reads of this zip fail with BadZipFile.
    Licence: TODO: confirm.
 
-B. STUDY PATCHES
+9. Mesogeos datacube (candidate extra region, not downloaded).
+   https://github.com/orion-ai-lab/mesogeos   (arXiv:2306.05144, doi 10.5281/zenodo.7473331)
+   Licence: TODO: confirm.
 
-Nilgiris: 11.1, 12.0, 76.0, 77.2
-Kutai: -0.08, 0.82, 116.82, 117.72
-Simlipal: 21.38, 22.28, 85.85, 86.82
-Blue Mountains: -34.07, -33.17, 149.92, 151.0
-Wood Buffalo: 58.93, 59.83, -113.87, -112.1
-Kumaon: 29.15, 30.05, 79.18, 80.22
+=====================================================================
+B. STUDY PATCHES (box = south, north, west, east)
+=====================================================================
+Nilgiris        tropical moist deciduous   11.1, 12.0, 76.0, 77.2         FIRMS file: India
+Kutai           tropical evergreen         -0.08, 0.82, 116.82, 117.72    FIRMS file: Indonesia
+Simlipal        tropical deciduous         21.38, 22.28, 85.85, 86.82     FIRMS file: India
+Blue Mountains  temperate                  -34.07, -33.17, 149.92, 151.0  FIRMS file: Australia
+Wood Buffalo    boreal / conifer           58.93, 59.83, -113.87, -112.1  FIRMS file: Canada
+Kumaon          Himalayan foothills        29.15, 30.05, 79.18, 80.22     FIRMS file: India
 
-Train 2012-2020, validate 2021-2022, test 2023-2025.
-Cross-biome scope: leave one patch out, train on the other five.
+Fire-season months per patch: Nilgiris Nov-Apr, Kutai Jun-Nov, Simlipal Jan-May,
+Kumaon Jan-Jun, Wood Buffalo Apr-Sep, Blue Mountains Aug-Mar.
+Years 2012-2025. Split: train 2012-2020, validation 2021-2022, test 2023-2025.
+Cross-biome test: leave one patch out, train on the other five.
+
+=====================================================================
+C. PREBUILT COPY ON THE TEAM MACHINE (no downloads needed)
+=====================================================================
+DEM, WorldCover, OSM roads and 2012-2025 weather for all six patches, plus Nilgiris
+FIRMS 2012-2016 and the MCD64A1 and Atlas clips, about 580 MB in total.
+Folder: `data/raw/` on Praneeth's machine (not in git).
+Upload as a private Kaggle dataset if you want to skip the downloads.
+
+=====================================================================
+D. CODE AND DOCS
+=====================================================================
+Code, tests, docs:  https://github.com/TeamAtharva/ootyhacks
+Docs bank:          https://github.com/TeamAtharva/ootyhacks-databank
