@@ -868,16 +868,19 @@ def synthetic_selftest(seed: int = SEED) -> dict:
     }
 
 
-def _train_rate_full(patch: str) -> tuple[float, dict]:
+def _train_rate_full(patch: str, processed_root: str | Path | None = None) -> tuple[float, dict]:
     """Compute the full (unsampled) training fire rate from the six-patch Parquet tables."""
     import pandas as pd
 
-    from app.data.dataset import OUT
-
+    if processed_root is not None:
+        root = Path(processed_root)
+    else:
+        from app.data.dataset import OUT
+        root = OUT
     total = 0
     positives = 0
     for year in TRAIN_YEARS:
-        path = OUT / patch / "days" / f"{year}.parquet"
+        path = root / patch / "days" / f"{year}.parquet"
         if not path.exists():
             raise InsufficientDataError(f"missing training table {path}")
         col = pd.read_parquet(path, columns=["fire"])
@@ -897,28 +900,33 @@ def run_patch(
     lag: int = 1,
     min_positives: int = DEFAULT_MIN_POSITIVES,
     target_coverages: Sequence[float] = DEFAULT_COVERAGES,
+    processed_root: str | Path | None = None,
 ) -> dict:
     """Measure calibration/conformal/support for one six-patch patch.
 
-    Requires ``FIRELINE_DATA/processed_patches``, LightGBM, rasterio and pyarrow. Calibrators and
-    conformal quantiles use validation years (split by day); test years are scored only.
+    Requires ``FIRELINE_DATA/processed_patches`` (or ``processed_root``), LightGBM, rasterio and pyarrow.
+    Calibrators and conformal quantiles use validation years (split by day); test years are scored only.
     """
-    from app.data.dataset import OUT
+    if processed_root is not None:
+        root = Path(processed_root)
+    else:
+        from app.data.dataset import OUT
+        root = OUT
     from app.risk import evaluate as risk_evaluate
     from app.risk import model as risk_model
     from app.risk import tables
 
-    days_dir = OUT / patch / "days"
+    days_dir = root / patch / "days"
     if not days_dir.exists() or not any(days_dir.glob("*.parquet")):
         raise InsufficientDataError(
             f"processed_patches table not found at {days_dir}; build with "
             f"`python -m app.data.dataset {patch}`"
         )
-    d = tables.splits(patch, lag=int(lag))
+    d = tables.splits(patch, lag=int(lag), root=root)
     # Use the same final ablation step and feature list as app/risk/evaluate.py.
     cols = list(risk_evaluate.LADDER.values())[-1]
     model = risk_model.fit(d["train"], d["val_s"], cols)
-    train_rate, train_counts = _train_rate_full(patch)
+    train_rate, train_counts = _train_rate_full(patch, root)
 
     val = d["val"]
     test = d["test"]
@@ -1064,6 +1072,7 @@ def build_report(
                 lag=int(lag),
                 min_positives=min_positives,
                 target_coverages=target_coverages,
+                processed_root=processed_root,
             )
         except InsufficientDataError as exc:
             reason = str(exc)

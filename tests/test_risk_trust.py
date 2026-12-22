@@ -1,5 +1,6 @@
 """Synthetic-fixture tests for app/risk/trust.py (no raw or processed data required)."""
 import json
+import re
 
 import numpy as np
 import pytest
@@ -11,6 +12,7 @@ from app.risk.trust import (
     SplitConformalInterval,
     SplitConformalSets,
     TrustLayer,
+    _train_rate_full,
     build_report,
     calibration_report,
     fit_platt,
@@ -300,6 +302,11 @@ def test_synthetic_selftest_is_labelled_and_complete():
     assert out["ood_probe"]["flagged_ood"] is True
     assert out["ood_probe"]["flagged_untrusted"] is True
     json.dumps(out, default=lambda o: float(o) if isinstance(o, np.floating) else int(o))
+
+
+def test_train_rate_full_honours_custom_processed_root(tmp_path):
+    with pytest.raises(InsufficientDataError, match=re.escape(str(tmp_path / "nilgiris"))):
+        _train_rate_full("nilgiris", tmp_path)
 
 
 def test_build_report_missing_data_is_explicit(tmp_path):

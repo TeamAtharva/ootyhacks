@@ -180,7 +180,7 @@ The older v1 greedy result (`157 of 1,693` vs `42` random) used a different pipe
 - `app/ps1`: PS1 cleaning, prior/assimilation, Stage A/B LightGBM, isotonic calibration, blind predictions, greedy crew, corruption test — runnable from `app/ps1/`; canonical outputs in `docs/ps1_blackout/outputs/` and reports in `docs/ps1_blackout/reports/`.
 - `docs/ps1_blackout/m1_cellular_automaton`: GPU ensemble, LOCO tuning, improvement sweeps, sanity tests — hand-run experiments; retained results in `RESULTS.md`.
 - `docs/ps1_blackout/m2_ml_blend`: boost features, blend v2 (LGBM+MLP+ET), CNN U-Net, CNN+blend rank-avg, augmentation, corruption tests — hand-run experiments; retained results in `RESULTS.md`.
-- Tests: `test_fwi.py`, `test_features.py`, `test_patches.py`, `test_spread.py`, `test_crew.py` — syntax valid; not executed (missing deps/data). `tests/test_risk_trust.py` (12 tests) runs on synthetic fixtures and passed on 22 Dec; `test_fwi.py`/`test_patches.py` also passed (6 tests), while `test_features.py`/`test_dataset.py` could not collect without `rasterio`.
+- Tests: `test_fwi.py`, `test_features.py`, `test_patches.py`, `test_spread.py`, `test_crew.py` — syntax valid; not executed (missing deps/data). `tests/test_risk_trust.py` (13 tests) runs on synthetic fixtures and passed on 22 Dec; `test_fwi.py`/`test_patches.py` also passed (6 tests), while `test_features.py`/`test_dataset.py` could not collect without `rasterio`.
 
 ## Mission 01 trust layer (#21): implemented, real-data measurement blocked (later 22 Dec 2026)
 
@@ -192,7 +192,7 @@ The older v1 greedy result (`157 of 1,693` vs `42` random) used a different pipe
 - Split-conformal binary prediction sets (`SplitConformalSets`) and absolute-residual probability intervals (`SplitConformalInterval`) at default target coverages 0.90 and 0.95, reporting realised coverage, coverage shortfall, set size/empty rate/both-class rate, mean interval width and fire-class inclusion separately.
 - `FeatureSupportDetector`: robust median/IQR scaled Euclidean distance fitted on training features with a 0.99-quantile threshold; `TrustLayer` combines OOD with low-support flags (fewer than 30 fit/conformal positives or `group_support=False`) into an explicit `untrusted` flag and uncertainty outputs.
 - `run_patch` / `python -m app.risk.trust`: splits validation days half/half into calibration-fit and conformal days (fixed seed), fits only on train/validation, scores test years 2023-2025 only; missing data/dependencies are recorded as explicit `insufficient_data` entries.
-- Tests: `python -m pytest tests/test_risk_trust.py -q` → **12 passed** on small synthetic fixtures without raw data.
+- Tests: `python -m pytest tests/test_risk_trust.py -q` → **13 passed** on small synthetic fixtures without raw data.
 
 **Real six-patch measurement: NOT RUN**
 - `human-facing/research/results/trust_nilgiris.json` has `status: "not_run_insufficient_data"` and `real_data_measured: false`. All six patches (nilgiris, kutai, simlipal, blue_mountains, wood_buffalo, kumaon) have explicit `insufficient_data` entries.

@@ -90,7 +90,7 @@ ootyhacks/                          # git repo root
 |-------|-------|------------------------------|------------------|
 | [#19](https://github.com/TeamAtharva/ootyhacks/issues/19) | Multi-biome data foundation | `app/data/dataset.py` (planned name in issue was `app/data/unified.py`) | **Partially implemented**: patch-aware six-patch builder; tests in `tests/test_dataset.py` (need `rasterio`) |
 | [#20](https://github.com/TeamAtharva/ootyhacks/issues/20) | Cross-biome transfer evaluation | `app/risk/evaluate.py`, `app/risk/transfer.py`, `app/risk/tables.py` (planned name was `app/risk/biome_eval.py`) | **Implemented & evaluated** on six patches; mixed results; see `FINDINGS.md` |
-| [#21](https://github.com/TeamAtharva/ootyhacks/issues/21) | Calibrated trust & uncertainty | `app/risk/trust.py`, `tests/test_risk_trust.py`, `human-facing/research/results/trust_nilgiris.json` | **Implemented & fixture-tested; real-data measurement blocked**: validation-only prior-shift + Platt calibration, reliability/ECE/Brier vs no-skill, split-conformal sets/intervals at 0.90/0.95, feature-distance OOD and low-support/`untrusted` flags. 12 tests pass on synthetic fixtures. Real six-patch measurement not run (`processed_patches` and `lightgbm`/`rasterio`/`pyarrow` absent here); report has explicit `insufficient_data` for all six patches |
+| [#21](https://github.com/TeamAtharva/ootyhacks/issues/21) | Calibrated trust & uncertainty | `app/risk/trust.py`, `tests/test_risk_trust.py`, `human-facing/research/results/trust_nilgiris.json` | **Implemented & fixture-tested; real-data measurement blocked**: validation-only prior-shift + Platt calibration, reliability/ECE/Brier vs no-skill, split-conformal sets/intervals at 0.90/0.95, feature-distance OOD and low-support/`untrusted` flags. 13 tests pass on synthetic fixtures. Real six-patch measurement not run (`processed_patches` and `lightgbm`/`rasterio`/`pyarrow` absent here); report has explicit `insufficient_data` for all six patches |
 | [#22](https://github.com/TeamAtharva/ootyhacks/issues/22) | Typed offline stage APIs | `app/api/main.py` | **Implemented & tested** (FastAPI; read-only; 4 endpoints + `/v1/stages` + `/v1/checkpoints`) |
 | [#23](https://github.com/TeamAtharva/ootyhacks/issues/23) | Grounded explanation evaluation | `eval/grounded/` planned | **Not built** |
 | [#18](https://github.com/TeamAtharva/ootyhacks/issues/18) | Satellite/CV evidence fusion | `app/ps1/mm/m5_image.py` (partial) | **Not built end to end**: M5 can read an image but its `"norm"` unit is dropped by cleaning; no satellite data used |
@@ -257,7 +257,7 @@ python -m app.risk.transfer
 python -m app.risk.trust                 # all six patches -> human-facing/research/results/trust_nilgiris.json
 ```
 
-**Tests:** `python -m pytest tests` (fixtures need no organizer data). In this checkout's environment, `tests/test_ps1_input.py`, `tests/test_ps1_tactical.py`, `tests/test_ui/test_map.py` passed; `tests/test_risk_trust.py` passed (12 tests, synthetic fixtures); tests requiring `torch`, `lightgbm`, `rasterio`, `ortools` or `fastapi` could not run or were skipped. See each component's `ARCHITECTURE.md`.
+**Tests:** `python -m pytest tests` (fixtures need no organizer data). In this checkout's environment, `tests/test_ps1_input.py`, `tests/test_ps1_tactical.py`, `tests/test_ui/test_map.py` passed; `tests/test_risk_trust.py` passed (13 tests, synthetic fixtures); tests requiring `torch`, `lightgbm`, `rasterio`, `ortools` or `fastapi` could not run or were skipped. See each component's `ARCHITECTURE.md`.
 
 ---
 

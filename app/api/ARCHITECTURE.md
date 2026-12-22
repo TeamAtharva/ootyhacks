@@ -15,7 +15,7 @@ Implemented and tested: a FastAPI service that serves the files written by `app/
 
 | Method and path | Response |
 |---|---|
-| `GET /v1/stages` | Availability of `state`, `forecast`, `crew-plan`, and `trust` (always `available=false`, note "not served: issue #21 is not built") |
+| `GET /v1/stages` | Availability of `state`, `forecast`, `crew-plan`, and `trust` (always `available=false`; the Mission 01 trust layer in `app/risk/trust.py` (#21) is not integrated into this PS1 API) |
 | `GET /v1/checkpoints` | Provenance for every scenario/cutoff in `run_info.json` |
 | `GET /v1/state/{scenario_id}/{cutoff_step}` | `provenance` + per-cell `cell_id`, `burning_now`, `affected_now` |
 | `GET /v1/forecast/{scenario_id}/{cutoff_step}` | `provenance` + per-cell `cell_id`, `new_affected_3`, `new_affected_6` |

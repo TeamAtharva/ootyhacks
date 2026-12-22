@@ -121,7 +121,7 @@ The six-patch LOBO result is mixed, not a uniform win: zero-shot transfer does n
 
 Implemented and fixture-tested, **not measured on real six-patch data in this checkout**:
 
-- `python -m pytest tests/test_risk_trust.py -q` → **12 passed** on synthetic fixtures (no raw data).
+- `python -m pytest tests/test_risk_trust.py -q` → **13 passed** on synthetic fixtures (no raw data).
 - `python -m app.risk.trust` wrote `human-facing/research/results/trust_nilgiris.json` with `status: "not_run_insufficient_data"` and `real_data_measured: false`. All six patches have explicit `insufficient_data` entries because `FIRELINE_DATA/processed_patches/{patch}/days` is absent (default `~/fireline-data`; the local git-ignored checkout has raw patch files only) and `lightgbm`, `rasterio`, `pyarrow` are not installed here.
 - The report includes a `synthetic_fixture_selftest` block explicitly labelled `evidence: "synthetic_fixture_not_real_data"` and a warning. For the deterministic synthetic fixture (4,000 train / 4,000 validation-fit / 4,000 validation-conformal / 6,000 test rows): Platt ECE 0.00510, Brier skill 0.0525 vs prior-shift ECE 0.00596, Brier skill 0.0493; conformal binary set coverage at target 0.90 was 0.8957 (shortfall 0.0043, meeting target `false`) and at target 0.95 was 0.9525 (`true`), with fire-class inclusion 0.0 at both targets because the 2% synthetic base rate is below alpha; the far OOD probe was flagged (`distance 5.97 > threshold 1.45`). **These are synthetic mechanics checks, not real wildfire results.**
 - No real calibration or coverage number is reported for Nilgiris or any other patch until the six-patch tables and dependencies are available; pre-existing `risk_nilgiris.json` / `risk_transfer.json` numbers above are unchanged.
@@ -132,7 +132,7 @@ Nilgiris 4,837,824 wildland cell-days, 1,409 fires; recent-fire features raised 
 ## Verification
 
 - `python -m compileall -q app` passed in this audit.
-- `python -m pytest tests/test_risk_trust.py -q` → **12 passed** in 2.75s (22 Dec 2026, #21).
+- `python -m pytest tests/test_risk_trust.py -q` → **13 passed** in 2.75s (22 Dec 2026, #21).
 - `python -m pytest tests/test_fwi.py tests/test_patches.py -q` → **6 passed**; these do not require raw data.
 - `python -m pytest tests/test_features.py tests/test_dataset.py -q` failed at collection in this environment because `rasterio` is not installed (both test modules import `app.data.grid`/`app.data.dataset`).
 - `python -m app.risk.model` / `evaluate.py` / `transfer.py` / `trust.py` real-data mode need `lightgbm`, `rasterio` (data build), `pyarrow`, processed Parquet data and raw files; not available in this environment. `trust.py` synthetic tests and `python -m app.risk.trust` report generation do run here.

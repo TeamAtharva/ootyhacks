@@ -118,7 +118,7 @@ def create_app(run_dir=None) -> FastAPI:
         ready = all((folder / f).is_file() for f in FILES)
         note = "from the replay run" if ready else "run app/ps1/replay.py first"
         return [Stage(name=n, available=ready, note=note) for n in ("state", "forecast", "crew-plan")] + [
-            Stage(name="trust", available=False, note="not served: issue #21 is not built")]
+            Stage(name="trust", available=False, note="not served: Mission 01 trust layer (#21) is not integrated into this PS1 API")]
 
     @app.get("/v1/checkpoints", response_model=list[Provenance])
     def checkpoints():

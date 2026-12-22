@@ -2,7 +2,7 @@
 
 This directory is the **submission-facing documentation set** for the repository. It covers the Mission 01 "The Fireline" prototype and the PS1 "The Blackout" work. Internal planning, event material, dataset source inventories and received-file snapshots live under [`../human-facing/`](../human-facing/README.md).
 
-Status snapshot: 22 December 2026 (commits through `3f2b558`). Several documents were written at different points in the project. Read the scope and date note below before combining numbers from different files.
+Status snapshot: 22 December 2026 (including the #21 Mission 01 trust layer update after `3f2b558`). Several documents were written at different points in the project. Read the scope and date note below before combining numbers from different files.
 
 ## Scope and date note
 

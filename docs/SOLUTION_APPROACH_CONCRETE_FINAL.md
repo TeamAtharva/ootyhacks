@@ -89,14 +89,14 @@ The full model's PR-AUC is 0.0163, 54 times its base rate of 0.0003. The biggest
 
 **Limits we state openly.** Labels are detections, not ignitions. The recent-fires feature means the model partly learns "where fire was just seen". The transfer test covers four Indian regions. The other five patches have not been through it yet (`TODO: confirm`).
 
-## 6. Stage 2: Trust layer (planned)
+## 6. Stage 2: Trust layer (implemented; real-data measurement blocked)
 
-The risk ranker orders cells well, but its raw scores are not probabilities. We plan two steps, each cheap.
+The risk ranker orders cells well, but its raw scores are not probabilities. The implemented code in `app/risk/trust.py` does two steps:
 
-1. **Prior-shift calibration**: undo the 1:30 negative sampling so a score is a real daily fire probability (isotonic fitted on the 2021-22 validation years failed, because that period burned 3x less than training). We report a reliability curve before and after.
-2. **Split-conformal intervals** with a 90% coverage target, computed per region, so the interface can say "the true rate for this cell lies in this range, with the stated coverage". We check the realised coverage on the test years and report it even if it falls short.
+1. **Prior-shift / Platt calibration**: undo the 1:30 negative sampling so a score is a real daily fire probability (isotonic fitted on the 2021-22 validation years failed, because that period burned 3x less than training), and compare with smooth Platt/logit scaling fitted on validation rows only. We report a reliability curve before and after.
+2. **Split-conformal sets and intervals** at target coverages 0.90 and 0.95, fitted on a validation conformal split, so the interface can say "the true rate for this cell lies in this range, with the stated coverage". We check the realised coverage on the test years and report it even if it falls short.
 
-This stage answers research question RQ5. Until it is built and measured we do not claim calibrated probabilities.
+This stage answers research question RQ5. It is fixture-tested only so far: `human-facing/research/results/trust_nilgiris.json` records `status: not_run_insufficient_data` for all six patches because `FIRELINE_DATA/processed_patches` is absent and `lightgbm`/`rasterio`/`pyarrow` are missing in the audit environment. Until it is measured on real held-out data we do not claim calibrated probabilities or coverage.
 
 ## 7. Stage 3: Spread scenario (built, negative result)
 
@@ -155,7 +155,7 @@ Greedy on the risk map is best. The CVaR gain appears only in sample (75.6 again
 
 Done: data and grid, risk ranker, transfer test, spread and crew experiments, the submission documents. Remaining, in order:
 
-1. Trust layer (stage 2): prior-shift calibration, then conformal coverage.
+1. Trust layer (stage 2): prior-shift/Platt calibration and conformal coverage (code in `app/risk/trust.py`; real-data measurement blocked here).
 2. Agent and interface (stage 5) with the recorded-output fallback.
 3. Burned-area cross-check and the six-patch transfer re-run, if time allows. These must not block the demonstration.
 4. Package the repository, results, and disclosure.

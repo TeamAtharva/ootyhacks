@@ -42,6 +42,8 @@ All dates are commit dates from the local Git history (2026). "Implemented" mean
 | `c96c46e` | 2026-12-22 | Add Blackout multi-model, robustness and router experiments as labelled records | Added `app/ps1/mm/` detector/router/registry/M5 reader, `predict.py`, `predict_blind3.py`, `blind_predictions_v3.csv`, seed/robustness/router-weight logs and scripts; fixed m2 script paths |
 | `9085616` | 2026-12-22 | Update docs with organizer answers, stricter burned-area result and planning records | Added `ORGANIZER_QUESTIONS.md`, `FINAL_WORKFLOW_PLAN.md`, `PS1_PIPELINE_MAP.txt`, `MISSION.md`; updated status docs, PS1 results, FINDINGS/LIMITATIONS/DATASET_INFO and disclosure |
 | `3f2b558` | 2026-12-22 | Add summary of work for the team | Added `SUMMARYOFWORK.TXT` (team-facing summary and known problems) |
+| `d203156` | 2026-12-22 | Add Mission 01 risk trust layer with synthetic-fixture tests | Added `app/risk/trust.py` (prior-shift + Platt calibration, conformal sets/intervals, OOD/low-support flags, report CLI) and `tests/test_risk_trust.py` (12 tests at this commit; 13 after the later audit fix); tests pass on synthetic fixtures, real-data report is blocked |
+| `532adfa` | 2026-12-22 | Document Mission 01 trust layer and blocked real-data measurement | Added `human-facing/research/results/trust_nilgiris.json` (`not_run_insufficient_data`, synthetic selftest labelled non-evidence) and updated findings, limitations, status and onboarding docs |
 
 ## 2. Architecture variants
 
