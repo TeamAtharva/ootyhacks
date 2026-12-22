@@ -15,7 +15,7 @@ Read next: [`FINAL_WORKFLOW_PLAN.md`](FINAL_WORKFLOW_PLAN.md), [`ORGANIZER_QUEST
 | `pipeline/` | Backup of core v1 code: `clean.py`, `stages.py`, `prior.py`, `pipeline.py` (LightGBM + isotonic, leave-one-cutoff-out), `crew.py`, `robust.py`, `baseline.py`, `run_cal.py`, `try_assim.py`, `predict_blind.py`, `predict_blind2.py` (blend v2 blind predictions) |
 | `m1_cellular_automaton/` | M1 fire-spread simulator tests, tuning, improvements and [`RESULTS.md`](m1_cellular_automaton/RESULTS.md); see [`ARCHITECTURE.md`](m1_cellular_automaton/ARCHITECTURE.md) |
 | `m2_ml_blend/` | M2 experiments: LightGBM + MLP + ExtraTrees blend (`m2_blend.py`), boost features (`m2_boost.py`), U-Net CNN (`m2_cnn.py`, `m2_cnn_aug.py`), CNN+blend (`m2_cnn_blend.py`), corruption tests (`m2_robust.py`, `m2_robust_final.py`), seed spread and router weight sweeps, [`RESULTS.md`](m2_ml_blend/RESULTS.md); see [`ARCHITECTURE.md`](m2_ml_blend/ARCHITECTURE.md) |
-| `outputs/` | Predictions and result tables: `blind_predictions.csv` (v1), `blind_predictions_v2.csv`, `cal01_*.csv`, `crew_results.csv`, `crew_policies.json` (current crew policies on physics-only and saved-model forecasts), `robust_results.csv`. The v3 blind predictions (blend v2 + 30% augmented CNN) are at `app/ps1/blind_predictions_v3.csv`. |
+| `outputs/` | Predictions and result tables: `blind_predictions.csv` (v1), `blind_predictions_v2.csv`, `cal01_*.csv`, `crew_results.csv`, `crew_policies.json` (CAL01 crew policies on physics-only and saved-model forecasts), `crew_policies_synthetic.json` (held-out synthetic fires SYN006-009, synthetic only), `robust_results.csv`. The v3 blind predictions (blend v2 + 30% augmented CNN) are at `app/ps1/blind_predictions_v3.csv`. |
 | `logs/` | Raw run logs (cleaning, blind v1/v2/v3, crew, corruption v1/v2/final levels 1 and 2, CNN runs, seed spread) |
 
 Component architecture records: [`../../app/ps1/ARCHITECTURE.md`](../../app/ps1/ARCHITECTURE.md), [`../../app/ps1/mm/ARCHITECTURE.md`](../../app/ps1/mm/ARCHITECTURE.md), [`../../app/api/ARCHITECTURE.md`](../../app/api/ARCHITECTURE.md), [`../../app/ui/ARCHITECTURE.md`](../../app/ui/ARCHITECTURE.md), [`../../app/crew/ARCHITECTURE.md`](../../app/crew/ARCHITECTURE.md), [`m1_cellular_automaton/ARCHITECTURE.md`](m1_cellular_automaton/ARCHITECTURE.md), [`m2_ml_blend/ARCHITECTURE.md`](m2_ml_blend/ARCHITECTURE.md). Commit history is in [`../ARCHITECTURE_HISTORY.md`](../ARCHITECTURE_HISTORY.md).
@@ -73,7 +73,7 @@ Command: `python app/ps1/forecast_eval.py --data data/ps1 --train 6 --test 4 --o
 | Brier, physics fallback | .0446 | .1742 | .0147 | .0426 |
 | Brier, always predict base rate | .0207 | .0613 | .0074 | .0160 |
 
-Tests after the code change: `python -m pytest tests -q -p no:cacheprovider --ignore=tests/test_crew.py` gave `88 passed, 1 skipped` in this checkout (`tests/test_api/test_api.py` skips when `fastapi` is missing). `python -m pytest tests/test_crew.py -q -p no:cacheprovider` did not run: `ModuleNotFoundError: No module named 'ortools'`.
+Tests after the code change: `python -m pytest tests -q -p no:cacheprovider` gave `99 passed, 4 warnings in 76.42s` after installing `ortools` and `fastapi` here (`tests/test_ps1_tactical.py` is 15 passed).
 
 Brier score: mean squared error of the probability, lower is better. SYN006 barely caught fire (no burning or new-fire cells, 5 affected rows), so PR-AUC for burning and new fire averages only 3 fires.
 
@@ -117,6 +117,21 @@ Saved-model forecasts (`forecast.predict_snapshot`, Blend + 30% CNN; **in-sample
 
 The uncertainty-aware CVaR policy does **not** beat Adaptive on either forecast source (121 vs 125 physics; 211 vs 219 saved model), although it beats Random, Nearest and Greedy. Keep this as a negative result; it matches the Mission 01 CVaR crew result.
 
+### Held-out synthetic-fire crew check (synthetic only)
+
+Command: `python app/ps1/tactical.py --data data/ps1 --synthetic 4 --out docs/ps1_blackout/outputs/crew_policies_synthetic.json`. Weights are the saved CAL01 weights, not retrained. The four fires are SYN006-009, the same held-out synthetic test fires as `forecast_eval.py`; SYN006 had no new affected cells, so the 1,273 truth cells come from SYN007-009. This is a synthetic-only sanity check, not real-fire evidence; travel/capacity/cooldown/window rules are still assumptions and plans are advice only.
+
+| Policy | Physics-only trips / cells reached (10-seed mean) | Saved-model trips / cells reached (10-seed mean) |
+|---|---|---|
+| No action | 0 / 0 | 0 / 0 |
+| Random | 92 / 22.6 (8-44) | 100 / 34.3 (20-45) |
+| Nearest first | 92 / 40 | 100 / 32 |
+| Greedy on first forecast | 65 / 52 | 70 / 56 |
+| Adaptive, replans each checkpoint | 92 / 30 | 100 / 16 |
+| CVaR, 200 futures | 92 / 27.9 (23-33) | 100 / 16.1 (8-21) |
+
+On unseen synthetic fires Greedy leads (52 physics / 56 saved model), while Adaptive and CVaR are much lower; CVaR does not beat Adaptive or Greedy. Crew reach stays low (<5% of synthetic new-affected cells), reinforcing that the planner is not yet shown to generalise to a second fire.
+
 ## Caveats (read before quoting)
 
 - One fire, parameters tuned on it, no true test set: numbers are optimistic.
@@ -124,11 +139,11 @@ The uncertainty-aware CVaR policy does **not** beat Adaptive on either forecast 
 - Blind predicted new-affected totals run 5-35% high versus CAL01 truth; blind truth is unavailable.
 - The CNN is not in `blind_predictions_v2.csv` (v2 is the blend without CNN). The CNN is included in `app/ps1/blind_predictions_v3.csv` and in the saved weights used by `replay.py`.
 - Scoring metric: `TODO: confirm`. Other organizer answers (deadline 24 Dec, no fixed format, own crew logic allowed, offline core): [ORGANIZER_QUESTIONS.md](ORGANIZER_QUESTIONS.md).
-- The organizers allow our own crew logic; the travel/arrival/capacity/cooldown/window rules in `app/ps1/tactical.py` remain our assumptions, and crew plans are advice only. The CVaR policy samples 200 independent Bernoulli futures per checkpoint (alpha 0.9, risk weight 0.5), also an assumption, and did not beat Adaptive on CAL01.
+- The organizers allow our own crew logic; the travel/arrival/capacity/cooldown/window rules in `app/ps1/tactical.py` remain our assumptions, and crew plans are advice only. The CVaR policy samples 200 independent Bernoulli futures per checkpoint (alpha 0.9, risk weight 0.5), also an assumption, and did not beat Adaptive on CAL01 or Greedy on held-out synthetic fires.
 - Not comparable to published wildfire papers (different scale and task).
 - The multi-model detector/router in `app/ps1/mm/` is an experiment. `replay.py` does not use it; `mm/plugins.py::m2_blend_cnn` looks up `app/ps1/blind_predictions_v3.csv`. M5 writes `fraction`, so image readings pass cleaning; `replay.py` takes no image files and no image input is scored.
-- Synthetic unseen-fire evaluation (22 Dec): measured on 6 training and 4 test fires generated by our simulator (`synthetic_scores.json`); SYN006 had almost no fire, so 3 test fires carry the PR-AUC. Synthetic results are not real-fire evidence and do not replace the CAL01 numbers.
-- Test verification: an earlier 22 Dec audit environment run gave 22 passed, 1 skipped with `torch`, `lightgbm`, `rasterio`, `ortools` or `fastapi` missing. Later on 22 Dec with `lightgbm`/`torch`/`rasterio`/`pyarrow` installed here, `tests/test_ps1_tactical.py` gave 14 passed, `tests/test_features.py tests/test_dataset.py` gave 7 passed, and `tests/test_ps1_input.py tests/test_ps1_tactical.py tests/test_ui/test_map.py tests/test_ps1_forecast.py` gave 41 passed; full-suite collection is still blocked by `ortools` (`test_crew.py`) and `fastapi` (`test_api/test_api.py`). The team reports a fresh-copy offline run with no GPU and no internet; not independently re-run in this audit.
+- Synthetic unseen-fire evaluation (22 Dec): measured on 6 training and 4 test fires generated by our simulator (`synthetic_scores.json`); SYN006 had almost no fire, so 3 test fires carry the PR-AUC. Synthetic crew policies use the same SYN006-009 fires (`crew_policies_synthetic.json`) and are synthetic only. Synthetic results are not real-fire evidence and do not replace the CAL01 numbers.
+- Test verification: an earlier 22 Dec audit environment run gave 22 passed, 1 skipped with dependencies missing. After installing all root requirements here on 22 Dec, `python -m pytest tests -q -p no:cacheprovider` gave **99 passed** (76.42s, 4 warnings) and `tests/test_ps1_tactical.py` **15 passed**. The team reports a fresh-copy offline run with no GPU and no internet; not independently re-run in this audit.
 
 ## Rules
 

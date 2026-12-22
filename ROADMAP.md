@@ -14,7 +14,7 @@ python app/ps1/replay.py --data data/ps1 --out out
 
 It reads any organizer-style folder through the adapter, predicts with saved weights (`app/ps1/weights/`), falls back to physics with a visible label, applies output constraints, and writes forecasts, crew plan and run info. Remaining risks before submission:
 
-1. **Verify the full test suite and a clean offline run** in a fresh environment with all packages from `requirements.txt`; in the current environment `tests/test_ps1_tactical.py` gave 14 passed, `tests/test_risk_trust.py tests/test_fwi.py tests/test_patches.py` gave 22 passed and `tests/test_features.py tests/test_dataset.py` gave 7 passed after installing `lightgbm`/`torch`/`rasterio`/`pyarrow`, while `ortools` and `fastapi` are still missing, blocking `test_crew.py` and `test_api/test_api.py`.
+1. **Verify the full test suite and a clean offline run** in a fresh environment with all packages from `requirements.txt`; in this environment after installing `lightgbm`/`torch`/`rasterio`/`pyarrow`/`ortools`/`fastapi`, full `python -m pytest tests -q -p no:cacheprovider` gave **99 passed** (76.42s, 4 warnings). A fresh-clone offline run is still externally reported, not independently re-run here.
 2. **Confirm the scoring metric and whether the known ignition cell may be used for blind scenarios** with the organizers. Deadline is answered: **24 December 2026**. See `docs/ps1_blackout/ORGANIZER_QUESTIONS.md`.
 3. **M5 image input:** unit fix done (M5 writes `fraction`, so image readings pass cleaning; `replay.py` takes no image files and no image input is scored). Wire it into `replay.py` only if image input will be shown.
 4. **Decide the role of `app/ps1/mm/` router**: wire it into `replay.py`, or stop presenting it as live. Its `m2_blend_cnn` plugin currently looks up stored rows in `blind_predictions_v3.csv`.
@@ -23,9 +23,9 @@ It reads any organizer-style folder through the adapter, predicts with saved wei
 ## Next evidence work (in the order recorded in `SUMMARYOFWORK.TXT`)
 
 1. **Unseen-fire evidence** - the synthetic score is measured on synthetic fires only (22 Dec), see docs/ps1_blackout/README.md. Still missing: truth from a second real fire.
-2. **Crew re-score and improvement** - re-scored on CAL01 with physics-only and saved-model forecasts (`docs/ps1_blackout/outputs/crew_policies.json`). Adaptive reaches 125/1,693 (~7%) physics-only and 219 (~13%) saved-model (in-sample; weights trained/tuned on CAL01). New uncertainty-aware CVaR policy (200 sampled Bernoulli futures) reached 120.8 and 210.6, losing to Adaptive; keep as negative result. Remaining: validate on an unseen fire, not CAL01.
+2. **Crew re-score and improvement** - re-scored on CAL01 (`docs/ps1_blackout/outputs/crew_policies.json`) and on held-out synthetic fires SYN006-009 (`crew_policies_synthetic.json`, synthetic only, 1,273 truth cells). CAL01 Adaptive reaches 125/1,693 (~7%) physics-only and 219 (~13%) saved-model (in-sample); CVaR reaches 120.8/210.6 and loses to Adaptive. On synthetic fires Greedy leads (52 physics / 56 saved-model), Adaptive reaches 30/16 and CVaR 27.9/16.1; keep these negative results. Remaining: truth from a second real fire.
 3. **Connect router or remove it from the pitch** — see item 4 above.
-4. **Clean-install test** on another machine; `tests/test_crew.py` needs `ortools`.
+4. **Clean-install test** on another machine; full `python -m pytest tests -q` now passes locally (**99 passed**).
 5. **Get the bonus mission text** (not held, per `SUMMARYOFWORK.TXT`) and check its requirements.
 6. **Test more damaged inputs** through the adapter/replay (renamed columns, units, missing files, smaller grids are covered by fixtures; more corruption scenarios remain).
 

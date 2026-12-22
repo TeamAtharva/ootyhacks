@@ -156,6 +156,19 @@ def test_cvar_and_compare_are_deterministic_for_a_fixed_seed():
     assert a == b
 
 
+def test_summarise_fire_seeds_aggregates_total_cells_and_trips():
+    per_seed = {name: ([0, 0], [0, 0]) for name in T.POLICIES}
+    per_seed["Random"] = ([10, 12], [20, 26])
+    per_seed["CVaR"] = ([8, 9], [17, 21])
+    got = T._summarise_fire_seeds(per_seed, [0, 1])
+    assert got["No Action"]["cells_reached_mean"] == 0
+    assert got["Random"]["seed_0"] == {"seed": 0, "dispatches": 10, "cells_reached": 20}
+    assert got["Random"]["cells_reached_mean"] == 23.0
+    assert got["Random"]["cells_reached_min"] == 20 and got["Random"]["cells_reached_max"] == 26
+    assert got["CVaR"]["dispatches_mean"] == 8.5
+    assert [r["seed"] for r in got["CVaR"]["by_seed"]] == [0, 1]
+
+
 def test_equal_budget_bound_and_matched_seed_report():
     res = pd.concat([units(), units(unit_id="U2", start_cell="C2048")])
     f = pd.concat([fire_at(*range(2000, 2040), step=6), fire_at(*range(2000, 2040), step=12)])

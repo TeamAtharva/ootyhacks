@@ -243,6 +243,20 @@ Output: docs/ps1_blackout/outputs/crew_policies.json, command:
 An older run shows 157 of 1,693 against 42 for random. It used a different
 pipeline. Quote the table above, not that number.
 
+Held-out synthetic fires SYN006-009 (synthetic only; 1,273 truth cells; same
+budget and seeds; command:
+python app/ps1/tactical.py --data data/ps1 --synthetic 4 --out docs/ps1_blackout/outputs/crew_policies_synthetic.json):
+Policy                               Physics (mean)    Saved model (mean)
+No action                            0                 0
+Random                               22.6 (8-44)       34.3 (20-45)
+Nearest first                        40                32
+Greedy on the first forecast only    52                56
+Adaptive, re-plans each checkpoint   30                16
+CVaR, 200 sampled futures            27.9 (23-33)      16.1 (8-21)
+SYN006 had no new affected cells. Greedy leads on unseen synthetic fires;
+Adaptive and CVaR are much lower. Reach stays below 5%, and this is synthetic
+evidence only (same simulator/terrain; saved weights trained on CAL01).
+
 --------------------------------------------------------------------------------
 7. THINGS WE TRIED THAT DID NOT HELP
 --------------------------------------------------------------------------------
@@ -253,6 +267,8 @@ pipeline. Quote the table above, not that number.
 - CNN augmentation: no clear gain over the plain CNN mix.
 - PS1 CVaR crew policy: tried on CAL01 with 200 sampled fire futures; did not
   beat Adaptive (120.8 vs 125 physics; 210.6 vs 219 saved model in-sample).
+  On held-out synthetic fires Greedy led (52/56), Adaptive 30/16 and CVaR
+  27.9/16.1.
 
 --------------------------------------------------------------------------------
 8. THE EARLIER ENTRY, "THE FIRELINE"  (separate; The Blackout does not use it)
@@ -288,10 +304,11 @@ Not finished
    see docs/ps1_blackout/README.md).
  - Router connected to the replay.
  - Image input working end to end.
- - Crew score on an unseen fire (CAL01 saved-model crew score is in-sample; CVaR did not beat Adaptive on CAL01).
+ - Crew score on a second real fire (CAL01 saved-model crew score is in-sample;
+   held-out synthetic fires measured 22 Dec, Greedy led and CVaR did not win).
  - Clean install of the packages on a new machine (not tested).
- - One test file (tests/test_crew.py) not run: the ortools package is missing on
-   the build laptop.
+ - No test file is blocked here now: full `python -m pytest tests -q` gave 99 passed
+   after ortools/fastapi were installed on the build machine.
  - Bonus mission: we do not have its text.
 
 --------------------------------------------------------------------------------
@@ -353,9 +370,9 @@ Unseen-fire evaluation   YES       Synthetic fires measured 22 Dec; add a second
                                   Judges score predictive accuracy.
 Router                   YES       Connect it to replay, or stop presenting it.
 Image reader (M5)        PARTIAL   Passes cleaning; not wired into replay.
-Crew planner             YES       Re-scored on CAL01 (physics-only and saved-model
-                                  in-sample); CVaR lost to Adaptive; validate on
-                                  an unseen fire.
+Crew planner             YES       Re-scored on CAL01 and held-out synthetic
+                                  fires; CVaR lost to Adaptive/Greedy; validate
+                                  on a second real fire.
 Data handling            YES       Test more damaged inputs.
 Demo                     YES       Rehearse offline on a clean machine.
 Docs                     YES       README still leads with the old entry.

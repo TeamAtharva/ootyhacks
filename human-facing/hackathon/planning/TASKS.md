@@ -19,7 +19,7 @@
 - [x] Team summary (`SUMMARYOFWORK.TXT`) and component architecture records for API/UI/mm
 - [x] Mission 01 trust layer (#21) code + real per-patch report: `app/risk/trust.py` with validation-only prior-shift + Platt/logit calibration, reliability/ECE/Brier vs no-skill, split-conformal sets/interval at 0.90/0.95, robust feature-distance OOD and low-support/`untrusted` flags, trusted/untrusted coverage for both calibrators, CLI report (multi-patch default `trust_report.json`, single-patch `trust_{patch}.json`), `tests/test_risk_trust.py` (**16 passed** on synthetic fixtures); downloaded 56 FIRMS VIIRS-SNPP country files (2012-2025; 2011 HTTP 404), built all six processed tables under git-ignored `data/processed_patches`, and ran `python -m app.risk.trust` / `nilgiris`. `results/trust_report.json` is `status: partial`, `real_data_measured: true`: nilgiris, kutai, simlipal, blue_mountains, kumaon measured; wood_buffalo `insufficient_data` (no validation calibration-fit positives); `results/trust_nilgiris.json` `measured`. Real coverage shortfalls, 0.0 fire-class inclusion and blue_mountains 100% low-support/untrusted reported honestly; plus labelled non-evidence synthetic selftest — 22 Dec
 - [x] Maintained `ONBOARDING.md`, `ISSUE_STATUS.md`, `ISSUE_WORKFLOW.md`, `ROADMAP.md` as current references
-- [x] PS1 crew policies (#2) re-scored on CAL01 with physics-only and saved-model forecasts (`docs/ps1_blackout/outputs/crew_policies.json`, command `python app/ps1/tactical.py --data data/ps1 --out docs/ps1_blackout/outputs/crew_policies.json`); added uncertainty-aware CVaR policy (200 sampled Bernoulli futures, alpha 0.9, risk weight 0.5), matched-seed evaluation, 14 tactical tests; CVaR loses to Adaptive (120.8 vs 125 physics; 210.6 vs 219 saved-model in-sample) — negative result kept — 22 Dec
+- [x] PS1 crew policies (#2) re-scored on CAL01 with physics-only and saved-model forecasts (`crew_policies.json`) and on held-out synthetic fires SYN006-009 (`crew_policies_synthetic.json`); added uncertainty-aware CVaR policy (200 sampled Bernoulli futures, alpha 0.9, risk weight 0.5), matched-seed evaluation, `evaluate_synthetic_fires` CLI, 15 tactical tests; CVaR loses to Adaptive on CAL01, Greedy leads on synthetic fires (negative results kept) - 22 Dec
 
 ## Now
 - [ ] Data for all four regions
@@ -55,9 +55,9 @@
 - [x] Transparent 2D map and model evidence panel ([#17](https://github.com/TeamAtharva/ootyhacks/issues/17)) — offline HTML map in `app/ui/build_map.py`, tested
 - [x] Unseen synthetic-fire score measured 22 Dec (`docs/ps1_blackout/synthetic_scores.json`)
 - [ ] Decide whether to connect `app/ps1/mm/` router to replay or remove it from the pitch
-- [x] Re-score crew planner on CAL01 with physics-only and saved-model forecasts (#2) — `docs/ps1_blackout/outputs/crew_policies.json`: Adaptive 125/1,693 (~7%) physics-only, 219 (~13%) saved-model in-sample; new CVaR policy 120.8/210.6 loses to Adaptive (negative result kept). Remaining: unseen-fire validation
+- [x] Re-score crew planner on CAL01 and held-out synthetic fires (#2) — `docs/ps1_blackout/outputs/crew_policies.json` and `crew_policies_synthetic.json`: CAL01 Adaptive 125/1,693 (~7%) physics-only, 219 (~13%) saved-model in-sample; CVaR 120.8/210.6 loses to Adaptive; synthetic SYN006-009 (1,273 truth cells) Greedy leads 52/56, Adaptive 30/16, CVaR 27.9/16.1 (negative results kept). Remaining: second real fire
 - [x] Fix M5 image unit handling and test one image through detector and cleaning
-- [ ] Clean-install test on another machine (`tests/test_crew.py` needs `ortools`; `tests/test_api` needs `fastapi`; `torch`/`lightgbm`/`rasterio`/`pyarrow` installed here)
+- [ ] Clean-install test on another machine (full `python -m pytest tests -q` now passes locally: 99 passed after installing all requirements including `ortools` and `fastapi`)
 - [x] Data cards, findings, limitations, disclosure updated through 22 Dec
 - [ ] Demo practice and final offline rehearsal
 - [x] Consolidated project and data-pipeline references: `../../PROJECT_OVERVIEW.md` and `../../DATA_AND_PIPELINE.md` (20 Dec)

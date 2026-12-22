@@ -211,6 +211,141 @@ def evaluate_policies(forecasts, truth, resources, seeds=range(10)):
     return out
 
 
+def _summarise_fire_seeds(per_seed, seeds):
+    """Summarise {policy: [(dispatches, cells_reached), ...]} over seeds and fires."""
+    out = {}
+    for name in POLICIES:
+        rows = [{"seed": int(seed), "dispatches": int(d), "cells_reached": int(c)}
+                for seed, d, c in zip(seeds, *per_seed[name])]
+        reached = [r["cells_reached"] for r in rows]
+        trips = [r["dispatches"] for r in rows]
+        out[name] = {
+            "by_seed": rows,
+            "seed_0": rows[0] if rows else None,
+            "cells_reached_mean": float(np.mean(reached)) if reached else 0.0,
+            "cells_reached_min": int(min(reached)) if reached else 0,
+            "cells_reached_max": int(max(reached)) if reached else 0,
+            "dispatches_mean": float(np.mean(trips)) if trips else 0.0,
+            "dispatches_min": int(min(trips)) if trips else 0,
+            "dispatches_max": int(max(trips)) if trips else 0,
+        }
+    return out
+
+
+def evaluate_synthetic_fires(data_dir, n_fires=4, seed=0, seeds=range(10), tables=None, weights_dir=None):
+    """Generate held-out synthetic fires from ``historical_transitions`` and score every crew policy.
+
+    Synthetic fires use the simulator in ``synthetic.py`` (same terrain/weather bank and a spread rule
+    fitted on held-out historical transitions).  They are not real-fire evidence; they give an unseen-fire
+    sanity check for the crew planner and the saved forecast model, separate from CAL01.
+    """
+    from pathlib import Path
+
+    import clean
+    import features
+    import forecast as FC
+    import replay
+    import synthetic
+    import train
+
+    clean.DATA = Path(data_dir)
+    tables = dict(tables or clean.read_tables(data_dir))
+    history = tables["historical_transitions"]
+    ids = sorted(history.scenario_id.unique())
+    rule = synthetic.fit_spread_rule(history, ids[::5])
+    # Same held-out synthetic test fires as `forecast_eval.py --train 6 --test 4`.
+    fire_ids = list(range(6, 6 + int(n_fires)))
+    fire_names = [f"SYN{i:03d}" for i in fire_ids]
+    rows = []
+    for i, name in zip(fire_ids, fire_names):
+        synthetic.add_fire(tables, rows, rule, name, 1000 * int(seed) + i, synthetic.CUTOFFS)
+    truth = pd.concat(rows, ignore_index=True)
+    truth_by_fire = {n: truth[truth.scenario_id == n] for n in fire_names}
+    resources = tables["resources"]
+    seed_list = list(seeds)
+    steps = list(synthetic.CUTOFFS)
+    snaps = {n: {c: clean.build_snapshot(tables, n, int(c)) for c in steps} for n in fire_names}
+    ign = features.fit_ignition(history)
+
+    def predictions(predict_one):
+        return {n: pd.concat([predict_one(snaps[n][int(c)]) for c in steps], ignore_index=True)
+                for n in fire_names}
+
+    sources = {}
+    physics = predictions(lambda s: replay.physics_forecast(s, ign))
+    sources["physics_only"] = {
+        "status": "ok",
+        "description": "replay.physics_forecast on synthetic fires (no learned weights)",
+        "forecasts": physics,
+    }
+    try:
+        bundle = train.load(Path(weights_dir) if weights_dir else train.WEIGHTS_DIR)
+        saved = predictions(lambda s: FC.predict_snapshot(s, bundle))
+        sources["saved_model"] = {
+            "status": "ok",
+            "description": "forecast.predict_snapshot with saved weights in app/ps1/weights (Blend + 30% CNN)",
+            "forecasts": saved,
+        }
+    except Exception as e:
+        sources["saved_model"] = {"status": "unavailable", "error": f"{type(e).__name__}: {e}"}
+
+    result = {
+        "scenario": "SYNTHETIC",
+        "synthetic": True,
+        "date": __import__("datetime").date.today().isoformat(),
+        "command": ("python app/ps1/tactical.py --data data/ps1 --synthetic 4 "
+                    "--out docs/ps1_blackout/outputs/crew_policies_synthetic.json"),
+        "caveat": ("Synthetic fires from app/ps1/synthetic.py on the organizer terrain/weather bank; "
+                   "the spread rule is fitted on held-out historical_transitions. Synthetic-only sanity "
+                   "check, not real-fire evidence. Saved-model weights were trained/tuned on CAL01. "
+                   "Crew travel/capacity/cooldown/window rules are our assumptions; advice only."),
+        "assumptions": {
+            "cell_m": CELL_M, "step_min": STEP_MIN, "arrive_within_min": ARRIVE_WITHIN_MIN,
+            "min_p": MIN_P, "cvar_scenarios": CVAR_SCENARIOS, "cvar_alpha": CVAR_ALPHA,
+            "cvar_risk_weight": CVAR_RISK_WEIGHT,
+            "reached": "distinct treated cells truly newly affected within 6 steps at the same checkpoint",
+        },
+        "steps": steps,
+        "seeds": seed_list,
+        "fires": fire_names,
+        "fire_ids": fire_ids,
+        "fire_seed_base": int(seed),
+        "spread_rule": {k: v for k, v in rule.items() if k != "model"},
+        "truth_new_affected_6_cells": int(truth.new_affected_6.sum()),
+        "truth_by_fire": {n: int(truth_by_fire[n].new_affected_6.sum()) for n in fire_names},
+        "resources": resources.to_dict(orient="records"),
+        "policies": list(POLICIES),
+        "forecasts": {},
+    }
+    for source in ("physics_only", "saved_model"):
+        block = sources[source]
+        entry = {"status": block["status"]}
+        if block["status"] == "ok":
+            entry["description"] = block["description"]
+            per_seed = {name: ([], []) for name in POLICIES}
+            by_fire = {n: {name: [] for name in POLICIES} for n in fire_names}
+            for seed_value in seed_list:
+                totals = {name: [0, 0] for name in POLICIES}
+                for n in fire_names:
+                    got = compare_policies(block["forecasts"][n], truth_by_fire[n], resources,
+                                           seed=seed_value).set_index("policy")
+                    for name in POLICIES:
+                        d, c = int(got.loc[name, "dispatches"]), int(got.loc[name, "cells_reached"])
+                        totals[name][0] += d
+                        totals[name][1] += c
+                        by_fire[n][name].append(c)
+                for name in POLICIES:
+                    per_seed[name][0].append(totals[name][0])
+                    per_seed[name][1].append(totals[name][1])
+            entry["policies"] = _summarise_fire_seeds(per_seed, seed_list)
+            entry["by_fire_cells_reached_mean"] = {
+                n: {name: float(np.mean(by_fire[n][name])) for name in POLICIES} for n in fire_names}
+        else:
+            entry["error"] = block["error"]
+        result["forecasts"][source] = entry
+    return result
+
+
 def _forecast_frames(data_dir, scenario, steps, tables=None, weights_dir=None):
     """Build forecasts for one scenario. Temporarily sets clean.DATA so truth lookup matches."""
     from pathlib import Path
@@ -262,50 +397,57 @@ def _main():
     ap.add_argument("--scenario", default="CAL01")
     ap.add_argument("--seeds", type=int, default=10, help="evaluate seeds 0..N-1")
     ap.add_argument("--weights", default=None, help="optional weights folder")
+    ap.add_argument("--synthetic", type=int, default=0,
+                    help="evaluate this many held-out synthetic fires instead of CAL01")
+    ap.add_argument("--synthetic-seed", type=int, default=0, help="base seed for synthetic fires")
     a = ap.parse_args()
 
     import clean
     clean.DATA = Path(a.data)
     tables = clean.read_tables(a.data)
-    cp = tables["checkpoints"]
-    steps = sorted(int(c) for c in cp.loc[cp.scenario_id == a.scenario, "cutoff_step"].unique())
-    frames, tables, truth = _forecast_frames(a.data, a.scenario, steps, tables=tables, weights_dir=a.weights)
-    resources = tables["resources"]
     seeds = list(range(a.seeds))
-    total_truth = int(truth.new_affected_6.sum())
-    result = {
-        "scenario": a.scenario,
-        "date": date.today().isoformat(),
-        "command": "python app/ps1/tactical.py --data data/ps1 --out docs/ps1_blackout/outputs/crew_policies.json",
-        "caveat": ("CAL01 is the only fire with truth and was also used to train/tune the saved model; "
-                   "saved-model forecasts on CAL01 are in-sample and optimistic. Crew travel, capacity, "
-                   "cooldown and arrival-window rules are our own assumptions (organizers allow own crew "
-                   "logic); plans are advice only, not operational dispatch."),
-        "assumptions": {
-            "cell_m": CELL_M, "step_min": STEP_MIN, "arrive_within_min": ARRIVE_WITHIN_MIN,
-            "min_p": MIN_P, "cvar_scenarios": CVAR_SCENARIOS, "cvar_alpha": CVAR_ALPHA,
-            "cvar_risk_weight": CVAR_RISK_WEIGHT,
-            "reached": "distinct treated cells truly newly affected within 6 steps at the same checkpoint",
-        },
-        "steps": steps,
-        "seeds": seeds,
-        "truth_new_affected_6_cells": total_truth,
-        "truth_by_cutoff": {str(int(s)): int(g.new_affected_6.sum()) for s, g in truth.groupby("cutoff_step")},
-        "resources": resources.to_dict(orient="records"),
-        "policies": list(POLICIES),
-        "forecasts": {},
-    }
-    for source in ("physics_only", "saved_model"):
-        block = frames[source]
-        entry = {"status": block["status"]}
-        if block["status"] == "ok":
-            entry["description"] = block["description"]
-            entry["new_affected_6_sum_by_cutoff"] = {
-                str(int(s)): float(g.new_affected_6.sum()) for s, g in block["forecasts"].groupby("cutoff_step")}
-            entry["policies"] = evaluate_policies(block["forecasts"], truth, resources, seeds=seeds)
-        else:
-            entry["error"] = block["error"]
-        result["forecasts"][source] = entry
+    if a.synthetic:
+        result = evaluate_synthetic_fires(a.data, a.synthetic, seed=a.synthetic_seed, seeds=seeds,
+                                          tables=tables, weights_dir=a.weights)
+    else:
+        cp = tables["checkpoints"]
+        steps = sorted(int(c) for c in cp.loc[cp.scenario_id == a.scenario, "cutoff_step"].unique())
+        frames, tables, truth = _forecast_frames(a.data, a.scenario, steps, tables=tables, weights_dir=a.weights)
+        resources = tables["resources"]
+        total_truth = int(truth.new_affected_6.sum())
+        result = {
+            "scenario": a.scenario,
+            "date": date.today().isoformat(),
+            "command": "python app/ps1/tactical.py --data data/ps1 --out docs/ps1_blackout/outputs/crew_policies.json",
+            "caveat": ("CAL01 is the only fire with truth and was also used to train/tune the saved model; "
+                       "saved-model forecasts on CAL01 are in-sample and optimistic. Crew travel, capacity, "
+                       "cooldown and arrival-window rules are our own assumptions (organizers allow own crew "
+                       "logic); plans are advice only, not operational dispatch."),
+            "assumptions": {
+                "cell_m": CELL_M, "step_min": STEP_MIN, "arrive_within_min": ARRIVE_WITHIN_MIN,
+                "min_p": MIN_P, "cvar_scenarios": CVAR_SCENARIOS, "cvar_alpha": CVAR_ALPHA,
+                "cvar_risk_weight": CVAR_RISK_WEIGHT,
+                "reached": "distinct treated cells truly newly affected within 6 steps at the same checkpoint",
+            },
+            "steps": steps,
+            "seeds": seeds,
+            "truth_new_affected_6_cells": total_truth,
+            "truth_by_cutoff": {str(int(s)): int(g.new_affected_6.sum()) for s, g in truth.groupby("cutoff_step")},
+            "resources": resources.to_dict(orient="records"),
+            "policies": list(POLICIES),
+            "forecasts": {},
+        }
+        for source in ("physics_only", "saved_model"):
+            block = frames[source]
+            entry = {"status": block["status"]}
+            if block["status"] == "ok":
+                entry["description"] = block["description"]
+                entry["new_affected_6_sum_by_cutoff"] = {
+                    str(int(s)): float(g.new_affected_6.sum()) for s, g in block["forecasts"].groupby("cutoff_step")}
+                entry["policies"] = evaluate_policies(block["forecasts"], truth, resources, seeds=seeds)
+            else:
+                entry["error"] = block["error"]
+            result["forecasts"][source] = entry
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, indent=2), encoding="utf-8")
