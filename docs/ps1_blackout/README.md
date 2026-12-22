@@ -54,6 +54,10 @@ The table above comes from experiment scripts that kept no weights. `app/ps1/tra
 
 The default is what the crew planner needs. CAL01 is one fire and was also used for tuning, so these scores are optimistic. The older mix also ranked only truly unaffected cells, which uses the truth.
 
+## Unseen synthetic fires
+
+Not measured yet. The first full run (`python app/ps1/forecast_eval.py --data data/ps1 --train 6 --test 4 --out scores.json`) had not finished when this was written. Do not claim the model works on unseen fires until these scores are here.
+
 ## Crew policies (CAL01, 1,693 newly affected cells)
 
 Physics-only forecasts were used, because the saved weights were trained on CAL01. "Reached" means treated cells that truly became affected within 60 minutes. What a treated cell means for scoring is `TODO: confirm`.
