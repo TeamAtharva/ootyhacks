@@ -1,6 +1,8 @@
 # Mission 01 "The Fireline": Submission Dossier
 
-> Note: paths such as `research/results/...` and `research/*.py` name files in the team's research record, which is not part of this repository. Raw result files, scripts and the underlying datasets are not included here (`TODO: confirm` what the submission will include).
+> **22 Dec 2026 update:** Newer six-patch results now exist in `human-facing/research/results/risk_nilgiris.json` and `risk_transfer.json` (from `app/data/dataset.py` → `app/risk/evaluate.py` and `app/risk/transfer.py`): Nilgiris 1,391 fire cell-days, top-5% 46.3%, PR-AUC 0.01579 same-day / 0.01745 lag-1; six-patch leave-one-biome-out transfer is mixed. The tables in sections 5.1 and 5.2 below are the earlier four-region pipeline run and are kept as history. See `human-facing/research/FINDINGS.md` "22 Dec 2026 update". PS1 "The Blackout" is a separate track: see `docs/ps1_blackout/README.md` and `SUMMARYOFWORK.TXT`.
+>
+> Note: paths such as `research/results/...` and `research/*.py` in older text refer to `human-facing/research/results/` and `human-facing/research/*.py` in this repository. Raw and processed source datasets remain outside Git under `FIRELINE_DATA` (`TODO: confirm` what the submission will include).
 
 Team 0TY141. Written 20 Dec 2026. This is the reviewer-facing summary of the problem, the solution, the plan, the workflow and the data. Every number below comes from a file in this repository (`research/FINDINGS.md` and `research/results/`). Items we could not confirm are marked `TODO: confirm`. Where a stage is built, we say so. Where it is still planned, we say that too.
 

@@ -1,12 +1,14 @@
 # Issue Workflow
 
-**This file is now a minimal stub.** The consolidated workflow, ownership, and handoffs live in [ONBOARDING.md](ONBOARDING.md#3-live-issue-registry-cross-verified).
+**Current status:** see [ISSUE_STATUS.md](ISSUE_STATUS.md). **Full reference:** [ONBOARDING.md](ONBOARDING.md). **Remaining priorities:** [ROADMAP.md](ROADMAP.md).
 
-### Mermaid Dependency Diagram (Core PS1 + Extensions)
+PS1 remains the minimum offline deliverable. The core workstreams below have distinct file ownership and can start with fixtures in parallel. The team's stance is that going beyond PS1's requirements gives the project an edge and is not wasted effort; the extensions target measurable generalization, calibrated trust, computer-vision evidence, and a transparent interface. None blocks the PS1 replay.
+
+## Issue dependency map
 
 ```mermaid
 flowchart LR
-    subgraph core["Core PS1 Delivery"]
+    subgraph core["Core PS1 delivery"]
         I13["#13 Packet snapshots<br/>CPU-only; no GPU"]
         I14["#14 State reconstruction<br/>and CAL01 forecasts"]
         I2["#2 Tactical simulation<br/>and crew policies"]
@@ -18,7 +20,7 @@ flowchart LR
         I2 --> I15
     end
 
-    subgraph extensions["Beyond PS1: Value-Add Work"]
+    subgraph extensions["Beyond PS1: value-add work"]
         I19["#19 Multi-biome data foundation"]
         I20["#20 Cross-biome transfer evaluation"]
         I21["#21 Calibrated trust and uncertainty"]
@@ -42,11 +44,31 @@ flowchart LR
     end
 ```
 
-> **Use fixture contracts to parallelize.** The diagram shows useful handoffs, not blocking requirements. See ONBOARDING.md for ownership tables and dependency details.
+> The order communicates useful handoffs, not a requirement to wait for an upstream issue to close. Use fixture contracts to parallelize setup and tests.
 
-## PS1 build order (22 December 2026)
+## Core PS1 delivery — actual implementation state (22 Dec 2026)
 
-Task codes are explained in [ONBOARDING.md section 4](ONBOARDING.md#4-ps1-implementation-plan-who-builds-what).
+| Issue | Files | State |
+|---|---|---|
+| [#12](https://github.com/TeamAtharva/ootyhacks/issues/12) | — | Parent issue, no code |
+| [#13](https://github.com/TeamAtharva/ootyhacks/issues/13) | `app/ps1/{clean,adapt}.py`, `tests/test_ps1_input.py` | Implemented: `load_snapshot` / `build_snapshot`; `available_step <= cutoff`; renamed columns, unit aliases, new sensor names, missing optional tables and smaller grids accepted with warnings; unknown units reported and dropped |
+| [#14](https://github.com/TeamAtharva/ootyhacks/issues/14) | `app/ps1/{features,models,train,forecast,synthetic,forecast_eval,wind,source_trust}.py`, `app/ps1/weights/` | Implemented and evaluated on CAL01 only: saved weights, `predict_snapshot`, constraints; synthetic harness built, full unseen score not measured; `source_trust`/`wind` not used |
+| [#2](https://github.com/TeamAtharva/ootyhacks/issues/2) | `app/ps1/tactical.py`, `app/ps1/crew.py`, `tests/test_ps1_tactical.py` | Implemented: position carry-over, cooldown, capacity, 36-min arrival window; adaptive reaches 125/1,693 (~7%) of newly affected cells using physics-only forecasts; CVaR not included |
+| [#15](https://github.com/TeamAtharva/ootyhacks/issues/15) | `app/ps1/replay.py`, `tests/test_ps1_replay.py`, `requirements.txt` | Implemented: `python app/ps1/replay.py --data data/ps1 --out out` writes `forecasts.csv`, `crew_plan.csv`, `run_info.json`; visible physics fallback. Clean install on another machine not verified in this audit |
+
+## Beyond-PS1 extensions — actual implementation state
+
+| Issue | Files | State |
+|---|---|---|
+| [#19](https://github.com/TeamAtharva/ootyhacks/issues/19) | `app/data/dataset.py`, `tests/test_dataset.py` | Partially implemented: six-patch patch-aware 1 km tables under `FIRELINE_DATA/processed_patches`; issue's originally named `app/data/unified.py` does not exist |
+| [#20](https://github.com/TeamAtharva/ootyhacks/issues/20) | `app/risk/{evaluate,tables,transfer,metrics}.py` | Implemented and evaluated: `risk_nilgiris.json` and six-patch `risk_transfer.json`; results are mixed. Issue's originally named `app/risk/biome_eval.py` does not exist |
+| [#21](https://github.com/TeamAtharva/ootyhacks/issues/21) | `app/risk/trust.py` (planned) | Not built |
+| [#22](https://github.com/TeamAtharva/ootyhacks/issues/22) | `app/api/main.py`, `tests/test_api/test_api.py` | Implemented: read-only endpoints over replay output, provenance on every response, no dispatch endpoint, trust stage unavailable |
+| [#23](https://github.com/TeamAtharva/ootyhacks/issues/23) | `eval/grounded/` (planned) | Not built |
+| [#18](https://github.com/TeamAtharva/ootyhacks/issues/18) | `app/ps1/mm/m5_image.py` (partial) | Not built end to end: M5 emits `thermal_unit="norm"` which `clean.py` rejects, so image readings are dropped |
+| [#17](https://github.com/TeamAtharva/ootyhacks/issues/17) | `app/ui/build_map.py`, `app/ui/map.html`, `tests/test_ui/test_map.py` | Implemented: one offline HTML page from a replay run; no imagery layer |
+
+## PS1 build order (the 22 Dec plan; status now recorded)
 
 ```mermaid
 flowchart LR
@@ -62,13 +84,25 @@ flowchart LR
   C5 --> C6[C6 local wind]
 ```
 
-### How each member's agent works
+**Outcome of the plan:**
+- S1–S5, P1–P5, N1–N4 are implemented (commits `126985a`–`c68f4e5`). Tests exist; in the audit environment only the subset without missing packages ran (**22 passed, 1 skipped**; missing `torch`, `lightgbm`, `rasterio`, `ortools`, `fastapi`).
+- C1–C5 are implemented in `synthetic.py` and `forecast_eval.py`, but the full unseen-fire run did **not** finish, so no measured hidden-fire result exists.
+- C6 (`wind.py`) is implemented but not used in the saved model.
+- M5 image reader was added in `c96c46e`, but its unit bug means image input does not work end to end.
+- Organizer questions were answered on 22 Dec (deadline 24 Dec, no fixed format, own crew logic allowed, offline core). Scoring metric and ignition-cell use remain `TODO: confirm`.
 
-1. Pull `main`. Create a branch named after the task, for example `ps1/s1-load-snapshot`.
-2. Read ONBOARDING section 4, `app/ps1/ARCHITECTURE.md` and the placeholder file.
-3. Build one task. Remove `NotImplementedError` and the skip on its tests.
-4. Run `python -m pytest tests`.
-5. Open a pull request that names the issue. Another member reviews it.
-6. Update the table in `ISSUE_STATUS.md`.
+## How each member's agent continues
 
-Nobody waits: S4 and N3 start with made-up forecasts that have the columns in ONBOARDING section 4.2. Say clearly in the pull request when a result used made-up data.
+1. Pull `main`. Read [ONBOARDING.md](ONBOARDING.md), [ISSUE_STATUS.md](ISSUE_STATUS.md), and the relevant component `ARCHITECTURE.md`.
+2. Pick an open item from [ROADMAP.md](ROADMAP.md) or a `TODO: confirm` gap.
+3. Create a branch named for the task, for example `ps1/s1-load-snapshot`.
+4. Implement one task; keep changes focused and update the corresponding `ARCHITECTURE.md` if behavior/commands change.
+5. Run `python -m pytest tests` (or the smallest relevant subset if optional dependencies are missing) and report exactly what ran and what could not run.
+6. Open a pull request naming the issue. Another member reviews it.
+7. Update [ISSUE_STATUS.md](ISSUE_STATUS.md) only when evidence exists; put measured observations in `human-facing/research/FINDINGS.md` and weaknesses in `LIMITATIONS.md`.
+
+## Dataset-scope context
+
+The team discussion asks whether the data should focus only on South India and suggests representative patches across biomes and locations. Use it as context for #19; verify each patch's ecoregion and data coverage rather than assuming labels.
+
+![Team discussion on dataset geography and biome diversity](docs/figures/biome-data-scope.png)

@@ -26,6 +26,22 @@ All dates are commit dates from the local Git history (2026). "Implemented" mean
 | `f32a4ad` | 2026-12-22 | PS1 backup | Backed up pipeline, M1 simulator, requirements into `docs/ps1_blackout/code/` |
 | `e397662` | 2026-12-22 | Augmented CNN and v2 robustness | Extended M2 results and added `m2_cnn_aug.py`, `m2_robust.py` |
 | `dab7a7a` | 2026-12-22 | Reorganized PS1 folder | Renamed `code/` and `m2/` into `reports/`, `pipeline/`, `m1_cellular_automaton/`, `m2_ml_blend/`, `outputs/`, `logs/`; added `README.md` and heavy-corruption result |
+| `9ea8776` | 2026-12-22 | Audit and reorganize architecture docs | Added 7 component `ARCHITECTURE.md` files, `docs/ARCHITECTURE_HISTORY.md`, `docs/README.md` and canonical catalogs (this audit) |
+| `82aa2be` | 2026-12-22 | Refactor code structure / issue docs | Rewrote issue docs for the closed→replaced issue set, added `docs/figures/biome-data-scope.png`, updated research notes and dossier scope |
+| `d41460f` | 2026-12-22 | Consolidated issue docs into ONBOARDING | `ISSUE_STATUS.md`, `ISSUE_WORKFLOW.md`, `ROADMAP.md` reduced to stubs pointing at `ONBOARDING.md` |
+| `fc17754` | 2026-12-22 | Fix issue workflow Mermaid diagram | Corrected extension graph node placement |
+| `126985a` | 2026-12-22 | Add PS1 team plan, task ownership and placeholder modules | Added plan tables to ONBOARDING, placeholder `forecast.py`, `forecast_eval.py`, `replay.py`, `source_trust.py`, `synthetic.py`, `tactical.py`, `train.py`, `wind.py`, and new tests |
+| `cf5d597` | 2026-12-22 | added Claude's plan | Added `WHAT_ALL_YOU_NEED_TO_IMPROVE.md` audit (pre-fix snapshot) |
+| `a55d19f` | 2026-12-22 | Merge branch 'main' | Merged remote main |
+| `648cc5b` | 2026-12-22 | Add PS1 snapshot input, saved-weight training, crew planner and replay command | Implemented `adapt`/`clean` snapshot contract, `features.py`, `models.py`, `train.py`, `tactical.py`, `replay.py`, edge-wrap fix in `stages.py`/`prior.py`; new tests fixtures |
+| `a35f8f0` | 2026-12-22 | Add trained PS1 weights, unseen-fire scoring, stage API and offline map | Added `app/ps1/weights/{tabular.joblib,cnn.pt}`, `app/api/main.py`, `app/ui/{build_map.py,map.html}`, synthetic scoring, updated docs and requirements |
+| `fd4c682` | 2026-12-22 | Fix overflow in the neural net output | Clamped neural-net logits in `models.py` |
+| `6f39790` | 2026-12-22 | Mark unseen-fire scores as pending | Documented that the synthetic unseen-fire run had not finished |
+| `c68f4e5` | 2026-12-22 | Accept renamed columns, other units, new sensors, missing files and smaller grids | Added `app/ps1/adapt.py`, hardened `clean.py`, `replay.py`, API and map mapping for renamed cells; extended tests |
+| `7381a17` | 2026-12-22 | Add newer Fireline risk evaluation, transfer results and burned-area check | Added `app/data/dataset.py`, `app/risk/evaluate.py`, `tables.py`; rewrote `transfer.py` for six-patch LOBO; updated `metrics.py`; regenerated `risk_nilgiris.json`/`risk_transfer.json`; added `burned_area_check.py` and results |
+| `c96c46e` | 2026-12-22 | Add Blackout multi-model, robustness and router experiments as labelled records | Added `app/ps1/mm/` detector/router/registry/M5 reader, `predict.py`, `predict_blind3.py`, `blind_predictions_v3.csv`, seed/robustness/router-weight logs and scripts; fixed m2 script paths |
+| `9085616` | 2026-12-22 | Update docs with organizer answers, stricter burned-area result and planning records | Added `ORGANIZER_QUESTIONS.md`, `FINAL_WORKFLOW_PLAN.md`, `PS1_PIPELINE_MAP.txt`, `MISSION.md`; updated status docs, PS1 results, FINDINGS/LIMITATIONS/DATASET_INFO and disclosure |
+| `3f2b558` | 2026-12-22 | Add summary of work for the team | Added `SUMMARYOFWORK.TXT` (team-facing summary and known problems) |
 
 ## 2. Architecture variants
 
@@ -50,8 +66,8 @@ All dates are commit dates from the local Git history (2026). "Implemented" mean
 - **Where (runnable):** `app/ps1/`; **canonical reports:** `docs/ps1_blackout/reports/`; **latest backups:** `docs/ps1_blackout/{pipeline,m1_cellular_automaton,m2_ml_blend,outputs,logs}/`.
 - **Task shape:** 64x64 grid, 100 m cells, 10-minute steps, cutoffs 18/30/42/54/66, horizons 3 and 6 steps, `available_step <= cutoff` leakage guard. CAL01 has truth; BLIND01/BLIND02 do not.
 - **Implemented chain:** cleaning and leakage guard → sensor/evidence features → physics prior from known ignition cell C2015 → gated thermal assimilation → LightGBM state belief → CA spread simulation → LightGBM correction → greedy crew placement → robustness corruption runs.
-- **Status:** implemented and scored on CAL01 with leave-one-cutoff-out. Blind predictions exist (v1 and v2). The task is one fire; parameters were tuned on it, so numbers are optimistic and not a held-out test score.
-- **Canonical numbers:** use `docs/ps1_blackout/reports/results.md`, `PS1_FULL_REPORT.md`, `m1_cellular_automaton/RESULTS.md`, `m2_ml_blend/RESULTS.md` and `docs/ps1_blackout/README.md`. Older `app/ps1/results*.md` and `app/ps1/PS1_FULL_REPORT.md` predate the later boost/blend/CNN experiments.
+- **Status:** implemented and scored on CAL01 with leave-one-cutoff-out. Blind predictions exist (v1, v2, v3). The task is one fire; parameters were tuned on it, so numbers are optimistic and not a held-out test score. The current supported path is the saved-model replay described in 2.8.
+- **Canonical numbers:** use `docs/ps1_blackout/reports/results.md`, `PS1_FULL_REPORT.md`, `m1_cellular_automaton/RESULTS.md`, `m2_ml_blend/RESULTS.md`, `docs/ps1_blackout/README.md` and `SUMMARYOFWORK.TXT`. Older `app/ps1/results*.md` and `app/ps1/PS1_FULL_REPORT.md` predate the later boost/blend/CNN experiments.
 
 ### 2.4 Proposed PS1 multi-model router (`docs/FINAL_ARCHITECTURE.md`)
 
@@ -59,10 +75,11 @@ All dates are commit dates from the local Git history (2026). "Implemented" mean
 - **Design:** data-type detector/column mapper → routing layer with model registry → model pool M1–M6 → per-target pick/ensemble → isotonic calibration → tasks 1–3 (state/risk, spread forecast, crew allocation).
 - **Reality check:**
   - M1 (cellular-automaton physics prior/simulator): built in `app/ps1/prior.py`, later GPU ensemble in `docs/ps1_blackout/m1_cellular_automaton/`.
-  - M2 (LightGBM + isotonic; later blend/MLP/ExtraTrees and CNN experiments): built in `app/ps1/pipeline.py` and `docs/ps1_blackout/m2_ml_blend/`.
-  - M6 (greedy crew planner): built in `app/ps1/crew.py`.
-  - M3 (ASUFM), M4 (`eitanlebras` U-Net), M5 (image-to-grid reader): **not run/not built**; no adapter or detector code; no registry JSON exists.
-  - The router selects nothing at runtime. Actual PS1 execution calls the fixed pipeline directly; experiments compare variants manually.
+  - M2 (LightGBM + isotonic; later blend/MLP/ExtraTrees and CNN experiments): built in `app/ps1/pipeline.py` and `docs/ps1_blackout/m2_ml_blend/`; the saved-model version is now `app/ps1/{models,train,forecast}.py`.
+  - M6 (greedy crew planner): built in `app/ps1/crew.py`; the current stateful planner is `app/ps1/tactical.py`.
+  - M3 (ASUFM), M4 (`eitanlebras` U-Net): **not run**; no weights present. M5 (image-to-grid reader): implemented in `app/ps1/mm/m5_image.py` but its `thermal_unit="norm"` output is rejected by cleaning, so image input does not work end to end.
+  - The detector, registry and router were later built as an **experiment** in `app/ps1/mm/` (`c96c46e`), but `replay.py` does **not** use them; `mm/plugins.py::m2_blend_cnn` is a stored-CSV lookup, not a live model.
+  - **Current reality:** supported PS1 execution (`app/ps1/replay.py`) calls the saved-weight pipeline directly, not the router.
 - **References to old paths:** the document mentions `ooty_hacks/data/ps1` and `../../m2` layouts from before the `dab7a7a` reorganization. Those are historical paths, not current run commands.
 
 ### 2.5 M1 GPU stochastic ensemble
@@ -75,7 +92,7 @@ All dates are commit dates from the local Git history (2026). "Implemented" mean
 
 - **Where:** `docs/ps1_blackout/m2_ml_blend/`.
 - **Status:** implemented experiments with retained results (blend v2 = bagged LightGBM + GPU MLP + ExtraTrees on boost features; CNN U-Net baseline; rank-average CNN+blend; augmented CNN; corruption test).
-- **Integration:** `app/ps1/pipeline.py` still contains the v1 LightGBM+isotonic pipeline. Blend v2 blind predictions exist at `docs/ps1_blackout/outputs/blind_predictions_v2.csv`; the CNN is not in that blind file. The scripts are hand-run experiments and are not wired into `app/ps1` as a single production entry point.
+- **Integration:** `app/ps1/pipeline.py` still contains the v1 LightGBM+isotonic pipeline. Blend v2 blind predictions exist at `docs/ps1_blackout/outputs/blind_predictions_v2.csv`; the CNN is not in that blind file. Blind predictions for blend v2 + 30% augmented CNN are at `app/ps1/blind_predictions_v3.csv` (`predict_blind3.py`). The saved-model replay (`train.py`/`forecast.py`/`replay.py`) is the supported path; the m2 scripts remain hand-run experiment records.
 
 ### 2.7 Plotting and documentation variants
 
@@ -83,11 +100,42 @@ All dates are commit dates from the local Git history (2026). "Implemented" mean
 - `human-facing/archive/received_20261222/` and `human-facing/research/received_20261222/` are snapshots from the 22 Dec import, not live architecture statements.
 - `docs/ps1_blackout/pipeline/`, `m1_cellular_automaton/` and `m2_ml_blend/` are working **backup copies** of code. The runnable PS1 package is `app/ps1/`; the backups preserve experiments and outputs and retain historical relative-path assumptions.
 
+### 2.8 Saved-model PS1 replay (current supported PS1 path)
+
+- **Where:** `app/ps1/{adapt,clean,features,models,train,forecast,replay,tactical}.py`, weights `app/ps1/weights/{tabular.joblib,cnn.pt}`.
+- **Implemented in:** `648cc5b`, `a35f8f0`, `fd4c682`, `c68f4e5` (2026-12-22).
+- **What it does:** `read_tables` → `adapt.adapt` → `build_snapshot` → `features.build` → `forecast.predict_snapshot` (Blend + CNN + isotonic; fallback to physics if weights fail) → `apply_constraints` → `tactical.plan_checkpoint` → `forecasts.csv`, `crew_plan.csv`, `run_info.json`.
+- **Supported command:** `python app/ps1/replay.py --data data/ps1 --out out`.
+- **Standing:** current supported path. `predict.py` and `mm` are experiment records; `source_trust.py` and `wind.py` are not used by the saved model; synthetic unseen-fire evaluation is not yet measured.
+- **Architecture record:** [`app/ps1/ARCHITECTURE.md`](../app/ps1/ARCHITECTURE.md), [`app/ps1/mm/ARCHITECTURE.md`](../app/ps1/mm/ARCHITECTURE.md).
+
+### 2.9 Six-patch patch-aware Mission 01 risk evaluation
+
+- **Where:** `app/data/dataset.py`, `app/risk/{evaluate,tables,metrics,transfer}.py`.
+- **Implemented in:** `7381a17` (2026-12-22).
+- **What it does:** builds per-patch 1 km daily tables for six patches under `FIRELINE_DATA/processed_patches`; evaluates baselines, ablation ladder, calibration, ignition split and day-bootstrap CIs; runs six-patch leave-one-biome-out transfer with few-shot shares.
+- **Outputs:** overwrote `human-facing/research/results/risk_nilgiris.json` and `risk_transfer.json` with the newer pipeline's results (earlier four-region numbers are no longer in those JSONs).
+- **Standing:** implemented and evaluated. Mixed transfer results; not a uniform improvement over fire-history baselines.
+- **Architecture record:** [`app/risk/ARCHITECTURE.md`](../app/risk/ARCHITECTURE.md), [`app/data/ARCHITECTURE.md`](../app/data/ARCHITECTURE.md).
+
+### 2.10 Read-only API and offline map
+
+- **Where:** `app/api/main.py`, `app/ui/{build_map.py,map.html}`.
+- **Implemented in:** `a35f8f0`, adjusted in `c68f4e5`; tests in `tests/test_api/test_api.py`, `tests/test_ui/test_map.py`.
+- **Standing:** implemented and tested. The API serves replay output only and has no dispatch endpoints; the UI is a single offline HTML file.
+- **Architecture records:** [`app/api/ARCHITECTURE.md`](../app/api/ARCHITECTURE.md), [`app/ui/ARCHITECTURE.md`](../app/ui/ARCHITECTURE.md).
+
+### 2.11 Team planning, audit and summary records (22 Dec)
+
+- `docs/ps1_blackout/{FINAL_WORKFLOW_PLAN.md,PS1_PIPELINE_MAP.txt,ORGANIZER_QUESTIONS.md}`, `human-facing/hackathon/submission/MISSION.md`, `WHAT_ALL_YOU_NEED_TO_IMPROVE.md` (pre-fix audit snapshot), `SUMMARYOFWORK.TXT` (team summary, commit `3f2b558`).
+- These record planning/status, not runnable behaviour. `docs/FINAL_WORKFLOW_PLAN.md` section 7 supersedes earlier statuses in that file.
+
 ## 3. Current architecture in one line
 
 For the runnable repository:
 
 1. **Mission 01 prototype:** `app/data` builds regional grids/features → `app/risk` trains and transfers risk models → `app/spread` simulates/learns spread → `app/crew` plans and scores crews → results in `human-facing/research/results/`.
-2. **PS1 Blackout:** `app/ps1` runs clean → prior/assimilation → learned belief/correction → spread simulation → greedy crew assignment; experimental M1/M2 variants and retained outputs are under `docs/ps1_blackout/`.
+2. **Mission 01 six-patch extension:** `app/data/dataset.py` builds patch-aware tables → `app/risk/evaluate.py` and `app/risk/transfer.py` produce six-patch risk and LOBO results.
+3. **PS1 Blackout:** `app/ps1/replay.py` runs `clean/adapt → features/prior → saved Blend+CNN forecast → constraints → tactical crew planner` and writes forecasts, crew plan and run info; `app/api` serves the run read-only; `app/ui` builds an offline map. Experimental M1/M2 variants and retained outputs are under `docs/ps1_blackout/`.
 
-Neither chain includes the proposed router, image adapters, agent, API or UI.
+The live router, image input, saved-model synthetic evaluation, and Mission 01 trust layer/agent/UI are not complete.

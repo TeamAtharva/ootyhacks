@@ -5,7 +5,7 @@ Forest fire safety, risk prediction, environmental resilience.
 
 **Keywords:** predictive AI, physics-based simulation, terrain modelling, multi-agent and autonomous decision-making, decision support, resource optimisation.
 
-**Official problem statement:** TODO: confirm (paste the exact text here).
+**Official problem statement:** attached as `human-facing/research/attachments/problemStatement.pdf`; exact text not pasted here (`TODO: confirm`).
 
 **Our statement:** [`PROBLEM_STATEMENT_CONCRETE_FINAL.md`](PROBLEM_STATEMENT_CONCRETE_FINAL.md).
 
@@ -47,5 +47,5 @@ Final text lives in two files only:
 Everything else in `Fireline_Datasets.xlsx` is out of scope unless a stage needs it.
 
 ## Target region
-Primary: Nilgiris, Tamil Nadu. TODO: confirm exact bounding box before the data run (candidate 11.1 to 11.7 N, 76.2 to 77.0 E).
+Primary: Nilgiris, Tamil Nadu. Box in `app/config.py`: 11.1 to 12.0 N, 76.0 to 77.2 E (the earlier candidate 11.1-11.7 N, 76.2-77.0 E was never used).
 Transfer patches (about 100 km each): Kutai (Borneo), Simlipal (Odisha), Blue Mountains (NSW), Wood Buffalo (Alberta), Kumaon (Uttarakhand). Boxes are in `app/data/patches.py`.

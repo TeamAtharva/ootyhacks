@@ -1,7 +1,8 @@
 # PS1 "The Blackout": results (CAL01, as of 2026-12-22)
 
-Sources: `app/ps1/cal01_results.csv` (`python app/ps1/pipeline.py`), `m1/RESULTS.md`, `m2/RESULTS.md`, `m2/m2_blend.py`, `app/ps1/robust_results.csv`, `app/ps1/crew_results.csv`.
-Blind predictions: `app/ps1/blind_predictions.csv` (v1, LightGBM) and `app/ps1/blind_predictions_v2.csv` (v2, boost features + LightGBM/MLP/ExtraTrees blend). BLIND01, BLIND02; 5 cutoffs; 4096 cells each; no NaN. Both are calibrated (isotonic).
+Sources: `docs/ps1_blackout/outputs/cal01_results.csv` (produced by `app/ps1/pipeline.py`), `m1_cellular_automaton/RESULTS.md`, `m2_ml_blend/RESULTS.md`, `m2_ml_blend/m2_blend.py`, `docs/ps1_blackout/outputs/robust_results.csv`, `docs/ps1_blackout/outputs/crew_results.csv`.
+Blind predictions: `docs/ps1_blackout/outputs/blind_predictions.csv` (v1, LightGBM) and `docs/ps1_blackout/outputs/blind_predictions_v2.csv` (v2, boost features + LightGBM/MLP/ExtraTrees blend); `app/ps1/blind_predictions_v3.csv` (v3, blend v2 + 30% augmented CNN). BLIND01, BLIND02; 5 cutoffs; 4096 cells each; no NaN. The calibrated v1/v2 predictions use isotonic calibration.
+The current supported command is `python app/ps1/replay.py --data data/ps1 --out out` (saved weights); see `../README.md` for the saved-model score table, which differs from the experiment table below.
 
 ## Protocol
 - Leave-one-cutoff-out (LOCO) on CAL01 only: train on 4 cutoffs, test on the 5th.
@@ -21,11 +22,12 @@ Brier (calibrated): new_affected_3 0.069-0.070, new_affected_6 0.096-0.098. Pipe
 Gains from v1 to v2 are +0.03 to +0.07 on `new_affected_3`; differences below 0.02 are within noise for 5 folds of one fire.
 
 ## M1 (cellular-automaton simulator alone, GPU ensemble of 300)
-new_affected_3 PR 0.29, new_affected_6 PR 0.42 on CAL01. Tuning plateaued at about 0.32-0.33 average. The bottleneck is the estimated start state, not the spread rules. See `m1/RESULTS.md`.
+new_affected_3 PR 0.29, new_affected_6 PR 0.42 on CAL01. Tuning plateaued at about 0.32-0.33 average. The bottleneck is the estimated start state, not the spread rules. See `m1_cellular_automaton/RESULTS.md`.
 
 ## Robustness and crew
-- Corruption test (`robust.py`, `robust_results.csv`): see `robust_log.txt` for the drop per fault. Not yet re-run on the v2 blend.
-- Crew planner (`crew.py`, greedy over the 6 units in `resources.csv`): 157 of 1693 true new-burning cells treated (9%) vs 42 for random placement, summed over 5 cutoffs. Unit action semantics are assumed: `TODO: confirm` with organizers.
+- Corruption test on v1 (`robust.py`, `robust_results.csv`): see `logs/robust_log.txt` for the drop per fault.
+- Corruption test on blend v2: light (30% lost / 15% dup / 10% garbage) `.393/.954/.464/.632`; heavy (50%/30%/25%) `.331/.946/.384/.585` (`logs/robust_v2_l1.log`, `logs/robust_v2_l2.log`). On the final blend + 30% augmented CNN: light `.382/.474/.656`, heavy `.324/.394/.591` (`logs/robust_final_l1.log`, `logs/robust_final_l2.log`).
+- Crew planner: the older v1 greedy run (`app/ps1/crew.py`, greedy over 6 units) treated 157 of 1,693 true new-burning cells vs 42 for random placement, summed over 5 cutoffs. The current stateful planner (`app/ps1/tactical.py`, used by `replay.py`) was re-scored: adaptive reaches 125 of 1,693 (~7%) on physics-only forecasts (see `../README.md` and `../../SUMMARYOFWORK.TXT`). The organizers allow our own crew logic; travel, capacity and cooldown rules remain our assumptions.
 
 ## Blind sanity check (no truth available)
 Summed `p_new_affected_6` at cutoffs 18/30/42/54/66 for BLIND01 in v2: 200.6 / 315.7 / 485.6 / 522.8 / 425.6, against CAL01 truth 172 / 275 / 415 / 422 / 409. Plausibility check only, not accuracy. BLIND01 and BLIND02 are close to each other.
@@ -40,7 +42,7 @@ Summed `p_new_affected_6` at cutoffs 18/30/42/54/66 for BLIND01 in v2: 200.6 / 3
 2. Spread scale (0.5), persistence (0.9), the assimilation gate and the blend weights (0.5/0.3/0.2) were tuned on CAL01 itself.
 3. Calibrated mass is still 5-25% high on blind at some cutoffs; not rescaled.
 4. No ensemble Kalman filter; beliefs come from LightGBM stage A plus a deterministic noisy-OR simulator.
-5. Output file format and scoring metric are unconfirmed (`TODO: confirm`). GUI deliberately not built.
+5. Scoring metric is unconfirmed (`TODO: confirm`). Organizers answered on 22 Dec: deadline 24 December, no fixed input/output format, use provided datasets, own crew logic allowed, core simulation offline (`../ORGANIZER_QUESTIONS.md`). GUI was not built for PS1; the offline replay viewer is `app/ui/build_map.py`.
 
 ## Final shipped model: blend v2 + 30% augmented U-Net CNN (as of 2026-12-22)
 CAL01 LOCO mean PR-AUC (burning / new3 / new6). Predictions: `app/ps1/blind_predictions_v3.csv`. Logs: `docs/ps1_blackout/logs/` (the router weight log is 15 MB and not in git). Scores count only cells that are truly not yet affected. These are experiment records; the supported command is `app/ps1/replay.py`, which runs the saved weights.

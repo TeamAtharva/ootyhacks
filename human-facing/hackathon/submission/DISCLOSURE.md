@@ -50,3 +50,6 @@ Libraries installed but not used yet are listed in [`../reference/DEPENDENCIES.m
 | Library | FastAPI 0.142.2, uvicorn 0.54.0 | PyPI | MIT, BSD-3-Clause | Read-only PS1 API | Praneeth | 22 Dec |
 | Model | PS1 forecast weights (LightGBM, neural net, ExtraTrees, CNN) in `app/ps1/weights/` | Trained by the team | Internal project work | Trained only on organizer CAL01 truth and `historical_transitions.csv`. No pretrained weights used | Praneeth | 22 Dec |
 | Dataset | Synthetic fires from `app/ps1/synthetic.py` | Generated from organizer `historical_transitions.csv` | Per organizer data, TODO: confirm | Unseen-fire scoring only. Not evidence about real fires | Praneeth | 22 Dec |
+| Library | Pillow 12.1.1 | PyPI | HPND (MIT-CMU style); TODO: confirm | Reading images in `app/ps1/mm/m5_image.py` (M5 image reader) | Assistant | 22 Dec 2026 |
+| Model | Wildfire-FM | TODO: confirm (weights reported downloaded outside this repository in `SUMMARYOFWORK.TXT`) | TODO: confirm | Inspected only; no adapter or score in this repository | TODO: confirm | 22 Dec 2026 |
+| Model | FirePFN | TODO: confirm (weights reported downloaded outside this repository in `SUMMARYOFWORK.TXT`) | TODO: confirm | Inspected only; no adapter or score in this repository | TODO: confirm | 22 Dec 2026 |

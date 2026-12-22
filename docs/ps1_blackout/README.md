@@ -2,21 +2,23 @@
 
 Index of everything for problem statement 1. Written for the whole team. Files were moved with `git mv`, so history is kept.
 
-**Canonical status:** `app/ps1/` contains the runnable PS1 entry points. This folder holds the latest reports, experiment scripts, outputs and logs. Files under `pipeline/`, `m1_cellular_automaton/` and `m2_ml_blend/` are retained experiment/backup copies; their original relative paths are documented in each architecture record and several docstrings still refer to the pre-reorganisation layout.
+**Canonical status (22 Dec 2026, HEAD `3f2b558`):** `app/ps1/replay.py` is the supported runnable PS1 command (`python app/ps1/replay.py --data data/ps1 --out out`). It uses saved weights in `app/ps1/weights/` and physics fallback. This folder holds the reports, experiment scripts, retained outputs and logs; `pipeline/`, `m1_cellular_automaton/` and `m2_ml_blend/` are retained experiment/backup copies. Some docstrings still refer to pre-reorganisation paths; see each `ARCHITECTURE.md`.
+
+Read next: [`FINAL_WORKFLOW_PLAN.md`](FINAL_WORKFLOW_PLAN.md), [`ORGANIZER_QUESTIONS.md`](ORGANIZER_QUESTIONS.md), [`PS1_PIPELINE_MAP.txt`](PS1_PIPELINE_MAP.txt), and the team summary [`../../SUMMARYOFWORK.TXT`](../../SUMMARYOFWORK.TXT).
 
 ## Folders
 
 | Folder | What is inside |
 |---|---|
-| (root) | Organizer files: `PS1_THE_BLACKOUT_Participant_Release.pdf`, `PS1_THE_BLACKOUT_Wind_Shift_Datasets.zip`, `Fireline_Benchmark_Model_Downloads.xlsx`; `requirements.txt` |
-| `reports/` | Read first: `PS1_FULL_REPORT.md` (full report), `results.md` + `results_explanation.md` (numbers in plain words), `EXPLAINER_MODELS_AND_DATASETS.md` |
-| `pipeline/` | Backup of core code: `clean.py` (dirty-data cleaning), `stages.py` (features, thermal cleaning), `prior.py` (evidence + assimilation), `pipeline.py` (LightGBM + isotonic, leave-one-cutoff-out), `crew.py` (greedy crew plan), `robust.py`, `baseline.py`, `run_cal.py`, `try_assim.py`, `predict_blind.py`, `predict_blind2.py` (blend v2 blind predictions) |
+| (root) | Organizer files: `PS1_THE_BLACKOUT_Participant_Release.pdf`, `PS1_THE_BLACKOUT_Wind_Shift_Datasets.zip`, `Fireline_Benchmark_Model_Downloads.xlsx`; `requirements.txt`; `FINAL_WORKFLOW_PLAN.md`, `ORGANIZER_QUESTIONS.md`, `PS1_PIPELINE_MAP.txt` |
+| `reports/` | Read first: `PS1_FULL_REPORT.md` (full report), `results.md` + `results_explanation.md` (numbers in plain words), `EXPLAINER_MODELS_AND_DATASETS.md`. Some early paragraphs are v1-era and are superseded by the final-model sections and by this README. |
+| `pipeline/` | Backup of core v1 code: `clean.py`, `stages.py`, `prior.py`, `pipeline.py` (LightGBM + isotonic, leave-one-cutoff-out), `crew.py`, `robust.py`, `baseline.py`, `run_cal.py`, `try_assim.py`, `predict_blind.py`, `predict_blind2.py` (blend v2 blind predictions) |
 | `m1_cellular_automaton/` | M1 fire-spread simulator tests, tuning, improvements and [`RESULTS.md`](m1_cellular_automaton/RESULTS.md); see [`ARCHITECTURE.md`](m1_cellular_automaton/ARCHITECTURE.md) |
-| `m2_ml_blend/` | M2 experiments: LightGBM + MLP + ExtraTrees blend (`m2_blend.py`), boost features (`m2_boost.py`), U-Net CNN (`m2_cnn.py`, `m2_cnn_aug.py`), CNN+blend (`m2_cnn_blend.py`), corruption test (`m2_robust.py`), [`RESULTS.md`](m2_ml_blend/RESULTS.md); see [`ARCHITECTURE.md`](m2_ml_blend/ARCHITECTURE.md) |
-| `outputs/` | Predictions and result tables: `blind_predictions.csv`, `blind_predictions_v2.csv`, `cal01_*.csv`, `crew_results.csv`, `robust_results.csv` |
-| `logs/` | Raw run logs (cleaning, blind run, crew, corruption levels 1 and 2, CNN runs) |
+| `m2_ml_blend/` | M2 experiments: LightGBM + MLP + ExtraTrees blend (`m2_blend.py`), boost features (`m2_boost.py`), U-Net CNN (`m2_cnn.py`, `m2_cnn_aug.py`), CNN+blend (`m2_cnn_blend.py`), corruption tests (`m2_robust.py`, `m2_robust_final.py`), seed spread and router weight sweeps, [`RESULTS.md`](m2_ml_blend/RESULTS.md); see [`ARCHITECTURE.md`](m2_ml_blend/ARCHITECTURE.md) |
+| `outputs/` | Predictions and result tables: `blind_predictions.csv` (v1), `blind_predictions_v2.csv`, `cal01_*.csv`, `crew_results.csv`, `robust_results.csv`. The v3 blind predictions (blend v2 + 30% augmented CNN) are at `app/ps1/blind_predictions_v3.csv`. |
+| `logs/` | Raw run logs (cleaning, blind v1/v2/v3, crew, corruption v1/v2/final levels 1 and 2, CNN runs, seed spread) |
 
-Component architecture records: [`../../app/ps1/ARCHITECTURE.md`](../../app/ps1/ARCHITECTURE.md), [`../../app/crew/ARCHITECTURE.md`](../../app/crew/ARCHITECTURE.md), [`m1_cellular_automaton/ARCHITECTURE.md`](m1_cellular_automaton/ARCHITECTURE.md), [`m2_ml_blend/ARCHITECTURE.md`](m2_ml_blend/ARCHITECTURE.md). Commit history is in [`../ARCHITECTURE_HISTORY.md`](../ARCHITECTURE_HISTORY.md).
+Component architecture records: [`../../app/ps1/ARCHITECTURE.md`](../../app/ps1/ARCHITECTURE.md), [`../../app/ps1/mm/ARCHITECTURE.md`](../../app/ps1/mm/ARCHITECTURE.md), [`../../app/api/ARCHITECTURE.md`](../../app/api/ARCHITECTURE.md), [`../../app/ui/ARCHITECTURE.md`](../../app/ui/ARCHITECTURE.md), [`../../app/crew/ARCHITECTURE.md`](../../app/crew/ARCHITECTURE.md), [`m1_cellular_automaton/ARCHITECTURE.md`](m1_cellular_automaton/ARCHITECTURE.md), [`m2_ml_blend/ARCHITECTURE.md`](m2_ml_blend/ARCHITECTURE.md). Commit history is in [`../ARCHITECTURE_HISTORY.md`](../ARCHITECTURE_HISTORY.md).
 
 ## Data
 
@@ -25,6 +27,8 @@ Component architecture records: [`../../app/ps1/ARCHITECTURE.md`](../../app/ps1/
 Data is dirty on purpose: duplicate packets, invalid values (-999, >1), mixed units, source reliability changes. The CSVs are not tracked here; `app/ps1/clean.py` reads them from `data/ps1/` at the repo root, populated from the organizer release (never commit `datasets_all.zip`).
 
 ## Headline numbers (CAL01, leave-one-cutoff-out mean PR-AUC; burning / new3 / new6)
+
+These are **experiment script** records (hand-run), where `new_affected_3/6` is counted only on cells that are truly not yet affected. They are not the default output of the saved model in `replay.py`; for the saved model see the table below.
 
 | Model | PR |
 |---|---|
@@ -77,11 +81,12 @@ Adaptive reaches about 7% of the newly affected cells. This is one fire.
 - One fire, parameters tuned on it, no true test set: numbers are optimistic.
 - LOCO folds come from the same fire and are correlated.
 - Blind predicted new-affected totals run 5-35% high versus CAL01 truth; blind truth is unavailable.
-- The CNN is not in `blind_predictions_v2.csv` (v2 is the blend without CNN).
-- Scoring metric: `TODO: confirm`. Other organizer answers: [ORGANIZER_QUESTIONS.md](ORGANIZER_QUESTIONS.md).
-- Crew action semantics are our own assumptions, which the organizers allow.
+- The CNN is not in `blind_predictions_v2.csv` (v2 is the blend without CNN). The CNN is included in `app/ps1/blind_predictions_v3.csv` and in the saved weights used by `replay.py`.
+- Scoring metric: `TODO: confirm`. Other organizer answers (deadline 24 Dec, no fixed format, own crew logic allowed, offline core): [ORGANIZER_QUESTIONS.md](ORGANIZER_QUESTIONS.md).
+- The organizers allow our own crew logic; the travel/arrival/capacity rules in `app/ps1/tactical.py` remain our assumptions, and crew plans are advice only.
 - Not comparable to published wildfire papers (different scale and task).
-- The multi-model router and adapter in `../FINAL_ARCHITECTURE.md` have a first version in `app/ps1/mm`. The replay command does not use it yet.
+- The multi-model detector/router in `app/ps1/mm/` is an experiment. `replay.py` does not use it; `mm/plugins.py::m2_blend_cnn` looks up `app/ps1/blind_predictions_v3.csv`. The M5 image reader writes `thermal_unit="norm"`, which cleaning rejects, so image input is not working end to end.
+- Test verification: in the 22 Dec audit environment `tests/test_ps1_input.py`, `tests/test_ps1_tactical.py`, `tests/test_ui/test_map.py` and `tests/test_api/test_api.py` gave 22 passed, 1 skipped; tests needing `torch`, `lightgbm`, `rasterio`, `ortools` or `fastapi` could not run/collect there. The team reports a fresh-copy offline run with no GPU and no internet; not independently re-run in this audit.
 
 ## Rules
 

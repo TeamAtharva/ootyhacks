@@ -1,5 +1,7 @@
 # PS1 results explained
 
+> **Historical copy (22 Dec 2026):** This file predates the saved-model replay (`app/ps1/replay.py`). Canonical current PS1 documentation: [`docs/ps1_blackout/README.md`](../../docs/ps1_blackout/README.md) and [`docs/ps1_blackout/reports/`](../../docs/ps1_blackout/reports/).
+
 ## What the pipeline does
 1. **Clean** (`clean.py`): thermal percent values divided by 100; out-of-range and duplicate packets dropped (60,533 to 54,167); wind in km/h converted to m/s, impossible directions dropped (4,087 to 3,187); terrain feet converted to metres, -999 fuel set to missing, duplicates dropped (4,186 to 4,096 cells).
 2. **Guard** (`visible()`): a packet counts only if `available_step <= cutoff`. This stops late packets leaking the future.

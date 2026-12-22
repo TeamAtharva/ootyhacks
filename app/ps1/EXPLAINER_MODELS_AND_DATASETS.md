@@ -1,5 +1,7 @@
 # Plain-language explainer: results, "7 datasets = 7 models", and the organizer rules
 
+> **Historical copy (22 Dec 2026):** Canonical current PS1 documentation: [`docs/ps1_blackout/README.md`](../../docs/ps1_blackout/README.md) and [`docs/ps1_blackout/reports/EXPLAINER_MODELS_AND_DATASETS.md`](../../docs/ps1_blackout/reports/EXPLAINER_MODELS_AND_DATASETS.md).
+
 Supersedes nothing; it is a new explainer. Linked from nowhere yet.
 User instruction (m01065): "what can we infere from this? ... GIVE ME PROS AND CONS OF THE CURRENT SITUATION ... ONLY A LAYMAN BASED .MD FILE GENEERATE MERMAID ARCHITECUTRE DIAGRAM".
 

@@ -4,6 +4,28 @@ Team 0TY141. Audit date: 22 Dec 2026. Covers Fireline (Mission 01), The Blackout
 
 Labels: **[Tested]** means it was run or measured in this audit. **[Read]** means it was seen in code or docs. **[Idea]** means it is not proven yet.
 
+> **Status update (22 December 2026, after commits `126985a`–`3f2b558`):** this file is the original audit snapshot and is kept unchanged below. Many items were fixed after it was written.
+>
+> | Audit item | Current status |
+> |---|---|
+> | Saved model weights (`app/ps1/weights/`) | **Fixed**: `train.py` saves and loads `tabular.joblib` + `cnn.pt`; `forecast.py` runs them on CPU |
+> | Replay/checkpoints read from input, renamed scenario, moved checkpoints | **Fixed for the supported path**: `app/ps1/replay.py` reads scenarios/cutoffs from `checkpoints.csv` and `scenario_catalog.csv`; tests in `tests/test_ps1_replay.py` cover renamed scenario, moved checkpoints, missing tables and smaller grids |
+> | Free fixes: rock = 0, 60 min ≥ 30 min, affected ≥ burning | **Fixed**: `forecast.apply_constraints` |
+> | Edge wrap (`np.roll`) and double `(1 - affected)` discount | **Fixed in the saved-model path**: `stages.neighbour`, `prior.py`, `forecast.predict_snapshot` multiplies once |
+> | Unknown units and grid sizes | **Partly fixed**: unknown units are reported and dropped; grids up to 64x64 are accepted; larger grids are still refused |
+> | Crew cooldown and position carry-over | **Fixed**: `app/ps1/tactical.py`; CVaR/uncertainty scenarios are not used |
+> | Synthetic fires and held-out evaluation | **Built, not measured**: `synthetic.py` and `forecast_eval.py` exist; full run did not finish |
+> | Local wind / source reliability | **Built, not used**: `wind.py`, `source_trust.py` are not consumed by the forecast model |
+> | Router / `mm/` as a live path | **Still open**: `replay.py` does not use `mm/`; `mm/plugins.py::m2_blend_cnn` is a stored-CSV lookup |
+> | M5 image input | **Still broken**: `mm/m5_image.py` writes `thermal_unit="norm"`, which `clean.py` rejects and drops |
+> | `predict.py` cached mode / hardcoded cutoffs / blind-only filter | **Still true for `predict.py`**, which is now explicitly an experiment record; use `replay.py` |
+> | Clean-install test on another machine | **Not verified in this audit** (team reports a fresh-copy offline run) |
+> | Test suite | **Partial in the audit environment**: 22 passed, 1 skipped; `torch`, `lightgbm`, `rasterio`, `ortools`, `fastapi` were missing |
+> | Organizer questions | **Answered 22 Dec** for deadline (24 Dec), no fixed format, own crew logic allowed, offline core; scoring metric and ignition-cell rule still `TODO: confirm` |
+> | Documentation and submission packaging | Updated in the 22 Dec documentation audit: see `ONBOARDING.md`, `ISSUE_STATUS.md`, `ROADMAP.md`, `docs/README.md` |
+>
+> The original audit text follows for history and for items still open.
+
 ## 1. The verdict
 
 **The direction is right. The delivery is not ready.**

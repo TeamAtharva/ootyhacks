@@ -1,42 +1,77 @@
 # Issue Status
 
-**Snapshot**: 22 December 2026.
+**Snapshot:** 22 December 2026, HEAD `3f2b558`.
+**Full reference:** [ONBOARDING.md](ONBOARDING.md) has ownership, contracts, commands and evidence separation. [ISSUE_WORKFLOW.md](ISSUE_WORKFLOW.md) has the dependency map. [ROADMAP.md](ROADMAP.md) has remaining priorities.
 
-**This file is now a minimal stub.** The consolidated, cross-verified issue registry lives in **[ONBOARDING.md](ONBOARDING.md#3-live-issue-registry-cross-verified)**.
+## Core PS1 delivery
 
-### Quick Links
+| Issue | Status | What works | What is missing / caveat |
+|---|---|---|---|
+| [#12 - Core and extension roadmap](https://github.com/TeamAtharva/ootyhacks/issues/12) | Open (parent) | Context and work split | No code |
+| [#13 - CPU-only packet snapshots](https://github.com/TeamAtharva/ootyhacks/issues/13) | Implemented & fixture-tested | `clean.load_snapshot`/`build_snapshot`, `adapt.py`: late packets excluded; renamed columns/units/sensors, missing optional tables and smaller grids handled with warnings; unknown units reported | New sensor names map to the 4 trained source slots; grids >64x64 rejected |
+| [#14 - State reconstruction and forecasts](https://github.com/TeamAtharva/ootyhacks/issues/14) | Implemented & evaluated on CAL01 only | Saved weights in `app/ps1/weights/` (Blend + CNN), `train.py`, `forecast.predict_snapshot`, `apply_constraints`; `train.py --check` scores CAL01 LOCO | One fire, tuned on it; no separate test set. Unseen synthetic-fire score not measured. `source_trust.py` and `wind.py` are not used by the model |
+| [#2 - Tactical simulation and crew policies](https://github.com/TeamAtharva/ootyhacks/issues/2) | Implemented & fixture-tested | `tactical.py`: position carry-over, `cooldown_min`, capacity, 36-min arrival window; compares No Action/Random/Nearest/Greedy/Adaptive | Adaptive reaches 125 of 1,693 newly affected cells (~7%) on CAL01 physics-only forecasts. CVaR not included. Crew logic is our assumption, allowed by organizers; advice only |
+| [#15 - Offline replay and packaging](https://github.com/TeamAtharva/ootyhacks/issues/15) | Implemented & fixture-tested | `python app/ps1/replay.py --data data/ps1 --out out` → `forecasts.csv`, `crew_plan.csv`, `run_info.json`; visible `physics_fallback`; reads checkpoints/scenarios from input | Clean install on another machine not verified in this audit; full offline run is reported by the team, not independently re-run here |
+| [#22 - Typed offline stage APIs](https://github.com/TeamAtharva/ootyhacks/issues/22) | Implemented & tested | Read-only FastAPI in `app/api/main.py` over replay output; provenance on every answer; no dispatch endpoint | Trust endpoint not served (#21 not built) |
+| [#17 - Transparent 2D map UI](https://github.com/TeamAtharva/ootyhacks/issues/17) | Implemented & tested | `app/ui/build_map.py` → one self-contained offline `map.html`; labelled as not an operational forecast | No satellite imagery layer (#18 not built) |
 
-- **Core PS1 delivery**: [#12](https://github.com/TeamAtharva/ootyhacks/issues/12), [#13](https://github.com/TeamAtharva/ootyhacks/issues/13), [#14](https://github.com/TeamAtharva/ootyhacks/issues/14), [#2](https://github.com/TeamAtharva/ootyhacks/issues/2), [#15](https://github.com/TeamAtharva/ootyhacks/issues/15)
-- **Beyond-PS1**: [#19](https://github.com/TeamAtharva/ootyhacks/issues/19), [#20](https://github.com/TeamAtharva/ootyhacks/issues/20), [#21](https://github.com/TeamAtharva/ootyhacks/issues/21), [#22](https://github.com/TeamAtharva/ootyhacks/issues/22), [#23](https://github.com/TeamAtharva/ootyhacks/issues/23), [#18](https://github.com/TeamAtharva/ootyhacks/issues/18), [#17](https://github.com/TeamAtharva/ootyhacks/issues/17)
-- **Closed → Replaced**: #5→#19, #4→#20, #6→#21, #11→#22, #8→#23, #9→#17, #7→#18, #3→#2, #1/#10/#16 remain closed
+## Beyond-PS1 extensions (optional, not PS1 release gates)
 
-See **ONBOARDING.md** for ownership, handoff contracts, dependency order, and guardrails.
+| Issue | Status | Current state |
+|---|---|---|
+| [#19 - Multi-biome data foundation](https://github.com/TeamAtharva/ootyhacks/issues/19) | Partially implemented | `app/data/dataset.py` builds patch-aware 1 km tables for 6 patches under `FIRELINE_DATA/processed_patches/`; `tests/test_dataset.py` (requires `rasterio`) |
+| [#20 - Cross-biome transfer evaluation](https://github.com/TeamAtharva/ootyhacks/issues/20) | Implemented & evaluated | `app/risk/evaluate.py` and `transfer.py` produced current `risk_nilgiris.json` and `risk_transfer.json` (6-patch LOBO). Mixed results; see `FINDINGS.md` |
+| [#21 - Calibration and conformal trust](https://github.com/TeamAtharva/ootyhacks/issues/21) | Not built | `app/risk/trust.py` does not exist. Mission 01 trust layer remains planned |
+| [#23 - Grounded explanation evaluation](https://github.com/TeamAtharva/ootyhacks/issues/23) | Not built | `eval/grounded/` does not exist |
+| [#18 - Satellite/CV evidence fusion](https://github.com/TeamAtharva/ootyhacks/issues/18) | Not built end to end | `app/ps1/mm/m5_image.py` exists, but it writes `thermal_unit="norm"` while `clean.py` accepts only `fraction`/`pct`, so image readings are dropped |
+
+## Closed history and replacements
+
+| Closed issue(s) | Current disposition |
+|---|---|
+| [#5](https://github.com/TeamAtharva/ootyhacks/issues/5) | Tailored successor: [#19](https://github.com/TeamAtharva/ootyhacks/issues/19). |
+| [#4](https://github.com/TeamAtharva/ootyhacks/issues/4) | Tailored successor: [#20](https://github.com/TeamAtharva/ootyhacks/issues/20). |
+| [#6](https://github.com/TeamAtharva/ootyhacks/issues/6) | Tailored successor: [#21](https://github.com/TeamAtharva/ootyhacks/issues/21). |
+| [#11](https://github.com/TeamAtharva/ootyhacks/issues/11) | Tailored successor: [#22](https://github.com/TeamAtharva/ootyhacks/issues/22). |
+| [#9](https://github.com/TeamAtharva/ootyhacks/issues/9) | Expanded by [#17](https://github.com/TeamAtharva/ootyhacks/issues/17); old UI ticket remains closed to avoid duplicate ownership. |
+| [#7](https://github.com/TeamAtharva/ootyhacks/issues/7) | Remains closed: NDWS is US-only/next-day and poorly matched to the tactical task; [#18](https://github.com/TeamAtharva/ootyhacks/issues/18) investigates a better-fitted imagery path. |
+| [#3](https://github.com/TeamAtharva/ootyhacks/issues/3) | Consolidated into [#2](https://github.com/TeamAtharva/ootyhacks/issues/2). |
+| [#8](https://github.com/TeamAtharva/ootyhacks/issues/8) | Tailored provider-neutral successor: [#23](https://github.com/TeamAtharva/ootyhacks/issues/23); AdaptionAI-specific dataset/training requirements were removed. |
+| [#1](https://github.com/TeamAtharva/ootyhacks/issues/1), [#10](https://github.com/TeamAtharva/ootyhacks/issues/10), [#16](https://github.com/TeamAtharva/ootyhacks/issues/16) | Remain closed: platform-specific strategy/SFT and the unimplemented multi-model router lack confirmed terms or held-out evidence for a current task. |
 
 ## PS1 status (22 December 2026)
 
-**Status: the chain runs end to end, offline, from one command.** Run commands are in [ONBOARDING.md section 5](ONBOARDING.md#5-run-commands-verified-against-code).
+**The supported chain runs offline from one command (per team verification):**
 
-| Issue | What works | What is missing |
-|---|---|---|
-| #13 input | `clean.load_snapshot` cleans readings and never uses late packets. `source_trust.py` gives an agreement score per source | The score is not used to weight readings |
-| #14 forecast | Trained weights are saved in `app/ps1/weights/`. Any scenario or checkpoint can be predicted. Impossible values are removed. Synthetic fires and scoring | Trained on one real fire (CAL01). `wind.py` is not used by the model, because no test shows it helps |
-| #2 crews | Units keep their position, capacity and cooldown between checkpoints. Compared with random and nearest-first | CVaR is left out: it needs sampled fire scenarios |
-| #15 replay | `replay.py` writes forecasts, crew plan and which model ran. Falls back to physics visibly | Clean install on another laptop |
-| #22 API | Read-only endpoints over the replay output | Trust endpoint, needs #21 |
-| #17 map | One offline HTML page | Satellite imagery, needs #18 |
+```powershell
+python app/ps1/replay.py --data data/ps1 --out out
+```
 
-### Not built, on purpose
+- **Saved model used by replay:** CAL01 leave-one-cutoff-out PR-AUC: `burning_now` 0.454, `affected_now` 0.957. New-fire scores depend on the scoring mask: `.525/.665` (30/60 min) on truly unaffected cells with `given_unaffected=True`, `.365/.521` default on truly unaffected cells, `.257/.411` default on all burnable cells, `.132/.236` on all burnable cells without the `(1 - affected)` factor.
+- **Experiment record (not saved model):** blend v2 + 30% augmented CNN `.448/.554/.696`; blend v2 `.450/.522/.666`; naive `.177/.166/.259`. Seed noise about ±.01 (3-seed mean ~.546/.691).
+- **Organizer answers (22 Dec):** deadline **24 December 2026**; no fixed input/output format; use provided datasets; own crew logic allowed; core simulation offline. **Still `TODO: confirm`:** scoring metric and whether the known ignition cell may be used for blind scenarios. Details: `docs/ps1_blackout/ORGANIZER_QUESTIONS.md`.
 
-| Issue | Reason |
-|---|---|
-| #18 satellite imagery | Needs new data and training. PS1 supplies no imagery |
-| #19 multi-biome data, #20 transfer, #21 trust across regions | Need new multi-region datasets. PS1 has one terrain map |
-| #23 briefing evaluation | Needs #20 and #21 first |
-
-### Known problems
+### Known problems to fix or disclose
 
 | Problem | State |
 |---|---|
-| All real-fire scores come from CAL01, also used for tuning | Open. No other real truth is supplied |
-| New-fire scores change a lot with the scoring mask, see [results](docs/ps1_blackout/README.md) | `TODO: confirm` metric with organizers |
-| Output format, crew meaning and deadline | Answered 22 December: no fixed format, our own crew logic is allowed, deadline 24 December ([answers](docs/ps1_blackout/ORGANIZER_QUESTIONS.md)) |
+| All real-fire scores come from CAL01, which was also used for tuning | Open. No other real truth supplied |
+| New-fire scores change a lot with the scoring mask | `TODO: confirm` metric with organizers |
+| Unseen synthetic-fire scores | **Not measured** (run did not finish) |
+| Router/replay separation | `app/ps1/mm/` is not used by `replay.py`; its M2 plugin looks up `blind_predictions_v3.csv` |
+| M5 image input | **Broken end to end**: unit `"norm"` is rejected by cleaning and dropped |
+| Crew score | Adaptive planner reaches ~7% (125/1,693) of newly affected cells; re-score with M2 forecasts |
+| `source_trust.py`, `wind.py` | Implemented, not used by model |
+| Tests | Partial run in audit env: 22 passed, 1 skipped; missing `torch`, `lightgbm`, `rasterio`, `ortools`, `fastapi` blocked others |
+| Fresh clone on another machine | Not verified in this audit; reported by team |
+| Blind predicted totals | 5-35% above CAL01-implied level; no blind truth |
+| Old `app/ps1/results*.md`, `PS1_FULL_REPORT.md` | Pre-22-Dec v1 records; prefer `docs/ps1_blackout/reports/` |
+| `docs/ps1_blackout/requirements.txt` vs root `requirements.txt` | Backups disagreed; root is canonical and now includes Pillow |
+
+## Guardrails
+
+- Keep PS1 blind replay and regional research claims separate.
+- Preserve a CPU path; #13 specifically requires no local GPU.
+- Keep raw data and organizer archives outside Git; record licences, provenance, coverage and missingness.
+- Treat all outputs as decision support/scenarios, not operational dispatch or guaranteed forecasts.
+- Never quote a PS1 score without "one calibration fire, also used for tuning".

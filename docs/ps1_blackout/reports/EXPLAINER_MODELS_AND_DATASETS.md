@@ -41,7 +41,7 @@ Facts from the Excel (checked 21 Dec 2026):
 | "Design your own operational logic" | Our simulate-and-assimilate logic is fine. |
 | "Core simulation must be offline" | No API calls in the core. Our pipeline is offline. |
 | Judged on: data processing and accuracy, simulation reliability, resource optimisation, adaptability, robustness, bonus mission, technical innovation | We cover accuracy, simulation, resources (crew) and robustness. Adaptability is the gap. |
-| Deadline 24 December | Earlier notes say 22 December for Fireline. TODO: confirm which applies. |
+| Deadline 24 December | Confirmed by organizers on 22 December 2026 (earlier notes said 22 December). Other answers: no fixed input/output format, own crew logic allowed, core offline. Scoring metric still TODO: confirm. See `../ORGANIZER_QUESTIONS.md`. |
 
 ## 6. Recommendation: multiple datasets yes, 9 models no
 Do "multiple datasets" through a **data adapter**, with one model per job:

@@ -4,7 +4,7 @@
 
 Implemented: a CVaR mixed-integer crew placement optimiser, travel/damage helper functions, and an evaluation script comparing the optimiser with greedy placement, fixed hotspots, random placement and no crews.
 
-Important: the evaluated **greedy** plan is implemented inside `app/crew/evaluate.py` (`cover_best`). The PS1 greedy crew planner is separate code in `app/ps1/crew.py`.
+Important: the evaluated **greedy** plan is implemented inside `app/crew/evaluate.py` (`cover_best`). The PS1 crew planning is separate code in `app/ps1/crew.py` (older greedy heuristic) and `app/ps1/tactical.py` (current stateful planner with cooldown and position carry-over, used by `app/ps1/replay.py`). See [`../ps1/ARCHITECTURE.md`](../ps1/ARCHITECTURE.md).
 
 ## Flow
 

@@ -4,11 +4,15 @@ This private repository contains both the runnable Fireline submission code and 
 
 ## Start here
 
-- `ISSUE_STATUS.md`: latest source issue state and reconciled decisions.
-- `RESEARCH_CONCLUSION.md`: measured evidence and confidence boundaries.
-- `ROADMAP.md`: next actions and evidence gates.
+- `ONBOARDING.md`: single cross-verified reference (two tracks, issue registry, implementation plan, run commands, evidence guardrails).
+- `SUMMARYOFWORK.TXT`: team-facing summary of PS1 work, results, known problems and remaining items.
+- `ISSUE_STATUS.md`: concise per-issue status and PS1 known problems.
+- `ISSUE_WORKFLOW.md`: dependency diagrams and continuation workflow.
+- `ROADMAP.md`: remaining priorities and evidence gates.
+- `docs/README.md`: submission-facing documentation index; `docs/ARCHITECTURE_HISTORY.md`: commit-linked architecture history.
+- `RESEARCH_CONCLUSION.md`: measured evidence and confidence boundaries (20 Dec snapshot; newer six-patch results are in `human-facing/research/FINDINGS.md`).
 
-Older project documents are retained under `human-facing/`. They may contain historical plans or unconfirmed dates; prefer newer issue updates and measured findings over old proposals.
+Older project documents are retained under `human-facing/` and `docs/archived/`. They may contain historical plans or unconfirmed dates; prefer `ONBOARDING.md`, newer issue updates and measured findings over old proposals. The supported PS1 command is `app/ps1/replay.py`; `app/ps1/predict.py` and `app/ps1/mm/` are experiment records.
 
 ## Folder map
 

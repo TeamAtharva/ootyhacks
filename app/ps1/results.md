@@ -1,5 +1,7 @@
 # PS1 "The Blackout": results (CAL01, as of 2026-12-21)
 
+> **Historical copy (22 Dec 2026):** This file predates the saved-model replay (`app/ps1/replay.py`) and later boost/blend/CNN experiments. Canonical current PS1 documentation: [`docs/ps1_blackout/README.md`](../../docs/ps1_blackout/README.md) and [`docs/ps1_blackout/reports/`](../../docs/ps1_blackout/reports/). Use `app/ps1/replay.py` as the supported command.
+
 Source: `app/ps1/cal01_results.csv`, produced by `python app/ps1/pipeline.py`. Blind predictions: `app/ps1/blind_predictions.csv` (BLIND01, BLIND02; 5 cutoffs; 4096 cells each; no NaN).
 
 ## Protocol

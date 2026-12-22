@@ -84,6 +84,8 @@ Canonical inventory of papers, models, repositories and benchmarks referenced in
 | RM-21 | Sentinel-2 50-tree RF | Paper only | Retrospective burned area | 2.9% commission, 24.4% omission | Paper only | Reference |
 | RM-22 | Full-feature RF | Paper only | Monthly ignition counts | R² 0.63 on 2012-2016 | Paper only | Reference |
 | RM-23 | Host calibration benchmark | Organizer materials | 30/60-min spread | No public score verified | Host synthetic | Not usable |
+| RM-33 | Wildfire-FM | `TODO: confirm` (weights reported downloaded outside this repo in `SUMMARYOFWORK.TXT`) | 12 h / fixed 16 channels / ~5 km | No score in repo | Not present in this checkout | Not scored; fixed channels and 12 h scale do not match PS1 (100 m / 10 min) |
+| RM-34 | FirePFN | `TODO: confirm` (weights reported downloaded outside this repo in `SUMMARYOFWORK.TXT`) | 12 h / fixed channels | No score in repo | Not present in this checkout | Not scored; scale mismatch |
 
 ## F. Key method references (not wildfire-specific)
 
@@ -117,9 +119,9 @@ Canonical inventory of papers, models, repositories and benchmarks referenced in
 
 ## H. Verification status
 
-- **Verified in this repo**: RR-01 (sections read), RR-14 (code seen), RR-27 (abstract read), RM-01..RM-08 (code present, results in `docs/ps1_blackout/reports/` and `m1`/`m2` `RESULTS.md`).
+- **Verified in this repo**: RR-01 (sections read), RR-14 (code seen), RR-27 (abstract read), RM-01..RM-08 (code present, results in `docs/ps1_blackout/reports/` and `m1`/`m2` `RESULTS.md`). RM-01..RM-07 are also the saved/replay model lineage documented in `app/ps1/ARCHITECTURE.md`.
 - **Abstract / README only**: RR-02..RR-08, RR-10..RR-13, RR-15..RR-23, RR-24..RR-26, RR-29..RR-35.
-- **Not verified**: All licence fields, all publisher-reported scores for RM-09..RM-22, all `TODO: confirm` items in `DISCLOSURE.md` and `DATA_CARDS.md`.
+- **Not verified**: All licence fields, all publisher-reported scores for RM-09..RM-23 and RM-33..RM-34, all `TODO: confirm` items in `DISCLOSURE.md` and `DATA_CARDS.md`.
 - **Received but not canonical**: Files under `human-facing/archive/received_20261222/` and `human-facing/research/received_20261222/` are snapshots; prefer `docs/` and `human-facing/hackathon/` for current material.
 
 ## I. Cross-references

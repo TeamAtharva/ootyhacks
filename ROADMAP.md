@@ -1,36 +1,53 @@
 # Roadmap
 
-**This file is now a minimal stub.** The consolidated roadmap with evidence gates lives in **[ONBOARDING.md](ONBOARDING.md#5-run-commands-verified-against-code)** and **[ONBOARDING.md](ONBOARDING.md#6-evidence--guardrails-non-negotiable)**.
+**Current state:** [ISSUE_STATUS.md](ISSUE_STATUS.md). **Full reference, contracts and run commands:** [ONBOARDING.md](ONBOARDING.md). **Dependency map:** [ISSUE_WORKFLOW.md](ISSUE_WORKFLOW.md). **Team summary:** [SUMMARYOFWORK.TXT](SUMMARYOFWORK.TXT).
 
----
+Snapshot: 22 December 2026 (HEAD `3f2b558`).
 
-## Core PS1 (Minimum Offline Deliverable)
+## Minimum deliverable (PS1 "The Blackout" offline replay)
 
-Reconstruct fire state from late/conflicting packets on 64×64 grid (100 m, 10-min steps), forecast 30/60-min growth, evaluate 6 constrained units. Enforce `available_step <= cutoff_step` at every checkpoint. Keep replay offline and CPU-capable.
+The supported path is implemented:
 
-**Issues**: [#13](https://github.com/TeamAtharva/ootyhacks/issues/13) packet snapshots, [#14](https://github.com/TeamAtharva/ootyhacks/issues/14) state/forecasts, [#2](https://github.com/TeamAtharva/ootyhacks/issues/2) tactical/crew, [#15](https://github.com/TeamAtharva/ootyhacks/issues/15) offline replay.
+```powershell
+python app/ps1/replay.py --data data/ps1 --out out
+```
 
----
+It reads any organizer-style folder through the adapter, predicts with saved weights (`app/ps1/weights/`), falls back to physics with a visible label, applies output constraints, and writes forecasts, crew plan and run info. Remaining risks before submission:
 
-## Beyond-PS1 Extensions (Optional, Fixture-Parallelizable)
+1. **Verify the full test suite and a clean offline run** in a fresh environment with all packages from `requirements.txt`; only a subset could be run in the audit environment (`22 passed, 1 skipped`).
+2. **Confirm the scoring metric and whether the known ignition cell may be used for blind scenarios** with the organizers. Deadline is answered: **24 December 2026**. See `docs/ps1_blackout/ORGANIZER_QUESTIONS.md`.
+3. **Fix M5 image unit mismatch** (`thermal_unit="norm"` is rejected by `clean.py`) if image input will be shown as working end to end.
+4. **Decide the role of `app/ps1/mm/` router**: wire it into `replay.py`, or stop presenting it as live. Its `m2_blend_cnn` plugin currently looks up stored rows in `blind_predictions_v3.csv`.
+5. **Rehearse the offline demo** (`replay.py` → `app/ui/build_map.py` → `app/api/main.py`) and keep all scores labelled with the CAL01 caveat.
 
-1. **Dataset breadth**: [#19](https://github.com/TeamAtharva/ootyhacks/issues/19) — shared dataset from Nilgiris + verified distinct patches (not South India only)
-2. **Transfer evidence**: [#20](https://github.com/TeamAtharva/ootyhacks/issues/20) — fixed leave-one-patch-out folds, matched baselines
-3. **Trust**: [#21](https://github.com/TeamAtharva/ootyhacks/issues/21) — validation-only calibration, held-out coverage, low-support behavior
-4. **Integration/UX**: [#22](https://github.com/TeamAtharva/ootyhacks/issues/22) typed APIs; [#23](https://github.com/TeamAtharva/ootyhacks/issues/23) grounded eval; [#17](https://github.com/TeamAtharva/ootyhacks/issues/17) transparent map
-5. **Imagery evidence**: [#18](https://github.com/TeamAtharva/ootyhacks/issues/18) — satellite/CV fusion after latency/revisit/coverage/license/value docs
+## Next evidence work (in the order recorded in `SUMMARYOFWORK.TXT`)
 
----
+1. **Unseen synthetic-fire scores** — finish `python app/ps1/forecast_eval.py --data data/ps1 --train 6 --test 4 --out scores.json`. Currently **not measured** (run did not finish).
+2. **Crew re-score and improvement** — current adaptive planner reaches 125 of 1,693 newly affected cells (~7%) using physics-only forecasts. Re-score with M2 forecasts and investigate the low reach.
+3. **Connect router or remove it from the pitch** — see item 4 above.
+4. **Clean-install test** on another machine; `tests/test_crew.py` needs `ortools`.
+5. **Get the bonus mission text** (not held, per `SUMMARYOFWORK.TXT`) and check its requirements.
+6. **Test more damaged inputs** through the adapter/replay (renamed columns, units, missing files, smaller grids are covered by fixtures; more corruption scenarios remain).
 
-## Evidence & Safety Gates
+Explicitly not planned unless the team decides otherwise: more M2/physics tuning on CAL01 (would fit noise), M1 tuning (plateau), more pretrained models (scale mismatch, no way to prove a gain).
 
-- **Separate PS1 CAL01 evidence from Mission 01 regional results**
-- **Freeze splits before eval**; no future packets/labels/held-out patches in training
-- **Report**: source coverage, missing labels, sample sizes, uncertainty, **negative results**
-- **No invented weights/explanations**; mark unrun/unvalidated models
-- **Raw data & organizer archives outside Git**
-- All outputs = advisory scenarios, not operational dispatch
+## Mission 01 extensions still missing
 
----
+- **#21 Calibrated trust & uncertainty** (`app/risk/trust.py`): prior-shift/Platt calibration, conformal sets, low-support/OOD flag. Not built.
+- **#18 Satellite/CV evidence fusion**: not built end to end; M5 image reader is partial and currently unusable due to the unit mismatch.
+- **#23 Grounded explanation evaluation** (`eval/grounded/`): not built.
+- **#19 Multi-biome data foundation**: partially implemented (`app/data/dataset.py`); no `app/data/unified.py`.
+- **#20 Cross-biome transfer evaluation**: implemented and evaluated on six patches; results are mixed and low-power for Blue Mountains/Wood Buffalo.
+- **#22 Typed offline stage APIs**: implemented as read-only API over replay output; trust endpoint unavailable until #21 exists.
+- **#17 Transparent 2D map UI**: implemented as offline HTML map; no imagery layer until #18.
 
-See **ONBOARDING.md** for the complete cross-verified reference.
+## Evidence and safety gates
+
+- Keep PS1 CAL01 evidence separate from Mission 01 regional/extension results.
+- Keep the earlier four-region risk results separate from the newer six-patch LOBO results (`risk_nilgiris.json`, `risk_transfer.json`).
+- Quote saved-model PS1 scores with their counting mask; do not mix them with the experiment blend+CNN scores.
+- Never quote a PS1 score without "one calibration fire, also used for tuning".
+- Freeze splits before evaluation; do not use future packets, target labels, or held-out patches in training/calibration.
+- Report source coverage, missing labels, sample sizes, uncertainty, and negative results.
+- Do not display invented model weights or explanations. Mark unrun/unvalidated models.
+- Keep raw data and organizer archives outside Git. All crew/UI outputs are advisory scenarios, not real-world dispatch.

@@ -19,6 +19,9 @@ All modules import PS1 data/helpers through `app/ps1` and read organizer PS1 CSV
 | `m2_cnn_blend.py` | Rank-averages blend-v2 probabilities with CNN predictions over CNN weights 0.0/0.3/0.5/0.7/1.0. |
 | `m2_cnn_aug.py` | Reruns CNN+blend with dihedral flips/rotations and 600 steps. |
 | `m2_robust.py` | Patches `stages.clean_thermal` corruption before imports and reruns blend v2 at corruption level 1 (30% lost/15% dup/10% garbage) or level 2 (50%/30%/25%). |
+| `m2_robust_final.py` | Reruns the corruption test on the final blend + 30% augmented CNN at corruption levels 1 and 2; retained logs `robust_final_l1.log`, `robust_final_l2.log`. |
+| `m2_router_weights.py` | Sweeps M1 physics weight mixed into the blend; confirms M1 weight 0 (at 0.1 only +.013/+.014, below the +.02 bar). |
+| `m2_seed_spread.py` | Repeats the CNN+blend LOCO experiment with different seed offsets (seed 0/1/2); retained logs `seed_spread_1.log`, `seed_spread_2.log`. |
 | `m2_eval.py` also serves as the baseline harness for later scripts; imports use the original flat layout. |
 
 ## Results
@@ -34,7 +37,7 @@ From [`RESULTS.md`](RESULTS.md) (CAL01 LOCO mean PR-AUC, burning / affected / ne
 
 ## Commands
 
-The scripts' module docstrings retain old commands (`cd app/ps1 && python ../../m2/...`) and their `sys.path.insert` uses `HERE/../app/ps1`, which is invalid after the `dab7a7a` reorganisation. To run the retained files without editing them, use `PYTHONPATH` pointing at `app/ps1` while cwd is `app/ps1`:
+The module docstrings were updated to the post-reorganisation paths, and most scripts' `sys.path.insert` now points at `HERE/../../../app/ps1`. `m2_boost.py` and `m2_blend.py` rely on `app/ps1` already being on `sys.path` (running with cwd `app/ps1`). To be safe across older scripts, set `PYTHONPATH` to `app/ps1` while cwd is `app/ps1`:
 
 ```powershell
 cd app\ps1

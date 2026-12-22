@@ -1,99 +1,190 @@
-# `app/ps1` architecture: PS1 "The Blackout" trust-first pipeline
+# `app/ps1` architecture: PS1 "The Blackout" runnable pipeline
 
-This is the runnable PS1 implementation. Reports and experiment copies are under `docs/ps1_blackout/`.
+This directory is the **runnable PS1 implementation**. The supported entry point is `app/ps1/replay.py`. Reports, experiment scripts, retained outputs and logs are under [`docs/ps1_blackout/`](../../docs/ps1_blackout/README.md).
 
 ## Scope and status
 
-Implemented and run on the PS1 grid: cleaning and leakage guard, sensor/evidence features, physics prior, gated thermal assimilation, LightGBM Stage A beliefs, CA spread and LightGBM Stage B forecast correction, cross-fitted isotonic calibration, greedy crew placement, blind prediction and corruption test.
+| Part | Status | Evidence |
+|---|---|---|
+| Input adaptation and cleaning (`adapt.py`, `clean.py`) | Implemented and fixture-tested | `tests/test_ps1_input.py`, `tests/test_ps1_replay.py` |
+| Saved-weight training and loading (`models.py`, `train.py`, `weights/`) | Implemented and fixture-tested | `tests/test_ps1_forecast.py`; weights `tabular.joblib` (38.1 MB), `cnn.pt` (9.9 MB) |
+| Snapshot prediction and output constraints (`features.py`, `forecast.py`) | Implemented and fixture-tested | `tests/test_ps1_forecast.py` |
+| Crew planning with position carry-over and cooldown (`tactical.py`) | Implemented and fixture-tested | `tests/test_ps1_tactical.py` |
+| Offline end-to-end command (`replay.py`) | Implemented and fixture-tested | `tests/test_ps1_replay.py` |
+| Read-only API (`app/api/main.py`) | Implemented and tested | `tests/test_api/test_api.py`; [`app/api/ARCHITECTURE.md`](../api/ARCHITECTURE.md) |
+| Offline HTML map (`app/ui/`) | Implemented and tested | `tests/test_ui/test_map.py`; [`app/ui/ARCHITECTURE.md`](../ui/ARCHITECTURE.md) |
+| Multi-model detector/router/image reader (`mm/`) | Experimental; **not used by `replay.py`** | `mm/test_mm.py`; [`mm/ARCHITECTURE.md`](mm/ARCHITECTURE.md) |
+| Per-source agreement score (`source_trust.py`) | Implemented but **not used** by the forecast model | `tests/test_ps1_input.py` |
+| Local wind interpolation (`wind.py`) | Implemented but **not used** by the forecast model | `tests/test_ps1_forecast.py` |
+| Synthetic fires and unseen-fire scoring (`synthetic.py`, `forecast_eval.py`) | Implemented; full unseen-fire score **not measured yet** | `tests/test_ps1_forecast.py`; `docs/ps1_blackout/README.md` |
+| Earlier v1 LightGBM + isotonic experiment (`pipeline.py`, `predict_blind.py`, `robust.py`, etc.) | Implemented experiment; superseded as the main entry point by `replay.py` | `docs/ps1_blackout/reports/` |
 
-The later M1 GPU ensemble and M2 blend/CNN experiments are **not** integrated into this pipeline entry point; they live under `docs/ps1_blackout/m1_cellular_automaton/` and `docs/ps1_blackout/m2_ml_blend/`. The proposed multi-model router/adapter (`docs/FINAL_ARCHITECTURE.md`) is not built.
+**Not built:** a live multi-model router inside `replay.py`, an agent, image input working end to end, a trust endpoint for Mission 01 (#21), and real blind-scenario accuracy evidence (no blind truth).
 
 ## Task and data contract
 
-- 64x64 grid, 100 m cells, 10-minute steps; cell IDs `C0000`-`C4095` row-major.
-- Scenarios: `CAL01` with truth; `BLIND01`, `BLIND02` without truth. Cutoffs 18/30/42/54/66; targets at 3 and 6 steps.
-- Only packets with `available_step <= cutoff` may be used (`clean.visible`).
-- Input CSVs are read from `REPO/data/ps1/` (`load()` falls back to `core_reference/` for reference tables). That directory is git-ignored and is **not populated in this checkout**; data must come from the organizer release then be handled per organizer rules (never commit `datasets_all.zip`).
-- Raw inputs include `thermal_packets.csv`, `weather_packets.csv`, `sensor_sources.csv`, `checkpoints.csv`, `scenario_catalog.csv`, `calibration_truth.csv`, `core_reference/{terrain,weather,resources,historical_transitions}.csv`.
+- 64x64 grid, 100 m cells, 10-minute steps; cell IDs `C0000`-`C4095` row-major in the organizer format.
+- Scenarios: `CAL01` (has truth), `BLIND01`, `BLIND02` (no truth). Cutoffs 18/30/42/54/66; horizons 3 steps (30 min) and 6 steps (60 min).
+- Only packets with `available_step <= cutoff` may be used. The filter runs before cleaning, so a late duplicate can never displace an earlier packet.
+- Input tables are read from `data/ps1/` (git-ignored) or the `--data` folder: `scenario_catalog`, `checkpoints`, `thermal_packets`, `weather_packets`, `terrain`, `resources`, `historical_transitions`, `sensor_sources`, plus optional `calibration_truth` for scoring/training. Reference tables may sit in `core_reference/`.
+- The organizer zip is `docs/ps1_blackout/PS1_THE_BLACKOUT_Wind_Shift_Datasets.zip` (tracked). Never commit extracted data or `datasets_all.zip`.
 
-## Module flow
+## Implemented architecture
 
-| Module | Role | Outputs |
+### Supported path: saved-model replay
+
+```
+organizer folder
+   │
+   ▼
+train.load(app/ps1/weights)  ──(missing/fails)──► physics fallback
+   │
+   ▼
+clean.read_tables ──► adapt.adapt (column aliases, units, new sources, smaller grids, missing tables)
+   │
+   ▼
+for each (scenario, cutoff) in checkpoints.csv:
+   clean.build_snapshot ──► features.build ──► forecast.predict_snapshot
+                                                   ├─ Stage A: Blend → burning_now, affected_now
+                                                   ├─ physics simulate → sim_new3, sim_new6
+                                                   ├─ Stage B: Blend + isotonic → new_affected_3/6
+                                                   ├─ CNN (30% weight) re-ranks forecast cells
+                                                   └─ × (1 - affected_now) unless given_unaffected
+   │
+   ▼
+forecast.apply_constraints (rock = 0; new6 ≥ new3; affected ≥ burning)
+   │
+   ▼
+tactical.plan_checkpoint (state carried across checkpoints; cooldown respected)
+   │
+   ▼
+forecasts.csv + crew_plan.csv + run_info.json (+ cells.csv if input cell IDs were remapped)
+```
+
+### Module map
+
+| Module | Functions / classes | Role |
 |---|---|---|
-| `clean.py` | Convert pct/kmh/feet, drop invalid rows, dedupe, `visible()` guard | Cleaned DataFrames |
-| `stages.py` | Sensor source/time-window features, wind convention, ignition model on historical transitions (`pair_probs`), deterministic noisy-OR `simulate` | Stage A features, pair probabilities, calibrated spread forecasts |
-| `prior.py` | Physics prior from known ignition cell C2015 with visible wind; gated thermal assimilation (`prior_assim`, default w=0.6, threshold=0.5, radius=2) | Prior/assimilated belief grids |
-| `pipeline.py` | Builds features/prior per cutoff; fits Stage A LightGBM (`fit`, 200 trees, lr .04, 15 leaves, seed 0); simulates forward; fits Stage B correction; leave-one-cutoff-out with inner OOF beliefs and isotonic calibration | `cal01_preds.csv`, `cal01_results.csv` in working directory |
-| `baseline.py` | Visible sensor-feature-only LightGBM comparison | Stdout metrics |
-| `run_cal.py` | Stage-A belief + simulator rate/stay sweep | Stdout metrics |
-| `try_assim.py` | Assimilation hyperparameter sweep | Stdout metrics |
-| `predict_blind.py` | Fits on all CAL01 cutoffs, predicts BLIND01/02 at every cutoff, masks already-affected cells; isotonic calibration | `blind_predictions.csv` |
-| `crew.py` | Greedy placement of 6 units given risk grid and resource capacities; also scores CAL01 LOCO predictions | `crew_results.csv` |
-| `robust.py` | Wraps `clean_thermal` with 30% packet loss, 15% duplicates, 10% garbage and reruns `pipeline.main()` | Stdout/corruption results |
-| `predict_blind2.py` (backup only, `docs/ps1_blackout/pipeline/`) | Blend-v2 blind predictions with boost features | `docs/ps1_blackout/outputs/blind_predictions_v2.csv` |
+| `adapt.py` | `adapt(tables)` and `_columns`, `_defaults`, `_units`, `_sources`, `_grid`, `_ignition` | Fits renamed columns, aliases, unit spellings (pct/fraction, km/h/m/s + mph/kt, ft/m), missing optional tables, unknown sensor names (mapped to the 4 trained slots), smaller grid sizes (placed and padded with rock), and estimates a missing ignition cell from readings that had arrived by the first checkpoint. Every change is reported in warnings. |
+| `clean.py` | `visible`, `clean_thermal`, `clean_weather`, `clean_terrain`, `read_tables`, `build_snapshot`, `load_snapshot` | Leakage guard and cleaning. Unknown units are reported and dropped, never guessed. `build_snapshot` returns the snapshot contract plus a `report`. |
+| `features.py` | `build`, `add_evidence`, `add_simulation`, `fit_ignition`, `burnable` | Builds the feature frame from the cleaned snapshot (prior, assimilation, heat-history evidence features). `burnable` treats `rock` as non-burnable. |
+| `models.py` | `Blend`, `MLPBag`, `make_unet`, `fit_cnn`, `predict_cnn`, `FULL`, `QUICK` | `Blend` = 0.5 LightGBM (5-seed bag, 300 trees, 7 leaves) + 0.3 MLP bag + 0.2 ExtraTrees. `MLPBag.predict` uses NumPy so inference is deterministic on CPU. CNN is a 3-level U-Net averaged over seeds. |
+| `train.py` | `fit`, `save`, `load`, `check` | Fits Stage A, Stage B, isotonic calibrators, feature quantile scaler and CNN from CAL01 truth; saves `tabular.joblib` + `cnn.pt`; `load` works on CPU. `--check` runs leave-one-cutoff-out scoring. |
+| `forecast.py` | `predict_snapshot`, `apply_constraints` | Runs the bundle on any snapshot. Applies the 30% CNN rank-weight to `new_affected_3/6` while keeping the calibrated probability scale. `apply_constraints` clips to [0,1], zeroes rock cells, enforces `new_affected_6 >= new_affected_3` and `affected_now >= burning_now`. Default `new_affected_*` is multiplied by `(1 - affected_now)` once; `given_unaffected=True` returns the conditional probability instead. |
+| `tactical.py` | `UnitState`, `start_state`, `footprint`, `arrival_times`, `plan_checkpoint`, `compare_policies`, `POLICIES` | Stateful crew planner. A unit starts at its `start_cell`, keeps its position between checkpoints, and rests for `cooldown_min` after arrival. It can act only if it can arrive within 36 minutes of the checkpoint (`ARRIVE_WITHIN_MIN`), and treats the `capacity_cells` nearest target cells. Policies: No Action, Random, Nearest, Greedy (first forecast), Adaptive (replans each checkpoint). No CVaR/scenario sampling. |
+| `replay.py` | `read_requests`, `physics_forecast`, `run` | Reads requests from `checkpoints.csv`, loads saved weights, predicts every requested scenario/cutoff, falls back to physics per checkpoint with an explicit reason, runs crew planning, and writes outputs. |
+| `synthetic.py` | `fit_spread_rule`, `simulate_fire`, `degrade_sensors`, `add_fire` | Generates synthetic fires from `historical_transitions.csv`, with sensor noise/delay. Used only for synthetic evaluation. |
+| `forecast_eval.py` | `score`, `reliability_table`, `evaluate_held_out_fires` | Scores predictions (PR-AUC, Brier, baseline) and reliability bins; trains on some synthetic fires and tests others. |
+| `source_trust.py` | `source_scores` | Per-source agreement score at one checkpoint using only available readings. **Not passed into the forecast models.** |
+| `wind.py` | `local_wind` | Inverse-squared-distance vector interpolation of station wind. **Not used by `predict_snapshot`.** |
+| `pipeline.py`, `baseline.py`, `run_cal.py`, `try_assim.py`, `predict_blind.py`, `robust.py`, `crew.py` | Earlier v1 experiments | Preserved experiment scripts for the first LightGBM+isotonic pipeline. They use bare imports and must run from `app/ps1/`. |
+| `predict_blind3.py` | Experiment producing `blind_predictions_v3.csv` | Blend v2 + 30% augmented CNN blind predictions. Superseded by the saved-model replay path for running, retained as an experiment record. |
+| `predict.py` | **Experiment record only** | Wraps `mm` and `predict_blind3` with a CLI. It hardcodes `CUTOFFS = [18, 30, 42, 54, 66]`, runs only scenarios marked `blind`, and its `cached` mode looks up stored rows. Do not use as the supported command. |
+| `mm/` | Detector, registry, router, M5 image reader, plugin shims | Experimental router; not wired into `replay.py`. See [`mm/ARCHITECTURE.md`](mm/ARCHITECTURE.md). |
+| `weights/` | `tabular.joblib`, `cnn.pt` | Trained on CAL01 only. Load only trusted repository weight files (joblib can execute code). |
 
 ## Inputs and outputs
 
-| Item | Location |
+| Item | Location / format |
 |---|---|
-| Task input | `data/ps1/` (not tracked; supplied via organizer zip) |
-| Baseline outputs | `cal01_preds.csv`, `cal01_results.csv`, `blind_predictions.csv`, `crew_results.csv`, `robust_results.csv` |
-| Canonical updated outputs | `docs/ps1_blackout/outputs/` (`blind_predictions.csv`, `blind_predictions_v2.csv`, `cal01_*.csv`, `crew_results.csv`, `robust_results.csv`) |
+| Task input | `data/ps1/` (not tracked) |
+| Supported run output | `<out>/forecasts.csv` with `scenario_id`, `cutoff_step`, `cell_id`, `burning_now`, `affected_now`, `new_affected_3`, `new_affected_6`, `model`; `<out>/crew_plan.csv` with `scenario_id`, `cutoff_step`, `unit_id`, `from_cell`, `target_cell`, `depart_min`, `arrive_min`, `expected_cells`, `treated_cells`, `model`; `<out>/run_info.json` with per-checkpoint `model`, `fallback_reason`, `units_sent`, `warnings`; `<out>/cells.csv` when input cell IDs were remapped |
+| Model labels | `model` is `trained_blend` or `physics_fallback`; every row says which ran |
+| Saved weights | `app/ps1/weights/tabular.joblib`, `app/ps1/weights/cnn.pt` |
+| Experiment outputs | `docs/ps1_blackout/outputs/` (v1, v2, CAL01, crew, robustness); `app/ps1/blind_predictions_v3.csv` (blend v2 + 30% augmented CNN) |
 | Canonical reports | `docs/ps1_blackout/reports/{PS1_FULL_REPORT,results,results_explanation,EXPLAINER_MODELS_AND_DATASETS}.md` |
-
-Output rows include one row per cell/cutoff/target for CAL01 predictions and 40,960 blind rows for two scenarios × five cutoffs × 4,096 cells.
 
 ## Commands
 
-The modules use bare local imports (`from stages import ...`), so run them from `app/ps1/` (not via `python -m app.ps1.pipeline`). Do not use `python -I`.
-
 ```powershell
-cd app\ps1
-python clean.py                  # using global Python in this checkout; activate the project venv with dependencies
-python pipeline.py               # CAL01 leave-one-cutoff-out
-python baseline.py               # sensor-feature baseline
-python predict_blind.py          # blind predictions v1
-python crew.py                   # crew score
-python robust.py                 # corruption test
+# Setup (Python 3.12, root requirements.txt)
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+
+# Supported PS1 command (put organizer CSVs in data/ps1 first)
+python app/ps1/replay.py --data data/ps1 --out out
+python app/ui/build_map.py --run out --html out/map.html --data data/ps1
+python -m uvicorn app.api.main:app
+
+# Score the saved model on CAL01, one checkpoint left out at a time
+python app/ps1/train.py --data data/ps1 --check
+# Retrain and overwrite weights
+python app/ps1/train.py --data data/ps1
+# Synthetic unseen-fire evaluation
+python app/ps1/forecast_eval.py --data data/ps1 --train 6 --test 4 --out scores.json
+
+# Tests (fixtures need no organizer data; some need torch/lightgbm/rasterio/ortools/fastapi)
+python -m pytest tests
 ```
 
-Outputs written by these commands land in `app/ps1/` and can overwrite older retained copies; the canonical 22 Dec outputs and reports are archived under `docs/ps1_blackout/`.
+Earlier experiment scripts are run from `app/ps1/` because they use bare imports (e.g. `python pipeline.py`); do not use `python -I`.
 
-The scripts currently require `lightgbm`, `scikit-learn`, `pandas`, `numpy`, `scipy`, and for experiments `torch`/`ortools` as applicable. Raw PS1 CSVs are not present in this checkout.
+## Evidence
 
-## Canonical evidence (CAL01, leave-one-cutoff-out PR-AUC)
+### CAL01 experiment records (leave-one-cutoff-out mean PR-AUC; burning / new3 / new6)
 
-Latest retained numbers (burning_now / new_affected_3 / new_affected_6), from `docs/ps1_blackout/README.md` and `reports/`:
+| Variant | PR-AUC | Source |
+|---|---|---|
+| Naive baseline | .177 / .166 / .259 | `docs/ps1_blackout/reports/results.md` |
+| Physics prior | .321 / .434 / .602 | same |
+| v1 LightGBM + isotonic (`pipeline.py`) | .417 / .448 / .632 | same |
+| LightGBM + boost features | .443 / .496 / .648 | same |
+| Blend v2 (LightGBM + MLP + ExtraTrees) | .450 / .522 / .666 | same |
+| Blend v2 + 30% CNN (seed 0) | .446 / .547 / .698 | `m2_ml_blend/RESULTS.md` |
+| Blend v2 + 30% augmented CNN (seed 0) | .448 / .554 / .696 | same; 3-seed mean about .546 / .691 |
 
-| Variant | PR-AUC |
-|---|---|
-| Naive | .177 / .166 / .259 |
-| Physics prior | .321 / .434 / .602 |
-| v1 LightGBM + isotonic (`app/ps1/pipeline.py`) | .417 / .448 / .632 |
-| + boost features | .443 / .496 / .648 |
-| Blend v2 (LightGBM + MLP + ExtraTrees) | .450 / .522 / .666 |
-| Blend v2 + 30% CNN | .446 / .547 / .698 |
-| Blend v2 + 30% augmented CNN | .448 / .554 / .696 |
-| Blend v2, light corruption | .393 / .464 / .632 |
-| Blend v2, heavy corruption | .331 / .384 / .585 |
+Experiment numbers count `new_affected_3/6` only on cells that are truly not yet affected, which uses the truth to select the cells. They are not the default saved-model replay score.
 
-`affected_now` PR-AUC is about .954-.956 across these models. M1 GPU ensemble alone is .290 / .418 on new3/new6; see its `RESULTS.md`.
+### Saved model (`train.py --check`, CAL01 LOCO)
 
-## Caveats and limitations
+- `burning_now`: **0.454**; `affected_now`: **0.957**.
+- `new_affected_*` depends on the counting mask:
 
-- One calibration fire (`CAL01`), parameters tuned on it, correlated leave-one-cutoff-out folds; no true held-out test set.
-- Blind truth is unavailable; blind predicted new-affected totals run 5-35% high against CAL01 truth.
-- Ignition cell is fixed at C2015 in `pipeline.py`/`predict_blind.py`; a different start breaks the prior.
-- Crew action rules are assumed (`TODO: confirm`); the planner scores placement, not suppression.
-- Official metric/output format/deadline are unconfirmed (`TODO: confirm`).
-- CNN is not in `blind_predictions_v2.csv`; blend/CNN results are experimental scripts outside this package.
-- No agent/UI/adapter/router exists.
-- `results.md`, `PS1_FULL_REPORT.md`, `results_explanation.md`, `EXPLAINER_MODELS_AND_DATASETS.md` inside `app/ps1/` are older pre-22-Dec copies; prefer `docs/ps1_blackout/reports/`.
+| Counted on | Multiplied by `(1 - affected_now)`? | 30 min | 60 min |
+|---|---|---|---|
+| Cells truly not affected yet | no (`given_unaffected=True`) | 0.525 | 0.665 |
+| Cells truly not affected yet | yes (default) | 0.365 | 0.521 |
+| All burnable cells | no | 0.132 | 0.236 |
+| All burnable cells | yes (default) | 0.257 | 0.411 |
 
-## Planned changes (not built)
+The organizers have not confirmed the scoring metric or cell mask (`TODO: confirm`). Always quote the mask with the number.
 
-`load_snapshot` -> `predict_snapshot` (saved weights) -> `apply_constraints` -> `plan_checkpoint` -> output files, all run by `replay.py`. New placeholder files: `train.py`, `forecast.py`, `forecast_eval.py`, `synthetic.py`, `wind.py`, `source_trust.py`, `tactical.py`, `replay.py`. Owners and contracts: [ONBOARDING.md section 4](../../ONBOARDING.md#4-ps1-implementation-plan-who-builds-what).
+### Crew policies (CAL01, physics-only forecasts, 1,693 newly affected cells)
+
+| Policy | Trips | Cells reached |
+|---|---|---|
+| No action | 0 | 0 |
+| Random (10 seeds) | 28 | 44 (30-61) |
+| Nearest first | 28 | 27 |
+| Greedy on first forecast only | 20 | 21 |
+| Adaptive, replans each checkpoint | 28 | 125 (about 7%) |
+
+This table is the current crew result. The older v1 greedy result (157 of 1,693 vs 42 random) used a different pipeline and is historical.
+
+## Tests and verification
+
+- `tests/test_ps1_input.py`: leakage guard, missing vs zero, wrong grid, unknown units, unknown scenario/checkpoint, source scores, adapter invariance, unit aliases, minute rounding, ignition estimation, grid limit.
+- `tests/test_ps1_forecast.py`: saved model reproduces predictions, output completeness/range, deleting thermal changes output, renamed scenario uses full model, impossible values removed, no edge wrap, synthetic train/test separation, held-out scoring, simulation consistency, score/reliability, local wind.
+- `tests/test_ps1_replay.py`: requested checkpoints used, 4,096 cells, visible fallback, no thermal, no network (socket blocked), smaller grid with own cell names, renamed columns/units/sources, missing optional tables, unknown units reported.
+- `tests/test_ps1_tactical.py`: cooldown respected, position carries between checkpoints, capacity, unreachable unit stays, units do not share cells, policies share limits.
+- `tests/test_api/test_api.py` and `tests/test_ui/test_map.py` cover the API and map.
+- In the audit environment on 22 Dec 2026, the subset `tests/test_ps1_input.py tests/test_ps1_tactical.py tests/test_ui/test_map.py tests/test_api/test_api.py` gave **22 passed, 1 skipped**. `torch`, `lightgbm`, `rasterio` and `ortools` were not installed, so `test_ps1_forecast.py` skipped and `test_ps1_replay.py`, `test_crew.py`, `test_dataset.py`, `test_features.py` could not be collected. Full-suite pass and fresh-clone offline run are therefore **not independently verified in this checkout**.
+
+## Known limitations and implementation notes
+
+- **One calibration fire:** every trained score comes from CAL01, which was also used for tuning. The five cutoffs are correlated. Treat scores as optimistic, not held-out evidence.
+- **Unseen fires:** synthetic fires share the simulator's assumptions; the full synthetic score has **not been measured** (the run did not finish).
+- **M5 image input does not work end to end:** `mm/m5_image.grid_to_packets` writes `thermal_unit = "norm"`, but `clean.THERMAL_UNITS` accepts only `fraction` and `pct`; every image-derived reading is dropped as an unknown unit.
+- **Router/replay are separate paths:** `replay.py` does not call `mm/`. `mm/plugins.py::m2_blend_cnn` looks up stored rows in `blind_predictions_v3.csv`; it is not a live model. Do not describe the router as live.
+- **Not integrated:** `source_trust.source_scores` and `wind.local_wind` are implemented and tested but are not consumed by `features.build`/`forecast.predict_snapshot`.
+- **`predict.py` is old:** hardcoded `CUTOFFS`, blind scenarios only, `cached` mode returns stored rows. Use `replay.py`.
+- **Blind totals:** blind predicted new-affected totals run 5-35% high versus CAL01 truth; blind truth is unavailable.
+- **Input adaptation limits:** grids larger than 64x64 are rejected; new source names are mapped to one of the four trained source slots; unknown units are dropped and reported; missing terrain fields use filled defaults. These are documented behaviours, not silent guesses.
+- **Crew assumptions:** straight-line travel, 36-minute arrival window (60% of the 60-minute horizon), capacity footprint, cooldown. The organizers allow the team's own crew logic (22 Dec answer), but it remains an assumption, and the planner is advice only.
+- **Organizer confirmations:** on 22 Dec 2026 the organizers answered: deadline **24 December 2026**, no fixed input/output format, use provided datasets, own crew logic allowed, core simulation offline; judging areas listed. Still `TODO: confirm`: scoring metric and whether the known ignition cell may be used for blind scenarios. See [`docs/ps1_blackout/ORGANIZER_QUESTIONS.md`](../../docs/ps1_blackout/ORGANIZER_QUESTIONS.md).
+- **Older in-folder reports:** `app/ps1/results.md`, `app/ps1/results_explanation.md`, `app/ps1/PS1_FULL_REPORT.md` and `app/ps1/EXPLAINER_MODELS_AND_DATASETS.md` are older pre-22-Dec copies of the v1 experiment record; prefer `docs/ps1_blackout/reports/`.
 
 ## History
 
-PS1 task materials arrived in `001ebd2` (2026-12-21). The implementation and reports arrived in `b1fae33` (2026-12-22), with M2 experiments in `60ed002`, `e397662`, backup in `f32a4ad`, and reorganisation into `docs/ps1_blackout/{reports,pipeline,m1_cellular_automaton,m2_ml_blend,outputs,logs}` in `dab7a7a`. See `docs/ARCHITECTURE_HISTORY.md`.
+PS1 task materials arrived in `001ebd2` (2026-12-21). The first implementation and reports arrived in `b1fae33` (2026-12-22), with M2 experiments in `60ed002` and `e397662`, backup in `f32a4ad`, and reorganisation into `docs/ps1_blackout/{reports,pipeline,m1_cellular_automaton,m2_ml_blend,outputs,logs}` in `dab7a7a`. The saved-weight replay, adapter, tactical planner, API, map and `mm` router arrived in `126985a` through `c68f4e5`, with tests; organizer answers and stricter burned-area result in `9085616`; team summary in `3f2b558`. See [`docs/ARCHITECTURE_HISTORY.md`](../../docs/ARCHITECTURE_HISTORY.md).

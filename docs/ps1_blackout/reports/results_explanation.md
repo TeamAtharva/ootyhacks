@@ -5,7 +5,7 @@
 2. **Guard** (`visible()`): a packet counts only if `available_step <= cutoff`. This stops late packets leaking the future.
 3. **Stage A, belief**: per sensor (DRONE_A, DRONE_B, SAT_A, GROUND_A) we build recent and all-time heat features per cell, plus evidence time-profile features (`m2/m2_boost.py`). Models learn which sensors to trust and output P(burning now) and P(already affected).
 4. **Physics prior** (`prior.py`): fire starts at the known ignition cell and spreads with a LightGBM ignition model trained on `historical_transitions.csv`, using visible wind, slope and fuel. Gated thermal assimilation pulls the simulated state toward strong evidence.
-5. **Stage B, forecast**: simulate spread 3 and 6 steps from the belief, then a blend of LightGBM (5 seeds), a GPU MLP bag and ExtraTrees (weights 0.5/0.3/0.2, `m2/m2_blend.py`) combines simulation, belief and features into P(new affected in 3 or 6 steps).
+5. **Stage B, forecast**: simulate spread 3 and 6 steps from the belief, then a blend of LightGBM (5 seeds), a GPU MLP bag and ExtraTrees (weights 0.5/0.3/0.2, `m2_ml_blend/m2_blend.py` in the experiment scripts; `app/ps1/models.py` in the saved model) combines simulation, belief and features into P(new affected in 3 or 6 steps). The saved model also uses a 30% rank-weight CNN. See `app/ps1/ARCHITECTURE.md` and `../README.md` for the current `replay.py` scores.
 6. **Calibration**: cross-fitted isotonic regression on the forecast probabilities.
 7. **Crew** (`crew.py`): greedy assignment of the 6 units in `resources.csv` to the highest forecast mass.
 
@@ -19,10 +19,11 @@
 - One training fire, five correlated cutoffs. The score is likely optimistic for BLIND01 and BLIND02, and no blind truth exists.
 - Scale 0.5, stay 0.9, the assimilation gate and blend weights were chosen on the same data.
 - Calibrated mass on blind is still 5-25% high at some cutoffs.
-- Crew unit semantics, scoring metric and output format are unconfirmed.
+- Crew logic is our own assumption; organizers allow it (22 Dec). Scoring metric is still `TODO: confirm`.
+- The current saved model (`replay.py`) has different scores from the experiment table: burning `.454`, affected `.957`; new-fire depends on the counting mask (`.525/.665` on truly unaffected cells with `given_unaffected=True`, `.365/.521` default on truly unaffected cells, `.257/.411` default on all burnable cells). See `../README.md`.
 
 ## What to do next
 1. Confirm with organizers: scoring metric, and whether a model may use the known ignition cell for blind scenarios (we do).
 2. Done: corruption test re-run on the final model (blend v2 + 30% CNN); new_affected_3 PR .554 -> .394 at heavy corruption, still well above naive .166. See `results.md`, final-model section.
-3. Done: detector, registry JSON, router and image reader (`app/ps1/mm/`). Not scored: no image data in PS1.
-4. Open: Wildfire-FM / FirePFN plugins (scale mismatch, expected gain below the +.02 bar), blind-total rescale, any second fire to test on.
+3. Done: detector, registry JSON, router and image reader (`app/ps1/mm/`). Not scored: no image data in PS1. Note: the M5 image reader writes unit `"norm"`, which cleaning rejects, so image input does not work end to end yet; the router is not used by `replay.py`.
+4. Open: unseen synthetic-fire run, router integration or removal, crew re-score/improvement, blind-total rescale, any second fire to test on. See `../../ROADMAP.md`.

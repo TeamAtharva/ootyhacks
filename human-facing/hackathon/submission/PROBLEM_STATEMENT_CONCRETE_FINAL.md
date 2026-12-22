@@ -1,5 +1,7 @@
 # Problem Statement (Concrete, Final): Mission 01 "The Fireline"
 
+> **22 Dec 2026 update:** Newer six-patch results now exist in `human-facing/research/results/risk_nilgiris.json` and `risk_transfer.json` (`app/data/dataset.py` → `app/risk/evaluate.py` / `transfer.py`): Nilgiris 1,391 fire cell-days, top-5% 46.3%, PR-AUC 0.01579 same-day / 0.01745 lag-1; six-patch leave-one-biome-out transfer is mixed. Statements below about six-patch transfer not being run are the earlier 20 Dec snapshot; see `human-facing/research/FINDINGS.md` "22 Dec 2026 update".
+
 Team 0TY141. Status date: 20 December 2026. Every number below comes from a result file in `research/results/` or from `research/FINDINGS.md`. Anything we could not verify is marked `TODO: confirm`.
 
 ## 1. The problem in one paragraph

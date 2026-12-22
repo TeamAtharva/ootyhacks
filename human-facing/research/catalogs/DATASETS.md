@@ -14,8 +14,8 @@ Licences marked `TODO: confirm` have not been verified on the source page; do no
 | DS-04 | ESA WorldCover 2021 v200 | AWS/ESA; 10 m land-cover classes | GeoTIFF, 11 classes | CC BY 4.0 | Fuel map, land-cover fractions | Downloaded and clipped; majority class per 100 m cell |
 | DS-05 | OpenStreetMap India zone extracts | Geofabrik `download.geofabrik.de/asia/india.html` | OSM PBF; southern/central/north-eastern zone | ODbL 1.0 | Roads, settlements, rail, power lines, land use | Pulled by `fetch.py`; `osm.py` extracts ways/places inside box |
 | DS-06 | Next Day Wildfire Spread (NDWS) | Hugging Face `TheRootOf3/next-day-wildfire-spread` (Zarr, 1.58 GB) | 18,545 samples, 64x64 km at 1 km; elevation, wind, temp, humidity, precip, drought index, vegetation, population, ERC, prev fire mask | CC BY 4.0 (dataset card); `TODO: confirm` | Planned pretraining / benchmark for spread correction | Not downloaded; Kaggle mirror also available |
-| DS-07 | MODIS MCD64A1 v6.1 burned area | Microsoft Planetary Computer STAC `modis-64A1-061` | Monthly 500 m GeoTIFF; burn date, uncertainty, QA | Open; `TODO: confirm` | Independent label cross-check, spread calibration | Fetched for Nilgiris 2012-2016 by `fetch_burned_area.py`; 180 tiles on disk |
-| DS-08 | Global Fire Atlas v20260408 | Zenodo record 17669692 | Yearly 500 m rasters: ignition, speed, direction, fire line | CC BY 4.0 (record); `TODO: confirm` | Fire event speed/direction for simulator calibration | Four layers clipped for Nilgiris 2012-2016; ignition table not downloaded |
+| DS-07 | MODIS MCD64A1 v6.1 burned area | Microsoft Planetary Computer STAC `modis-64A1-061` | Monthly 500 m GeoTIFF; burn date, uncertainty, QA | Open; `TODO: confirm` | Independent label cross-check, spread calibration | Fetched for Nilgiris 2012-2016 by `fetch_burned_area.py`; 180 tiles on disk. `burned_area_check.py`: 16.1% of 4,450 FIRMS detections match a burn date within 8 days (5.9% with shuffled locations, 2.7x lift); older month-shuffle 15.8%/0.4% (37x) is retired as too weak |
+| DS-08 | Global Fire Atlas v20260408 | Zenodo record 17669692 | Yearly 500 m rasters: ignition, speed, direction, fire line | CC BY 4.0 (record); `TODO: confirm` | Fire event speed/direction for simulator calibration | Four layers clipped for Nilgiris 2012-2016; ignition table: 46 Nilgiris events in `results/atlas_ignitions_nilgiris.json` (30 in 2012), speed median 0.72 / max 2.86 (unit `TODO: confirm`, believed km/day) |
 
 ## B. Reference / candidate sources (not yet used by runnable code)
 
@@ -94,7 +94,9 @@ Licences marked `TODO: confirm` have not been verified on the source page; do no
 ## F. Cross-references
 
 - Raw download scripts: `app/data/fetch.py`, `app/data/fetch_patches.py`, `human-facing/research/fetch_burned_area.py`
-- Profile / inventory outputs: `human-facing/research/profile_data.py`, `human-facing/research/make_dataset_report.py`
+- Profile / inventory outputs: `human-facing/research/profile_data.py`, `human-facing/research/make_dataset_report.py`, `human-facing/research/burned_area_check.py`
+- Six-patch dataset builder: `app/data/dataset.py` (writes `FIRELINE_DATA/processed_patches/{patch}/`)
+- Six-patch risk evaluation: `app/risk/evaluate.py`, `app/risk/tables.py`, `app/risk/transfer.py`
 - Data cards (per-dataset details): `human-facing/research/DATA_CARDS.md`
 - Findings and limitations: `human-facing/research/FINDINGS.md`, `human-facing/research/LIMITATIONS.md`
 - Disclosure log (what was actually used): `human-facing/hackathon/submission/DISCLOSURE.md`

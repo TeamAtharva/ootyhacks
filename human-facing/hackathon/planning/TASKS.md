@@ -10,6 +10,14 @@
 - [x] Architecture history: `docs/ARCHITECTURE_HISTORY.md` and `docs/README.md` (submission-facing index)
 - [x] Canonical catalogs: `human-facing/research/catalogs/{README,DATASETS,RESEARCH_REFERENCES}.md`
 - [x] PS1 docs updated: `docs/ps1_blackout/README.md` (caveats, status notes)
+- [x] PS1 saved-weight pipeline implemented (commits `126985a`-`c68f4e5`): `app/ps1/replay.py` one-command offline replay, `app/ps1/weights/` (tabular + CNN), input `adapt.py`, `features.py`, `models.py`, `train.py`, `forecast.py`, stateful `tactical.py` with cooldown; tests under `tests/test_ps1_*.py`
+- [x] PS1 read-only FastAPI (`app/api/main.py`) and offline HTML map (`app/ui/build_map.py`)
+- [x] PS1 multi-model detector/registry/router/M5 image reader added as an experiment (`app/ps1/mm/`), not used by replay
+- [x] Six-patch risk evaluation and transfer outputs (`app/data/dataset.py`, `app/risk/evaluate.py`, `app/risk/transfer.py`, `results/risk_nilgiris.json`, `risk_transfer.json`) — 22 Dec
+- [x] Stricter burned-area check (`human-facing/research/burned_area_check.py`, 16.1% vs 5.9% shuffled locations)
+- [x] Organizer answers recorded (`docs/ps1_blackout/ORGANIZER_QUESTIONS.md`): deadline 24 Dec, no fixed format, own crew logic allowed, core offline; metric still TODO
+- [x] Team summary (`SUMMARYOFWORK.TXT`) and component architecture records for API/UI/mm
+- [x] Maintained `ONBOARDING.md`, `ISSUE_STATUS.md`, `ISSUE_WORKFLOW.md`, `ROADMAP.md` as current references
 
 ## Now
 - [ ] Data for all four regions
@@ -31,18 +39,23 @@
 - [x] Choose six patches and write `app/data/patches.py` with tests
 - [x] Check FIRMS availability per patch (`app/data/firms_check.py`, `../../research/results/firms_patch_counts.csv`)
 - [x] DEM and WorldCover clips for the five transfer patches (`app/data/fetch_patches.py`)
-- [ ] OSM roads and weather for the five transfer patches (running in the background; check `~/fireline-data/raw/patches/*/`)
-- [ ] Build `app/data/unified.py` and schema/coverage tests ([#19](https://github.com/TeamAtharva/ootyhacks/issues/19))
-- [ ] Build matched held-out patch evaluation and baselines ([#20](https://github.com/TeamAtharva/ootyhacks/issues/20))
-- [x] MCD64A1 access checked 20 Dec: works with no login through the Planetary Computer (`../../research/fetch_burned_area.py`); 2012-2016 fetched (60 months); 16.1% of FIRMS detections match a burn date within 8 days, 5.9% by chance
-- [ ] Assess imagery/CV evidence only after source, latency, license, and coverage checks ([#18](https://github.com/TeamAtharva/ootyhacks/issues/18))
+- [ ] OSM roads and weather for the five transfer patches (data download status: check `~/fireline-data/raw/patches/*/`; team reports all six patches downloaded on Praneeth's machine per `KAGGLE_DATASETS.txt`, not in this checkout)
+- [x] Build patch-aware six-patch tables: `app/data/dataset.py` (planned name was `app/data/unified.py`) and `tests/test_dataset.py` ([#19](https://github.com/TeamAtharva/ootyhacks/issues/19)) — 22 Dec
+- [x] Build matched held-out patch evaluation and baselines: `app/risk/evaluate.py` and `app/risk/transfer.py` ([#20](https://github.com/TeamAtharva/ootyhacks/issues/20)) — 22 Dec; results mixed
+- [x] MCD64A1 access checked 20 Dec: works with no login through the Planetary Computer (`../../research/fetch_burned_area.py`); 2012-2016 fetched (60 months); 16.1% of FIRMS detections match a burn date within 8 days, 5.9% by chance; older month-shuffle 15.8%/0.4% retired
+- [ ] Assess imagery/CV evidence only after source, latency, license, and coverage checks ([#18](https://github.com/TeamAtharva/ootyhacks/issues/18)) — M5 image reader exists but `"norm"` unit is rejected by cleaning, so image input does not work end to end
 
 ## Next
-- [ ] Held-out calibration, uncertainty, and reliability evidence ([#21](https://github.com/TeamAtharva/ootyhacks/issues/21))
-- [ ] Typed offline stage API ([#22](https://github.com/TeamAtharva/ootyhacks/issues/22))
-- [ ] Transparent 2D map and model evidence panel ([#17](https://github.com/TeamAtharva/ootyhacks/issues/17))
-- [ ] Data cards, findings, limitations, disclosure
-- [ ] Demo practice
+- [ ] Held-out calibration, uncertainty, and reliability evidence ([#21](https://github.com/TeamAtharva/ootyhacks/issues/21)) — not built (`app/risk/trust.py` does not exist)
+- [x] Typed offline stage API ([#22](https://github.com/TeamAtharva/ootyhacks/issues/22)) — read-only FastAPI in `app/api/main.py`, tested
+- [x] Transparent 2D map and model evidence panel ([#17](https://github.com/TeamAtharva/ootyhacks/issues/17)) — offline HTML map in `app/ui/build_map.py`, tested
+- [ ] Finish unseen synthetic-fire score (`python app/ps1/forecast_eval.py --data data/ps1 --train 6 --test 4 --out scores.json`) — not measured yet
+- [ ] Decide whether to connect `app/ps1/mm/` router to replay or remove it from the pitch
+- [ ] Re-score/improve crew planner with M2 forecasts (adaptive currently reaches 125 of 1,693 newly affected cells)
+- [ ] Fix M5 image unit handling and test one image end to end
+- [ ] Clean-install test on another machine (`tests/test_crew.py` needs `ortools`; full suite needs `torch`/`lightgbm`/`rasterio`/`fastapi`)
+- [x] Data cards, findings, limitations, disclosure updated through 22 Dec
+- [ ] Demo practice and final offline rehearsal
 - [x] Consolidated project and data-pipeline references: `../../PROJECT_OVERVIEW.md` and `../../DATA_AND_PIPELINE.md` (20 Dec)
 - [x] Problem statement elaborated (`PROBLEM_STATEMENT_CONCRETE_FINAL.md`, 20 Dec)
 

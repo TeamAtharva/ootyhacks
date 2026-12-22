@@ -1,30 +1,43 @@
-# Fireline
+# Fireline / PS1 "The Blackout"
 
-Fireline is a research prototype for wildfire risk ranking, spread simulation, and crew-placement evaluation. It is decision-support research, not an operational fire forecast.
+Team 0TY141's repository for OOTY HACKS Mission 01 "The Fireline" and PS1 "The Blackout". It is a research prototype and decision-support system, not an operational fire forecast.
 
-This private repository combines the runnable submission code with the team's research, planning, event context, reference materials, and experiment outputs. Keep it private unless the team has reviewed the internal materials and confirmed redistribution permissions for every included attachment and dataset.
+This private repository combines the runnable submission code with the team's research, planning, event context, reference materials and experiment outputs. Keep it private unless the team has reviewed the internal materials and confirmed redistribution permissions for every included attachment and dataset.
 
-## Status
+## PS1 "The Blackout" (current focus)
 
-In the recorded local evaluation, the spread simulator and CVaR crew planner did not beat simple baselines; use the greedy crew plan for demonstrations and label spread outputs as scenarios.
+Put the organizer CSVs in `data/ps1/` (ignored by git), then:
 
-## Documentation
+```powershell
+python app/ps1/replay.py --data data/ps1 --out out
+python app/ui/build_map.py --run out --html out/map.html --data data/ps1
+python -m uvicorn app.api.main:app
+```
 
-Submission and implementation:
+This needs no internet and no GPU. It writes `forecasts.csv`, `crew_plan.csv` and `run_info.json`; the map is one offline HTML file; the API is read-only. If saved weights are missing or fail, the run falls back to a physics model and labels every row `physics_fallback`.
 
-- [Submission dossier](docs/SUBMISSION_DOSSIER.md): summary, results, plan and limits in one place
+**Read first:** [SUMMARYOFWORK.TXT](SUMMARYOFWORK.TXT) (plain-language team summary), [ONBOARDING.md](ONBOARDING.md) (single reference for humans and agents), [docs/ps1_blackout/README.md](docs/ps1_blackout/README.md) (PS1 reports, caveats, results).
+
+**PS1 scores in one place:**
+- Experiment record, blend v2 + 30% augmented CNN (counted only on cells truly unaffected yet): PR-AUC burning `.448`, 30 min `.554`, 60 min `.696`; naive `.177 / .166 / .259`; blend v2 `.450 / .522 / .666`.
+- Saved model used by `replay.py` (`train.py --check`): burning `.454`, affected `.957`; new-fire `.525 / .665` with `given_unaffected=True` on truly unaffected cells, `.365 / .521` default on truly unaffected cells, `.257 / .411` default on all burnable cells, `.132 / .236` on all burnable cells without the `(1 - affected_now)` factor.
+- **All real-fire scores come from one calibration fire (CAL01) that was also used for tuning.** Expect lower scores on unseen data; blind truth is unavailable.
+
+**Known gaps:** unseen synthetic-fire score not measured; router (`app/ps1/mm/`) not used by replay; M5 image input broken end to end (`"norm"` unit rejected by cleaning); organizer scoring metric still `TODO: confirm`. Status: [ISSUE_STATUS.md](ISSUE_STATUS.md), priorities: [ROADMAP.md](ROADMAP.md).
+
+## Mission 01 "The Fireline" prototype
+
+Risk ranking, spread simulation and crew-placement evaluation over four Indian regions (`nilgiris`, `uttarakhand`, `central`, `mizoram`) plus a six-patch patch-aware evaluation (`nilgiris`, `kutai`, `simlipal`, `blue_mountains`, `wood_buffalo`, `kumaon`).
+
+In the recorded evaluation, the spread simulator and CVaR crew planner did **not** beat simple baselines; use the greedy crew plan for demonstrations and label spread outputs as scenarios.
+
+Mission 01 documentation:
+- [Submission dossier](docs/SUBMISSION_DOSSIER.md)
 - [Problem statement](docs/PROBLEM_STATEMENT_CONCRETE_FINAL.md)
 - [Solution approach](docs/SOLUTION_APPROACH_CONCRETE_FINAL.md)
 - [Pipeline and datasets](docs/PIPELINE_DIAGRAM.md)
 - [Dataset and analysis summary](docs/DATASET_INFO.md)
-
-Team research and planning:
-
-- [Current issue status](ISSUE_STATUS.md)
-- [Issue workflow](ISSUE_WORKFLOW.md): Mermaid dependency map showing parallel workstreams and integration order
 - [Research conclusion](RESEARCH_CONCLUSION.md)
-- [Roadmap](ROADMAP.md)
-- [Research, event, and project notes](human-facing/README.md)
 
 ## Setup
 
@@ -37,9 +50,9 @@ python -m pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-Set `FIRMS_MAP_KEY` in `.env` before downloading fire observations. Raw and processed data are stored outside this repository under `~/fireline-data` by default; `FIRELINE_DATA` can override that location.
+Set `FIRMS_MAP_KEY` in `.env` before downloading fire observations. Raw and processed data are stored outside this repository under `~/fireline-data` by default; `FIRELINE_DATA` overrides that location.
 
-## Run
+## Run (Mission 01)
 
 ```powershell
 python -m app.data.fetch
@@ -52,27 +65,37 @@ python -m app.crew.evaluate 300
 python -m pytest tests
 ```
 
-### PS1 "The Blackout"
+Select a region with `FIRELINE_REGION`: `nilgiris` (default), `uttarakhand`, `central`, or `mizoram`. Some commands require their input data to have been downloaded and processed first.
 
-Put the organizer CSVs in `data/ps1/` (ignored by git), then:
+Six-patch risk evaluation:
 
 ```powershell
-python app/ps1/replay.py --data data/ps1 --out out
-python app/ui/build_map.py --run out --html out/map.html --data data/ps1
+python -m app.data.dataset nilgiris
+python -m app.risk.evaluate nilgiris
+python -m app.risk.transfer
 ```
-
-This needs no internet and no GPU. It writes the forecasts, the crew plan and a map. Status and limits: [ISSUE_STATUS.md](ISSUE_STATUS.md).
-
-### Mission 01 regions
-
-Select a region with `FIRELINE_REGION`: `nilgiris` (default), `uttarakhand`, `central`, or `mizoram`. Some commands require their input data to have been downloaded and processed first.
 
 ## Repository layout
 
-- `app/`, `tests/`: runnable application and tests
-- `docs/`: submission-facing documentation and figures
-- `human-facing/`: internal project, event, research, planning, attachments, and experiment materials
+- `app/`: runnable code (`data/`, `risk/`, `spread/`, `crew/`, `ps1/`, `api/`, `ui/`)
+- `tests/`: pytest suite (Mission 01 and PS1 fixtures; optional dependencies required for some files)
+- `docs/`: submission-facing documentation, figures, PS1 reports and experiments
+- `human-facing/`: internal project, event, research, planning, attachments and experiment materials
+- `ONBOARDING.md`: single cross-verified reference for humans and agents
+
+## Documentation navigation
+
+- [ONBOARDING.md](ONBOARDING.md) — issue registry, repository map, contracts, commands, evidence rules
+- [ISSUE_STATUS.md](ISSUE_STATUS.md) — per-issue status and PS1 known problems
+- [ISSUE_WORKFLOW.md](ISSUE_WORKFLOW.md) — dependency diagrams and continuation workflow
+- [ROADMAP.md](ROADMAP.md) — remaining priorities
+- [SUMMARYOFWORK.TXT](SUMMARYOFWORK.TXT) — team summary
+- [docs/README.md](docs/README.md) — submission-facing documentation index
+- [docs/ARCHITECTURE_HISTORY.md](docs/ARCHITECTURE_HISTORY.md) — commit-linked architecture history
+- [human-facing/README.md](human-facing/README.md) — research, event and project notes
+- [human-facing/research/catalogs/DATASETS.md](human-facing/research/catalogs/DATASETS.md) — canonical dataset catalog
+- [human-facing/research/catalogs/RESEARCH_REFERENCES.md](human-facing/research/catalogs/RESEARCH_REFERENCES.md) — canonical research reference catalog
 
 ## Data and claims
 
-Inputs include NASA FIRMS, Open-Meteo historical weather, Copernicus DEM GLO-30, ESA WorldCover, and OpenStreetMap. Raw and processed source datasets remain outside the repository; selected reference attachments and experiment results are retained under `human-facing/research/`. Check each source's terms and attribution requirements before redistribution, and do not describe planned interfaces or models as implemented.
+Inputs include NASA FIRMS, Open-Meteo historical weather, Copernicus DEM GLO-30, ESA WorldCover, OpenStreetMap, MODIS MCD64A1, Global Fire Atlas and the organizer PS1 packet dataset. Raw and processed source datasets remain outside the repository; selected reference attachments and experiment results are retained under `human-facing/research/` and `docs/`. Check each source's terms and attribution requirements before redistribution, and do not describe planned interfaces or models as implemented.

@@ -65,7 +65,7 @@ Crew greedy (older pipeline): 157 of 1693 true new-burning cells treated vs 42 r
 |---|---|---|
 | 1 blind v3 | DONE | blend v2 + 30% aug CNN; 40,960 rows |
 | 2 detector, registry, router | DONE | `app/ps1/mm/`, tests pass; not yet used by `replay.py` |
-| 3 M5 image reader | DONE, unscored | no image data in PS1 |
+| 3 M5 image reader | PARTIAL, unscored: `m5_image.py` exists but writes `thermal_unit="norm"`, which `clean.py` rejects, so image readings are dropped | no image data in PS1 |
 | 4 router weights | DONE | M1 mix best +.013/+.014 < +.02 bar, M1 weight 0 |
 | 5 robustness on final | DONE | heavy corruption .394 / .591 (clean .554 / .696) |
 | 6 seed spread | DONE | 3-seed mean ~.546 / ~.691, noise +-.01 |
@@ -74,7 +74,7 @@ Crew greedy (older pipeline): 157 of 1693 true new-burning cells treated vs 42 r
 | Wildfire-FM, FirePFN plugins | NOT SCORED | weights downloaded; fixed 16 channels and 12 h steps do not match our data |
 | Offline command | DONE | `app/ps1/replay.py`; `predict.py` is the older experiment |
 | Organizer questions | ANSWERED, except metric and ignition cell | [ORGANIZER_QUESTIONS.md](ORGANIZER_QUESTIONS.md) |
-| Final push | WAITING | TeamAtharva only, after deadline confirmed (22 vs 24 Dec) |
+| Final push | WAITING | TeamAtharva only. Organizers answered 22 Dec: deadline 24 December 2026 |
 All scores are from one fire (CAL01) that we also tuned on. No blind truth.
 
 ## 8. Audit

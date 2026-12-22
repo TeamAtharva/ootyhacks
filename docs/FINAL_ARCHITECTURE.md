@@ -1,6 +1,8 @@
 # Fireline PS1 "The Blackout": Multi-Model Pipeline (team decision)
 
-Supersedes nothing. Does not overwrite `wildfire_pipeline.md` (single-model version) or the router draft in `zapfast\...\3EB0D9FC5247204E134BB2-wildfire_pipeline.md`. Linked from nowhere yet.
+> **Historical proposal (21 Dec 2026):** This describes the proposed multi-model router pool. The current runnable PS1 path is the saved-model replay in `app/ps1/replay.py`; the detector/registry/router exists only as an experiment in `app/ps1/mm/` and is not used by `replay.py`. See `docs/ARCHITECTURE_HISTORY.md`, `app/ps1/ARCHITECTURE.md` and `docs/ps1_blackout/ORGANIZER_QUESTIONS.md` (organizer answers, 22 Dec).
+>
+> Supersedes nothing. Does not overwrite `wildfire_pipeline.md` (single-model version) or the router draft in `zapfast\...\3EB0D9FC5247204E134BB2-wildfire_pipeline.md`.
 Basis: organizer rules (handle all data, no specific format, adaptable prototype, own operational logic, core simulation offline, deadline 24 Dec). Model details: `Wildfire_Model_Choices_v3.xlsx`.
 
 ```mermaid

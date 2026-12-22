@@ -1,5 +1,7 @@
 # Solution Approach (Concrete, Final): Mission 01 "The Fireline"
 
+> **22 Dec 2026 update:** Newer six-patch results now exist in `human-facing/research/results/risk_nilgiris.json` and `risk_transfer.json` (`app/data/dataset.py` → `app/risk/evaluate.py` / `transfer.py`): Nilgiris 1,391 fire cell-days, top-5% 46.3%, PR-AUC 0.01579 same-day / 0.01745 lag-1; six-patch leave-one-biome-out transfer is mixed. Statements below about six-patch transfer not being run are the earlier 20 Dec snapshot; see `human-facing/research/FINDINGS.md` "22 Dec 2026 update". Stage 2 trust layer remains planned/not built (`app/risk/trust.py` does not exist).
+
 Team 0TY141. Working title: **Fireline Copilot**. This document implements the attached [`problemStatement.pdf`](../../research/attachments/problemStatement.pdf). Every stage is marked **built**, **partly built**, or **planned**. Numbers come from `research/results/` and `research/FINDINGS.md`. Items marked `TODO: confirm` are not verified.
 
 ## 1. The claim

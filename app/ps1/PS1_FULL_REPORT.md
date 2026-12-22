@@ -1,5 +1,7 @@
 # Team 0TY141, PS1 "The Blackout": full work report (as of 2026-12-21)
 
+> **Historical copy (22 Dec 2026):** This file predates the saved-model replay (`app/ps1/replay.py`) and later experiments. Canonical current PS1 documentation: [`docs/ps1_blackout/README.md`](../../docs/ps1_blackout/README.md) and [`docs/ps1_blackout/reports/PS1_FULL_REPORT.md`](../../docs/ps1_blackout/reports/PS1_FULL_REPORT.md).
+
 Everything done so far, in one file: what the task is, the pipeline we followed, every step, what failed, the results, and what is not done. Numbers come from `app/ps1/cal01_results.csv` and the scripts in this folder.
 
 ## 1. The task
