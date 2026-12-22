@@ -44,6 +44,15 @@ def load(name: str) -> pd.DataFrame:
     return pd.read_csv(p if p.exists() else DATA / "core_reference" / f"{name}.csv")
 
 
+def load_snapshot(scenario_id, cutoff_step):
+    """Everything known at one checkpoint. Placeholder for S1 (Sai, issue #13).
+
+    Returns a dict: scenario_id, cutoff_step, thermal, weather, terrain,
+    resources, history. Only packets with available_step <= cutoff_step.
+    """
+    raise NotImplementedError("S1: see ONBOARDING.md section 4")
+
+
 if __name__ == "__main__":
     t, w, ter = load("thermal_packets"), load("weather_packets"), load("terrain")
     print("thermal", len(t), "->", len(clean_thermal(t)), "| units", t["thermal_unit"].unique())

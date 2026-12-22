@@ -1,6 +1,6 @@
 # Roadmap
 
-**This file is now a minimal stub.** The consolidated roadmap with evidence gates lives in **[ONBOARDING.md](ONBOARDING.md#4-run-commands-verified-against-code)** and **[ONBOARDING.md](ONBOARDING.md#5-evidence--guardrails-non-negotiable)**.
+**This file is now a minimal stub.** The consolidated roadmap with evidence gates lives in **[ONBOARDING.md](ONBOARDING.md#5-run-commands-verified-against-code)** and **[ONBOARDING.md](ONBOARDING.md#6-evidence--guardrails-non-negotiable)**.
 
 ---
 
