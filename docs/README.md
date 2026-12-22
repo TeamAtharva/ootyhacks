@@ -23,6 +23,7 @@ Status snapshot: 22 December 2026 (including the #21 Mission 01 trust layer upda
 | [`PIPELINE_DIAGRAM.md`](PIPELINE_DIAGRAM.md) | Target pipeline, data inventory and Parquet notes |
 | [`DATASET_INFO.md`](DATASET_INFO.md) | Dataset report, figures and summaries |
 | [`FINAL_ARCHITECTURE.md`](FINAL_ARCHITECTURE.md) | Earlier proposed PS1 multi-model/router architecture (kept for history; not the implemented design) |
+| [`ARCHITECTURE_PROGRESS.md`](ARCHITECTURE_PROGRESS.md) | Current architecture diagram with the status and issues of every block (source: `ARCHITECTURE_PROGRESS.mmd`) |
 | [`ps1_blackout/README.md`](ps1_blackout/README.md) | Current PS1 index, results, caveats and backups |
 | [`ps1_blackout/FINAL_WORKFLOW_PLAN.md`](ps1_blackout/FINAL_WORKFLOW_PLAN.md) | PS1 planning record with run statuses |
 | [`ps1_blackout/ORGANIZER_QUESTIONS.md`](ps1_blackout/ORGANIZER_QUESTIONS.md) | Questions sent and the answers received on 22 Dec |
