@@ -23,6 +23,7 @@ Plan: [`../COMPUTER_VISION_PLAN.md`](../COMPUTER_VISION_PLAN.md).
 | `demo_tiles.json` | Three NDWS test tiles with the R5 U-Net output, shown on the demo map. Chosen by fire counts, not by score | external dataset, not PS1 evidence |
 | [`m5_eval.json`](m5_eval.json) | Thermal fire reader (M5) test on 109 FLAME 3 pictures: two brightness rules, SegFormer-B0 and U-Net. Both trained models failed the false-fire rule | external dataset, not PS1 evidence |
 | [`m5_gate_eval.json`](m5_gate_eval.json) | Second M5 attempt (SegFormer-B0 with a whole-picture fire check), same 109 test pictures. Still fails the false-fire rule | external dataset, not PS1 evidence |
+| [`asufm_eval.json`](asufm_eval.json) | M3 ASUFM feasibility check (24 Dec 2026): not obtainable and not run. GitHub repo is Apache-2.0 code only (no checkpoint files or releases); README's Kaggle model link returns HTTP 404; Kaggle API `/get` returns HTTP 403 and owner/search listing returns 0 results. `metrics: null`. | `external_dataset_only: true`, `not_ps1_data: true`, `not_ps1_cal01_evidence: true`, `obtainable: false`, `metrics: null` |
 
 ## Commands (from repository root)
 
@@ -145,6 +146,35 @@ superseded by the 12-epoch GPU runs below.
 All rows above: **external dataset / synthetic-style demonstration, not PS1 CAL01 evidence.**
 They are US-only, 1 km, next-day NDWS scores and cannot be used for PS1 100 m / 10-minute or
 CAL01 claims.
+
+## Model-feasibility triage (24 Dec 2026)
+
+No model in this triage was added to the PS1 replay, API, UI or ensemble.
+
+- **M3 ASUFM — not obtainable, skipped, never run.** `https://github.com/bronteee/fire-asufm`
+  is public Apache-2.0 code only (GitHub API tree and releases checked 24 Dec: no checkpoint
+  files, `releases=[]`). The README's Kaggle link
+  `https://www.kaggle.com/models/bronteli/attention-swin-u-net-with-focal-modulation-asufm`
+  returns HTTP 404; Kaggle API `/get` returns HTTP 403 (`Permission 'models.get' was denied`),
+  and model list/search returns 0 results. No NDWS score exists; see
+  [`asufm_eval.json`](asufm_eval.json).
+- **M4 eitanlebras U-Net — original still unavailable, skipped.** Hugging Face API
+  `https://huggingface.co/api/models/eitanlebras/fire-spread-forecast-v1-small` returns
+  HTTP 401; author listing exposes only `eitanlebras/ghosttrap-qwen2vl-2b-invariance` and HF
+  search finds no `fire-spread-forecast` repo. SFSU U-Net at `data/vision/sfsu_unet` is the
+  only working U-Net proxy: 3-seed mean PR-AUC all .3508 / spread .2551 on the NDWS test
+  split (**external dataset, not PS1/CAL01 evidence**; [`ndws_eval.json`](ndws_eval.json)).
+- **FirePFN — weights obtainable, no adapter, never scored.** `LUHAI/FirePFN` is public and
+  ungated with `fire-pfn.ckpt` (223,007,524 B) and `fire-pfn-regressor.ckpt` (239,826,178 B),
+  BSD-3-Clause plus OpenMDW-1.1 for the frozen Kumo-Tabular encoder; code BSD-3-Clause. It is
+  a tabular in-context classifier on numeric feature rows (up to 200 features; requires
+  Linux + CUDA/Triton, no CPU), not a 16-channel/12-hour raster model. NDWS/PS1 inputs are
+  64x64 raster stacks, so no adapter was added and it was not run.
+- **Wildfire-FM — rejection verified, stays skipped.** The recorded zero-shot older-CAL01
+  blend rejection matches `docs/ps1_blackout/README.md` and `AUDIT.md`: w0 .520/.650,
+  w.1 .444/.608, w.5 .268/.414, w1 .128/.216 (new3/new6; bar +.02). Weights are not in the
+  repo (`app/ps1/mm/wfm_adapter.py` needs `FIRELINE_SOTA_WEIGHTS`; HF
+  `RAI-Lab/Wildfire-FM` is MIT with five external seeded checkpoints). Not retrained.
 
 Compact GPU U-Net detail (`app/vision/unet_train.py`; 320,081 parameters, channels 16/32/64,
 bottleneck 64, 12 epochs, batch 64, AdamW lr 1e-3, weighted BCE with unknown -1 ignored and fire

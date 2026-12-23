@@ -42,7 +42,7 @@
    "plugin": null,
    "needs": [],
    "status": "skip",
-   "reason": "Weights unavailable: none published with https://github.com/bronteee/fire-asufm that we could download. Never run."
+   "reason": "Weights unavailable: https://github.com/bronteee/fire-asufm is Apache-2.0 code only (GitHub API tree/releases checked 24 Dec 2026: no checkpoint files, releases=[]). README's Kaggle model link https://www.kaggle.com/models/bronteli/attention-swin-u-net-with-focal-modulation-asufm returns HTTP 404; Kaggle API models list/search for owner=bronteli / ASUFM returns 0 results and /get returns HTTP 403 (Permission 'models.get' was denied). Never run; no score. Evidence: docs/vision/asufm_eval.json."
   },
   {
    "id": "M4",
@@ -50,7 +50,7 @@
    "plugin": null,
    "needs": [],
    "status": "skip",
-   "reason": "Weights unavailable: Hugging Face repo eitanlebras/fire-spread-forecast-v1-small not found. Never run."
+   "reason": "Original weights unavailable: Hugging Face API https://huggingface.co/api/models/eitanlebras/fire-spread-forecast-v1-small returns HTTP 401 (24 Dec 2026); author listing exposes only eitanlebras/ghosttrap-qwen2vl-2b-invariance and HF search finds no fire-spread-forecast repo. SFSU U-Net at data/vision/sfsu_unet is the only working U-Net proxy: 3-seed mean PR-AUC all .3508 / spread .2551 on NDWS test split (external dataset, not PS1/CAL01 evidence; docs/vision/ndws_eval.json). Never run on PS1."
   },
   {
    "id": "M5",
@@ -84,7 +84,7 @@
    "plugin": null,
    "needs": [],
    "status": "skip",
-   "reason": "Weights exist, but the model expects 16 fixed channels and 12 hour steps; our data has 10 minute steps on a 100 m grid. No adapter, never scored. Source: docs/ps1_blackout/FINAL_WORKFLOW_PLAN.md"
+   "reason": "Weights publicly obtainable: https://huggingface.co/LUHAI/FirePFN is ungated with fire-pfn.ckpt (223,007,524 B) and fire-pfn-regressor.ckpt (239,826,178 B), BSD-3-Clause plus OpenMDW-1.1 for the frozen Kumo-Tabular encoder; code BSD-3-Clause. It is a tabular in-context classifier on numeric feature rows (up to 200 features; requires Linux + CUDA/Triton, no CPU), not the 16-channel/12-hour raster model previously recorded. No adapter added because NDWS/PS1 inputs are 64x64 raster stacks rather than tabular rows; never run/scored."
   },
   {
    "id": "Wildfire-FM",
@@ -92,7 +92,7 @@
    "plugin": null,
    "needs": [],
    "status": "skip",
-   "reason": "Run zero-shot through app/ps1/mm/wfm_adapter.py and mixed into the older CAL01 blend. Every weight lowered new3/new6: w0 .520/.650, w.1 .444/.608, w.5 .268/.414, w1 .128/.216. Bar was +.02. Command: docs/ps1_blackout/m2_ml_blend/m2_wfm_weights.py"
+   "reason": "Run zero-shot through app/ps1/mm/wfm_adapter.py and mixed into the older CAL01 blend. Every weight lowered new3/new6: w0 .520/.650, w.1 .444/.608, w.5 .268/.414, w1 .128/.216. Bar was +.02. Recorded in docs/ps1_blackout/README.md and AUDIT.md; script docs/ps1_blackout/m2_ml_blend/m2_wfm_weights.py. Weights not in repo (HF RAI-Lab/Wildfire-FM MIT, five seeded checkpoints external; adapter needs FIRELINE_SOTA_WEIGHTS). Skip after testing; no retrain."
   }
  ],
  "ensemble": {

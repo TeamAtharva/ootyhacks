@@ -1,0 +1,85 @@
+{
+ "label": "external dataset / synthetic-style demonstration, not PS1 CAL01 evidence",
+ "external_dataset_only": true,
+ "not_ps1_data": true,
+ "not_ps1_cal01_evidence": true,
+ "model": "ASUFM / M3",
+ "checked_at": "2026-12-24",
+ "evaluated": false,
+ "run": false,
+ "obtainable": false,
+ "status": "weights_unavailable",
+ "blocker": "ASUFM code is public, but no checkpoint is present in the GitHub repo or its releases, and the README's Kaggle model page returns HTTP 404. No checkpoint could be downloaded, so no NDWS test-split evaluation was run and no score is reported.",
+ "evidence": {
+  "github_repo": {
+   "url": "https://github.com/bronteee/fire-asufm",
+   "api_status": 200,
+   "license": "Apache-2.0",
+   "default_branch": "main",
+   "tree_has_checkpoint_files": false,
+   "releases_api_url": "https://api.github.com/repos/bronteee/fire-asufm/releases",
+   "releases_status": 200,
+   "releases": []
+  },
+  "kaggle_model_page": {
+   "url": "https://www.kaggle.com/models/bronteli/attention-swin-u-net-with-focal-modulation-asufm",
+   "http_status": 404,
+   "note": "Linked from the repository README under Data and Pre-trained Models."
+  },
+  "kaggle_api_model_get": {
+   "url": "https://www.kaggle.com/api/v1/models/bronteli/attention-swin-u-net-with-focal-modulation-asufm/get",
+   "http_status": 403,
+   "error": "Permission 'models.get' was denied"
+  },
+  "kaggle_api_models_list": {
+   "url": "https://www.kaggle.com/api/v1/models/list?owner=bronteli&pageSize=20",
+   "http_status": 200,
+   "totalResults": 0,
+   "models": []
+  },
+  "kaggle_api_models_search": {
+   "url": "https://www.kaggle.com/api/v1/models/list?search=ASUFM",
+   "http_status": 200,
+   "totalResults": 0,
+   "models": []
+  },
+  "huggingface_search": {
+   "url": "https://huggingface.co/api/models?search=asufm",
+   "http_status": 200,
+   "results": []
+  }
+ },
+ "input_contract_from_code": {
+  "repo_config": "configs/asufm.py::get_asufm_12_configs",
+  "image_size": 64,
+  "in_chans": 12,
+  "features": [
+   "elevation",
+   "th",
+   "vs",
+   "tmmn",
+   "tmmx",
+   "sph",
+   "pr",
+   "pdsi",
+   "NDVI",
+   "population",
+   "erc",
+   "PrevFireMask"
+  ],
+  "target": "FireMask (next day, 1 km NDWS/NDWS-like tiles)",
+  "note": "Model family matches the 1 km next-day NDWS setting, but weights are the blocker; code was inspected only."
+ },
+ "metrics": null,
+ "ndws_test_split_metrics": null,
+ "score_note": "Not run; no metric value is reported or invented. NDWS metrics elsewhere in docs/vision/ are external dataset evidence, not PS1/CAL01 evidence.",
+ "commands_checked": [
+  "Invoke-WebRequest https://api.github.com/repos/bronteee/fire-asufm",
+  "Invoke-WebRequest https://api.github.com/repos/bronteee/fire-asufm/git/trees/main?recursive=1",
+  "Invoke-WebRequest https://api.github.com/repos/bronteee/fire-asufm/releases",
+  "Invoke-WebRequest https://www.kaggle.com/models/bronteli/attention-swin-u-net-with-focal-modulation-asufm",
+  "Invoke-WebRequest https://www.kaggle.com/api/v1/models/bronteli/attention-swin-u-net-with-focal-modulation-asufm/get",
+  "Invoke-WebRequest https://www.kaggle.com/api/v1/models/list?owner=bronteli&pageSize=20",
+  "Invoke-WebRequest https://huggingface.co/api/models?search=asufm"
+ ]
+}
