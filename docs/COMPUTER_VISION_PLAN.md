@@ -1,7 +1,8 @@
 # Computer vision / satellite evidence plan (issue #18)
 
-Status: **isolated proof-of-concept implemented; not integrated into PS1 replay, API or UI.**
-Written 23 December 2026 at HEAD `0f62c70`. Every number in this document produced by
+Status: **isolated NDWS evaluation, compact from-scratch U-Net baseline and MODIS
+vegetation/fuel series implemented; not integrated into PS1 replay, API or UI.**
+Written 23 December 2026 (updated for HEAD `1d34e7f`). Every number in this document produced by
 `app/vision/` is **external dataset / synthetic-style demonstration, not PS1 CAL01 evidence**.
 
 Label used on all outputs:
@@ -51,7 +52,8 @@ real-time PS1 100 m / 10-minute data. This work starts that path in a separate p
 | Satellite imagery in app | Before this task there was no `app/vision/` package and no satellite imagery input in replay, API or UI. | Repository inspection |
 | UI | [`app/ui/build_map.py`](../app/ui/build_map.py) builds an offline map from replay output and has no imagery layer. | Code inspected |
 | Cached external data | Git-ignored `data/vision/` now holds NDWS zarr zips, SFSU U-Net weights/statistics and Nilgiris MODIS MOD13Q1 NDVI/EVI GeoTIFFs (Section 3). `git ls-files data` is empty. | `git ls-files data`; file sizes listed below |
-| This task | New isolated package `app/vision/` with readers, evidence contract, evaluation CLI; fixture tests in `tests/test_vision/`; outputs in `docs/vision/`. Nothing calls PS1. | [`app/vision/`](../app/vision/), [`tests/test_vision/`](../tests/test_vision/) |
+| This task | New isolated package `app/vision/` with readers, evidence contract, evaluation CLI, compact U-Net training CLI (`unet_train.py`) and MODIS multi-date series CLI; fixture tests in `tests/test_vision/`; outputs in `docs/vision/`. Nothing calls PS1. | [`app/vision/`](../app/vision/), [`tests/test_vision/`](../tests/test_vision/) |
+| Training baseline + series | Compact U-Net trained from scratch on NDWS train (4 epochs, selected on eval, test scored once) -> `docs/vision/ndws_train_eval.json`; MODIS Nilgiris multi-date series/anomalies -> `docs/vision/modis_nilgiris_series.json`. Both run on CPU (`torch 2.11.0+cpu`); no FIRMS/fire-label files are present under `data/`, so that comparison is reported `unavailable`. | [`app/vision/unet_train.py`](../app/vision/unet_train.py), [`app/vision/modis.py`](../app/vision/modis.py), outputs below |
 
 Environment actually used for this task (verified): Python 3.13.12, `torch 2.11.0+cpu`
 (`torch.cuda.is_available() == False` on this laptop; docs mention an RTX 5060 but the run here
@@ -111,18 +113,20 @@ data/vision/ndws/data/*.zarr.zip
         |  app/vision/ndws.py (zip-prefix aware zarr v2 reader, ignores __MACOSX, fixed splits)
         v
 app/vision/sfsu_preprocessing.py + sfsu_unet.py -> app/vision/metrics.py
-        |  app/vision/ndws_eval.py
-        v
-docs/vision/ndws_eval.json        (external NDWS benchmark, persistence + SFSU U-Net seeds)
+        |  app/vision/ndws_eval.py        app/vision/unet_train.py
+        v                                 v
+docs/vision/ndws_eval.json        docs/vision/ndws_train_eval.json
+(persistence + SFSU seeds)        (compact U-Net from scratch: train -> eval -> test once)
 
 data/vision/modis13q1/nilgiris/{manifest.json,*.tif}
         |  app/vision/modis.py (scale/nodata, Sinusoidal -> Nilgiris 1 km grid,
         |                      acquisition/availability times, cutoff rejection)
         v
 app/vision/evidence.py (vision-evidence-v1 per-cell contract)
-        |  app/vision/modis.py CLI
+        |  app/vision/modis.py CLI (single check or --series)
         v
 docs/vision/modis_nilgiris_check.json   (vegetation/fuel context only)
+docs/vision/modis_nilgiris_series.json  (multi-date context + anomalies, context only)
 ```
 
 Module roles:
@@ -150,6 +154,16 @@ Module roles:
   Cell IDs are local `r####c####` grid coordinates, never PS1 `C####` IDs.
 - [`app/vision/ndws_eval.py`](../app/vision/ndws_eval.py): evaluation CLI writing
   [`docs/vision/ndws_eval.json`](vision/ndws_eval.json).
+- [`app/vision/unet_train.py`](../app/vision/unet_train.py): trains a compact U-Net from
+  scratch on NDWS train (all 14,979 tiles in stored order, chunk-aligned batch iteration),
+  selects epochs on eval PR-AUC, scores test once after checkpoint selection, and writes
+  [`docs/vision/ndws_train_eval.json`](vision/ndws_train_eval.json). Preprocessing statistics
+  come only from the supplied training-split `training_statistics.json`; test labels are never
+  used for fitting or selection.
+- `app/vision/modis.py --series`: reads all items available at cutoff, builds per-item means and
+  per-cell NDVI/EVI mean/std/latest plus descriptive z-score anomalies and uncertainty flags
+  ([`docs/vision/modis_nilgiris_series.json`](vision/modis_nilgiris_series.json)); reports
+  FIRMS/fire-label comparison `unavailable` because no label files are present.
 
 No module in `app/vision/` imports `app.ps1`, `app.api`, `app.ui`, `app.risk`, `app.crew` or
 `app.spread`. The only repository reuse is reading `app/config.py`, `app/data/patches.py` and
@@ -201,8 +215,20 @@ No module in `app/vision/` imports `app.ps1`, `app.api`, `app.ui`, `app.risk`, `
 - **Actual run (23 Dec 2026, CPU)**: NDWS test split, 1,689 tiles, 6,727,699 valid cells, 84,331 next-day positives, 60,758 spread positives. Persistence PR-AUC all 0.1065 / spread 0.0092, Brier 0.015269 / 0.009221. SFSU U-Net: seed0 0.3549 / 0.2653 (Brier 0.011512 / 0.009219); seed1 0.3466 / 0.2442 (0.011387 / 0.009240); seed2 0.3509 / 0.2558 (0.013221 / 0.010731). 3-seed mean PR-AUC 0.3508 / 0.2551. Runtime 68.084 s for persistence + 3 seeds on CPU.
 - **Acceptance**: command exits 0 and writes the JSON; metrics reproduce the published scale of the supplied baseline (3-seed mean 0.3508 vs README 0.351; spread 0.2551 vs 0.255); unknown labels (`-1`) excluded from metrics; per-tile counts sum to dataset counts.
 - **Tests**: [`tests/test_vision/test_ndws.py`](../tests/test_vision/test_ndws.py) (zip prefix, `__MACOSX`, fixed unshuffled order, Blosc chunks); [`test_metrics.py`](../tests/test_vision/test_metrics.py) (PR-AUC ties/perfect/undefined, Brier, unknown/spread masks, per-tile counts); [`test_sfsu_preprocessing.py`](../tests/test_vision/test_sfsu_preprocessing.py); [`test_unet.py`](../tests/test_vision/test_unet.py).
-- **Must NOT claim**: PS1/CAL01 evidence; US tactical relevance; 10-minute fire state; that the U-Net is trained here (supplied weights were evaluated); that NDWS splits are temporal/geographic held-out (README says random splits).
+- **Must NOT claim**: PS1/CAL01 evidence; US tactical relevance; 10-minute fire state; that the supplied SFSU U-Net is trained here (its supplied weights were evaluated; the separate compact from-scratch model is Phase 1b); that NDWS splits are temporal/geographic held-out (README says random splits).
 - **Command**: `python -m app.vision.ndws_eval --ndws-dir data/vision/ndws/data --weights-dir data/vision/sfsu_unet --out docs/vision/ndws_eval.json`
+
+### Phase 1b — Compact U-Net trained from scratch on NDWS (done, this task)
+
+- **Files**: [`app/vision/unet_train.py`](../app/vision/unet_train.py), [`tests/test_vision/test_unet_train.py`](../tests/test_vision/test_unet_train.py).
+- **Inputs**: `data/vision/ndws/data/{train,eval,test}.zarr.zip`, `data/vision/sfsu_unet/training_statistics.json` (training-split statistics), `docs/vision/ndws_eval.json` baselines (verified identical test-split counts before reuse).
+- **Outputs**: [`docs/vision/ndws_train_eval.json`](vision/ndws_train_eval.json) with labels `external_dataset_only: true`, `not_ps1_data: true`, `not_ps1_cal01_evidence: true`, `dataset: "Next Day Wildfire Spread"`, `resolution_m: 1000`, `time_step_hours: 24`; epoch history, config, seeds, device, runtime, per-tile aggregates and persistence/SFSU-seed baselines.
+- **Config actually run**: compact U-Net 320,081 parameters, enc channels [16,32,64], bottleneck 64, dropout 0.1, 4 epochs, batch 64, AdamW lr 1e-3, weight decay 0.01, cosine scheduler, weighted BCE with unknown label -1 ignored and fire weight x3, seed 0. Train 14,979 tiles -> eval 1,877 tiles (selected `pr_auc_all`, best epoch 4) -> test 1,689 tiles scored once after selection. No test labels used for training, early stopping, checkpoint selection or preprocessing statistics; weights kept in memory only (none saved/committed).
+- **Actual run (23 Dec 2026, CPU: `torch 2.11.0+cpu`, `cuda_available=False`, device_name AMD64 CPU)**: runtime 469.069 s (training 452.074 s, test evaluation 14.148 s). Epoch eval PR-AUC all/spread: 1) 0.1591/0.1210, 2) 0.1892/0.1571, 3) 0.2284/0.1854, 4) 0.2521/0.2082. Test: **PR-AUC all 0.3208, spread 0.2284, Brier all 0.011349, spread 0.009090**; test counts 1,689 tiles, 6,727,699 valid cells, 84,331 next-day positives, 60,758 spread positives; trained minus persistence PR-AUC +0.2142 all / +0.2192 spread; SFSU seeds remain higher (0.3549/0.2653, 0.3466/0.2442, 0.3509/0.2558).
+- **Acceptance**: command exits 0; JSON includes all requested metrics, baselines, provenance, device/versions, seeds and labels; baseline split counts verified; test scored once after selection.
+- **Tests**: `test_unet_train.py` (weighted BCE ignores -1 and upweights fire; chunk-aligned sequential batches and 13 channels; train step changes parameters and stays finite; probability shape/range; raw preprocessing shape); existing `test_unet.py` and `test_sfsu_preprocessing.py`.
+- **Must NOT claim**: PS1/CAL01 or real-fire evidence; GPU training (this run used CPU because `torch.cuda.is_available()` was false; script switches to CUDA automatically when available); that 4 epochs/1 seed is a tuned benchmark; that NDWS random splits are temporal/spatial held-out.
+- **Command**: `python -m app.vision.unet_train --ndws-dir data/vision/ndws/data --stats data/vision/sfsu_unet/training_statistics.json --baseline-json docs/vision/ndws_eval.json --out docs/vision/ndws_train_eval.json --epochs 4 --device auto`
 
 ### Phase 2 — MODIS vegetation/fuel evidence contract + Nilgiris reader (done, this task)
 
@@ -211,9 +237,10 @@ No module in `app/vision/` imports `app.ps1`, `app.api`, `app.ui`, `app.risk`, `
 - **Outputs**: [`docs/vision/modis_nilgiris_check.json`](vision/modis_nilgiris_check.json), a validated `vision-evidence-v1` record with per-cell NDVI/EVI on the 98x129 EPSG:32643 1 km grid, acquisition/available/cutoff timestamps, provenance, uncertainty flags and explicit non-fire labels.
 - **Actual check (cutoff `2025-06-01T00:00:00Z`)**: 319 items in manifest, 312 available at cutoff, 7 rejected as future; selected `MOD13Q1.A2025129.h25v07.061.2025148083802`, acquired `2025-05-09T00:00:00Z`, available `2025-05-28T08:38:02Z`, `no_leakage_past_cutoff: true`; 12,642 valid cells (fraction 1.0), NDVI mean 0.71329, EVI mean 0.38549; runtime ~2.0 s.
 - **Acceptance**: cutoff rejects future `available_time`; scale 0.0001 and nodata -3000 applied; Sinusoidal -> EPSG:32643 reprojection uses the Nilgiris frame; manifest acquisition/availability times preserved; output validates against the evidence contract and is labelled `vegetation_fuel_context`, `fire_detection_capable: false`, `can_support_10min_fire_state: false`.
-- **Tests**: [`tests/test_vision/test_modis.py`](../tests/test_vision/test_modis.py) (production timestamp parsing, cutoff rejection, scale/nodata/reprojection, contract labels); [`test_evidence.py`](../tests/test_vision/test_evidence.py) (contract shape, flags, missing data, cutoff violation, validation failures).
-- **Must NOT claim**: fire detection; cloud-free quality (MOD13Q1 pixel-reliability/VI-quality bands are not decoded yet); 10-minute or real-time imagery; that `available_time` is always the production timestamp for other collections.
-- **Command**: `python -m app.vision.modis --modis-dir data/vision/modis13q1/nilgiris --cutoff 2025-06-01T00:00:00Z --out docs/vision/modis_nilgiris_check.json`
+- **Series run (cutoff `2026-05-01T00:00:00Z`)**: 319/319 manifest items available, 0 rejected after cutoff; acquisition range 2011-12-19..2025-12-19; grid 98x129 EPSG:32643; NDVI mean of item means 0.60023, latest item mean 0.67203; EVI mean 0.36492, latest 0.37177; per-cell descriptive z-score anomalies, history/stability flags, `no_leakage_past_cutoff: true`; runtime 21.39 s. FIRMS/fire-label comparison is `unavailable` (no FIRMS/fire-label files present under `data/`; no labels/causes invented). Output [`docs/vision/modis_nilgiris_series.json`](vision/modis_nilgiris_series.json), labels `vegetation_fuel_context`, `fire_detection_capable: false`, `supports_10min_fire_state: false`, `not_ps1_cal01_evidence: true`.
+- **Tests**: [`tests/test_vision/test_modis.py`](../tests/test_vision/test_modis.py) (production timestamp parsing, cutoff rejection, scale/nodata/reprojection, contract labels, series cutoff filtering, per-cell anomaly/flag contract, FIRMS-unavailable report); [`test_evidence.py`](../tests/test_vision/test_evidence.py) (contract shape, flags, missing data, cutoff violation, validation failures).
+- **Must NOT claim**: fire detection; cloud-free quality (MOD13Q1 pixel-reliability/VI-quality bands are not decoded yet); 10-minute or real-time imagery; that `available_time` is always the production timestamp for other collections; that anomaly z-scores are calibrated probabilities.
+- **Commands**: `python -m app.vision.modis --modis-dir data/vision/modis13q1/nilgiris --cutoff 2025-06-01T00:00:00Z --out docs/vision/modis_nilgiris_check.json` and `python -m app.vision.modis --modis-dir data/vision/modis13q1/nilgiris --series --cutoff 2026-05-01T00:00:00Z --out docs/vision/modis_nilgiris_series.json`
 
 ### Phase 3 — Fire-state evidence + calibrated likelihood (not started; gated)
 
@@ -268,7 +295,12 @@ No module in `app/vision/` imports `app.ps1`, `app.api`, `app.ui`, `app.risk`, `
 8. **Advisory only.** All outputs are research scenarios/advisory evidence, not operational
    dispatch or safety-of-life decisions.
 9. **Offline and reproducible.** Tests use synthetic fixtures only (no network, no full data
-   dependency) and skip cleanly if optional libraries are absent.
+   dependency) and skip cleanly if optional libraries are absent. Verified with pytest plugin
+   autoload disabled and imports blocked: missing `numcodecs` skips `test_ndws.py` (25 passed,
+   1 skipped); missing `rasterio` skips `test_modis.py` (22 passed, 1 skipped); missing `torch`
+   skips `test_unet.py` and `test_unet_train.py` (22 passed, 2 skipped; `test_unet.py` also
+   needs `safetensors`); blocking all four leaves `13 passed, 4 skipped` modules. With optional
+   deps installed: `28 passed`.
 
 ## 8. Open questions / `TODO: confirm`
 
@@ -290,8 +322,13 @@ No module in `app/vision/` imports `app.ps1`, `app.api`, `app.ui`, `app.risk`, `
 - `TODO: confirm` organizer scoring metric and whether known ignition cell may be used for blind
   scenarios (existing `docs/ps1_blackout/ORGANIZER_QUESTIONS.md` item, unchanged).
 - `TODO: confirm` whether the evaluation GPU machine has CUDA-enabled torch; this run used
-  `torch 2.11.0+cpu` (`cuda_available=False`) on the laptop, so GPU runtime/throughput is
-  unrecorded (`ndws_eval.py --device cuda` supports it when available).
+  `torch 2.11.0+cpu` (`cuda_available=False`) on the laptop although `nvidia-smi` showed an
+  NVIDIA GPU (reported RTX 4060, not the RTX 5060 in project docs), so training and evaluation
+  ran on CPU and GPU runtime/throughput is unrecorded (`unet_train.py`/`ndws_eval.py --device cuda`
+  switch automatically when `torch.cuda.is_available()` is true).
+- `TODO: confirm` whether a temporally/spatially matched FIRMS or other fire-label comparison
+  should be added for the MODIS series later; currently no label files are present under `data/`
+  and the series JSON reports `fires_comparison.status = "unavailable"`.
 - `TODO: confirm` licence/terms of candidate models (Wildfire-FM, ASUFM weights, FirePFN) before
   any redistribution or caching; none was used in this task.
 
@@ -307,9 +344,9 @@ Local repository links (all paths verified to exist on 23 Dec 2026):
 | M5 / detector / router / registry | [`app/ps1/mm/ARCHITECTURE.md`](../app/ps1/mm/ARCHITECTURE.md), [`m5_image.py`](../app/ps1/mm/m5_image.py), [`detector.py`](../app/ps1/mm/detector.py), [`router.py`](../app/ps1/mm/router.py), [`registry.json`](../app/ps1/mm/registry.json), [`wfm_adapter.py`](../app/ps1/mm/wfm_adapter.py) | code/README inspected |
 | Grid geometry (read-only) | [`app/data/patches.py`](../app/data/patches.py), [`app/data/dataset.py`](../app/data/dataset.py), [`app/config.py`](../app/config.py) | code inspected and used |
 | Cached dataset readmes/manifest | [`ndws/README.md`](../data/vision/ndws/README.md), [`sfsu_unet/README.md`](../data/vision/sfsu_unet/README.md), [`modis manifest`](../data/vision/modis13q1/nilgiris/manifest.json) | files read on disk (git-ignored) |
-| New vision modules | [`ndws.py`](../app/vision/ndws.py), [`modis.py`](../app/vision/modis.py), [`evidence.py`](../app/vision/evidence.py), [`metrics.py`](../app/vision/metrics.py), [`sfsu_preprocessing.py`](../app/vision/sfsu_preprocessing.py), [`sfsu_unet.py`](../app/vision/sfsu_unet.py), [`ndws_eval.py`](../app/vision/ndws_eval.py) | created/tested/run this task |
-| New outputs | [`docs/vision/ndws_eval.json`](vision/ndws_eval.json), [`docs/vision/modis_nilgiris_check.json`](vision/modis_nilgiris_check.json), [`docs/vision/README.md`](vision/README.md) | generated/validated this task |
-| New tests | [`test_ndws.py`](../tests/test_vision/test_ndws.py), [`test_modis.py`](../tests/test_vision/test_modis.py), [`test_evidence.py`](../tests/test_vision/test_evidence.py), [`test_metrics.py`](../tests/test_vision/test_metrics.py), [`test_sfsu_preprocessing.py`](../tests/test_vision/test_sfsu_preprocessing.py), [`test_unet.py`](../tests/test_vision/test_unet.py) | executed this task |
+| New vision modules | [`ndws.py`](../app/vision/ndws.py), [`modis.py`](../app/vision/modis.py), [`evidence.py`](../app/vision/evidence.py), [`metrics.py`](../app/vision/metrics.py), [`sfsu_preprocessing.py`](../app/vision/sfsu_preprocessing.py), [`sfsu_unet.py`](../app/vision/sfsu_unet.py), [`ndws_eval.py`](../app/vision/ndws_eval.py), [`unet_train.py`](../app/vision/unet_train.py) | created/tested/run this task |
+| New outputs | [`docs/vision/ndws_eval.json`](vision/ndws_eval.json), [`docs/vision/ndws_train_eval.json`](vision/ndws_train_eval.json), [`docs/vision/modis_nilgiris_check.json`](vision/modis_nilgiris_check.json), [`docs/vision/modis_nilgiris_series.json`](vision/modis_nilgiris_series.json), [`docs/vision/README.md`](vision/README.md) | generated/validated this task |
+| New tests | [`test_ndws.py`](../tests/test_vision/test_ndws.py), [`test_modis.py`](../tests/test_vision/test_modis.py), [`test_evidence.py`](../tests/test_vision/test_evidence.py), [`test_metrics.py`](../tests/test_vision/test_metrics.py), [`test_sfsu_preprocessing.py`](../tests/test_vision/test_sfsu_preprocessing.py), [`test_unet.py`](../tests/test_vision/test_unet.py), [`test_unet_train.py`](../tests/test_vision/test_unet_train.py) | executed this task |
 
 External links (HTTP status checked 23 Dec 2026; no publisher score is claimed verified unless
 noted):

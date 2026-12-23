@@ -137,3 +137,49 @@ def test_build_check_evidence_contract_and_labels(tmp_path):
     assert record["grid"]["crs"] == "EPSG:32643"
     assert len(record["cells"]) == 98 * 129
     assert any("no_data" in cell["flags"] for cell in record["cells"])
+
+
+def test_series_respects_cutoff_and_has_context_anomalies(tmp_path):
+    modis_dir = make_modis_dir(tmp_path)
+    record = modis.build_series(modis_dir, "2025-05-01T00:00:00Z")
+    assert record["external_dataset_only"] is True
+    assert record["not_ps1_data"] is True
+    assert record["not_ps1_cal01_evidence"] is True
+    assert record["evidence_type"] == "vegetation_fuel_context"
+    assert record["fire_detection_capable"] is False
+    assert record["supports_10min_fire_state"] is False
+    summary = record["summary"]
+    assert summary["items_in_manifest"] == 2
+    assert summary["items_available_at_cutoff"] == 2
+    assert summary["items_rejected_after_cutoff"] == 0
+    assert summary["no_leakage_past_cutoff"] is True
+    assert "not PS1 CAL01 evidence" in record["disclaimer"]
+    assert len(record["series"]) == 2
+    for row in record["series"]:
+        assert row["available_time"] <= record["requested_cutoff"]
+        assert row["acquisition_time"]
+    assert len(record["per_cell"]) == 98 * 129
+    first = record["per_cell"][0]
+    for key in ("cell_id", "row", "col", "ndvi_mean", "ndvi_std", "ndvi_latest",
+                "ndvi_anomaly_z", "evi_mean", "evi_latest", "evi_anomaly_z",
+                "valid", "flags"):
+        assert key in first
+    assert record["fires_comparison"]["status"] == "unavailable"
+    assert "no labels" in record["fires_comparison"]["reason"]
+
+
+def test_series_rejects_future_items_at_earlier_cutoff(tmp_path):
+    modis_dir = make_modis_dir(tmp_path)
+    record = modis.build_series(modis_dir, "2025-02-01T00:00:00Z")
+    summary = record["summary"]
+    assert summary["items_available_at_cutoff"] == 1
+    assert summary["items_rejected_after_cutoff"] == 1
+    assert summary["no_leakage_past_cutoff"] is True
+    assert len(record["series"]) == 1
+    assert record["series"][0]["available_time"] <= record["requested_cutoff"]
+    assert record["series"][0]["item_id"] == "MOD13Q1.A2025001.h25v07.061.2025001010000"
+    # One observation is not enough for a descriptive anomaly z-score.
+    assert all(cell["ndvi_anomaly_z"] is None for cell in record["per_cell"])
+    assert any("anomaly_unavailable" in cell["flags"] for cell in record["per_cell"])
+    assert any("insufficient_history" in cell["flags"] for cell in record["per_cell"])
+    assert any(cell["valid"] for cell in record["per_cell"])
