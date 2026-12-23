@@ -38,7 +38,7 @@ Explicitly not planned unless the team decides otherwise: more M2/physics tuning
 - **#23 Grounded explanation evaluation** (`eval/grounded/`): not built.
 - **#19 Multi-biome data foundation**: partially implemented (`app/data/dataset.py`); no `app/data/unified.py`.
 - **#20 Cross-biome transfer evaluation**: implemented and evaluated on six patches; results are mixed and low-power for Blue Mountains/Wood Buffalo.
-- **#22 Typed offline stage APIs**: implemented as read-only API over replay output; trust endpoint not served/wired to #21.
+- **#22 Typed offline stage APIs**: implemented as an API over replay output, with an upload-and-run page; trust endpoint not served/wired to #21.
 - **#17 Transparent 2D map UI**: implemented as offline HTML map; no imagery layer until #18.
 
 ## Evidence and safety gates

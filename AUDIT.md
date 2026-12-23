@@ -23,7 +23,7 @@ The older `WHAT_ALL_YOU_NEED_TO_IMPROVE.md` is a snapshot from before the fixes;
 - The router's M2 entry reads stored rows from `blind_predictions_v3.csv`. It is a lookup, not a model run. Do not present it as live inference.
 - M3 and M4 have no usable weights. Wildfire-FM was scored and made the blend worse, so it is not used. FirePFN weights are on disk but it was never scored.
 - Images, Excel and JSON do not reach the replay command.
-- There is no interactive interface: only a prebuilt map page and a read-only API.
+- At audit time there was no interactive interface, only a prebuilt map page and a read-only API. Since then `app/api/runs.py` has added a local upload-and-run page.
 - The Adaptive crew policy wins on CAL01 but loses to Greedy on held-out synthetic fires (section 5).
 - The main delivery risk found by this audit was a version mismatch between saved weights and `requirements.txt`. Fixed on 23 Dec (#15) and tested in a clean install on the same computer. Another computer is not tested.
 

@@ -14,7 +14,7 @@
 - [x] Canonical catalogs: `human-facing/research/catalogs/{README,DATASETS,RESEARCH_REFERENCES}.md`
 - [x] PS1 docs updated: `docs/ps1_blackout/README.md` (caveats, status notes)
 - [x] PS1 saved-weight pipeline implemented (commits `126985a`-`c68f4e5`): `app/ps1/replay.py` one-command offline replay, `app/ps1/weights/` (tabular + CNN), input `adapt.py`, `features.py`, `models.py`, `train.py`, `forecast.py`, stateful `tactical.py` with cooldown; tests under `tests/test_ps1_*.py`
-- [x] PS1 read-only FastAPI (`app/api/main.py`) and offline HTML map (`app/ui/build_map.py`)
+- [x] PS1 FastAPI (`app/api/main.py`, upload page in `app/api/runs.py`) and offline HTML map (`app/ui/build_map.py`)
 - [x] PS1 multi-model detector/registry/router/M5 image reader added as an experiment (`app/ps1/mm/`), not used by replay
 - [x] Six-patch risk evaluation and transfer outputs (`app/data/dataset.py`, `app/risk/evaluate.py`, `app/risk/transfer.py`, `results/risk_nilgiris.json`, `risk_transfer.json`) — 22 Dec
 - [x] Stricter burned-area check (`human-facing/research/burned_area_check.py`, 16.1% vs 5.9% shuffled locations)
@@ -54,7 +54,7 @@
 - [x] Calibration, uncertainty, conformal and trust code ([#21](https://github.com/TeamAtharva/ootyhacks/issues/21)) — `app/risk/trust.py` implemented and fixture-tested (`tests/test_risk_trust.py`, **16 passed**)
 - [x] Held-out real-data calibration/conformal/OOD evidence for [#21](https://github.com/TeamAtharva/ootyhacks/issues/21) — 5 of 6 patches measured (nilgiris, kutai, simlipal, blue_mountains, kumaon) as separate per-patch measurements; wood_buffalo `insufficient_data` (no validation calibration-fit positives); FIRMS 2012-2025 downloaded and six-patch tables built outside Git; `results/trust_report.json` `partial`, `trust_nilgiris.json` `measured`
 - [ ] Follow-up #21 modelling improvements: rare-event fire-class coverage (currently 0.0 at 0.90/0.95), exchangeability/coverage shortfalls, Platt fallback for few-positive patches, and a validation strategy for Wood Buffalo
-- [x] Typed offline stage API ([#22](https://github.com/TeamAtharva/ootyhacks/issues/22)) — read-only FastAPI in `app/api/main.py`, tested
+- [x] Typed offline stage API ([#22](https://github.com/TeamAtharva/ootyhacks/issues/22)) — FastAPI in `app/api/main.py`, tested
 - [x] Transparent 2D map and model evidence panel ([#17](https://github.com/TeamAtharva/ootyhacks/issues/17)) — offline HTML map in `app/ui/build_map.py`, tested
 - [x] Unseen synthetic-fire score measured 22 Dec (`docs/ps1_blackout/synthetic_scores.json`)
 - [ ] Decide whether to connect `app/ps1/mm/` router to replay or remove it from the pitch

@@ -6,13 +6,33 @@ This private repository combines the runnable submission code with the team's re
 
 ## PS1 "The Blackout" (current focus)
 
-Put the organizer CSVs in `data/ps1/` (ignored by git). Run this to verify the trained replay and build `out/map.html` without opening a browser or starting the API:
+A wildfire is spreading and the sensors watching it are unreliable: readings arrive late, repeat, conflict or go missing. At each checkpoint the system answers three questions:
+
+1. Which cells are burning now, and which have already been affected?
+2. Which cells will catch fire in the next 30 and 60 minutes?
+3. Where should the limited crews go?
+
+It runs offline, without a GPU. It gives advice only and never dispatches anyone.
+
+### Run it
+
+Do the [setup](#setup) once, put the organizer files in `data/ps1/` (ignored by git), then run:
+
+```powershell
+python run_demo.py --data data/ps1
+```
+
+This runs the replay, opens the map and starts the local API. If the replay fails, it can show an earlier map, clearly labelled as such.
+
+To check that every checkpoint used the trained model, without opening a browser or starting the API:
 
 ```powershell
 python run_demo.py --data data/ps1 --require-trained --no-api --no-open
 ```
 
-Strict mode returns exit code 2 if any checkpoint falls back. The replay still writes diagnostics to `out/run_info.json`. For the interactive demo, run `python run_demo.py --data data/ps1`. It opens the map and starts the local read-only API. On replay failure in interactive mode, it can show a clearly labeled earlier map. You can also run the stages separately:
+This returns exit code 2 if any checkpoint fell back to physics. Details are in `out/run_info.json`.
+
+The stages can also be run one at a time:
 
 ```powershell
 python app/ps1/replay.py --data data/ps1 --out out
@@ -20,16 +40,67 @@ python app/ui/build_map.py --run out --html out/map.html --data data/ps1
 python -m uvicorn app.api.main:app
 ```
 
-This needs no internet and no GPU. It writes `forecasts.csv`, `crew_plan.csv` and `run_info.json`; the map is one offline HTML file; the API is read-only. If saved weights are missing or fail, the run falls back to a physics model and labels every row `physics_fallback`.
+**Input:** tables of sensor readings, weather, land and crews as `.csv`, `.tsv` or `.json`. The replay does not read images.
 
-**Read first:** [SUMMARYOFWORK.TXT](SUMMARYOFWORK.TXT) (plain-language team summary), [ONBOARDING.md](ONBOARDING.md) (single reference for humans and agents), [docs/ps1_blackout/README.md](docs/ps1_blackout/README.md) (PS1 reports, caveats, results).
+**Output in `out/`:** `forecasts.csv`, `crew_plan.csv`, `run_info.json` and `map.html`, one offline page.
 
-**PS1 scores in one place:**
-- Experiment record, blend v2 + 30% augmented CNN (counted only on cells truly unaffected yet): PR-AUC burning `.448`, 30 min `.554`, 60 min `.696`; naive `.177 / .166 / .259`; blend v2 `.450 / .522 / .666`.
-- Saved model used by `replay.py` (`train.py --check`): burning `.454`, affected `.957`; new-fire `.525 / .665` with `given_unaffected=True` on truly unaffected cells, `.365 / .521` default on truly unaffected cells, `.257 / .411` default on all burnable cells, `.132 / .236` on all burnable cells without the `(1 - affected_now)` factor.
-- **All real-fire scores come from one calibration fire (CAL01) that was also used for tuning.** Expect lower scores on unseen data; blind truth is unavailable.
+### How it works
 
-**Known gaps:** unseen-fire score measured on synthetic fires only (22 Dec), see docs/ps1_blackout/README.md; router (`app/ps1/mm/`) not used by replay; M5 image input passes cleaning but is not wired into replay or scored; organizer scoring metric still `TODO: confirm`. Status: [ISSUE_STATUS.md](ISSUE_STATUS.md), priorities: [ROADMAP.md](ROADMAP.md).
+| Step | What it does | Code |
+|---|---|---|
+| Clean | Removes repeats, fixes units, uses only readings that had arrived by the checkpoint | `app/ps1/adapt.py`, `app/ps1/clean.py` |
+| M1 physics | Estimates spread from wind, slope and fuel | `app/ps1/replay.py`, `app/ps1/features.py` |
+| M2 trained blend | LightGBM, ExtraTrees and a neural net; a small CNN also helps rank new fires | `app/ps1/models.py`, `app/ps1/forecast.py` |
+| M6 crew planner | Rules, not a trained model: travel time, capacity and rest time | `app/ps1/tactical.py` |
+
+If the saved weights are missing or fail, M1 takes over and every affected row is labelled `physics_fallback`.
+
+**Not part of the demo:** the image reader (M5) and the ResNet18 U-Net (M7) are not connected. M7 was tested on synthetic fires only. ASUFM (M3), eitanlebras U-Net (M4) and FirePFN were never run. Wildfire-FM was tested and rejected because it lowered our scores.
+
+### Results
+
+Scores are PR-AUC: higher is better, and the lowest useful score is the share of positive cells.
+
+**One real fire (CAL01), each checkpoint predicted by a model that did not train on it. We also used this fire for tuning, so expect lower scores on a new fire.** All burnable cells:
+
+| Sensor damage | Model | Burning now | Affected now | New fire, 30 min | New fire, 60 min |
+|---|---|---|---|---|---|
+| None added | Trained | .454 | .957 | .257 | .411 |
+| None added | Physics | .383 | .936 | .279 | .417 |
+| Heavy | Trained | .402 | .944 | .233 | .409 |
+| Heavy | Physics | .343 | .937 | .239 | .391 |
+
+Source: [`damaged_sensors.json`](docs/ps1_blackout/outputs/damaged_sensors.json). Heavy means half the readings lost, 30% repeated and 25% replaced with random values.
+
+**Four held-out synthetic fires (made by our own simulator, not real-fire evidence):**
+
+| Model | Burning now | Affected now | New fire, 30 min | New fire, 60 min |
+|---|---|---|---|---|
+| Trained | .339 | .695 | .093 | .189 |
+| Physics | .068 | .641 | .017 | .036 |
+| Share of positive cells | .028 | .069 | .010 | .022 |
+
+Source: [`synthetic_scores.json`](docs/ps1_blackout/synthetic_scores.json).
+
+**Crew planning, treated cells that the fire newly reached within the next 60 minutes (higher is better):**
+
+| Test | Forecast | Adaptive (ours) | Random | Nearest | Greedy |
+|---|---|---|---|---|---|
+| CAL01, 1,693 cells | Physics | 125 | 44.4 | 27 | 21 |
+| Synthetic, 1,273 cells | Physics | 30 | 22.6 | 40 | 52 |
+| Synthetic, 1,273 cells | Trained | 16 | 34.3 | 32 | 56 |
+
+Sources: [`crew_policies.json`](docs/ps1_blackout/outputs/crew_policies.json), [`crew_policies_synthetic.json`](docs/ps1_blackout/outputs/crew_policies_synthetic.json).
+
+### Known limits
+
+- There is only one real fire with known answers. We cannot score the blind scenarios.
+- On CAL01, the trained model is better at finding current fire, but physics is slightly better at new fires when readings are undamaged.
+- Adaptive crew planning wins on CAL01 but loses to Greedy on synthetic fires, so we do not claim it is the best policy.
+- The crew rules are our own assumptions. Travel is a straight line, not a road route.
+- The organizer scoring metric is `TODO: confirm`.
+
+More detail: [docs/ps1_blackout/README.md](docs/ps1_blackout/README.md) (all PS1 results, including earlier experiments), [AUDIT.md](AUDIT.md) (what is and is not built), [DISCLOSURE.md](human-facing/hackathon/submission/DISCLOSURE.md) (every tool, dataset and model), [ISSUE_STATUS.md](ISSUE_STATUS.md), [ONBOARDING.md](ONBOARDING.md).
 
 ## Mission 01 "The Fireline" prototype
 
@@ -83,7 +154,8 @@ python -m app.risk.transfer
 
 ## Repository layout
 
-- `app/`: runnable code (`data/`, `risk/`, `spread/`, `crew/`, `ps1/`, `api/`, `ui/`)
+- `app/`: runnable code (`data/`, `risk/`, `spread/`, `crew/`, `ps1/`, `api/`, `ui/`, `vision/`)
+- `eval/`: test cases for checking written explanations
 - `tests/`: pytest suite (Mission 01 and PS1 fixtures; tests that need organizer data or a missing optional package are skipped)
 - `docs/`: submission-facing documentation, figures, PS1 reports and experiments
 - `human-facing/`: internal project, event, research, planning, attachments and experiment materials
