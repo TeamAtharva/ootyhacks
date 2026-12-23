@@ -16,6 +16,13 @@ LAYERS = ["burning_now", "affected_now", "new_affected_3", "new_affected_6"]
 WEIGHTS_NOTE = ("Blend 0.5 LightGBM, 0.3 neural net, 0.2 ExtraTrees, then 0.3 CNN. Chosen on CAL01, one fire that was "
                 "also used for tuning. No independently validated weight exists.")
 
+SATELLITE = Path(__file__).resolve().parents[2] / "docs" / "vision" / "demo_tiles.json"
+
+
+def satellite():
+    """Saved satellite evidence (app/vision/demo_tiles.py), or None. Display only: never an input to a forecast."""
+    return json.loads(SATELLITE.read_text(encoding="utf-8")) if SATELLITE.exists() else None
+
 
 def readings(data_dir, checkpoints):
     """Mean of each cell's cleaned readings from the last 3 steps visible at the checkpoint."""
@@ -72,7 +79,7 @@ def collect(run_dir, data_dir=None, scores=None) -> dict:
                                for d in p.itertuples()],
                       "top_risk": top_rows, "top_risk_note": top_note})
     measured = json.loads(Path(scores).read_text(encoding="utf-8"))["mean_pr_auc"] if scores else None
-    return {"views": views, "scores": measured, "weights_note": WEIGHTS_NOTE}
+    return {"views": views, "scores": measured, "weights_note": WEIGHTS_NOTE, "satellite": satellite()}
 
 
 def build(run_dir, html, data_dir=None, scores=None):

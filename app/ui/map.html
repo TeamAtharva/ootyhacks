@@ -11,6 +11,10 @@ h2{font-size:16px;margin:20px 0 6px}
 main{display:flex;flex-wrap:wrap;gap:24px;padding:16px 20px}
 #uploadpanel{padding:16px 20px;max-width:900px}
 #uploadpanel[hidden],#mapmain[hidden]{display:none}
+#satellite{padding:0 20px 24px;max-width:1100px}
+#satmaps{display:flex;flex-wrap:wrap;gap:16px;margin:10px 0}
+#satmaps figure{margin:0}
+#satmaps canvas{width:min(320px,92vw)}
 canvas{width:min(640px,92vw);aspect-ratio:1;border:1px solid #888;image-rendering:pixelated}
 aside{flex:1;min-width:280px;max-width:620px}
 label{margin-right:14px}
@@ -70,6 +74,19 @@ th,td{text-align:left;padding:4px 8px;border-bottom:1px solid #ddd}
 <tr><td>Scores</td><td>forecast_eval.py</td></tr></table>
 </aside>
 </main>
+<section id="satellite" hidden>
+<h2>Satellite model: separate evidence</h2>
+<p class="warn" id="satlabel"></p>
+<label>Example <select id="sattile"></select></label>
+<div id="satmaps">
+<figure><figcaption>Fire today (model input)</figcaption><canvas id="sattoday" width="640" height="640"></canvas></figure>
+<figure><figcaption>Model: chance of fire next day</figcaption><canvas id="satprob" width="640" height="640"></canvas></figure>
+<figure><figcaption>What really happened next day</figcaption><canvas id="satnext" width="640" height="640"></canvas></figure>
+</div>
+<p class="note">Probability, 0 (pale) to 1 (dark red). Today and next day: dark red is fire.</p>
+<table id="satscores"></table>
+<p class="note" id="satnote"></p>
+</section>
 <script>
 const D = /*DATA*/null, N = 64, S = 10, $ = id => document.getElementById(id);
 const LAYERS = {burning_now: "Burning now", affected_now: "Burnt or burning now",
@@ -134,6 +151,29 @@ function initMap() {
     $("hover").textContent = `Cell C${String(i).padStart(4, "0")}: ${p === undefined ? "no reading" : p.toFixed(2)}`;
   };
   steps();
+  if (D.satellite) initSatellite(D.satellite);
+}
+function initSatellite(s) {
+  const paint = (id, cells) => {
+    const g = $(id).getContext("2d");
+    cells.forEach((p, i) => { g.fillStyle = color(p); g.fillRect(i % N * S, Math.floor(i / N) * S, S, S); });
+  };
+  const show = () => {
+    const t = s.tiles[+$("sattile").value], all = s.whole_test_pr_auc_new_fire;
+    paint("sattoday", t.today); paint("satprob", t.probability); paint("satnext", t.next_day);
+    table($("satscores"), [["Finding new fire the next day", "PR-AUC"],
+      ["This example, model", t.pr_auc_new_fire.toFixed(2)],
+      ["This example, random guess", t.new_fire_share.toFixed(2)],
+      [`All ${s.test_tiles} test tiles, model`, all.model.toFixed(3)],
+      [`All ${s.test_tiles} test tiles, fire stays where it is`, all.fire_stays_put.toFixed(3)]]);
+  };
+  options($("sattile"), s.tiles.map((t, i) => [i, `Test tile ${t.tile}`]));
+  $("sattile").onchange = show;
+  $("satlabel").textContent = s.label;
+  $("satnote").textContent = `How examples were chosen: ${s.tile_rule} Model: ${s.model}. Data: ${s.dataset}. `
+    + "Saved output, not run live. The test tiles were split at random, so scores may be optimistic.";
+  $("satellite").hidden = false;
+  show();
 }
 function initUpload() {
   $("mapmain").hidden = true;

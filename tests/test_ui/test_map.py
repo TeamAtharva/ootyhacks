@@ -103,3 +103,26 @@ def test_template_without_data_shows_upload_mode():
     assert 'id="uploadpanel" hidden' in page and 'id="mapmain"' in page
     assert "accepted" not in page.lower() or ".csv" in page
     assert "http://" not in page and "https://" not in page
+
+
+def test_satellite_section_is_labelled_and_separate(run_dir, tmp_path):
+    build_map.build(run_dir, tmp_path / "map.html")
+    page = (tmp_path / "map.html").read_text(encoding="utf-8")
+    sat = json.loads(page.split("const D = ")[1].split(", N = 64")[0])["satellite"]
+    assert "Not used in the PS1 forecast or the crew plan" in sat["label"]
+    assert '<section id="satellite" hidden>' in page
+    assert len(sat["tiles"]) == 3
+    for t in sat["tiles"]:
+        assert len(t["today"]) == len(t["next_day"]) == len(t["probability"]) == 64 * 64
+        assert set(t["today"]) | set(t["next_day"]) <= {0, 1}
+        assert all(0 <= p <= 1 for p in t["probability"])
+    ev = json.loads((build_map.SATELLITE.parent / "ndws_eval.json").read_text(encoding="utf-8"))["metrics"]
+    whole = sat["whole_test_pr_auc_new_fire"]
+    assert whole["model"] == round(ev["seed0"]["pr_auc_spread"], 4)
+    assert whole["fire_stays_put"] == round(ev["persistence"]["pr_auc_spread"], 4)
+
+
+def test_map_still_builds_without_the_satellite_file(run_dir, tmp_path, monkeypatch):
+    monkeypatch.setattr(build_map, "SATELLITE", tmp_path / "missing.json")
+    before = build_map.collect(run_dir)
+    assert before["satellite"] is None and before["views"]

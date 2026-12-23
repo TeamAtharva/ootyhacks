@@ -47,7 +47,7 @@ python -m pytest tests/test_ui/test_map.py -q
 
 - Only a 64x64 grid view for standard PS1 cell IDs; non-standard cell IDs are mapped back via `cells.csv`.
 - An older replay run without `top_risk.csv` shows the top-risk panel as "not available" instead of inventing rows; re-run `replay.py` to populate it. Top-risk ranks are forecast probabilities and advice only.
-- No satellite imagery layer (issue #18 not built).
+- No satellite layer over the PS1 grid. A separate section shows three saved US test tiles from `docs/vision/demo_tiles.json` (issue #18); the forecast does not use them.
 - No edits to outputs; the prebuilt map is a read-only viewer. The upload form only starts a new isolated local run and never dispatches crews.
 - Scores are shown only when a `scores.json` from `app/ps1/forecast_eval.py` is supplied; otherwise `scores` is null.
 - Fallback reason is truncated to its first colon-separated part to avoid exposing local paths.
