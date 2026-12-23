@@ -152,7 +152,7 @@ def load(weights_dir: Path = WEIGHTS_DIR) -> dict:
     if (d / MANIFEST).exists():
         problems = version_problems(json.loads((d / MANIFEST).read_text(encoding="utf-8"))["versions"])
     else:
-        problems = [f"{MANIFEST} is missing, library versions of the weights were not checked"]
+        problems = [f"{MANIFEST} is missing: no data hash, and library versions of the weights were not checked"]
     for p in problems:
         warnings.warn(p, stacklevel=2)
     try:

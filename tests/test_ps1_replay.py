@@ -6,6 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -50,6 +51,45 @@ def test_every_checkpoint_has_4096_cells(tmp_path, weights):
     f, info = replayed(ps1_fixtures.make_tables(), tmp_path, weights)
     assert (f.groupby("cutoff_step").cell_id.nunique() == 4096).all() and not f.isna().any().any()
     assert {i["model"] for i in info} == {replay.TRAINED}
+
+
+def test_probabilities_are_between_0_and_1(tmp_path, weights):
+    for name, folder in (("trained", weights), ("fallback", tmp_path / "no_weights")):
+        (tmp_path / name).mkdir()
+        f, _ = replayed(ps1_fixtures.make_tables(), tmp_path / name, folder)
+        p = f[["burning_now", "affected_now", "new_affected_3", "new_affected_6"]]
+        assert ((p >= 0) & (p <= 1)).all().all(), name
+
+
+def test_crew_plan_respects_unit_limits(tmp_path, weights):
+    tables = ps1_fixtures.make_tables()
+    replayed(tables, tmp_path, weights)
+    plan = pd.read_csv(tmp_path / "out" / "crew_plan.csv")
+    assert len(plan), "no crew was assigned, so nothing was checked"
+    plan = plan.merge(tables["resources"], on="unit_id", validate="many_to_one")
+    assert plan.start_cell.notna().all()
+
+    assert (plan.treated_cells.str.split().str.len() <= plan.capacity_cells).all()
+
+    xy = tables["terrain"].drop_duplicates("cell_id").set_index("cell_id")[["x_m", "y_m"]]
+    metres = np.hypot(*(xy.loc[plan.from_cell].to_numpy() - xy.loc[plan.target_cell].to_numpy()).T)
+    assert (plan.arrive_min - plan.depart_min >= metres / plan.speed_m_per_min - 1e-6).all()
+
+    for _, unit in plan.sort_values("cutoff_step").groupby(["scenario_id", "unit_id"]):
+        assert unit.from_cell.iloc[0] == unit.start_cell.iloc[0]
+        assert (unit.from_cell.iloc[1:].to_numpy() == unit.target_cell.iloc[:-1].to_numpy()).all()
+        rest = unit.depart_min.iloc[1:].to_numpy() - unit.arrive_min.iloc[:-1].to_numpy()
+        assert (rest >= unit.cooldown_min.iloc[1:].to_numpy() - 1e-6).all()
+
+
+def test_missing_manifest_is_a_note_not_an_error(tmp_path, weights):
+    old = tmp_path / "weights"
+    shutil.copytree(weights, old)
+    (old / train.MANIFEST).unlink()
+    with pytest.warns(UserWarning, match="no data hash"):
+        _, info = replayed(ps1_fixtures.make_tables(), tmp_path, old)
+    assert {i["model"] for i in info} == {replay.TRAINED}
+    assert warned(info, "no data hash")
 
 
 def test_fallback_is_visible(tmp_path):

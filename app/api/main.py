@@ -1,7 +1,7 @@
 """Read-only, offline API over a finished PS1 replay run. Issue #22.
 
     python app/ps1/replay.py --data data/ps1 --out out
-    uvicorn app.api.main:app        (docs at http://127.0.0.1:8000/docs)
+    uvicorn app.api.main:app        (docs at http://127.0.0.1:8000/docs, that page needs the internet)
 
 Results are read from the folder in PS1_RUN_DIR, default `out`. The API serves the files replay.py wrote and
 never runs a model or reads truth. There is no endpoint that dispatches crews: every crew plan is advice for

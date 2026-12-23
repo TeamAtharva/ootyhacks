@@ -17,6 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 TITLE = "<h1>The Blackout: fire map</h1>"
+SCORES = ROOT / "docs/ps1_blackout/synthetic_scores.json"  # measured scores shown on the map
 EARLIER = "EARLIER RUN: the latest replay failed, this map is not from the current input"
 
 
@@ -28,7 +29,8 @@ def replay_and_map(data, out, require_trained=False):
     status = subprocess.run([sys.executable, *map(str, replay)], cwd=ROOT).returncode
     if status:
         return status
-    build_map = [ROOT / "app/ui/build_map.py", "--run", out, "--html", out / "map.html", "--data", data]
+    build_map = [ROOT / "app/ui/build_map.py", "--run", out, "--html", out / "map.html", "--data", data,
+                 "--scores", SCORES]
     return subprocess.run([sys.executable, *map(str, build_map)], cwd=ROOT).returncode
 
 
@@ -80,7 +82,7 @@ def main(argv=None):
     if not ok:
         return 1
     if not a.no_api:
-        print(f"API: http://127.0.0.1:{a.port}/docs (Ctrl+C stops it)", flush=True)
+        print(f"API: http://127.0.0.1:{a.port}/v1/checkpoints (Ctrl+C stops it)", flush=True)
         try:
             return subprocess.run([sys.executable, "-m", "uvicorn", "app.api.main:app", "--port", str(a.port)],
                                   cwd=ROOT, env={**os.environ, "PS1_RUN_DIR": str(out)}).returncode

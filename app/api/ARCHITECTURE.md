@@ -30,7 +30,7 @@ Unknown scenario/cutoff returns 404 with the available steps or scenarios. Non-i
 | Input | Replay output directory (`forecasts.csv`, `crew_plan.csv`, `run_info.json`) |
 | Environment | `PS1_RUN_DIR` (default `out`) |
 | Output | JSON HTTP responses only; no writes, no model execution, no side effects |
-| OpenAPI docs | `http://127.0.0.1:8000/docs` when run with uvicorn |
+| OpenAPI docs | `http://127.0.0.1:8000/docs` when run with uvicorn. The page needs the internet (it loads its scripts from a CDN); the `/v1/...` endpoints do not |
 
 ## Commands
 
