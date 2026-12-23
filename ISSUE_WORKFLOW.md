@@ -85,7 +85,7 @@ flowchart LR
 ```
 
 **Outcome of the plan:**
-- S1-S5, P1-P5, N1-N4 are implemented (commits `126985a`-`c68f4e5`); `tests/test_ps1_tactical.py` now has **15 passed** and full `python -m pytest tests -q -p no:cacheprovider` gave **99 passed** after installing all requirements. Crew policies have a held-out synthetic-fire check (`--synthetic 4`); Greedy leads there and CVaR is not a win.
+- S1-S5, P1-P5, N1-N4 are implemented (commits `126985a`-`c68f4e5`); `tests/test_ps1_tactical.py` now has **15 passed** and full `python -m pytest tests -q -p no:cacheprovider` gave **99 passed** after installing all requirements (superseded on 23 Dec: in a clean install of `requirements.txt` on Windows on 23 Dec, plain `python -m pytest` gave **128 passed** (GitHub Actions skips one of these, which needs organizer data)). Crew policies have a held-out synthetic-fire check (`--synthetic 4`); Greedy leads there and CVaR is not a win.
 - C1-C5 are implemented in `synthetic.py` and `forecast_eval.py`; the synthetic unseen-fire run was measured on 22 Dec (`docs/ps1_blackout/synthetic_scores.json`, synthetic-only evidence). Truth from a second real fire is still missing.
 - C6 (`wind.py`) is implemented but not used in the saved model.
 - M5 image reader was added in `c96c46e`; its unit bug is fixed. M5 writes `fraction`, so image readings pass cleaning; `replay.py` takes no image files and no image input is scored.

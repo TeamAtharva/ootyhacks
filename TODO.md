@@ -12,7 +12,7 @@ Steps are in dependency order. Commands run from the repository root unless a st
 
 - [x] **Step 1.1: Make plain `python -m pytest` work (G1)**
 
-**Status, 23 Dec (#15): done.** Option A. Collection works and `test_crew.py` skips without `ortools`. One neural test hung on Windows; `app/ps1/neural_spread/fit.py` now uses the default memory layout instead of `channels_last`. In a clean install, plain `python -m pytest` gave 125 passed. The recorded M7 scores were measured before this layout change and were not re-run.
+**Status, 23 Dec (#15): done.** Option A. Collection works and `test_crew.py` skips without `ortools`. One neural test hung on Windows; `app/ps1/neural_spread/fit.py` now uses the default memory layout instead of `channels_last`. In a clean install, plain `python -m pytest` gave 125 passed (128 after later tests were added). The recorded M7 scores were measured before this layout change and were not re-run.
 
 **File(s):** `pytest.ini` (new), `tests/test_crew.py`
 **Mini-steps:**
@@ -328,9 +328,9 @@ Steps are in dependency order. Commands run from the repository root unless a st
 **Recommended:** **Option A** — the API and offline map already exist and are tested.
 **Done Criteria:** With the network off, a user can upload the CSV files in a browser and see a finished map. A test covers a good upload, a bad file type and an oversized file. The prebuilt map still opens alone.
 
-- [ ] **Step 4.2: Add one launch command (G12)**
+- [x] **Step 4.2: Add one launch command (G12)**
 
-**Status, 23 Dec (#15): built.** `run_demo.py` ran on the real data in about 48 s, all 15 checkpoints `trained_blend`. The API was started separately and answered. **Left:** one full rehearsal with the network off, including the browser opening.
+**Status, 23 Dec (#15): done.** A fresh clone ran `run_demo.py` on 23 Dec with no GPU and outside connections blocked for the program, on the same computer: all 15 checkpoints `trained_blend`, API answering after 51 s, map drawn with no internet. The map now shows the measured synthetic-fire scores. The printed API address is `/v1/checkpoints`, because `/docs` is blank without internet. The network was blocked in software, not switched off; that part is step 4.6.
 
 **File(s):** `run_demo.py` (new), `README.md`
 **Mini-steps:**
@@ -382,6 +382,9 @@ Steps are in dependency order. Commands run from the repository root unless a st
 **Done Criteria:** A teammate who has not run the project follows only `README.md` and gets a finished map. Every score in the documents matches a saved output file.
 
 - [ ] **Step 4.6: Rehearse the demo with the network off**
+
+**Status, 23 Dec (#15): partly done, on the development computer with connections blocked in software.** The normal run worked. So did a renamed scenario with moved checkpoints and no weather file (`trained_blend`, missing-file warning shown). With the weights folder renamed, all 15 checkpoints used the physics fallback, and both the console and the map said so. **Left:** the presentation laptop with the network physically off, three runs in a row, the backup video and the prepared answers.
+
 **File(s):** `run_demo.py`, `docs/SUBMISSION_DOSSIER.md`
 **Mini-steps:**
 1. Turn off the network, and run the demo on the presentation laptop.

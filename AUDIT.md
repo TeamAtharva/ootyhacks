@@ -9,11 +9,11 @@ The older `WHAT_ALL_YOU_NEED_TO_IMPROVE.md` is a snapshot from before the fixes;
 | Check | Result |
 |---|---|
 | `python -m pytest tests -q --ignore=tests/test_crew.py` | 95 passed in 130 s |
-| `python -m pytest` with no path | At audit time it failed while collecting tests. Fixed on 23 Dec (#15): 125 passed in a clean install (see gap G1) |
+| `python -m pytest` with no path | At audit time it failed while collecting tests. Fixed on 23 Dec (#15): 128 passed in a clean install (see gap G1) |
 | `python app/ps1/replay.py --data data/ps1 --out out` | 80 s, 15 checkpoints, all `trained_blend`, no fallback |
 | `python -m mm.test_mm` from `app/ps1` | All OK |
 | M1 evaluation script | Ran on the GPU in under 100 s |
-| `tests/test_crew.py` | Not run: `ortools` is not installed here. It covers Mission 01, not PS1. Niranjan reports 99 passed with it installed, at `1a6f67e` |
+| `tests/test_crew.py` | Not run at audit time: `ortools` was not installed. Since 23 Dec it runs and passes in a clean install, and skips if `ortools` is missing. It covers Mission 01, not PS1. Niranjan reports 99 passed with it installed, at `1a6f67e` |
 | Install from `requirements.txt` on a clean machine | Not run |
 
 ## 1. Summary

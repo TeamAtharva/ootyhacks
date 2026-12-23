@@ -17,3 +17,5 @@ FINAL_ALL_DATASETS.zip
 .claude/settings.local.json
 *.db*
 
+# Results written by run_demo.py and replay.py.
+/out/
