@@ -1,58 +1,105 @@
-# `app/ui` architecture: offline HTML map from a PS1 replay run
+# `app/ui` architecture: offline PS1 demo page and fire map
 
 ## Scope and status
 
-Implemented and tested: a script that turns one `app/ps1/replay.py --out` folder into a single self-contained offline HTML page (`map.html`). Issue #17. No external assets or CDN. The same template, served by `app/api/main.py` at `/`, adds a local upload form and run-status view that polls `POST /v1/runs` / `GET /v1/runs/{run_id}` and renders the finished map/results.
+Implemented and tested (issues #17, #22, #26): one HTML template, `app/ui/map.html`, with two modes.
+
+- **Served mode** at `GET /` of `app/api/main.py` (no embedded data): the PS1 home screen, file upload, run progress and the results of that run.
+- **Standalone mode** (`build_map.py` embeds one replay run): a single self-contained offline map with tabs, cell detail and model evidence. It opens from disk with no server.
+
+No external assets in either mode: no `http://` or `https://` URLs, CDN, web fonts, external images or extra scripts. There is exactly one `<script>` element.
+
+## Screens
+
+### Served mode (`GET /`)
+
+| Part | Element ids | What it shows |
+|---|---|---|
+| Permanent labels | sticky `.banner` | "Simulated scenario, not an operational forecast." and "Crew moves are advice only and need a person to approve." (both modes) |
+| Title and the three questions | `#hometitle`, `.questions` | "PS1 - The Blackout"; state now, 30/60 min forecast, where to send crews |
+| Model status | `#modelstatus`, `#modelstatustable` | The fixed team status table below. No scores |
+| File chooser | `#dropzone`, `#files`, `#filelist`, `#filetotals`, `#clearfiles`, `#uploaderror`, `#startrun` | Drag-and-drop or file picker; each chosen file with its size and an OK/problem check; totals against the limits (20 files, 10 MB each, 50 MB total, `.csv/.json/.jsonl/.parquet`, no duplicate names). "Upload and run" stays disabled until every check passes. Server refusals are shown in the same box |
+| Run progress | `#runpanel`, `#runid`, `#runstate`, `#runphase`, `#runbar`, `#runbarfill`, `#runprogress`, `#runelapsed`, `#runwarnings`, `#runerror`, `#runfinished` | State badge, phase (waiting, replaying, building the map), progress bar and "Checkpoints n of m", elapsed seconds, warnings, and on failure the error tail in a red box |
+| Results | `#results`, `#resultstats`, `#maplink`, `#jsonlink`, `#resulttabs` | Summary tiles (model used, fallback yes/no, checkpoints, warnings, model time summed over checkpoints), a link to open the run's map in a new tab, a link to the results JSON |
+| Results tabs | `#rmap`, `#rtop`, `#rplan`, `#revidence`, filter `#resultfilter` | Map (the run's standalone map in `#resultmap`), top-risk cells and crew plan (filtered by scenario/checkpoint or all), model evidence (`#resultmodel`, per-checkpoint model, fallback reason, units sent and seconds in `#resultcheckpoints`, and the caveats) |
+
+Polling: after `POST /v1/runs` returns a `run_id`, the page calls `GET /v1/runs/{run_id}` once per second (`setTimeout`, `cache: "no-store"`) and stops on `succeeded` or `failed`. Three failed status calls in a row stop polling with an error. On `succeeded` it fetches `/v1/runs/{run_id}/results`. Every answer is checked against the current `run_id`, and all result tables and the map frame are cleared when a new upload starts. A failed run shows only its error ("No results from this run are shown"), never results from an earlier run.
+
+### Standalone mode (`build_map.py` output)
+
+| Part | Element ids | What it shows |
+|---|---|---|
+| Heading | `<h1>The Blackout: fire map</h1>` | Kept exactly: `run_demo.py` finds this heading to label a map from an earlier run |
+| Selectors | `#scenario`, `#step`, `#prevstep`, `#nextstep` | Scenario and checkpoint; every tab follows them |
+| View summary | `#viewsummary` | Model that ran, fallback used or not, crews sent, replay seconds for the checkpoint |
+| Tabs | `#maptabs`: `#tabmap`, `#tabtop`, `#tabplan`, `#tabevidence` | Map, Top-risk cells, Crew plan, Model evidence. Arrow keys move between tabs |
+| Map | `#layer`, `#crew`, `#outline`, `#map`, `#ramp`, `#ticks`, `#legend`, `#forecastnote`, `#hover` | 64 x 64 canvas; layer selector (four probabilities, plus sensor readings when supplied); crew routes (square start, dot target, unit label); optional outline of the top-risk cells; colour ramp with ticks 0, 0.25, 0.5, 0.75, 1; a note that the colours are forecast probabilities |
+| Cell detail | `#celldetail`, `#topfive` | Click a cell, use the arrow keys on the canvas, or click a top-risk row: the cell is outlined and the panel shows cell id, row/col, `burning_now`, `affected_now`, `new_affected_3`, `new_affected_6`, sensor reading if supplied, top-risk rank, assigned unit, and which units target or treat it. The selected cell is kept when the checkpoint changes. The first top-risk cell is selected on load |
+| Top-risk cells | `#toprisk`, `#toprisknote` | Rank, cell, row/col, four probabilities, model, assigned unit. Rows are clickable and keyboard-selectable |
+| Crew plan | `#plan` | Unit, scenario/checkpoint, from -> to, depart and arrive minutes, expected cells, treated cells |
+| Model evidence | `#evidence`, `#caveats`, `#statusmap` | Model that ran, fallback reason, weights note, PR-AUC on synthetic fires when `--scores` is given, replay seconds; caveats (CAL01 is one fire also used for tuning; scores are synthetic-only; crew moves are advice); the same model status table; "Where each value comes from" |
+| Satellite evidence | `#satellite` | Unchanged from #18: three saved test tiles, labelled as separate evidence not used by the forecast |
+
+### Model status table (both modes, exactly)
+
+| Model | Status |
+|---|---|
+| M1 physics | in the demo |
+| M2 trained blend + 30% CNN | in the demo |
+| M6 crew planner | in the demo |
+| M5 image reader | not connected |
+| M7 ResNet18 U-Net | not connected, synthetic-only experiment |
+| M3 ASUFM, M4 eitanlebras U-Net, FirePFN | not used (weights/scale mismatch) |
+| Satellite/CV (#18) | future work for PS1; app/vision external evidence only |
 
 ## Flow
 
-1. Input: a replay run folder containing `forecasts.csv`, `crew_plan.csv`, `run_info.json`, `top_risk.csv` (plus optional `cells.csv` when input cell IDs were remapped).
-2. `build_map.collect(run_dir, data_dir=None, scores=None)`:
-   - Reads the run files.
-   - If `cells.csv` exists, maps the input's own cell IDs back to the 64x64 grid IDs for drawing.
-   - Reads `top_risk.csv` and includes its top 20 rows per view (sorted by rank) as `top_risk`, with `rank`, `cell_id`, `row`, `col`, the four probabilities, `model` and `assigned_unit`. If the file is absent (older run), `top_risk` is `[]` and `top_risk_note` states it is not available; nothing is invented.
-   - Optionally reads sensor readings visible at each checkpoint from `--data` (cleaned thermal mean over the last 3 steps per cell).
-   - Optionally loads `--scores` JSON written by `forecast_eval.py` and includes `mean_pr_auc`.
-   - Builds one view per scenario/cutoff with `model`, shortened `fallback`, the four layers, optional readings, crew markers (`unit`, `from`, `to`, `arrive`, `cells`), and the `top_risk` rows plus `top_risk_note`.
-3. `build_map.build(run_dir, html, data_dir=None, scores=None)` JSON-embeds the data into `map.html`, escaping `<` so script content cannot break out. With data embedded, `initMap()` runs and the page opens standalone as before (the upload panel stays hidden).
-4. The resulting HTML file is fully offline and shows only what the replay produced; missing readings/scores are shown as unavailable rather than invented.
-5. Served mode: the raw template has `const D = /*DATA*/null` (no data), so `initUpload()` hides `#mapmain` and shows `#uploadpanel`. The form submits `multipart/form-data` (`files` field) to `POST /v1/runs`, checks extension/count/size client-side for immediate messages, then polls `GET /v1/runs/{run_id}` every second showing state/progress/warnings/errors. On success it fetches `/v1/runs/{run_id}/results` and shows model used, top-risk table, crew plan table, plus the generated map in an iframe from `/v1/runs/{run_id}/map`. All URLs are relative; no CDN or `http://`/`https://` assets.
+1. Input: a replay run folder with `forecasts.csv`, `crew_plan.csv`, `run_info.json`, `top_risk.csv` (and `cells.csv` when input cell IDs were remapped).
+2. `build_map.collect(run_dir, data_dir=None, scores=None)` builds one view per scenario/cutoff:
+   - `model`, `fallback` (first part of the reason only, so no local paths), `seconds` (`elapsed_seconds` from `run_info.json`, 1 decimal, or `None`), `units_sent`;
+   - the four probability layers and optional sensor readings (`--data`);
+   - `crew`: `unit`, `from`, `to`, `depart` (or `None` if the run has no `depart_min`), `arrive`, `cells`, `treated` (list, mapped back to grid IDs when `cells.csv` exists; `[]` if not recorded);
+   - `top_risk` (top 20 rows from `top_risk.csv`) and `top_risk_note` when the file is missing.
+   Also `scores` from `--scores` (or `None`), `weights_note`, and `satellite` (saved tiles, or `None`).
+3. `build_map.build(...)` JSON-embeds the data in place of `/*DATA*/null`, escaping `<` so the data cannot close the script.
+4. The page runs `if (D) initMap(); else initUpload();`. Everything is written with `textContent`, never `innerHTML`.
 
 ## Inputs and outputs
 
 | Item | Details |
 |---|---|
 | Input | `--run <out folder>`; optional `--data <organizer folder>` for readings; optional `--scores <scores.json>` |
-| Output | `--html <path>` (e.g. `out/map.html`) — one self-contained HTML file; for uploaded runs written to `<PS1_RUNS_DIR>/<run_id>/out/map.html` |
-| Template | `app/ui/map.html` with placeholder `/*DATA*/null`; also served at `GET /` by the local API for uploads |
-| Upload UI | File input (`id="files"`, accept `.csv,.json,.jsonl,.parquet`), submit button, status panel (`#runstate`, `#runprogress`, `#runwarnings`, `#runerror`), results tables (`#resultmodel`, `#resulttoprisk`, `#resultplan`) and `#resultmap` iframe; client-side errors for bad types, >10 MB files and >50 MB total |
-| Shown labels | "not an operational forecast", "need a person to approve", "Top risk cells (next 60 min)" panel (rank, cell, row/col, probabilities, model, assigned unit; updated with scenario/checkpoint), weights note: blend 0.5 LightGBM / 0.3 neural net / 0.2 ExtraTrees, then 0.3 CNN, chosen on CAL01 (one fire, also used for tuning). No independently validated weight exists. |
+| Output | `--html <path>`: one self-contained HTML file (about 1.6 MB for the 15 PS1 checkpoints). Uploaded runs write `<PS1_RUNS_DIR>/<run_id>/out/map.html` |
+| Template | `app/ui/map.html` with the placeholder `/*DATA*/null`, served at `GET /` |
+| Layout | Readable on a projector (17-18 px base font, sticky table headers, right-aligned tabular numbers) and on phones (single column below 900/1000 px, tables scroll sideways inside their box) |
 
 ## Commands
 
 ```powershell
-# After: python app/ps1/replay.py --data data/ps1 --out out
-python app/ui/build_map.py --run out --html out/map.html --data data/ps1
-# Tests
-python -m pytest tests/test_ui/test_map.py -q
+python app/ps1/replay.py --data data/ps1 --out out
+python app/ui/build_map.py --run out --html out/map.html --data data/ps1 --scores docs/ps1_blackout/synthetic_scores.json
+python run_demo.py --data data/ps1 --require-trained          # replay + map + API in one command
+python -m pytest tests/test_ui tests/test_api -q
 ```
 
 ## Evidence and verification
 
-- `tests/test_ui/test_map.py` checks: values come from the run; top-risk rows and model/assigned unit are included per view and embedded in the generated page; missing `top_risk.csv` gives `[]` with an explicit "not available" note; missing scores/readings are not invented; the page is offline (no `http://` or `https://`) and labelled; embedded data is escaped and does not break the script tag; the upload form/status/results elements and `if (D) initMap(); else initUpload();` switch are present; the raw template has no data and the upload panel hidden initially.
-- `tests/test_api/test_uploads.py` exercises the served upload page and the full HTTP flow through FastAPI `TestClient` (good upload -> poll status -> results -> generated map offline labels; bad type/oversize/traversal rejected).
-- Not verified here: visual rendering in a real browser or live uvicorn session; TestClient covers the HTTP flow and the generated page content.
+- `tests/test_ui/test_map.py`: values come from the run; crew `depart`/`treated`, `seconds` and `units_sent` come from the run, and stay empty when an older run lacks them; remapped cell IDs also remap treated cells; missing top-risk, scores and readings are not invented; the home screen has the title, the three questions and both labels; the model status table equals the team table exactly and holds no scores; the upload screen has the file list, validation, progress bar, phase, elapsed time, result tabs and links; client limits equal the server limits in `app/api/runs.py`; the standalone map has the four tabs, cell detail, top-5 list, layer/crew/outline controls, 0..1 ticks and the forecast note; both modes are offline (no `http://`, `https://`, `<link>`, `@import`, `url(`, web fonts) with one `<script>`; embedded data escapes `<`; `run_demo.py` can still label an earlier map.
+- `tests/test_api/test_uploads.py`: the upload -> status -> results -> map flow, including every status field the page reads (see `app/api/ARCHITECTURE.md`).
+- Checked on 23 Dec 2026 outside the test suite (scratch scripts, not committed):
+  - Headless jsdom run of both modes against a real 15-checkpoint map: 53 checks passed. They covered canvas click, arrow keys, top-risk row click returning to the map, selection kept across checkpoints, tables following the selectors, client validation (type, size, count), server refusal shown, progress 3 of 15 = 20%, polling stopping after success and after failure, no stale results after a failure, and `no-store` on every fetch.
+  - Live `uvicorn` run: the 10 organizer CSVs were uploaded, progress went 0 -> 15 checkpoints, then the map phase, then succeeded in 73.5 s with `trained_blend` at every checkpoint. The run map was 1.59 MB with no external URLs.
+  - Headless Edge screenshots at 1440 px and inside a 375 px frame: no sideways overflow.
 
 ## Limitations and decisions
 
-- Only a 64x64 grid view for standard PS1 cell IDs; non-standard cell IDs are mapped back via `cells.csv`.
-- An older replay run without `top_risk.csv` shows the top-risk panel as "not available" instead of inventing rows; re-run `replay.py` to populate it. Top-risk ranks are forecast probabilities and advice only.
-- No satellite imagery layer (issue #18 not built).
-- No edits to outputs; the prebuilt map is a read-only viewer. The upload form only starts a new isolated local run and never dispatches crews.
-- Scores are shown only when a `scores.json` from `app/ps1/forecast_eval.py` is supplied; otherwise `scores` is null.
-- Fallback reason is truncated to its first colon-separated part to avoid exposing local paths.
-- Prebuilt pages remain single-file and fully offline; the upload/polling code is inactive when data is embedded and needs the local API only in served mode.
+- The results tab shows the run's standalone map in an iframe, so its banner appears twice there. "Open the map in a new tab" opens it alone.
+- The weights sentence in served-mode Model evidence is the same text as `build_map.WEIGHTS_NOTE`, written in the page because the results JSON does not carry it.
+- Top-risk lists hold the top 20 cells per checkpoint (what `replay.py` writes). Other cells show "not in the top 20".
+- Probabilities are forecasts. Top-risk ranks and crew moves are advice; nothing on the page dispatches anything.
+- Fallback reasons are cut to their first part to avoid exposing local paths.
+- Light theme only, chosen for projectors. No dark mode.
 
 ## History
 
-Added in `a35f8f0` (2026-12-22); updated for remapped cell IDs in `c68f4e5`; top-risk panel added for TODO step 3.7 (AUDIT G18) on 23 Dec 2026; upload form/status view added for TODO step 4.1 on 23 Dec 2026. See `docs/ARCHITECTURE_HISTORY.md`.
+Added in `a35f8f0` (2026-12-22). Updated for remapped cell IDs in `c68f4e5`. Top-risk panel added for TODO step 3.7 (AUDIT G18), and the upload form and status view for TODO step 4.1, on 23 Dec 2026. Satellite evidence added for #18 in `5e194e7`. Home screen, model status, file list and validation, progress, result tabs, map tabs, cell detail and legend added for #26 on 23 Dec 2026. See `docs/ARCHITECTURE_HISTORY.md`.

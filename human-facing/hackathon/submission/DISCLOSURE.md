@@ -15,7 +15,7 @@ Submit this with the project. Add a row when you start using anything. Times are
 | Dataset | Copernicus DEM GLO-30 | AWS open data | Copernicus licence; TODO: confirm | Terrain | Sai Reddy | 19-20 Dec |
 | Dataset | ESA WorldCover 2021 v200 | AWS open data | CC BY 4.0 | Fuel map | Sai Reddy | 19-20 Dec |
 | Dataset | OpenStreetMap India zone extracts | Geofabrik | ODbL 1.0 | Roads and villages | Sai Reddy | 19-20 Dec |
-| Dataset | Next Day Wildfire Spread | Hugging Face | CC BY 4.0 | Scoring next-day spread models in `docs/vision/ndws_eval.json`; not used by PS1 | Sai Reddy | 19-20 Dec |
+| Dataset | Next Day Wildfire Spread | Hugging Face | CC BY 4.0 | Scoring next-day spread models in `docs/vision/ndws_eval.json`; three test tiles shown on the map as separate evidence; not used by the PS1 forecast | Sai Reddy | 19-20 Dec |
 | Method | Canadian Fire Weather Index (Van Wagner 1987) | Canadian Forest Service publication | TODO: confirm | Weather feature and baseline | Sai Reddy | 19-20 Dec |
 | Library | numpy 2.5.3 | PyPI | BSD-3-Clause and others | Data and model pipeline | Sai Reddy | 19-20 Dec |
 | Library | pandas 3.0.6 | PyPI | BSD-3-Clause | Data and model pipeline | Sai Reddy | 19-20 Dec |
@@ -30,7 +30,7 @@ Submit this with the project. Add a row when you start using anything. Times are
 | Library | pytest 9.2.0 | PyPI | MIT | Data and model pipeline | Sai Reddy | 19-20 Dec |
 | Research | Literature and repository survey, see `../../research/PRIOR_WORK.md` (arXiv, PubMed, GitHub, Hugging Face). Read from abstracts and READMEs only | arXiv, PubMed, GitHub, Hugging Face via Claude Code search tools | Per source, TODO: confirm | Design ideas and baselines. No code copied yet | Sai Reddy | 20 Dec |
 | Dataset | Mesogeos datacube, arXiv:2306.05144, doi 10.5281/zenodo.7473331 | https://github.com/orion-ai-lab/mesogeos | TODO: confirm | Candidate extra transfer region and datacube template. Not downloaded | TODO: confirm | 20 Dec |
-| Model | U-Net checkpoints sfsu-wildfire-spread/ndws-next-day-fire-spread | Hugging Face | MIT | Scored on US next-day data (`docs/vision/ndws_eval.json`); not connected to the demo | TODO: confirm | 20 Dec |
+| Model | U-Net checkpoints sfsu-wildfire-spread/ndws-next-day-fire-spread | Hugging Face | MIT | Scored on US next-day data (`docs/vision/ndws_eval.json`); saved output for three tiles is shown on the map (`docs/vision/demo_tiles.json`); not used by the PS1 forecast or crew plan | TODO: confirm | 20 Dec |
 | Code | Candidate references: orion-ai-lab/wildfirespread, orion-ai-lab/mesogeos, jonasvilhofunk/WildfireUQ-FCER, google-research/simulation_research (NDWS, Apache-2.0), jfitzg7/paying-attention-to-wildfire (MIT), sweta-sahu/next-day-wildfire-spread-prediction-and-reporting | GitHub | Per repo, TODO: confirm | Reference only. Nothing copied. Record the licence here before any code is reused | TODO: confirm | 20 Dec |
 | Library | pandas, numpy, scipy, shapely, matplotlib (versions TODO: confirm) | PyPI | Per package, TODO: confirm | `../../research/profile_data.py` read-only profile of patch data | Sai Reddy | 20 Dec |
 | Library | pyarrow 25.0.1 | PyPI | Per package, TODO: confirm | Parquet read/write test of our weather CSVs, OSM JSON and a synthetic table (scratch files, not committed); planned format for processed tables | Sai Reddy | 20 Dec |

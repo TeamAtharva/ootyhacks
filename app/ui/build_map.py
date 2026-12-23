@@ -16,6 +16,13 @@ LAYERS = ["burning_now", "affected_now", "new_affected_3", "new_affected_6"]
 WEIGHTS_NOTE = ("Blend 0.5 LightGBM, 0.3 neural net, 0.2 ExtraTrees, then 0.3 CNN. Chosen on CAL01, one fire that was "
                 "also used for tuning. No independently validated weight exists.")
 
+SATELLITE = Path(__file__).resolve().parents[2] / "docs" / "vision" / "demo_tiles.json"
+
+
+def satellite():
+    """Saved satellite evidence (app/vision/demo_tiles.py), or None. Display only: never an input to a forecast."""
+    return json.loads(SATELLITE.read_text(encoding="utf-8")) if SATELLITE.exists() else None
+
 
 def readings(data_dir, checkpoints):
     """Mean of each cell's cleaned readings from the last 3 steps visible at the checkpoint."""
@@ -29,15 +36,38 @@ def readings(data_dir, checkpoints):
     return out
 
 
+def _number(value, digits):
+    """Rounded float, or None when the run did not record the value."""
+    try:
+        value = float(value)
+    except (TypeError, ValueError):
+        return None
+    return None if pd.isna(value) else round(value, digits)
+
+
+def _dispatch(d, grid=None) -> dict:
+    """One crew move as the map shows it. Optional columns missing from older runs stay None or []."""
+    treated = getattr(d, "treated_cells", "")
+    treated = [] if not isinstance(treated, str) else treated.split()
+    if grid:
+        treated = [grid.get(t, t) for t in treated]
+    return {"unit": d.unit_id, "from": int(d.from_cell[1:]), "to": int(d.target_cell[1:]),
+            "depart": _number(getattr(d, "depart_min", None), 0), "arrive": round(d.arrive_min),
+            "cells": round(d.expected_cells, 1), "treated": treated}
+
+
 def collect(run_dir, data_dir=None, scores=None) -> dict:
     run = Path(run_dir)
-    forecasts, plan = pd.read_csv(run / "forecasts.csv"), pd.read_csv(run / "crew_plan.csv")
+    forecasts = pd.read_csv(run / "forecasts.csv")
+    plan = pd.read_csv(run / "crew_plan.csv", dtype={"unit_id": str, "from_cell": str, "target_cell": str,
+                                                    "treated_cells": str})
     info = json.loads((run / "run_info.json").read_text(encoding="utf-8"))
     top_path = run / "top_risk.csv"
     top = None
     if top_path.exists():
         top = pd.read_csv(top_path, dtype={"scenario_id": str, "cell_id": str, "assigned_unit": str, "model": str})
         top["assigned_unit"] = top["assigned_unit"].fillna("")
+    grid = None
     if (run / "cells.csv").exists():  # the input used other cell ids: draw on the 64x64 grid
         cells = pd.read_csv(run / "cells.csv", dtype=str)
         grid = dict(zip(cells.cell_id, cells.grid_id))
@@ -66,13 +96,12 @@ def collect(run_dir, data_dir=None, scores=None) -> dict:
         views.append({"scenario": key[0], "step": key[1], "model": i["model"],
                       # first part only: the full message can hold local file paths
                       "fallback": (i.get("fallback_reason") or "").split(":")[0],
+                      "seconds": _number(i.get("elapsed_seconds"), 1), "units_sent": i.get("units_sent"),
                       "layers": {k: f[k].round(3).tolist() for k in LAYERS}, "readings": seen.get(key),
-                      "crew": [{"unit": d.unit_id, "from": int(d.from_cell[1:]), "to": int(d.target_cell[1:]),
-                                "arrive": round(d.arrive_min), "cells": round(d.expected_cells, 1)}
-                               for d in p.itertuples()],
+                      "crew": [_dispatch(d, grid) for d in p.itertuples()],
                       "top_risk": top_rows, "top_risk_note": top_note})
     measured = json.loads(Path(scores).read_text(encoding="utf-8"))["mean_pr_auc"] if scores else None
-    return {"views": views, "scores": measured, "weights_note": WEIGHTS_NOTE}
+    return {"views": views, "scores": measured, "weights_note": WEIGHTS_NOTE, "satellite": satellite()}
 
 
 def build(run_dir, html, data_dir=None, scores=None):

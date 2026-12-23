@@ -30,7 +30,7 @@ def write_outputs(data_dir, out_dir):
                        model="physics_fallback")]).to_csv(out_dir / "crew_plan.csv", index=False)
     (out_dir / "run_info.json").write_text(json.dumps(
         [dict(scenario_id="T1", cutoff_step=6, model="physics_fallback", units_sent=1,
-              fallback_reason="FileNotFoundError: C:/Users/someone/weights",
+              fallback_reason="FileNotFoundError: C:/Users/someone/weights", elapsed_seconds=4.257,
               warnings=["test warning from run_info"])]), encoding="utf-8")
     pd.DataFrame([dict(scenario_id="T1", cutoff_step=6, rank=1, cell_id="C0002", row=0, col=2,
                        burning_now=0.1, affected_now=0.2, new_affected_3=0.3, new_affected_6=0.4,
@@ -101,6 +101,7 @@ def test_good_upload_runs_in_background_and_reports_status_and_results(tmp_path)
     assert body["crew_plan"][0]["unit_id"] == "U1"
     assert body["crew_plan"][0]["treated_cells"] == ["C0002", "C0003"]
     assert body["checkpoints"][0]["fallback_reason"] == "FileNotFoundError"
+    assert body["checkpoints"][0]["elapsed_seconds"] == 4.26 and body["checkpoints"][0]["units_sent"] == 1
 
     page = client.get(f"/v1/runs/{run_id}/map")
     assert page.status_code == 200 and "text/html" in page.headers["content-type"]
@@ -245,3 +246,91 @@ def test_upload_page_is_served_locally(tmp_path):
     assert 'id="uploadform"' in r.text and 'id="runstate"' in r.text
     assert "not an operational forecast" in r.text and "need a person to approve" in r.text
     assert "http://" not in r.text and "https://" not in r.text
+
+
+UI_STATUS_FIELDS = {"run_id", "state", "phase", "progress", "created_at", "started_at", "finished_at",
+                    "elapsed_seconds", "warnings", "error", "map_url", "results_url", "status_url",
+                    "advisory_only", "needs_human_confirmation"}
+
+
+def test_status_has_every_field_the_page_uses(tmp_path):
+    client = make_client(tmp_path)
+    started = upload(client).json()
+    assert UI_STATUS_FIELDS <= set(started)
+    final = wait_status(client, started["run_id"])
+    assert UI_STATUS_FIELDS <= set(final)
+    assert final["phase"] == "done" and final["state"] == "succeeded"
+    assert final["finished_at"] >= final["started_at"] >= final["created_at"]
+    assert final["elapsed_seconds"] == round(final["finished_at"] - final["created_at"], 1) >= 0
+    later = client.get(f"/v1/runs/{started['run_id']}").json()
+    assert later["elapsed_seconds"] == final["elapsed_seconds"]  # the clock stops when the run finishes
+
+
+def test_phase_moves_from_replay_to_map_while_running(tmp_path):
+    in_replay, release_replay = threading.Event(), threading.Event()
+    in_map, release_map = threading.Event(), threading.Event()
+
+    def runner(data_dir, out_dir, progress):
+        progress(1)
+        in_replay.set()
+        release_replay.wait(10)
+        write_outputs(data_dir, out_dir)
+
+    def builder(data_dir, out_dir, map_path):
+        in_map.set()
+        release_map.wait(10)
+        fake_builder(data_dir, out_dir, map_path)
+
+    client = make_client(tmp_path, runner=runner, builder=builder)
+    run_id = upload(client).json()["run_id"]
+    try:
+        assert in_replay.wait(5)
+        s = client.get(f"/v1/runs/{run_id}").json()
+        assert (s["state"], s["phase"], s["progress"]["done"]) == ("running", "replay", 1)
+        assert s["finished_at"] is None and s["error"] is None and s["map_url"] is None
+        release_replay.set()
+        assert in_map.wait(5)
+        s = client.get(f"/v1/runs/{run_id}").json()
+        assert (s["state"], s["phase"]) == ("running", "map")
+        assert client.get(f"/v1/runs/{run_id}/results").status_code == 409
+    finally:
+        release_replay.set()
+        release_map.set()
+    assert wait_status(client, run_id)["phase"] == "done"
+
+
+def test_failed_status_is_explicit_for_the_page(tmp_path):
+    def bad_runner(data_dir, out_dir, progress):
+        raise RunFailed("ValueError: boom", "Traceback\nValueError: boom")
+
+    client = make_client(tmp_path, runner=bad_runner)
+    final = wait_status(client, upload(client).json()["run_id"])
+    assert (final["state"], final["phase"]) == ("failed", "failed")
+    assert "ValueError: boom" in final["error"] and final["finished_at"] is not None
+    assert final["results_url"] is None and final["map_url"] is None and final["warnings"] == []
+
+
+def test_page_status_results_and_map_are_never_cached(tmp_path):
+    client = make_client(tmp_path)
+    assert client.get("/").headers["cache-control"] == "no-store"
+    r = upload(client)
+    assert r.headers["cache-control"] == "no-store"
+    run_id = r.json()["run_id"]
+    wait_status(client, run_id)
+    for path in (f"/v1/runs/{run_id}", f"/v1/runs/{run_id}/results", f"/v1/runs/{run_id}/map"):
+        assert client.get(path).headers["cache-control"] == "no-store", path
+
+
+def test_served_page_and_run_map_stay_offline_with_the_new_ui(tmp_path):
+    client = make_client(tmp_path)
+    home = client.get("/").text
+    for marker in ("PS1 - The Blackout", 'id="modelstatus"', 'id="filelist"', 'id="runbar"', 'id="resulttabs"',
+                   "Simulated scenario, not an operational forecast.",
+                   "Crew moves are advice only and need a person to approve."):
+        assert marker in home, marker
+    run_id = upload(client).json()["run_id"]
+    wait_status(client, run_id)
+    page = client.get(f"/v1/runs/{run_id}/map").text
+    assert 'id="celldetail"' in page and 'id="ticks"' in page and "const D = {" in page
+    for text in (home, page):
+        assert "http://" not in text and "https://" not in text and "<link" not in text
