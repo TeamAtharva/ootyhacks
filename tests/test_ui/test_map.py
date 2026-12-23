@@ -1,5 +1,6 @@
 """The offline map shows only what the replay produced. Made-up data. Issue #17."""
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -34,8 +35,11 @@ def run_dir(tmp_path):
 def test_values_come_from_the_run(run_dir):
     v = build_map.collect(run_dir)["views"][0]
     assert v["layers"]["new_affected_6"] == [0.4] * 4096
-    assert v["crew"] == [{"unit": "U1", "from": 0, "to": 130, "arrive": 65, "cells": 0.8}]
+    # this older crew_plan.csv has no depart_min or treated_cells: they stay empty, nothing is invented
+    assert v["crew"] == [{"unit": "U1", "from": 0, "to": 130, "depart": None, "arrive": 65, "cells": 0.8,
+                          "treated": []}]
     assert v["model"] == "physics_fallback" and v["fallback"] == "FileNotFoundError"
+    assert v["seconds"] is None and v["units_sent"] is None
 
 
 def test_missing_scores_and_readings_are_not_invented(run_dir):
@@ -126,3 +130,135 @@ def test_map_still_builds_without_the_satellite_file(run_dir, tmp_path, monkeypa
     monkeypatch.setattr(build_map, "SATELLITE", tmp_path / "missing.json")
     before = build_map.collect(run_dir)
     assert before["satellite"] is None and before["views"]
+
+
+ROOT = Path(__file__).resolve().parents[2]
+TEMPLATE = ROOT / "app" / "ui" / "map.html"
+MODEL_STATUS = [
+    ("M1 physics", "in the demo"),
+    ("M2 trained blend + 30% CNN", "in the demo"),
+    ("M6 crew planner", "in the demo"),
+    ("M5 image reader", "not connected"),
+    ("M7 ResNet18 U-Net", "not connected, synthetic-only experiment"),
+    ("M3 ASUFM, M4 eitanlebras U-Net, FirePFN", "not used (weights/scale mismatch)"),
+    ("Satellite/CV (#18)", "future work for PS1; app/vision external evidence only"),
+]
+LABELS = ("Simulated scenario, not an operational forecast.",
+          "Crew moves are advice only and need a person to approve.")
+
+
+def built_page(run_dir, tmp_path):
+    build_map.build(run_dir, tmp_path / "map.html")
+    return (tmp_path / "map.html").read_text(encoding="utf-8")
+
+
+def model_status_rows(page):
+    """(model, status) pairs from the static model-status table, tags stripped."""
+    body = page.split('<table id="modelstatustable">', 1)[1].split("</table>", 1)[0]
+    rows = re.findall(r"<tr><td>(.*?)</td><td>(.*?)</td></tr>", body)
+    return [(re.sub(r"<[^>]+>", "", a), re.sub(r"<[^>]+>", "", b)) for a, b in rows]
+
+
+def assert_offline(page):
+    for bad in ("http://", "https://", 'src="//', "href=\"//", "<link", "@import", "url(", "@font-face"):
+        assert bad not in page, bad
+
+
+def test_crew_depart_and_treated_cells_come_from_run(run_dir):
+    plan = pd.read_csv(run_dir / "crew_plan.csv")
+    plan["depart_min"], plan["treated_cells"] = 60.0, "C0130 C0131"
+    plan.to_csv(run_dir / "crew_plan.csv", index=False)
+    info = json.loads((run_dir / "run_info.json").read_text())
+    info[0].update(elapsed_seconds=4.257, units_sent=1)
+    (run_dir / "run_info.json").write_text(json.dumps(info))
+    v = build_map.collect(run_dir)["views"][0]
+    assert v["crew"] == [{"unit": "U1", "from": 0, "to": 130, "depart": 60.0, "arrive": 65, "cells": 0.8,
+                          "treated": ["C0130", "C0131"]}]
+    assert v["seconds"] == 4.3 and v["units_sent"] == 1
+
+
+def test_remapped_cell_ids_also_map_treated_cells(run_dir):
+    forecasts = pd.read_csv(run_dir / "forecasts.csv")
+    forecasts["cell_id"] = forecasts.cell_id.str.replace("C", "X", regex=False)
+    forecasts.to_csv(run_dir / "forecasts.csv", index=False)
+    plan = pd.read_csv(run_dir / "crew_plan.csv")
+    plan["from_cell"], plan["target_cell"], plan["treated_cells"] = "X0000", "X0130", "X0130 X0131"
+    plan.to_csv(run_dir / "crew_plan.csv", index=False)
+    ids = [f"C{i:04d}" for i in range(4096)]
+    pd.DataFrame({"cell_id": [c.replace("C", "X") for c in ids], "grid_id": ids}).to_csv(run_dir / "cells.csv", index=False)
+    v = build_map.collect(run_dir)["views"][0]
+    assert v["crew"][0]["to"] == 130 and v["crew"][0]["treated"] == ["C0130", "C0131"]
+
+
+def test_home_screen_explains_the_demo_and_keeps_the_labels():
+    page = TEMPLATE.read_text(encoding="utf-8")
+    assert '<h1 id="hometitle">PS1 - The Blackout</h1>' in page
+    for text in ("State now", "Forecast 30 and 60 min", "Where to send crews", *LABELS):
+        assert text in page, text
+    assert_offline(page)
+
+
+def test_model_status_panel_is_exactly_the_team_table(run_dir, tmp_path):
+    for page in (TEMPLATE.read_text(encoding="utf-8"), built_page(run_dir, tmp_path)):
+        assert model_status_rows(page) == MODEL_STATUS
+        body = page.split('<table id="modelstatustable">', 1)[1].split("</table>", 1)[0]
+        assert not re.search(r"\d\.\d", body), "no scores in the status table"
+
+
+def test_upload_screen_has_file_list_validation_progress_and_result_tabs():
+    page = TEMPLATE.read_text(encoding="utf-8")
+    for marker in ('id="dropzone"', 'id="filelist"', 'id="filetotals"', 'id="uploaderror"', 'id="clearfiles"',
+                   ">Upload and run</button>", 'id="runbar"', 'id="runbarfill"', 'id="runphase"', 'id="runelapsed"',
+                   'id="runerror"', 'id="results"', 'id="resultstats"', 'id="resultcheckpoints"', 'id="resultfilter"',
+                   'id="maplink"', 'id="jsonlink"', 'id="resulttabs"', 'id="resultcaveats"'):
+        assert marker in page, marker
+    for tab in ("rmap", "rtop", "rplan", "revidence"):
+        assert f'data-tab="{tab}" aria-controls="{tab}"' in page and f'<div id="{tab}" role="tabpanel">' in page
+    # client-side limits match the server's limits in app/api/runs.py
+    pytest.importorskip("fastapi")
+    sys.path.insert(0, str(ROOT))
+    from app.api import runs
+    assert runs.MAX_FILES == 20 and runs.MAX_FILE_BYTES == 10 * 1024 * 1024 and runs.MAX_TOTAL_BYTES == 50 * 1024 * 1024
+    assert "MAX_FILE = 10 * 1024 * 1024, MAX_TOTAL = 50 * 1024 * 1024, MAX_COUNT = 20" in page
+    assert "EXT = /\\.(csv|json|jsonl|parquet)$/i" in page
+    # polls once per second, stops on success or failure, never reuses another run's answers
+    assert "setTimeout(() => poll(id), 1000)" in page and 'if (s.state === "failed")' in page
+    assert 'if (s.state === "succeeded")' in page and "if (id !== current) return;" in page
+    assert 'cache: "no-store"' in page
+
+
+def test_standalone_map_has_tabs_detail_panel_legend_and_forecast_note(run_dir, tmp_path):
+    page = built_page(run_dir, tmp_path)
+    for tab, name in (("tabmap", "Map"), ("tabtop", "Top-risk cells"), ("tabplan", "Crew plan"),
+                      ("tabevidence", "Model evidence")):
+        assert f'data-tab="{tab}" aria-controls="{tab}">{name}</button>' in page
+    for marker in ('id="celldetail"', 'id="topfive"', 'id="layer"', 'id="crew"', 'id="outline"',
+                   'id="prevstep"', 'id="nextstep"', 'id="viewsummary"', 'id="evidence"', 'id="caveats"'):
+        assert marker in page, marker
+    assert '<div class="ticks" id="ticks"><span>0</span><span>0.25</span><span>0.5</span><span>0.75</span><span>1</span></div>' in page
+    assert "Probabilities are forecasts, not observations." in page
+    assert "one fire that was also used for tuning" in page and "synthetic fires only" in page
+    for text in LABELS:
+        assert text in page
+    assert_offline(page)
+    assert page.count("<script>") == 1 and page.count("</script>") == 1
+
+
+def test_canvas_click_and_top_risk_rows_feed_the_detail_panel():
+    page = TEMPLATE.read_text(encoding="utf-8")
+    assert '$("map").onclick' in page and "tr.onclick = () => select(i, true)" in page
+    for label in ("Top-risk rank", "Assigned unit", "Row, col", "Burning now", "Newly affected within 60 min"):
+        assert label in page, label
+
+
+def test_run_demo_can_still_label_an_earlier_map(run_dir, tmp_path):
+    """run_demo.py finds this exact heading to mark a map from an earlier run."""
+    sys.path.insert(0, str(ROOT))
+    import run_demo
+    out = tmp_path / "out"
+    out.mkdir()
+    build_map.build(run_dir, out / "map.html")
+    page = (out / "map.html").read_text(encoding="utf-8")
+    assert run_demo.TITLE in page
+    old = run_demo.earlier_map(out)
+    assert old is not None and run_demo.EARLIER in old.read_text(encoding="utf-8")

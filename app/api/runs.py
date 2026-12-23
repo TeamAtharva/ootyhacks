@@ -175,6 +175,14 @@ def collect_warnings(info) -> list[str]:
     return out
 
 
+def _seconds(value):
+    """Replay seconds for one checkpoint from run_info.json, or None when it was not recorded."""
+    try:
+        return round(float(value), 2)
+    except (TypeError, ValueError):
+        return None
+
+
 def _short_reason(reason):
     return (str(reason) if reason else "").split(":")[0] or None
 
@@ -236,6 +244,7 @@ class RunManager:
                 "input_dir": run_dir / "input", "out_dir": run_dir / "out",
                 "map_path": run_dir / "out" / "map.html",
                 "done": 0, "total": None, "warnings": [], "error": None, "created": time(),
+                "phase": "queued", "started": None, "finished": None,
             }
             self._runs[run_id] = record
         try:
@@ -259,6 +268,7 @@ class RunManager:
         with self._lock:
             record = self._runs[run_id]
             record["state"] = "running"
+            record["phase"], record["started"] = "replay", time()
             input_dir, out_dir, map_path = record["input_dir"], record["out_dir"], record["map_path"]
 
         def progress(done):
@@ -274,13 +284,15 @@ class RunManager:
                        if not (out_dir / name).is_file()]
             if missing:
                 raise RunFailed("replay finished without writing " + ", ".join(missing))
+            with self._lock:
+                self._runs[run_id]["phase"] = "map"
             self.builder(input_dir, out_dir, map_path)
             info = json.loads((out_dir / "run_info.json").read_text(encoding="utf-8"))
             if not isinstance(info, list) or not all(isinstance(i, dict) for i in info):
                 raise ValueError("run_info.json is not a list of checkpoint records")
             with self._lock:
                 record = self._runs[run_id]
-                record["state"] = "succeeded"
+                record["state"], record["phase"], record["finished"] = "succeeded", "done", time()
                 record["done"] = record["total"] = len(info)
                 record["warnings"] = collect_warnings(info)
         except Exception as e:
@@ -290,7 +302,7 @@ class RunManager:
             with self._lock:
                 current = self._runs.get(run_id)
                 if current is not None:
-                    current["state"] = "failed"
+                    current["state"], current["phase"], current["finished"] = "failed", "failed", time()
                     current["error"] = str(text)[-ERROR_TAIL_CHARS:]
                     current["warnings"] = []
                     current["cleaned_up"] = not current["run_dir"].exists()
@@ -323,10 +335,16 @@ class RunManager:
                               ("run_info", r["out_dir"] / "run_info.json"),
                               ("map", r["map_path"])):
                 outputs[key] = str(path) if path.exists() else None
+        end = r.get("finished") or time()
         return {
             "run_id": run_id,
             "state": state,
+            "phase": r.get("phase", state),
             "progress": {"done": r["done"], "total": r["total"]},
+            "created_at": r["created"],
+            "started_at": r.get("started"),
+            "finished_at": r.get("finished"),
+            "elapsed_seconds": round(max(0.0, end - r["created"]), 1),
             "warnings": self._warnings_from_disk(r),
             "error": r["error"] if state == "failed" else None,
             "outputs": outputs,
@@ -409,6 +427,7 @@ class RunManager:
             "model": str(item.get("model")),
             "fallback_reason": _short_reason(item.get("fallback_reason")),
             "units_sent": item.get("units_sent"),
+            "elapsed_seconds": _seconds(item.get("elapsed_seconds")),
             "warnings": [str(w) for w in (item.get("warnings") or [])],
         } for item in info]
         outputs = {

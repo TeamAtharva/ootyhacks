@@ -2,81 +2,287 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>The Blackout: fire map</title>
+<title>PS1 - The Blackout</title>
 <style>
-body{font:16px/1.5 system-ui,sans-serif;margin:0;background:#fff;color:#1c1c1c}
-header{padding:12px 20px;border-bottom:1px solid #ccc}
-h1{font-size:20px;margin:0}
-h2{font-size:16px;margin:20px 0 6px}
-main{display:flex;flex-wrap:wrap;gap:24px;padding:16px 20px}
-#uploadpanel{padding:16px 20px;max-width:900px}
-#uploadpanel[hidden],#mapmain[hidden]{display:none}
-#satellite{padding:0 20px 24px;max-width:1100px}
+:root{--ink:#1b1f24;--muted:#58606c;--line:#d8dce2;--bg:#f4f5f7;--card:#fff;--crew:#0b4fa8;--ok:#1a7f37;--okbg:#dcf3e1;
+  --warn:#7a5200;--warnbg:#fff1c7;--bad:#a3201a;--badbg:#fde4e1;--idle:#4b5563;--idlebg:#e8eaee;--focus:#0b4fa8}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0;background:var(--bg);color:var(--ink)}
+@media (min-width:1600px){body{font-size:18px}}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+h1{font-size:1.7rem;line-height:1.2;margin:0 0 6px}
+h2{font-size:1.15rem;margin:0 0 10px}
+h3{font-size:1rem;margin:16px 0 6px}
+p{margin:0 0 10px}
+code,.mono{font-family:ui-monospace,Consolas,monospace;font-size:.92em}
+.wrap{max-width:1320px;margin:0 auto;padding:0 20px}
+.banner{position:sticky;top:0;z-index:5;background:#2b1d0e;color:#fff;border-bottom:3px solid #e8590c}
+.banner .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding-top:8px;padding-bottom:8px}
+.banner .brand{font-weight:700;letter-spacing:.02em}
+.banner .labels{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0;font-size:.95rem}
+.banner .labels span{background:#fff1c7;color:#3d2a00;padding:2px 10px;border-radius:4px;font-weight:600}
+.page{padding:20px 0 40px}
+.page,.card,aside{min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:0 0 18px}
+.lead{font-size:1.05rem;color:var(--ink);max-width:70ch}
+.muted,.note{color:var(--muted)}
+.note{font-size:.92rem;margin:6px 0}
+.questions{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;padding:0;margin:14px 0 0}
+.questions li{border:1px solid var(--line);border-radius:8px;padding:10px 14px;background:#fafbfc}
+.questions b{display:block;font-size:1.02rem}
+.cols{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+.badge{display:inline-block;padding:1px 9px;border-radius:999px;font-size:.85rem;font-weight:600;white-space:nowrap}
+.b-ok{background:var(--okbg);color:var(--ok)}.b-warn{background:var(--warnbg);color:var(--warn)}
+.b-bad{background:var(--badbg);color:var(--bad)}.b-idle{background:var(--idlebg);color:var(--idle)}
+.alert{border-radius:8px;padding:10px 14px;margin:10px 0}
+.alert-bad{background:var(--badbg);color:var(--bad);border:1px solid #f2b8b3}
+.alert-warn{background:var(--warnbg);color:var(--warn);border:1px solid #f0d58a}
+.alert-ok{background:var(--okbg);color:var(--ok);border:1px solid #a9dcb5}
+.alert pre{white-space:pre-wrap;word-break:break-word;max-height:16em;overflow:auto;background:#fff;color:var(--ink);
+  border:1px solid var(--line);border-radius:6px;padding:8px;margin:8px 0 0;font-size:.85rem}
+.alert ul{margin:4px 0 0;padding-left:20px}
+button,select,input{font:inherit}
+button{cursor:pointer;border-radius:8px;border:1px solid #9aa3ae;background:#fff;color:var(--ink);padding:6px 14px}
+button.primary{background:#c2410c;border-color:#c2410c;color:#fff;font-weight:700;padding:10px 22px}
+button:disabled{opacity:.5;cursor:not-allowed}
+select{padding:5px 8px;border-radius:6px;border:1px solid #9aa3ae;background:#fff;max-width:100%}
+.drop{display:block;border:2px dashed #9aa3ae;border-radius:10px;padding:18px;text-align:center;background:#fafbfc;margin:0 0 12px}
+.drop.over{border-color:#c2410c;background:#fff4ec}
+.drop input{display:block;margin:10px auto 0;max-width:100%}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0 0}
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:8px;background:#fff;max-height:560px}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid #e6e9ee;vertical-align:top}
+th{background:#eef1f4;position:sticky;top:0;z-index:1;white-space:nowrap}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kv td.num{text-align:left}
+td .badge{white-space:normal}
+td.cells{font-family:ui-monospace,Consolas,monospace;font-size:.82rem;min-width:14em}
+tr.pick{cursor:pointer}
+tr.pick:hover td{background:#f3f6fa}
+tr.selected td{background:#ffe8d6!important}
+.kv th{width:42%;white-space:normal;position:static}
+.bar{height:14px;border-radius:7px;background:#e4e7eb;overflow:hidden;margin:8px 0}
+.bar span{display:block;height:100%;width:0;background:#c2410c;transition:width .3s}
+.bar.indet span{width:35%;animation:slide 1.2s ease-in-out infinite}
+@keyframes slide{0%{margin-left:-35%}100%{margin-left:100%}}
+@media (prefers-reduced-motion:reduce){.bar span{transition:none}.bar.indet span{animation:none;width:100%;opacity:.4}}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+.stat{border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:#fafbfc}
+.stat small{display:block;color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.04em}
+.stat b{font-size:1.15rem}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:2px solid var(--line);margin:14px 0 14px}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:6px 6px 0 0;background:none;padding:8px 14px;
+  margin-bottom:-2px;font-weight:600;color:var(--muted)}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:#c2410c;background:#fff}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end}
+.toolbar label{display:flex;flex-direction:column;font-size:.85rem;color:var(--muted);gap:2px}
+.toolbar label.check{flex-direction:row;align-items:center;gap:6px;font-size:.95rem;color:var(--ink)}
+.stepper{display:flex;gap:4px;align-items:end}
+.stepper button{padding:5px 10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.chip{border:1px solid var(--line);border-radius:999px;padding:2px 12px;background:#fff;font-size:.92rem}
+.mapgrid{display:grid;grid-template-columns:minmax(0,660px) minmax(280px,1fr);gap:20px;align-items:start}
+@media (max-width:1000px){.mapgrid{grid-template-columns:minmax(0,1fr)}}
+canvas#map{display:block;width:100%;max-width:640px;aspect-ratio:1;border:1px solid #7d8590;image-rendering:pixelated;
+  cursor:crosshair;background:#e3e6ea}
+.legend{max-width:640px;margin:10px 0 0}
+#ramp{height:16px;border:1px solid #7d8590;border-radius:3px}
+.ticks{display:flex;justify-content:space-between;font-size:.82rem;font-variant-numeric:tabular-nums;color:var(--muted)}
+#hover{min-height:1.5em;font-size:.92rem}
+.forecastnote{border-left:4px solid #e8590c;padding:4px 10px;background:#fff7ef;font-size:.92rem;max-width:640px}
+#satellite{padding:0 0 24px}
 #satmaps{display:flex;flex-wrap:wrap;gap:16px;margin:10px 0}
 #satmaps figure{margin:0}
-#satmaps canvas{width:min(320px,92vw)}
-canvas{width:min(640px,92vw);aspect-ratio:1;border:1px solid #888;image-rendering:pixelated}
-aside{flex:1;min-width:280px;max-width:620px}
-label{margin-right:14px}
-select,input,button{font:inherit}
-table{border-collapse:collapse;width:100%;font-size:14px}
-th,td{text-align:left;padding:4px 8px;border-bottom:1px solid #ddd}
-.warn{background:#fff3cd;color:#4d3a00;padding:6px 10px}
-.note{color:#5b3a00;font-size:14px;margin:4px 0}
-#ramp{height:14px;max-width:300px;border:1px solid #888}
-#uploadform{margin:8px 0}
-#resultmap{width:100%;height:720px;border:1px solid #888;background:#fff}
+#satmaps canvas{width:min(320px,92vw);aspect-ratio:1;border:1px solid #7d8590;image-rendering:pixelated}
+#resultmap{width:100%;height:1050px;border:1px solid var(--line);border-radius:8px;background:#fff}
+@media (max-width:700px){.wrap{padding:0 12px}.card{padding:14px}#resultmap{height:85vh}h1{font-size:1.4rem}}
 </style>
-<header><h1>The Blackout: fire map</h1>
-<div class="warn">Simulated scenario, not an operational forecast. Crew moves are advice only and need a person to approve them.</div></header>
-<section id="uploadpanel" hidden>
+<header class="banner"><div class="wrap">
+<span class="brand">PS1 - The Blackout</span>
+<p class="labels" role="note"><span>Simulated scenario, not an operational forecast.</span>
+<span>Crew moves are advice only and need a person to approve.</span></p>
+</div></header>
+
+<section id="uploadpanel" hidden class="page"><div class="wrap">
+<div class="card">
+<h1 id="hometitle">PS1 - The Blackout</h1>
+<p class="lead">Fire sensors failed during a simulated wildfire. From the packets that still arrived, this tool answers
+three questions on a 64 x 64 grid of 100 m cells, and a person decides what to do with the answers.</p>
+<ol class="questions">
+<li><b>1. State now</b>Which cells are burning, or already burnt, at the checkpoint?</li>
+<li><b>2. Forecast 30 and 60 min</b>Which cells are likely to be newly affected in the next 30 and 60 minutes?</li>
+<li><b>3. Where to send crews</b>Where could the six crews go first? Advice only, a person approves.</li>
+</ol>
+</div>
+
+<div class="cols">
+<div class="card">
 <h2>Upload organizer files and start a run</h2>
 <form id="uploadform">
+<label class="drop" id="dropzone" for="files">
+<b>Drop the organizer files here</b>, or choose them:
 <input type="file" id="files" name="files" multiple accept=".csv,.json,.jsonl,.parquet">
-<button type="submit" id="startrun">Upload and run</button>
+</label>
+<p class="note">Accepted: .csv, .json, .jsonl, .parquet. Up to 20 files, 10 MB each, 50 MB total.
+Files go only to this local server and the run happens on this computer.</p>
+<div id="chosen" hidden>
+<h3>Chosen files</h3>
+<div class="tablewrap"><table id="filelist"></table></div>
+<p id="filetotals" class="note"></p>
+</div>
+<div id="uploaderror" class="alert alert-bad" role="alert" hidden></div>
+<div class="actions">
+<button type="submit" id="startrun" class="primary" disabled>Upload and run</button>
+<button type="button" id="clearfiles" hidden>Clear files</button>
+</div>
 </form>
-<p class="note">Accepted: .csv, .json, .jsonl, .parquet. Up to 20 files, 10 MB each, 50 MB total. Files are sent only to this local server.</p>
-<p id="uploaderror" class="warn" role="alert" hidden></p>
-<div id="runpanel" hidden>
-<p>Run <code id="runid"></code>: <strong id="runstate"></strong> <span id="runprogress"></span></p>
-<p id="runwarnings" class="note"></p>
-<p id="runerror" class="warn" role="alert" hidden></p>
-<p id="runfinished" class="note" hidden></p>
-<h2>Model used</h2><table id="resultmodel"></table>
-<h2>Top risk cells (next 60 min)</h2><table id="resulttoprisk"></table>
-<h2>Crew plan</h2><table id="resultplan"></table>
-<h2>Map</h2>
+</div>
+
+<div class="card" id="statushome">
+<section id="modelstatus" aria-labelledby="modelstatustitle">
+<h2 id="modelstatustitle">Model status in this demo</h2>
+<div class="tablewrap"><table id="modelstatustable">
+<tr><th>Model</th><th>Status</th></tr>
+<tr><td>M1 physics</td><td><span class="badge b-ok">in the demo</span></td></tr>
+<tr><td>M2 trained blend + 30% CNN</td><td><span class="badge b-ok">in the demo</span></td></tr>
+<tr><td>M6 crew planner</td><td><span class="badge b-ok">in the demo</span></td></tr>
+<tr><td>M5 image reader</td><td><span class="badge b-idle">not connected</span></td></tr>
+<tr><td>M7 ResNet18 U-Net</td><td><span class="badge b-idle">not connected, synthetic-only experiment</span></td></tr>
+<tr><td>M3 ASUFM, M4 eitanlebras U-Net, FirePFN</td><td><span class="badge b-idle">not used (weights/scale mismatch)</span></td></tr>
+<tr><td>Satellite/CV (#18)</td><td><span class="badge b-idle">future work for PS1; app/vision external evidence only</span></td></tr>
+</table></div>
+<p class="note">Only M1, M2 and M6 make the numbers on this page. No scores are shown in this table.</p>
+</section>
+</div>
+</div>
+
+<div id="runpanel" class="card" hidden aria-live="polite">
+<h2>Run <code id="runid"></code></h2>
+<p><span id="runstate" class="badge b-idle"></span> <span id="runphase"></span></p>
+<div class="bar" id="runbar" role="progressbar" aria-label="Checkpoints replayed" aria-valuemin="0" aria-valuemax="100"><span id="runbarfill"></span></div>
+<p><span id="runprogress"></span> · <span id="runelapsed"></span></p>
+<div id="runwarnings" class="alert alert-warn" hidden></div>
+<div id="runerror" class="alert alert-bad" role="alert" hidden></div>
+<div id="runfinished" class="alert alert-ok" hidden></div>
+</div>
+
+<div id="results" class="card" hidden>
+<h2>Results of this run</h2>
+<div class="stats" id="resultstats"></div>
+<p class="actions"><a id="maplink" target="_blank" rel="noopener">Open the map in a new tab</a>
+<a id="jsonlink" target="_blank" rel="noopener">Results as JSON</a></p>
+<div class="tabs" role="tablist" aria-label="Run results" id="resulttabs">
+<button role="tab" data-tab="rmap" aria-controls="rmap">Map</button>
+<button role="tab" data-tab="rtop" aria-controls="rtop">Top-risk cells</button>
+<button role="tab" data-tab="rplan" aria-controls="rplan">Crew plan</button>
+<button role="tab" data-tab="revidence" aria-controls="revidence">Model evidence</button>
+</div>
+<p class="toolbar" id="resultfilterbar"><label>Scenario and checkpoint <select id="resultfilter"></select></label></p>
+<div id="rmap" role="tabpanel">
 <iframe id="resultmap" title="Fire map for the finished run" hidden></iframe>
 </div>
-</section>
-<main id="mapmain">
+<div id="rtop" role="tabpanel"><h3>Top risk cells (next 60 min)</h3><div class="tablewrap"><table id="resulttoprisk"></table></div></div>
+<div id="rplan" role="tabpanel"><h3>Crew plan</h3><p class="note">Advice only. A person approves or rejects each move.</p>
+<div class="tablewrap"><table id="resultplan"></table></div></div>
+<div id="revidence" role="tabpanel"><h3>Model used</h3><div class="tablewrap"><table id="resultmodel" class="kv"></table></div>
+<h3>Model and time per checkpoint</h3>
+<div class="tablewrap"><table id="resultcheckpoints"></table></div>
+<div id="resultcaveats"></div></div>
+</div>
+</div></section>
+
+<main id="mapmain" class="page"><div class="wrap">
+<div class="card">
+<h1>The Blackout: fire map</h1>
+<p class="muted">One replay run, drawn from its own output files. Probabilities are forecasts, not observations.</p>
+<div class="toolbar">
+<label>Scenario <select id="scenario"></select></label>
+<div class="stepper"><label>Checkpoint <select id="step"></select></label>
+<button type="button" id="prevstep" aria-label="Previous checkpoint">&#9664;</button>
+<button type="button" id="nextstep" aria-label="Next checkpoint">&#9654;</button></div>
+</div>
+<div class="chips" id="viewsummary" aria-live="polite"></div>
+<div class="tabs" role="tablist" aria-label="Fire map views" id="maptabs">
+<button role="tab" data-tab="tabmap" aria-controls="tabmap">Map</button>
+<button role="tab" data-tab="tabtop" aria-controls="tabtop">Top-risk cells</button>
+<button role="tab" data-tab="tabplan" aria-controls="tabplan">Crew plan</button>
+<button role="tab" data-tab="tabevidence" aria-controls="tabevidence">Model evidence</button>
+</div>
+
+<div id="tabmap" role="tabpanel">
+<div class="mapgrid">
 <div>
-<p><label>Scenario <select id="scenario"></select></label>
-<label>Checkpoint <select id="step"></select></label>
+<div class="toolbar">
 <label>Layer <select id="layer"></select></label>
-<label><input type="checkbox" id="crew" checked> Crews</label></p>
-<canvas id="map" width="640" height="640" role="img" aria-label="Fire map"></canvas>
-<div id="ramp"></div><div id="legend"></div><div id="hover" aria-live="polite">Point at a cell to read its value.</div>
+<label class="check"><input type="checkbox" id="crew" checked> Crew routes</label>
+<label class="check"><input type="checkbox" id="outline"> Outline top-risk cells</label>
+</div>
+<p></p>
+<canvas id="map" width="640" height="640" tabindex="0" role="img"
+ aria-label="Fire map, 64 by 64 cells. Click a cell, or use the arrow keys, to read its values."></canvas>
+<div class="legend">
+<div id="ramp"></div>
+<div class="ticks" id="ticks"><span>0</span><span>0.25</span><span>0.5</span><span>0.75</span><span>1</span></div>
+<div id="legend" class="note"></div>
+</div>
+<p class="forecastnote" id="forecastnote">Colours are forecast probabilities from the model named above, not
+observed fire. Blue line: suggested crew route, square: start, dot: target.</p>
+<div id="hover" aria-live="polite">Point at a cell to read its value.</div>
 </div>
 <aside>
+<h2>Cell detail</h2>
+<div id="celldetail" aria-live="polite"></div>
+<h3>Highest risk now (top 5)</h3>
+<div class="tablewrap"><table id="topfive"></table></div>
+<p class="note">Click a row to select that cell. The full list is in the Top-risk cells tab.</p>
+</aside>
+</div>
+</div>
+
+<div id="tabtop" role="tabpanel">
 <h2>Top risk cells (next 60 min)</h2>
 <p id="toprisknote" class="note"></p>
-<table id="toprisk"></table>
-<h2>Crew plan</h2><table id="plan"></table>
-<h2>Model evidence</h2><table id="evidence"></table>
-<h2>Where each value comes from</h2>
-<table><tr><th>Shown</th><th>Source</th></tr>
-<tr><td>Fire layers</td><td>forecasts.csv from replay.py</td></tr>
+<p class="note">Ranked by forecast probability. Click a row to show the cell on the map.</p>
+<div class="tablewrap"><table id="toprisk"></table></div>
+</div>
+
+<div id="tabplan" role="tabpanel">
+<h2>Crew plan</h2>
+<p class="note">Advice only. A person approves or rejects each move; nothing is sent from this page.</p>
+<div class="tablewrap"><table id="plan"></table></div>
+</div>
+
+<div id="tabevidence" role="tabpanel">
+<h2>Model evidence</h2>
+<div class="tablewrap"><table id="evidence" class="kv"></table></div>
+<div id="caveats">
+<h3>Read with care</h3>
+<ul>
+<li>The weights were chosen on CAL01, one fire that was also used for tuning. No independent real fire has validated them.</li>
+<li>Any scores shown were measured on synthetic fires only, not on real fires.</li>
+<li>Crew moves are advice only and need a person to approve.</li>
+</ul>
+</div>
+<div id="statusmap"></div>
+<h3>Where each value comes from</h3>
+<div class="tablewrap"><table>
+<tr><th>Shown</th><th>Source</th></tr>
+<tr><td>Fire layers and cell detail</td><td>forecasts.csv from replay.py</td></tr>
 <tr><td>Sensor readings</td><td>organizer thermal packets visible at the checkpoint, cleaned</td></tr>
 <tr><td>Top risk cells</td><td>top_risk.csv from replay.py</td></tr>
 <tr><td>Crew plan</td><td>crew_plan.csv from replay.py</td></tr>
-<tr><td>Model that ran</td><td>run_info.json from replay.py</td></tr>
-<tr><td>Scores</td><td>forecast_eval.py</td></tr></table>
-</aside>
-</main>
+<tr><td>Model that ran, fallback, time</td><td>run_info.json from replay.py</td></tr>
+<tr><td>Scores</td><td>forecast_eval.py</td></tr></table></div>
+</div>
+</div>
+
 <section id="satellite" hidden>
+<div class="card">
 <h2>Satellite model: separate evidence</h2>
-<p class="warn" id="satlabel"></p>
+<p class="alert alert-warn" id="satlabel"></p>
 <label>Example <select id="sattile"></select></label>
 <div id="satmaps">
 <figure><figcaption>Fire today (model input)</figcaption><canvas id="sattoday" width="640" height="640"></canvas></figure>
@@ -84,73 +290,220 @@ th,td{text-align:left;padding:4px 8px;border-bottom:1px solid #ddd}
 <figure><figcaption>What really happened next day</figcaption><canvas id="satnext" width="640" height="640"></canvas></figure>
 </div>
 <p class="note">Probability, 0 (pale) to 1 (dark red). Today and next day: dark red is fire.</p>
-<table id="satscores"></table>
+<div class="tablewrap"><table id="satscores"></table></div>
 <p class="note" id="satnote"></p>
+</div>
 </section>
+</div></main>
 <script>
 const D = /*DATA*/null, N = 64, S = 10, $ = id => document.getElementById(id);
 const LAYERS = {burning_now: "Burning now", affected_now: "Burnt or burning now",
   new_affected_3: "Newly affected within 30 min", new_affected_6: "Newly affected within 60 min",
   readings: "Sensor readings (last 30 min)"};
-const color = v => `rgb(${Math.round(255 - 115 * v)},${Math.round(247 - 235 * v)},${Math.round(225 - 200 * v)})`;
-const cell = (tag, t) => { const e = document.createElement(tag); e.textContent = t; return e; };
-const table = (el, rows) => { el.replaceChildren(...rows.map((r, i) => {
-  const tr = document.createElement("tr"); tr.append(...r.map(t => cell(i ? "td" : "th", t))); return tr; })); };
+const STOPS = [[255, 255, 204], [254, 217, 118], [253, 141, 60], [227, 26, 28], [128, 0, 38]];
+const color = v => {
+  v = Math.min(1, Math.max(0, Number(v) || 0));
+  const x = v * (STOPS.length - 1), i = Math.min(STOPS.length - 2, Math.floor(x)), t = x - i, a = STOPS[i], b = STOPS[i + 1];
+  return `rgb(${a.map((c, k) => Math.round(c + (b[k] - c) * t)).join(",")})`;
+};
+const cell = (tag, c) => {
+  const e = document.createElement(tag);
+  if (c !== null && typeof c === "object") {
+    e.textContent = c.t === undefined || c.t === null ? "" : c.t;
+    if (c.cls) e.className = c.cls;
+    if (c.title) e.title = c.title;
+  } else e.textContent = c === undefined || c === null ? "" : c;
+  return e;
+};
+const table = (el, rows) => {
+  el.replaceChildren(...rows.map((r, i) => {
+    const tr = document.createElement("tr"); tr.append(...r.map(c => cell(i ? "td" : "th", c))); return tr; }));
+  return Array.from(el.rows).slice(1);
+};
 const options = (el, pairs) => el.replaceChildren(...pairs.map(([v, t]) => { const o = cell("option", t); o.value = v; return o; }));
-const view = () => D.views.find(v => v.scenario === $("scenario").value && v.step === +$("step").value);
+const num = (x, d = 3) => ({t: x === null || x === undefined || x === "" ? "n/a" : Number(x).toFixed(d), cls: "num"});
+const cid = i => "C" + String(i).padStart(4, "0");
+const badge = (text, kind) => { const e = cell("span", text); e.className = "badge b-" + kind; return e; };
+const modelKind = m => m === "trained_blend" ? "ok" : m === "physics_fallback" ? "warn" : "idle";
+function tabs(root, onShow) {
+  const buttons = Array.from(root.querySelectorAll('[role="tab"]'));
+  const show = id => {
+    for (const b of buttons) {
+      const on = b.dataset.tab === id;
+      b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1;
+      $(b.getAttribute("aria-controls")).hidden = !on;
+    }
+    if (onShow) onShow(id);
+  };
+  buttons.forEach((b, i) => {
+    b.type = "button";
+    b.onclick = () => show(b.dataset.tab);
+    b.onkeydown = e => {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      const next = buttons[(i + (e.key === "ArrowRight" ? 1 : buttons.length - 1)) % buttons.length];
+      next.focus(); show(next.dataset.tab);
+    };
+  });
+  show(buttons[0].dataset.tab);
+  return show;
+}
+
+/* ---------- Standalone map: data embedded by build_map.py ---------- */
+let selected = null, showTab = null;
+const view = () => D.views.find(v => v.scenario === $("scenario").value && v.step === +$("step").value) || D.views[0];
 const value = (v, i) => $("layer").value === "readings" ? (v.readings || {})[i] : v.layers[$("layer").value][i];
 function steps() {
   const old = $("step").value, mine = D.views.filter(v => v.scenario === $("scenario").value);
-  options($("step"), mine.map(v => [v.step, `${v.step * 10} min`]));
+  options($("step"), mine.map(v => [v.step, `Step ${v.step} (${v.step * 10} min)`]));
   if (mine.some(v => v.step === +old)) $("step").value = old;
-  draw();
+  render();
 }
-function draw() {
-  const v = view(), g = $("map").getContext("2d");
+function move(delta) {
+  const s = $("step"), i = s.selectedIndex + delta;
+  if (i >= 0 && i < s.options.length) { s.selectedIndex = i; render(); }
+}
+function select(i, goToMap) {
+  selected = i;
+  if (goToMap && showTab) showTab("tabmap");
+  render();
+}
+function draw(v) {
+  const g = $("map").getContext("2d");
   for (let i = 0; i < N * N; i++) {
     const p = value(v, i);
     g.fillStyle = p === undefined ? "#e3e6ea" : color(p);
     g.fillRect(i % N * S, Math.floor(i / N) * S, S, S);
   }
+  if ($("outline").checked) {
+    g.strokeStyle = "#111"; g.lineWidth = 1.5;
+    for (const r of v.top_risk || []) g.strokeRect(r.col * S + .75, r.row * S + .75, S - 1.5, S - 1.5);
+  }
   if ($("crew").checked) for (const c of v.crew) {
     const [x0, y0, x1, y1] = [c.from % N, Math.floor(c.from / N), c.to % N, Math.floor(c.to / N)].map(k => k * S + S / 2);
-    g.strokeStyle = g.fillStyle = "#0b4fa8"; g.lineWidth = 2;
+    g.strokeStyle = g.fillStyle = "#0b4fa8"; g.lineWidth = 2.5;
     g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+    g.fillRect(x0 - 4, y0 - 4, 8, 8);
     g.beginPath(); g.arc(x1, y1, 6, 0, 7); g.fill();
-    g.font = "bold 14px system-ui"; g.fillText(c.unit, Math.min(x1 + 8, 610), Math.max(y1 - 6, 14));
+    g.font = "bold 14px system-ui,sans-serif";
+    const tx = Math.min(x1 + 9, 640 - 30), ty = Math.max(y1 - 7, 15), w = g.measureText(c.unit).width;
+    g.fillStyle = "rgba(255,255,255,.85)"; g.fillRect(tx - 2, ty - 13, w + 4, 17);
+    g.fillStyle = "#0b4fa8"; g.fillText(c.unit, tx, ty);
   }
-  $("ramp").style.background = `linear-gradient(90deg,${color(0)},${color(1)})`;
+  if (selected !== null) {
+    const x = selected % N * S, y = Math.floor(selected / N) * S;
+    g.lineWidth = 3; g.strokeStyle = "#fff"; g.strokeRect(x - 3, y - 3, S + 6, S + 6);
+    g.lineWidth = 2; g.strokeStyle = "#000"; g.strokeRect(x - 3, y - 3, S + 6, S + 6);
+  }
+  $("ramp").style.background = `linear-gradient(90deg,${[0, .25, .5, .75, 1].map(color).join(",")})`;
   $("legend").textContent = $("layer").value === "readings"
-    ? (v.readings ? "Heat reading, 0 (left) to 1 (right). Grey: no reading." : "Readings were not supplied for this map.")
-    : "Probability, 0 (left) to 1 (right). Blue line: crew route, dot: target.";
-  const topRows = v.top_risk || [], p3 = x => Number(x).toFixed(3);
+    ? (v.readings ? "Heat reading, 0 (left) to 1 (right). Grey: no reading in the last 30 min." : "Readings were not supplied for this map.")
+    : `${LAYERS[$("layer").value]}: forecast probability, 0 (left) to 1 (right).`;
+}
+function detail(v) {
+  if (selected === null) {
+    $("celldetail").replaceChildren(cell("p", "Click a cell on the map, or a row in a top-risk table, to see its values here."));
+    return;
+  }
+  const i = selected, top = (v.top_risk || []).find(r => r.cell_id === cid(i));
+  const targets = v.crew.filter(c => c.to === i).map(c => c.unit);
+  const treats = v.crew.filter(c => (c.treated || []).includes(cid(i))).map(c => c.unit);
+  const t = document.createElement("table"); t.className = "kv";
+  const rows = [["Cell", cid(i)], ["Row, col", `${Math.floor(i / N)}, ${i % N}`],
+    ["Burning now", num(v.layers.burning_now[i])], ["Burnt or burning now", num(v.layers.affected_now[i])],
+    ["Newly affected within 30 min", num(v.layers.new_affected_3[i])],
+    ["Newly affected within 60 min", num(v.layers.new_affected_6[i])]];
+  if (v.readings) rows.push(["Sensor reading (last 30 min)", v.readings[i] === undefined ? "no reading" : num(v.readings[i], 2)]);
+  rows.push(["Top-risk rank", top ? `${top.rank} of ${v.top_risk.length}` : (v.top_risk && v.top_risk.length ? `not in the top ${v.top_risk.length}` : "not available")],
+    ["Assigned unit", top ? (top.assigned_unit || "none") : "none"],
+    ["Crew target of", targets.length ? targets.join(", ") : "no unit"],
+    ["Treated by", treats.length ? treats.join(", ") : "no unit"]);
+  for (const [k, x] of rows) {
+    const tr = document.createElement("tr"); tr.append(cell("th", k), cell("td", x)); t.append(tr);
+  }
+  const note = cell("p", `Forecast by ${v.model}. Probabilities are forecasts, not observations.`); note.className = "note";
+  const wrap = document.createElement("div"); wrap.className = "tablewrap"; wrap.append(t);
+  $("celldetail").replaceChildren(wrap, note);
+}
+function pickRows(trs, rows) {
+  trs.forEach((tr, k) => {
+    const i = rows[k].row * N + rows[k].col;
+    tr.className = "pick" + (i === selected ? " selected" : ""); tr.tabIndex = 0;
+    tr.onclick = () => select(i, true);
+    tr.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(i, true); } };
+  });
+}
+function render() {
+  const v = view();
+  draw(v);
+  detail(v);
+  const ran = v.model === "trained_blend";
+  const chip = (...parts) => { const c = document.createElement("span"); c.className = "chip"; c.append(...parts); return c; };
+  $("viewsummary").replaceChildren(
+    chip("Model: ", badge(v.model, modelKind(v.model))),
+    chip(v.fallback ? `Fallback used: ${v.fallback}` : (ran ? "Fallback: not used" : "Fallback: used")),
+    chip(`Crews sent: ${v.units_sent === undefined || v.units_sent === null ? v.crew.length : v.units_sent}`),
+    chip(v.seconds === null || v.seconds === undefined ? "Replay time: not recorded" : `Replay time: ${v.seconds} s`));
+  const topRows = v.top_risk || [], p3 = x => num(x);
   $("toprisknote").textContent = topRows.length ? "" : (v.top_risk_note || "Top risk list not available.");
-  table($("toprisk"), [["Rank", "Cell", "Row, col", "Burning now", "Affected now", "New 30 min", "New 60 min",
-      "Model", "Assigned unit"],
-    ...(topRows.length ? topRows.map(r => [r.rank, r.cell_id, `${r.row}, ${r.col}`, p3(r.burning_now),
-      p3(r.affected_now), p3(r.new_affected_3), p3(r.new_affected_6), r.model, r.assigned_unit || "none"])
-      : [["not available", "", "", "", "", "", "", "", ""]])]);
-  table($("plan"), [["Unit", "Arrives", "New fire cells it is expected to cover"],
-    ...(v.crew.length ? v.crew.map(c => [c.unit, `${c.arrive} min`, c.cells]) : [["No crew sent", "", ""]])]);
-  const s = m => D.scores && D.scores[m] ? Object.entries(D.scores[m]).map(([k, x]) => `${LAYERS[k]} ${x.toFixed(2)}`).join("; ") : "not supplied";
-  const used = m => v.model === m ? "active in this view" : "not used in this view";
-  table($("evidence"), [["Model", "Status", "PR-AUC on synthetic fires"],
-    ["Trained blend", used("trained_blend"), s("trained_blend")],
-    ["Physics only", used("physics_fallback") + (v.fallback ? ` (${v.fallback})` : ""), s("physics_baseline")],
-    ["Weights", v.model === "trained_blend" ? D.weights_note : "one model, no weights", ""]]);
+  pickRows(table($("toprisk"), [["Rank", "Cell", "Row, col", {t: "Burning now", cls: "num"}, {t: "Affected now", cls: "num"},
+      {t: "New 30 min", cls: "num"}, {t: "New 60 min", cls: "num"}, "Model", "Assigned unit"],
+    ...topRows.map(r => [{t: r.rank, cls: "num"}, r.cell_id, `${r.row}, ${r.col}`, p3(r.burning_now), p3(r.affected_now),
+      p3(r.new_affected_3), p3(r.new_affected_6), r.model, r.assigned_unit || "none"])]), topRows);
+  if (!topRows.length) table($("toprisk"), [["Rank", "Cell"], ["not available", ""]]);
+  const five = topRows.slice(0, 5);
+  pickRows(table($("topfive"), [["Rank", "Cell", {t: "New 60 min", cls: "num"}, "Unit"],
+    ...five.map(r => [{t: r.rank, cls: "num"}, r.cell_id, p3(r.new_affected_6), r.assigned_unit || "none"])]), five);
+  if (!five.length) table($("topfive"), [["Top risk"], [v.top_risk_note || "not available"]]);
+  table($("plan"), [["Unit", "Scenario, checkpoint", "From -> to", {t: "Depart (min)", cls: "num"}, {t: "Arrive (min)", cls: "num"},
+      {t: "Expected cells", cls: "num"}, "Treated cells"],
+    ...(v.crew.length ? v.crew.map(c => [c.unit, `${v.scenario}, step ${v.step}`, `${cid(c.from)} -> ${cid(c.to)}`,
+      num(c.depart, 0), num(c.arrive, 0), num(c.cells, 1),
+      {t: (c.treated || []).length ? `${c.treated.length}: ${c.treated.join(" ")}` : "not recorded", cls: "cells"}])
+      : [["No crew sent", "", "", "", "", "", ""]])]);
+  const s = m => D.scores && D.scores[m]
+    ? Object.entries(D.scores[m]).map(([k, x]) => `${LAYERS[k] || k} ${Number(x).toFixed(2)}`).join("; ") : "not supplied";
+  table($("evidence"), [["Item", "This view"],
+    ["Model that ran", v.model],
+    ["Fallback", v.fallback ? `used: ${v.fallback}` : (ran ? "not used" : "used")],
+    ["Weights", ran ? D.weights_note : "Physics model only, no learned weights."],
+    ["Trained blend, PR-AUC on synthetic fires", s("trained_blend")],
+    ["Physics only, PR-AUC on synthetic fires", s("physics_baseline")],
+    ["Replay time for this checkpoint", v.seconds === null || v.seconds === undefined ? "not recorded" : `${v.seconds} s`]]);
 }
 function initMap() {
+  $("statusmap").append($("modelstatus"));
   options($("scenario"), [...new Set(D.views.map(v => v.scenario))].map(s => [s, s]));
   options($("layer"), Object.entries(LAYERS));
+  $("layer").value = "new_affected_6";
   $("scenario").onchange = steps;
-  for (const id of ["step", "layer", "crew"]) $(id).onchange = draw;
-  $("map").onmousemove = e => {
-    const r = $("map").getBoundingClientRect(), c = Math.floor((e.clientX - r.left) / r.width * N), w = Math.floor((e.clientY - r.top) / r.height * N);
-    if (c < 0 || w < 0 || c >= N || w >= N) return;
-    const i = w * N + c, p = value(view(), i);
-    $("hover").textContent = `Cell C${String(i).padStart(4, "0")}: ${p === undefined ? "no reading" : p.toFixed(2)}`;
+  for (const id of ["step", "layer", "crew", "outline"]) $(id).onchange = render;
+  $("prevstep").onclick = () => move(-1);
+  $("nextstep").onclick = () => move(1);
+  const at = e => {
+    const r = $("map").getBoundingClientRect(), c = Math.floor((e.clientX - r.left) / r.width * N),
+      w = Math.floor((e.clientY - r.top) / r.height * N);
+    return c < 0 || w < 0 || c >= N || w >= N ? null : w * N + c;
   };
+  $("map").onmousemove = e => {
+    const i = at(e); if (i === null) return;
+    const p = value(view(), i);
+    $("hover").textContent = `Cell ${cid(i)}, row ${Math.floor(i / N)}, col ${i % N}: ` +
+      `${LAYERS[$("layer").value]} ${p === undefined ? "no reading" : Number(p).toFixed(2)}. Click for detail.`;
+  };
+  $("map").onclick = e => { const i = at(e); if (i !== null) select(i); };
+  $("map").onkeydown = e => {
+    const d = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -N, ArrowDown: N}[e.key];
+    if (d === undefined) return;
+    e.preventDefault();
+    const top = (view().top_risk || [])[0], i = selected === null ? (top ? top.row * N + top.col : 0) : selected;
+    const c = i % N, next = i + d;
+    if (next < 0 || next >= N * N || (d === -1 && c === 0) || (d === 1 && c === N - 1)) return;
+    select(next);
+  };
+  showTab = tabs($("maptabs"));
   steps();
+  const first = (view().top_risk || [])[0];
+  if (first) select(first.row * N + first.col);
   if (D.satellite) initSatellite(D.satellite);
 }
 function initSatellite(s) {
@@ -175,14 +528,54 @@ function initSatellite(s) {
   $("satellite").hidden = false;
   show();
 }
+
+/* ---------- Served at GET /: upload, progress, results ---------- */
 function initUpload() {
   $("mapmain").hidden = true;
   $("uploadpanel").hidden = false;
+  $("revidence").append($("caveats"));
   const MAX_FILE = 10 * 1024 * 1024, MAX_TOTAL = 50 * 1024 * 1024, MAX_COUNT = 20, EXT = /\.(csv|json|jsonl|parquet)$/i;
-  const say = (id, text) => { $(id).textContent = text || ""; $(id).hidden = !text; };
-  function fail(message) { say("uploaderror", message); }
+  const PHASE = {queued: "Waiting for a free worker.", replay: "Replaying checkpoints.", map: "Building the offline map.",
+    done: "Finished.", failed: "Stopped with an error."};
+  let chosen = [], current = null, misses = 0, startedAt = 0, ticker = null, running = false, results = null;
+  const size = b => b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : b >= 1024 ? `${Math.round(b / 1024)} KB` : `${b} B`;
+  const show = (id, on) => { $(id).hidden = !on; };
+  function problems(files) {
+    const out = [], per = files.map(f => !EXT.test(f.name) ? "not an accepted type"
+      : f.size > MAX_FILE ? `over the 10 MB limit (${size(f.size)})` : "");
+    files.forEach((f, k) => { if (per[k]) out.push(`"${f.name}" is ${per[k]}.`); });
+    if (files.length > MAX_COUNT) out.push(`Too many files: ${files.length} chosen, the maximum is ${MAX_COUNT}.`);
+    const total = files.reduce((a, f) => a + f.size, 0);
+    if (total > MAX_TOTAL) out.push(`Files total ${size(total)}; the limit is 50 MB.`);
+    const names = files.map(f => f.name);
+    if (new Set(names).size !== names.length) out.push("Two files have the same name.");
+    return {out, per, total};
+  }
+  function listMessages(id, title, lines) {
+    const box = $(id);
+    if (!lines.length) { box.replaceChildren(); box.hidden = true; return; }
+    const ul = document.createElement("ul"); ul.append(...lines.map(x => cell("li", x)));
+    box.replaceChildren(cell("strong", title), ul); box.hidden = false;
+  }
+  function fail(message) { listMessages("uploaderror", "Cannot start the run:", message ? [message] : []); }
+  function renderChosen() {
+    const {out, per, total} = problems(chosen);
+    show("chosen", chosen.length > 0); show("clearfiles", chosen.length > 0);
+    table($("filelist"), [["File", {t: "Size", cls: "num"}, "Check"],
+      ...chosen.map((f, k) => [f.name, {t: size(f.size), cls: "num"}, per[k] ? `Problem: ${per[k]}` : "OK"])]);
+    $("filetotals").textContent = `${chosen.length} of ${MAX_COUNT} files, ${size(total)} of 50 MB.`;
+    listMessages("uploaderror", "Fix these before uploading:", out);
+    $("startrun").disabled = running || !chosen.length || out.length > 0;
+  }
+  const setChosen = list => { chosen = Array.from(list || []); renderChosen(); };
+  $("files").onchange = () => setChosen($("files").files);
+  $("clearfiles").onclick = () => { $("files").value = ""; setChosen([]); };
+  const zone = $("dropzone");
+  zone.ondragover = e => { e.preventDefault(); zone.classList.add("over"); };
+  zone.ondragleave = () => zone.classList.remove("over");
+  zone.ondrop = e => { e.preventDefault(); zone.classList.remove("over"); setChosen(e.dataTransfer.files); };
   async function getJson(url, opts) {
-    const response = await fetch(url, opts);
+    const response = await fetch(url, {cache: "no-store", ...(opts || {})});
     let body = {};
     try { body = await response.json(); } catch (e) { body = {}; }
     if (!response.ok) {
@@ -191,90 +584,150 @@ function initUpload() {
     }
     return body;
   }
+  function clearRun() {
+    for (const id of ["runwarnings", "runerror", "runfinished", "results"]) show(id, false);
+    for (const id of ["resultmodel", "resulttoprisk", "resultplan", "resultcheckpoints"]) $(id).replaceChildren();
+    $("resultstats").replaceChildren();
+    $("resultfilter").replaceChildren();
+    const frame = $("resultmap"); frame.hidden = true; if (frame.getAttribute("src")) frame.removeAttribute("src");
+    results = null;
+  }
+  function finish() {
+    running = false; clearInterval(ticker); ticker = null;
+    renderChosen();
+  }
+  function setState(state, phase) {
+    const kind = {queued: "idle", running: "warn", succeeded: "ok", failed: "bad"}[state] || "idle";
+    $("runstate").className = "badge b-" + kind; $("runstate").textContent = state;
+    $("runphase").textContent = PHASE[phase] || "";
+  }
+  function renderStatus(s) {
+    setState(s.state, s.phase || (s.state === "succeeded" ? "done" : s.state === "failed" ? "failed" : s.state === "running" ? "replay" : "queued"));
+    const p = s.progress || {}, done = p.done || 0, known = p.total !== null && p.total !== undefined && p.total > 0;
+    const pct = known ? Math.min(100, Math.round(done / p.total * 100)) : null;
+    $("runbar").classList.toggle("indet", !known && s.state !== "succeeded" && s.state !== "failed");
+    $("runbarfill").style.width = s.state === "succeeded" ? "100%" : (pct === null ? "" : pct + "%");
+    if (pct === null) $("runbar").removeAttribute("aria-valuenow"); else $("runbar").setAttribute("aria-valuenow", String(pct));
+    $("runprogress").textContent = known ? `Checkpoints ${done} of ${p.total}` : `Checkpoints done: ${done}`;
+    if (typeof s.elapsed_seconds === "number") $("runelapsed").textContent = `Elapsed ${Math.round(s.elapsed_seconds)} s`;
+    listMessages("runwarnings", "Warnings from the run:", s.warnings || []);
+  }
+  function showFailure(text) {
+    const box = $("runerror"), pre = cell("pre", text || "unknown error");
+    box.replaceChildren(cell("strong", "Run failed. No results from this run are shown."), pre); box.hidden = false;
+    show("results", false);
+  }
+  function filterRows(rows) {
+    const key = $("resultfilter").value;
+    return key === "all" ? rows : rows.filter(x => `${x.scenario_id}|${x.cutoff_step}` === key);
+  }
+  function renderTables() {
+    const r = results; if (!r) return;
+    const top = filterRows(r.top_risk || []), plan = filterRows(r.crew_plan || []);
+    table($("resulttoprisk"), [[{t: "Rank", cls: "num"}, "Scenario", {t: "Step", cls: "num"}, "Cell", "Row, col",
+        {t: "Burning now", cls: "num"}, {t: "Affected now", cls: "num"}, {t: "New 30 min", cls: "num"},
+        {t: "New 60 min", cls: "num"}, "Model", "Assigned unit"],
+      ...(top.length ? top.map(x => [{t: x.rank, cls: "num"}, x.scenario_id, {t: x.cutoff_step, cls: "num"}, x.cell_id,
+        `${x.row}, ${x.col}`, num(x.burning_now), num(x.affected_now), num(x.new_affected_3), num(x.new_affected_6),
+        x.model, x.assigned_unit || "none"]) : [["No rows", "", "", "", "", "", "", "", "", "", ""]])]);
+    table($("resultplan"), [["Unit", "Scenario, checkpoint", "From -> to", {t: "Depart (min)", cls: "num"},
+        {t: "Arrive (min)", cls: "num"}, {t: "Expected cells", cls: "num"}, "Treated cells"],
+      ...(plan.length ? plan.map(x => [x.unit_id, `${x.scenario_id}, step ${x.cutoff_step}`, `${x.from_cell} -> ${x.target_cell}`,
+        num(x.depart_min, 0), num(x.arrive_min, 0), num(x.expected_cells, 1),
+        {t: (x.treated_cells || []).length ? `${x.treated_cells.length}: ${x.treated_cells.join(" ")}` : "none", cls: "cells"}])
+        : [["No crew sent", "", "", "", "", "", ""]])]);
+  }
   async function renderResults(id) {
     const r = await getJson(`/v1/runs/${encodeURIComponent(id)}/results`);
-    say("runfinished", "Finished. Results are advice only, not an operational forecast, and need a person to approve.");
-    table($("resultmodel"), [["Model used", "Fallback used", "Warnings"],
-      [r.models && r.models.length ? r.models.join(", ") : r.model, r.fallback_used ? "yes" : "no",
-       r.warnings && r.warnings.length ? r.warnings.join("; ") : "none"]]);
-    const top = r.top_risk || [];
-    table($("resulttoprisk"), [["Rank", "Scenario", "Step", "Cell", "New 30 min", "New 60 min", "Model", "Assigned unit"],
-      ...top.map(x => [x.rank, x.scenario_id, x.cutoff_step, x.cell_id, Number(x.new_affected_3).toFixed(3),
-        Number(x.new_affected_6).toFixed(3), x.model, x.assigned_unit || "none"])]);
-    const plan = r.crew_plan || [];
-    table($("resultplan"), [["Unit", "Scenario", "Step", "From", "To", "Arrives (min)", "Cells it is expected to cover"],
-      ...(plan.length ? plan.map(x => [x.unit_id, x.scenario_id, x.cutoff_step, x.from_cell, x.target_cell,
-        Number(x.arrive_min).toFixed(0), (x.treated_cells || []).join(" ")]) : [["No crew sent", "", "", "", "", "", ""]])]);
-    const frame = $("resultmap");
-    frame.src = `/v1/runs/${encodeURIComponent(id)}/map`;
-    frame.hidden = false;
+    if (id !== current) return;
+    results = r;
+    const cps = r.checkpoints || [], secs = cps.map(c => c.elapsed_seconds).filter(x => typeof x === "number");
+    const total = secs.reduce((a, x) => a + x, 0), models = r.models && r.models.length ? r.models : [r.model];
+    $("runfinished").textContent = "Finished. These results come from this run only. They are advice, not an operational forecast, and need a person to approve.";
+    show("runfinished", true);
+    const stat = (label, val, kind) => {
+      const d = document.createElement("div"); d.className = "stat"; d.append(cell("small", label));
+      if (kind) d.append(badge(val, kind)); else d.append(cell("b", val));
+      return d;
+    };
+    $("resultstats").replaceChildren(
+      stat("Model used", models.join(", "), r.fallback_used ? "warn" : "ok"),
+      stat("Fallback used", r.fallback_used ? "yes" : "no", r.fallback_used ? "bad" : "ok"),
+      stat("Checkpoints", String(cps.length)),
+      stat("Warnings", String((r.warnings || []).length), (r.warnings || []).length ? "warn" : "ok"),
+      stat("Model time, all checkpoints", secs.length ? `${total.toFixed(1)} s` : "not recorded"));
+    $("maplink").href = r.map_url; $("jsonlink").href = r.results_url;
+    table($("resultcheckpoints"), [["Scenario", {t: "Step", cls: "num"}, "Model", "Fallback reason", {t: "Units sent", cls: "num"},
+        {t: "Seconds", cls: "num"}],
+      ...cps.map(c => [c.scenario_id, {t: c.cutoff_step, cls: "num"}, c.model, c.fallback_reason || "none",
+        {t: c.units_sent === null || c.units_sent === undefined ? "n/a" : c.units_sent, cls: "num"},
+        num(c.elapsed_seconds, 1)])]);
+    options($("resultfilter"), [...cps.map(c => [`${c.scenario_id}|${c.cutoff_step}`, `${c.scenario_id}, step ${c.cutoff_step}`]),
+      ["all", "All checkpoints"]]);
+    const reasons = [...new Set(cps.map(c => c.fallback_reason).filter(Boolean))];
+    table($("resultmodel"), [["Item", "This run"],
+      ["Model(s) that ran", models.join(", ")],
+      ["Fallback used", r.fallback_used ? `yes${reasons.length ? ": " + reasons.join("; ") : ""}` : "no"],
+      ["Checkpoints by model", models.map(m => `${m}: ${cps.filter(c => c.model === m).length}`).join("; ")],
+      ["Warnings", (r.warnings || []).length ? r.warnings.join("; ") : "none"],
+      ["Weights", "Blend 0.5 LightGBM, 0.3 neural net, 0.2 ExtraTrees, then 0.3 CNN; chosen on CAL01, one fire also used for tuning."]]);
+    renderTables();
+    const frame = $("resultmap"); frame.src = r.map_url; frame.hidden = false;
+    show("results", true);
+    $("results").scrollIntoView({behavior: "smooth", block: "start"});
   }
   async function poll(id) {
+    if (id !== current) return;
+    let s;
     try {
-      const s = await getJson(`/v1/runs/${encodeURIComponent(id)}`);
-      $("runstate").textContent = s.state;
-      const p = s.progress || {};
-      $("runprogress").textContent = p.total === null || p.total === undefined
-        ? `checkpoints done: ${p.done || 0}` : `checkpoints ${p.done || 0}/${p.total}`;
-      $("runwarnings").textContent = (s.warnings && s.warnings.length) ? "Warnings: " + s.warnings.join("; ") : "";
-      if (s.state === "failed") {
-        say("runerror", "Run failed: " + (s.error || "unknown error"));
-        return;
-      }
-      if (s.state === "succeeded") {
-        say("runerror", "");
-        await renderResults(id);
-        return;
-      }
-      say("runerror", "");
-      setTimeout(() => poll(id), 1000);
+      s = await getJson(`/v1/runs/${encodeURIComponent(id)}`);
+      misses = 0;
     } catch (error) {
-      say("runerror", "Status check failed: " + error.message);
+      if (id !== current) return;
+      if (++misses < 3) { setTimeout(() => poll(id), 1000); return; }
+      showFailure("Status check failed: " + error.message);
+      finish();
+      return;
     }
+    if (id !== current) return;
+    renderStatus(s);
+    if (s.state === "failed") { showFailure(s.error); finish(); return; }
+    if (s.state === "succeeded") {
+      try { await renderResults(id); } catch (error) { showFailure("Results could not be loaded: " + error.message); }
+      finish();
+      return;
+    }
+    setTimeout(() => poll(id), 1000);
   }
+  $("resultfilter").onchange = renderTables;
+  tabs($("resulttabs"), id => show("resultfilterbar", id === "rtop" || id === "rplan"));
   $("uploadform").onsubmit = async event => {
     event.preventDefault();
+    const {out} = problems(chosen);
+    if (!chosen.length) { fail("Choose at least one organizer file (.csv, .json, .jsonl or .parquet)."); return; }
+    if (out.length) { listMessages("uploaderror", "Fix these before uploading:", out); return; }
     fail("");
-    const files = Array.from($("files").files || []);
-    if (!files.length) { fail("Choose at least one organizer file (.csv, .json, .jsonl or .parquet)."); return; }
-    if (files.length > MAX_COUNT) { fail(`Too many files: ${files.length} chosen, the maximum is ${MAX_COUNT}.`); return; }
-    let total = 0;
-    for (const f of files) {
-      if (!EXT.test(f.name)) {
-        fail(`Unsupported file type: "${f.name}". Accepted formats: .csv, .json, .jsonl, .parquet.`);
-        return;
-      }
-      if (f.size > MAX_FILE) {
-        fail(`"${f.name}" is ${f.size} bytes; the per-file limit is 10 MB (${MAX_FILE} bytes).`);
-        return;
-      }
-      total += f.size;
-    }
-    if (total > MAX_TOTAL) { fail(`Files total ${total} bytes; the limit is 50 MB (${MAX_TOTAL} bytes).`); return; }
     const form = new FormData();
-    for (const f of files) form.append("files", f, f.name);
-    $("startrun").disabled = true;
+    for (const f of chosen) form.append("files", f, f.name);
+    running = true; $("startrun").disabled = true;
     try {
       const started = await getJson("/v1/runs", {method: "POST", body: form});
-      say("runfinished", "");
-      say("runerror", "");
-      $("runpanel").hidden = false;
+      current = started.run_id; misses = 0;
+      clearRun();
+      show("runpanel", true);
       $("runid").textContent = started.run_id;
-      $("runstate").textContent = started.state;
-      $("runprogress").textContent = "";
-      $("runwarnings").textContent = "";
-      $("resultmap").hidden = true;
-      if ($("resultmap").src) $("resultmap").removeAttribute("src");
-      table($("resultmodel"), []);
-      table($("resulttoprisk"), []);
-      table($("resultplan"), []);
+      renderStatus(started);
+      startedAt = Date.now();
+      clearInterval(ticker);
+      ticker = setInterval(() => { if (running) $("runelapsed").textContent = `Elapsed ${Math.round((Date.now() - startedAt) / 1000)} s`; }, 1000);
       poll(started.run_id);
     } catch (error) {
-      fail(error.message || "Upload failed.");
-    } finally {
-      $("startrun").disabled = false;
+      running = false;
+      renderChosen();
+      fail("The server refused the upload: " + (error.message || "unknown error"));
     }
   };
+  renderChosen();
 }
 if (D) initMap(); else initUpload();
 </script>

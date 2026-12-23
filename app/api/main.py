@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Literal
 
 import pandas as pd
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, Field
 
@@ -24,6 +24,7 @@ SCHEMA_VERSION = "1.0"
 FILES = ("forecasts.csv", "crew_plan.csv", "run_info.json")
 TOP_RISK = "top_risk.csv"
 MAP_TEMPLATE = Path(__file__).resolve().parents[1] / "ui" / "map.html"
+NO_STORE = {"Cache-Control": "no-store"}  # a browser must never show an old page or status as current
 
 
 class Provenance(BaseModel):
@@ -198,25 +199,29 @@ def create_app(run_dir=None, runs_dir=None, runner=None, builder=None, max_concu
     @app.get("/", response_class=HTMLResponse)
     def upload_page():
         """The same offline map template; without embedded data it shows the upload/run form."""
-        return HTMLResponse(MAP_TEMPLATE.read_text(encoding="utf-8"))
+        return HTMLResponse(MAP_TEMPLATE.read_text(encoding="utf-8"), headers=NO_STORE)
 
     @app.post("/v1/runs", status_code=202)
-    async def start_run(request: Request):
+    async def start_run(request: Request, response: Response):
         body = await request.body()
         files = parse_upload(request.headers.get("content-type", ""), body)
+        response.headers.update(NO_STORE)
         return runs.start(files)
 
     @app.get("/v1/runs/{run_id}")
-    def run_status(run_id: str):
+    def run_status(run_id: str, response: Response):
+        """Polled once per second by the page at `/`: state, phase, progress, elapsed time, warnings, error tail."""
+        response.headers.update(NO_STORE)
         return runs.status(run_id)
 
     @app.get("/v1/runs/{run_id}/results")
-    def run_results(run_id: str):
+    def run_results(run_id: str, response: Response):
+        response.headers.update(NO_STORE)
         return runs.results(run_id)
 
     @app.get("/v1/runs/{run_id}/map")
     def run_map(run_id: str):
-        return FileResponse(runs.map_file(run_id), media_type="text/html")
+        return FileResponse(runs.map_file(run_id), media_type="text/html", headers=NO_STORE)
 
     return app
 
