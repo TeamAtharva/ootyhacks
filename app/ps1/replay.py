@@ -10,6 +10,7 @@ import argparse
 import json
 import sys
 from pathlib import Path
+from time import perf_counter
 
 import pandas as pd
 
@@ -71,6 +72,7 @@ def run(data_dir, out_dir, weights_dir=None):
 
     forecasts, plan, info, state, current = [], [], [], [], None
     for scenario, cutoff in read_requests(data_dir, tables):
+        started = perf_counter()
         snap = clean.build_snapshot(tables, scenario, cutoff)
         model, reason, pred = TRAINED, None, None
         if bundle is None:
@@ -94,6 +96,7 @@ def run(data_dir, out_dir, weights_dir=None):
                   "treated_cells": " ".join(d["treated_cells"])} for d in sent]
         info.append({"scenario_id": scenario, "cutoff_step": cutoff, "model": model,
                      "fallback_reason": reason, "units_sent": len(sent),
+                     "elapsed_seconds": perf_counter() - started,
                      "warnings": load_warnings + tables["warnings"] + dropped(snap["report"])})
         print(f"{scenario} step {cutoff}: {model}, {len(sent)} units sent"
               + (f" (FALLBACK: {reason})" if reason else ""), flush=True)

@@ -182,3 +182,18 @@ def test_demo_names_the_model_and_flags_the_fallback(tmp_path):
 def test_old_predict_needs_an_explicit_mode():
     done = subprocess.run([sys.executable, str(APP / "predict.py")], capture_output=True, text=True)
     assert done.returncode == 2 and "--mode" in done.stderr
+
+
+def test_strict_demo_propagates_fallback_and_does_not_build_map(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    commands = []
+
+    def run(command, **kwargs):
+        commands.append(command)
+        return SimpleNamespace(returncode=2)
+
+    monkeypatch.setattr(run_demo.subprocess, "run", run)
+    assert run_demo.main(["--data", str(tmp_path), "--out", str(tmp_path), "--require-trained"]) == 2
+    assert len(commands) == 1
+    assert commands[0][-1] == "--require-trained"

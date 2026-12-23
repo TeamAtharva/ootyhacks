@@ -6,13 +6,13 @@ This private repository combines the runnable submission code with the team's re
 
 ## PS1 "The Blackout" (current focus)
 
-Put the organizer CSVs in `data/ps1/` (ignored by git), then run one command. It runs the replay, builds the map, prints which model ran, opens the map and starts the local API:
+Put the organizer CSVs in `data/ps1/` (ignored by git). Run this to verify the trained replay and build `out/map.html` without opening a browser or starting the API:
 
 ```powershell
-python run_demo.py --data data/ps1
+python run_demo.py --data data/ps1 --require-trained --no-api --no-open
 ```
 
-If the replay fails, it opens the last good map, labelled as an earlier run, and exits with code 1. The same steps one at a time:
+Strict mode returns exit code 2 if any checkpoint falls back. The replay still writes diagnostics to `out/run_info.json`. For the interactive demo, run `python run_demo.py --data data/ps1`. It opens the map and starts the local read-only API. On replay failure in interactive mode, it can show a clearly labeled earlier map. You can also run the stages separately:
 
 ```powershell
 python app/ps1/replay.py --data data/ps1 --out out

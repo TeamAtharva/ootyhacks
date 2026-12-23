@@ -3,7 +3,8 @@
     python run_demo.py --data data/ps1
 
 Needs no internet and no GPU. If the replay fails, the map from the last good run opens instead,
-clearly labelled as an earlier run, and the exit code is 1.
+clearly labelled as an earlier run, and the exit code is 1. With --require-trained,
+the demo propagates replay failures without showing an earlier map.
 """
 import argparse
 import json
@@ -19,11 +20,16 @@ TITLE = "<h1>The Blackout: fire map</h1>"
 EARLIER = "EARLIER RUN: the latest replay failed, this map is not from the current input"
 
 
-def replay_and_map(data, out):
-    """Run the replay and build the map. True only if both worked."""
-    steps = ([ROOT / "app/ps1/replay.py", "--data", data, "--out", out],
-             [ROOT / "app/ui/build_map.py", "--run", out, "--html", out / "map.html", "--data", data])
-    return all(subprocess.run([sys.executable, *map(str, s)], cwd=ROOT).returncode == 0 for s in steps)
+def replay_and_map(data, out, require_trained=False):
+    """Run the replay, then build the map only after a successful replay."""
+    replay = [ROOT / "app/ps1/replay.py", "--data", data, "--out", out]
+    if require_trained:
+        replay.append("--require-trained")
+    status = subprocess.run([sys.executable, *map(str, replay)], cwd=ROOT).returncode
+    if status:
+        return status
+    build_map = [ROOT / "app/ui/build_map.py", "--run", out, "--html", out / "map.html", "--data", data]
+    return subprocess.run([sys.executable, *map(str, build_map)], cwd=ROOT).returncode
 
 
 def models_used(out):
@@ -47,17 +53,22 @@ def earlier_map(out):
     return old
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data", required=True, help="folder with the organizer CSVs")
     ap.add_argument("--out", default="out", help="folder for the results (default: out)")
     ap.add_argument("--port", type=int, default=8000, help="port of the local API")
     ap.add_argument("--no-open", action="store_true", help="do not open the map in a browser")
     ap.add_argument("--no-api", action="store_true", help="stop after the map, do not start the API")
-    a = ap.parse_args()
+    ap.add_argument("--require-trained", action="store_true", help="fail if any checkpoint uses fallback")
+    a = ap.parse_args(argv)
     data, out = Path(a.data).resolve(), Path(a.out).resolve()
 
-    ok = replay_and_map(data, out)
+    status = replay_and_map(data, out, a.require_trained)
+    if status and a.require_trained:
+        print("Strict demo verification failed. See replay output and run_info.json for details.", flush=True)
+        return status
+    ok = status == 0
     page = out / "map.html" if ok else earlier_map(out)
     print(models_used(out) if ok else "REPLAY FAILED, see the error above.", flush=True)
     if page is None:
