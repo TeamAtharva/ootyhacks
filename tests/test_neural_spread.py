@@ -190,6 +190,84 @@ def test_bootstrap_resamples_whole_runs_and_masks_only_undefined_scores():
     assert interval(w, np.array([0., 0., 1., 1.])) == [0., 1.]
 
 
+def test_improvement_protocol_was_declared_before_fitting():
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[1] / "docs/ps1_blackout/neural_spread/IMPROVEMENT.md"
+    text = path.read_text(encoding="utf-8")
+    assert "Declared **before fitting**" in text
+    assert "## Hypothesis" in text
+    assert "+0.020" in text
+    assert "Never tune on test" in text
+    assert "synthetic-only" in text.lower()
+
+
+def test_improvement_selects_best_validation_milestone_and_earlier_tie():
+    from app.ps1.neural_spread.improve import select_milestone
+    def summary(ap3, ap6):
+        return {"mean_pr_auc": {"new_affected_3": ap3, "new_affected_6": ap6}}
+    summaries = {300: summary(.20, .30), 450: summary(.25, .35), 600: summary(.25, .35)}
+    assert select_milestone(summaries) == (450, .30)
+    assert select_milestone({600: summary(.2, .3), 300: summary(.2, .3)}) == (300, .25)
+
+
+def test_improvement_milestone_training_is_seeded_and_saves_requested_steps():
+    from app.ps1.neural_spread.improve import train_member_milestones
+    rng = torch.Generator().manual_seed(6)
+    x = torch.rand(2, 3, 64, 64, generator=rng)
+    y = torch.rand(2, 4, 64, 64, generator=rng).round()
+    mask = torch.ones(2, 64, 64)
+    factory = lambda c: ResNet18UNet(c, width=4)
+    first = train_member_milestones(x, y, mask, 11, 2, (1, 2), factory=factory)
+    second = train_member_milestones(x, y, mask, 11, 2, (1, 2), factory=factory)
+    assert set(first) == {1, 2}
+    assert all(torch.equal(first[step][k], second[step][k]) for step in first for k in first[step])
+    assert any(not torch.equal(first[1][k], first[2][k]) for k in first[1])
+
+
+def test_improvement_comparison_reports_paired_gain_wins_and_decision():
+    from app.ps1.neural_spread.evaluate import bootstrap_weights
+    from app.ps1.neural_spread.improve import compare_runs
+
+    def fire(ap, brier=.01):
+        return {t: {"positives": 1, "pr_auc": ap, "brier": brier} for t in TARGETS}
+
+    def existing_comparator(ap, brier=.012):
+        return {"fires": {f"{s}:{n}": fire(ap, brier) for s in (0, 1) for n in ("A", "B")},
+                "mean_run_ece": {t: .02 for t in TARGETS}}
+
+    small = {k: v for k, v in existing_comparator(.25, .013).items()
+             if k != "mean_run_ece"}
+    for row in small["fires"].values():
+        for target in TARGETS[:2]:
+            row[target]["pr_auc"] = .45
+    existing = {"models": {
+        "m7": existing_comparator(.20),
+        "m7_platt": existing_comparator(.20),
+        "trained_blend": existing_comparator(.30, .011),
+        "small_unet_4head": small,
+    }}
+    runs = []
+    for seed, aps in ((0, (.40, .35)), (1, (.38, .33))):
+        runs.append({"seed": seed, "test_summary": {"fires": {
+            "A": fire(aps[0]), "B": fire(aps[1])}},
+            "reliability_ece": {t: .01 for t in TARGETS}})
+    weights = bootstrap_weights([[f"0:{n}" for n in ("A", "B")],
+                                 [f"1:{n}" for n in ("A", "B")]])
+    combined, comparison, decision = compare_runs(runs, existing, weights)
+    assert "m7_platt" not in combined and "m7" in combined
+    assert comparison["burning_now"]["best_comparator"] == "small_unet_4head"
+    assert comparison["burning_now"]["comparator_ece"] is None
+    item = comparison["new_affected_3"]
+    assert item["best_comparator"] == "trained_blend"
+    assert item["wins"] == 4 and item["eligible"] == 4
+    assert item["wins_by_run"] == {"0": 2, "1": 2}
+    assert item["strict_majority_each_run"] is True
+    assert item["mean_gain"] > .02
+    assert item["gain_ci95"][0] > 0
+    assert item["leave_one_fire_out_margin_range"] is not None
+    assert decision["passed"] is True and decision["review_only"] is True
+
+
 def test_followup_keeps_pairs_and_requires_consistent_wins_and_reliability():
     import copy
     import json

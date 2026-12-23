@@ -37,6 +37,25 @@ Under both damage levels raw M7 ranked spread above the blend but had higher pro
 
 The full CUDA run took **11,603.902 seconds** on an NVIDIA GeForce RTX 5060 Laptop GPU. The following sections preserve the two older studies on different splits. Their scores are historical and do not enter this decision.
 
+## Final bounded improvement attempt · synthetic only
+
+**Failed; M7 stays `skip` and experimental, replay unchanged.** The predeclared
+[validation-selected checkpoint attempt](IMPROVEMENT.md) ran on
+`NVIDIA GeForce RTX 4060 Laptop GPU` (CUDA, torch 2.11.0+cu130, 1,010.792 s)
+without reading CAL01 or tuning on test fires. It selected milestones 300 / 300
+/ 450 on validation fires per run.
+
+| Standard synthetic test fires | Improved M7 PR-AUC | Best comparator (trained_blend) | Gain [95% paired CI] | Wins by run | Brier new / comp | ECE new / comp |
+|---|---:|---:|---|---|---:|---:|
+| 30 min | 0.112153 | 0.104449 | +0.007704 [−0.002250, +0.016082] | 5/7, 6/8, 8/10 (19/25) | 0.007873 / 0.007953 | 0.005154 / 0.002188 |
+| 60 min | 0.199201 | 0.200047 | −0.000846 [−0.015856, +0.012870] | 3/7, 3/8, 6/10 (12/25) | 0.015064 / 0.015440 | 0.007006 / 0.005564 |
+
+The 30-minute gain did not reach +0.020; the 60-minute gain was negative. Full
+per-run choices, intervals, leave-one-fire-out margins and reliability are in
+[`neural_spread_improvement.json`](../outputs/neural_spread_improvement.json).
+All numbers are synthetic-only simulator evidence, never real-fire or PS1/CAL01
+evidence.
+
 ## Historical expanded evaluation · #25
 
 **Keep M7 experimental.** On standard packets, raw M7 ranked spread better than the size control and the refitted blend at both horizons. This time no single positive fire explains the mean advantage. The blend still ranked active burning better (0.371450 versus 0.356437). Under heavy damage, M7's spread Brier was worse than simply predicting no new spread. No registry entry is proposed.
