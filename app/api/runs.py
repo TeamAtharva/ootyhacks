@@ -24,6 +24,8 @@ from time import time
 import pandas as pd
 from fastapi import HTTPException
 
+from app.ps1.safe_parquet import read_parquet
+
 ROOT = Path(__file__).resolve().parents[2]
 REPLAY = ROOT / "app" / "ps1" / "replay.py"
 BUILD_MAP = ROOT / "app" / "ui" / "build_map.py"
@@ -156,7 +158,7 @@ def count_checkpoints(input_dir: Path):
             if suffix == ".csv":
                 t = pd.read_csv(path, usecols=["scenario_id", "cutoff_step"], dtype={"scenario_id": str})
             elif suffix == ".parquet":
-                t = pd.read_parquet(path, columns=["scenario_id", "cutoff_step"])
+                t = read_parquet(path, columns=["scenario_id", "cutoff_step"])
             elif suffix == ".jsonl":
                 t = pd.read_json(path, lines=True)[["scenario_id", "cutoff_step"]]
             else:

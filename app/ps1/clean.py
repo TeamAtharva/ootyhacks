@@ -4,6 +4,7 @@ import numpy as np
 import pandas as pd
 
 import adapt
+from safe_parquet import read_parquet
 
 DATA = Path(__file__).resolve().parents[2] / "data" / "ps1"
 
@@ -61,7 +62,7 @@ def _read(root, name):
             if p.suffix == ".jsonl":
                 return pd.read_json(p, lines=True)
             if p.suffix == ".parquet":
-                return pd.read_parquet(p)
+                return read_parquet(p)
             if p.suffix == ".json":
                 return pd.read_json(p)
             with open(p, encoding="utf-8-sig") as f:
