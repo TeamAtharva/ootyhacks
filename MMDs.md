@@ -104,4 +104,4 @@ flowchart LR
 - **`docs/ps1_blackout/` = experiments/backups**, `app/ps1/` = runnable entry points
 - **`human-facing/` = internal**, `docs/` = submission-facing
 - **Negative results are features**: spread loses to buffer, CVaR loses to greedy, transfer uses target region's fire-history features
-- **Everything with `TODO: confirm` is unverified** (metric, format, licences, crew rules, deadline)
+- **Everything with `TODO: confirm` is unverified** (metric, format, licences, crew rules, deadline hour and time zone)

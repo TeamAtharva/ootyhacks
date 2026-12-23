@@ -1,41 +1,40 @@
 # Dependencies
 
-Python 3.12.10. Versions were resolved together by a pip dry run on 19 Dec (Windows). Installed and import-tested on one laptop, in a virtual environment outside OneDrive.
+Python 3.12. The pinned versions live in [`requirements.txt`](../../../requirements.txt), the single source of truth. Install with `pip install -r requirements.txt`; do not install packages one by one from this page.
+
+**Why these exact versions:** the shipped weights in `app/ps1/weights/` were saved with scikit-learn 1.9.1, numpy 2.5.3 and pandas 3.0.6 (recorded in `app/ps1/weights/MANIFEST.json`). With scikit-learn 1.10.0 the weights fail to load and replay silently falls back to the physics model at every checkpoint. Do not upgrade these three without retraining.
 
 | Library | Version | Why |
 |---|---|---|
-| numpy | 2.5.5 | Grids and the spread simulator |
-| pandas | 3.1.2 | Tabular data |
+| numpy | 2.5.3 | Grids and the spread simulator (matches the weights) |
+| pandas | 3.0.6 | Tabular data (matches the weights) |
 | scipy | 1.18.1 | Spatial and numeric helpers |
-| scikit-learn | 1.10.0 | Splits, metrics, calibration |
-| lightgbm | 4.7.0 | Risk model |
-| shap | 0.54.1 | Explanations |
-| ortools | 9.15.6755 | Crew routing |
-| xarray | TODO: confirm version | Unified per-patch grid Dataset (not installed yet) |
-| pyproj | TODO: confirm version | UTM zone per patch (not installed yet; also a rasterio dependency) |
+| scikit-learn | 1.9.1 | Model blend and calibration (must match the weights) |
+| lightgbm | 4.7.0 | Tabular risk and spread model |
+| joblib | 1.6.0 | Load the saved tabular weights |
+| torch | 2.11.0 | CNN part of the PS1 forecast (CPU is enough) |
+| ortools | 9.15.6755 | Mission 01 crew routing (`app/crew/`) |
 | rasterio | 1.5.2 | Elevation and land-cover rasters |
-| fastapi | 0.168.3 | One endpoint per stage |
-| uvicorn | 0.58.0 | API server |
-| pydantic | 2.14.4 | Request and response shapes |
+| pyarrow | 26.0.1 | Parquet tables |
+| osmium | 4.4.0 | Read OpenStreetMap extracts |
+| pillow | 12.1.1 | Images |
+| fastapi | 0.142.2 | One endpoint per stage |
+| uvicorn | 0.54.0 | API server |
 | python-dotenv | 1.2.4 | Load `.env` |
 | httpx | 0.29.0 | Data downloads |
-| openai | 3.74.1 | Client for OpenRouter's OpenAI-compatible API |
-| streamlit | 1.68.0 | Demo UI |
-| pydeck | 0.9.4 | Map layers |
-| matplotlib | 3.11.2 | Figures for research notes |
 | pytest | 9.2.0 | Tests |
-| osmium | 4.4.0 | Read OpenStreetMap extracts |
-| pyarrow | 26.0.1 | Parquet tables |
+
+Earlier planning (19 Dec) also listed shap, xarray, pyproj, pydantic, openai, streamlit, pydeck and matplotlib. They are not in `requirements.txt`; install them separately only for the code that needs them.
 
 ## Install
 
 ```bash
 python -m venv .venv
 .venv\Scripts\activate
-pip install numpy==2.5.5 pandas==3.1.2 scipy==1.18.1 scikit-learn==1.10.0 lightgbm==4.7.0 shap==0.54.1 ortools==9.15.6755 rasterio==1.5.2 fastapi==0.168.3 "uvicorn[standard]==0.58.0" pydantic==2.14.4 python-dotenv==1.2.4 httpx==0.29.0 openai==3.74.1 streamlit==1.68.0 pydeck==0.9.4 matplotlib==3.11.2 pytest==9.2.0 osmium==4.4.0 pyarrow==26.0.1
+pip install -r requirements.txt
 ```
 
-In Git Bash, activate with `source .venv/Scripts/activate`.
+In Git Bash, activate with `source .venv/Scripts/activate`. Check the result with `python -c "import sklearn; print(sklearn.__version__)"`, which must print `1.9.1`.
 
 ## APIs and keys
 | Service | Key | Where to get it |

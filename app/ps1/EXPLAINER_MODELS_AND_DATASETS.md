@@ -11,7 +11,7 @@ User instruction (m01065): "what can we infere from this? ... GIVE ME PROS AND C
 3. **Cleaning and the no-future-data rule matter.** Raw thermal evidence injected everywhere made results far worse (0.90 down to 0.35). Evidence only helps when it is trusted near the simulated fire.
 4. **The system degrades gently.** With 30% of packets lost, 15% duplicated and 10% garbage, it loses 0.02 to 0.05 PR. The naive method falls more.
 5. **Our proof is thin.** One scenario, parameters tuned on it, blind truth unknown. We can say "works well on the calibration fire", not "best".
-6. **Crew planning works on top of the forecast.** Cells the planner sends units to burn 53% of the time, versus 14% at random.
+6. **Crew planning works on top of the forecast.** On CAL01 with the physics forecast, the Adaptive planner reaches 125 of 1,693 cells before they burn, versus 44.4 at random. On synthetic fires the simpler Greedy policy does better.
 
 ## 2. Why one dataset has several different models
 They are **competing research papers**, not parts of one machine.
@@ -43,7 +43,7 @@ Facts from the Excel (checked 21 Dec 2026):
 | "Design your own operational logic" | Our simulate-and-assimilate logic is fine. |
 | "Core simulation must be offline" | No API calls in the core. Our pipeline is offline. |
 | Judged on: data processing and accuracy, simulation reliability, resource optimisation, adaptability, robustness, bonus mission, technical innovation | We cover accuracy, simulation, resources (crew) and robustness. Adaptability is the gap. |
-| Deadline 24 December | Earlier notes say 22 December for Fireline. TODO: confirm which applies. |
+| Deadline 24 December | Confirmed by the organizers. Hour and time zone TODO: confirm. |
 
 ## 6. Recommendation: multiple datasets yes, 9 models no
 Do "multiple datasets" through a **data adapter**, with one model per job:

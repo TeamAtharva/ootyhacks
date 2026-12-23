@@ -16,7 +16,7 @@ This repository combines **two distinct tracks**. Do not mix their numbers.
 | **PS1 "The Blackout"** | 64×64 grid (max), 100 m cells, 10-min steps, cutoff-safe packet ingestion, state reconstruction, 30/60-min forecasts, crew planning, offline replay/API/map | `app/ps1/`, `app/api/`, `app/ui/`, `docs/ps1_blackout/` | **Implemented & evaluated on CAL01 only** (one fire, LOCO, correlated folds; blind truth unavailable). Supported command: `python app/ps1/replay.py --data data/ps1 --out out`. |
 
 **Current PS1 state at a glance (22 Dec 2026):**
-- The supported offline path uses saved weights in `app/ps1/weights/` (Blend + 30% CNN) with physics fallback, input adaptation, output constraints, stateful crew planning, read-only API and offline map.
+- The supported offline path uses saved weights in `app/ps1/weights/` (Blend + 30% CNN) with physics fallback, input adaptation, output constraints, stateful crew planning, local API with an upload page, and offline map.
 - Fresh-clone offline run: a fresh clone ran `run_demo.py` on 23 Dec with no GPU and outside connections blocked for the program, on the same computer: all 15 checkpoints `trained_blend`, API answering after 51 s, map drawn with no internet. A clean install on another computer is not tested. Sai reports a strict CPU run on the presentation laptop with Wi-Fi off on 23 Dec: all 15 checkpoints `trained_blend`, map opened locally; in a clean install of `requirements.txt` on Windows on 23 Dec, plain `python -m pytest` gave **129 passed** (GitHub Actions skips one of these, which needs organizer data). Earlier partial-audit counts remain history.
 - Crew policies were re-scored on CAL01 (`docs/ps1_blackout/outputs/crew_policies.json`): physics-only Adaptive reaches 125 of 1,693 newly affected cells (~7%); saved-model (in-sample, weights trained/tuned on CAL01) Adaptive reaches 219 (~13%). A new uncertainty-aware CVaR policy (200 sampled Bernoulli futures) reached 120.8 and 210.6 respectively and **did not beat Adaptive** (negative result kept). Outputs now report treated cells, units used, straight-line travel distance and reach; CAL01 burned cells/area/containment are explicitly unavailable (only five checkpoint snapshots, no counterfactual model). Held-out synthetic fires SYN006-009 (`outputs/crew_policies_synthetic.json`, synthetic only, 1,273 truth cells) show Greedy ahead (52 physics / 56 saved model), Adaptive 30/16, CVaR 27.9/16.1, Random 22.6/34.3, Nearest 40/32; controlled-fire synthetic runs feed crew treatment times into `synthetic.simulate_fire` (Option A: treated cells cannot ignite after treatment) to report burned cells/area, saved cells, containment time, units used, reach and travel distance (one-pass best case, synthetic only): baseline No Action 2,468 cells/2,468 ha, CVaR burns 1,937.9 physics / 1,940.7 saved vs Adaptive 1,950/1,989, Adaptive+Stage 1,824/1,834; 3 of 4 fires still burning at 720-min horizon so aggregate containment time is null (only SYN006 contained at 10 min); no second real fire yet.
 - `app/ps1/mm/` router is an experiment, **not used by `replay.py`**. Its M2 plugin looks up stored rows in `app/ps1/blind_predictions_v3.csv`, and M5 writes `fraction`, so image readings pass cleaning; `replay.py` takes no image files and no image input is scored.
@@ -45,7 +45,7 @@ ootyhacks/                          # git repo root
 │   ├── ps1/            → supported replay + saved model + earlier pipeline + mm/ router
 │   │   ├── weights/    → tabular.joblib (38.1 MB), cnn.pt (9.9 MB)
 │   │   └── mm/         → experimental detector/router/M5 image reader (not used by replay)
-│   ├── api/            → read-only FastAPI over replay output
+│   ├── api/            → FastAPI over replay output, plus upload-and-run page
 │   └── ui/             → offline HTML map generator
 ├── docs/                           # SUBMISSION-FACING DOCS
 │   ├── README.md, ARCHITECTURE_HISTORY.md
@@ -93,7 +93,7 @@ ootyhacks/                          # git repo root
 | [#19](https://github.com/TeamAtharva/ootyhacks/issues/19) | Multi-biome data foundation | `app/data/dataset.py` (planned name in issue was `app/data/unified.py`) | **Partially implemented**: patch-aware six-patch builder; tests in `tests/test_dataset.py` (need `rasterio`) |
 | [#20](https://github.com/TeamAtharva/ootyhacks/issues/20) | Cross-biome transfer evaluation | `app/risk/evaluate.py`, `app/risk/transfer.py`, `app/risk/tables.py` (planned name was `app/risk/biome_eval.py`) | **Implemented & evaluated** on six patches; mixed results; see `FINDINGS.md` |
 | [#21](https://github.com/TeamAtharva/ootyhacks/issues/21) | Calibrated trust & uncertainty | `app/risk/trust.py`, `tests/test_risk_trust.py`, `human-facing/research/results/trust_report.json` (all patches), `trust_nilgiris.json` (single patch) | **Implemented; measured on 5 of 6 patches, real-data partial**: validation-only prior-shift + Platt calibration, reliability/ECE/Brier vs no-skill, split-conformal sets/intervals at 0.90/0.95, feature-distance OOD and low-support/`untrusted` flags, trusted/untrusted coverage for both calibrators; **16 synthetic tests pass**. FIRMS 2012-2025 files downloaded (2011 HTTP 404) and six-patch tables built under git-ignored `data/`. Real `trust_report.json`: nilgiris, kutai, simlipal, blue_mountains, kumaon measured; wood_buffalo `insufficient_data` (no validation calibration-fit positives). Coverage missed targets on nilgiris/kutai/blue_mountains/kumaon (simlipal met), fire-class inclusion 0.0 at all targets, blue_mountains 100% low-support/untrusted. Per-patch measurements, not cross-biome validation |
-| [#22](https://github.com/TeamAtharva/ootyhacks/issues/22) | Typed offline stage APIs | `app/api/main.py` | **Implemented & tested** (FastAPI; read-only; 4 endpoints + `/v1/stages` + `/v1/checkpoints`) |
+| [#22](https://github.com/TeamAtharva/ootyhacks/issues/22) | Typed offline stage APIs | `app/api/main.py` | **Implemented & tested** (FastAPI; upload-and-run page; 4 result endpoints + `/v1/stages` + `/v1/checkpoints`) |
 | [#23](https://github.com/TeamAtharva/ootyhacks/issues/23) | Grounded explanation evaluation | `eval/grounded/` planned | **Not built** |
 | [#18](https://github.com/TeamAtharva/ootyhacks/issues/18) | Satellite/CV evidence fusion | `app/ps1/mm/m5_image.py` (partial) | Partial: M5 writes `fraction`, so image readings pass cleaning; `replay.py` takes no image files and no image input is scored; no satellite data used |
 | [#17](https://github.com/TeamAtharva/ootyhacks/issues/17) | Transparent 2D map UI | `app/ui/{build_map.py,map.html}` | **Implemented & tested**: one offline HTML page from a replay run |
@@ -228,7 +228,7 @@ Copy-Item .env.example .env
 # PS1 Blackout (requires organizer CSVs in data/ps1/)
 python app/ps1/replay.py --data data/ps1 --out out                        # supported: forecasts + crew plan + run info
 python app/ui/build_map.py --run out --html out/map.html --data data/ps1  # offline HTML map
-python -m uvicorn app.api.main:app                                        # read-only API over out/
+python -m uvicorn app.api.main:app                                        # API over out/ and upload page
 python app/ps1/train.py --data data/ps1                                   # retrain saved weights (~13 min with GPU)
 python app/ps1/train.py --data data/ps1 --check                           # CAL01 LOCO saved-model scores
 python app/ps1/forecast_eval.py --data data/ps1 --train 6 --test 4 --out scores.json  # synthetic fires
@@ -262,7 +262,7 @@ python -m app.risk.trust                 # all six patches -> human-facing/resea
 python -m app.risk.trust nilgiris        # single patch -> human-facing/research/results/trust_nilgiris.json
 ```
 
-**Tests:** `python -m pytest` (fixtures need no organizer data). Result: in a clean install of `requirements.txt` on Windows on 23 Dec, plain `python -m pytest` gave **129 passed** (GitHub Actions skips one of these, which needs organizer data); `tests/test_ps1_tactical.py` has **17 passed**. See each component's `ARCHITECTURE.md`.
+**Tests:** `python -m pytest` (fixtures need no organizer data). Result: in a clean install of `requirements.txt` on Windows on 23 Dec, plain `python -m pytest` gave **129 passed** (GitHub Actions skips one of these, which needs organizer data); `tests/test_ps1_tactical.py` has **17 passed**. Later on 23 Dec, on the development computer with organizer data present, `python -m pytest tests -q` gave **194 passed, 2 skipped**. See each component's `ARCHITECTURE.md`.
 
 ---
 
