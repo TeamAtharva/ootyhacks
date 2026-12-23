@@ -9,7 +9,7 @@ The older `WHAT_ALL_YOU_NEED_TO_IMPROVE.md` is a snapshot from before the fixes;
 | Check | Result |
 |---|---|
 | `python -m pytest tests -q --ignore=tests/test_crew.py` | 95 passed in 130 s |
-| `python -m pytest` with no path | At audit time it failed while collecting tests. Fixed on 23 Dec (#15): 128 passed in a clean install (see gap G1) |
+| `python -m pytest` with no path | At audit time it failed while collecting tests. Fixed on 23 Dec (#15): 129 passed in a clean install (see gap G1) |
 | `python app/ps1/replay.py --data data/ps1 --out out` | 80 s, 15 checkpoints, all `trained_blend`, no fallback |
 | `python -m mm.test_mm` from `app/ps1` | All OK |
 | M1 evaluation script | Ran on the GPU in under 100 s |

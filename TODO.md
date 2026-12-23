@@ -383,7 +383,7 @@ Steps are in dependency order. Commands run from the repository root unless a st
 
 - [ ] **Step 4.6: Rehearse the demo with the network off**
 
-**Status, 23 Dec (#15): partly done, on the development computer with connections blocked in software.** The normal run worked. So did a renamed scenario with moved checkpoints and no weather file (`trained_blend`, missing-file warning shown). With the weights folder renamed, all 15 checkpoints used the physics fallback, and both the console and the map said so. **Left:** the presentation laptop with the network physically off, three runs in a row, the backup video and the prepared answers.
+**Status, 23 Dec (#15): partly done, on the development computer with connections blocked in software.** The normal run worked. So did a renamed scenario with moved checkpoints and no weather file (`trained_blend`, missing-file warning shown). With the weights folder renamed, all 15 checkpoints used the physics fallback, and both the console and the map said so. Sai reports a strict CPU run on the presentation laptop with Wi-Fi off on 23 Dec: all 15 checkpoints `trained_blend`, map opened locally. **Left:** three runs in a row, the backup video and the prepared answers.
 
 **File(s):** `run_demo.py`, `docs/SUBMISSION_DOSSIER.md`
 **Mini-steps:**
