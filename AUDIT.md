@@ -9,7 +9,7 @@ The older `WHAT_ALL_YOU_NEED_TO_IMPROVE.md` is a snapshot from before the fixes;
 | Check | Result |
 |---|---|
 | `python -m pytest tests -q --ignore=tests/test_crew.py` | 95 passed in 130 s |
-| `python -m pytest` with no path | At audit time it failed while collecting tests. Fixed on 23 Dec (#15), but one neural test still hangs on this computer (see gap G1) |
+| `python -m pytest` with no path | At audit time it failed while collecting tests. Fixed on 23 Dec (#15): 125 passed in a clean install (see gap G1) |
 | `python app/ps1/replay.py --data data/ps1 --out out` | 80 s, 15 checkpoints, all `trained_blend`, no fallback |
 | `python -m mm.test_mm` from `app/ps1` | All OK |
 | M1 evaluation script | Ran on the GPU in under 100 s |
@@ -306,7 +306,7 @@ Adaptive is best on CAL01 but not here. With the saved model it is worse than Ra
 
 | # | Gap | Effect | In the plan? | Fix |
 |---|---|---|---|---|
-| G1 | **Partly closed (#15).** Collection is fixed by `pytest.ini`. `test_cpu_training_repeats_with_seed` still hangs on this Windows computer in CPU training with the `channels_last` memory layout. Before the fix: plain `python -m pytest` failed on an archived `mm/test_mm.py`: `ImportError: attempted relative import with no known parent package` | A judge's first test command fails | No | Step 1.1 |
+| G1 | **Closed (#15).** Collection is fixed by `pytest.ini`. `test_cpu_training_repeats_with_seed` hung on Windows in CPU training with the `channels_last` memory layout; `app/ps1/neural_spread/fit.py` now uses the default layout. Before the fix: plain `python -m pytest` failed on an archived `mm/test_mm.py`: `ImportError: attempted relative import with no known parent package` | A judge's first test command fails | No | Step 1.1 |
 | G2 | **Closed (#15).** Pins now match the weights. Before the fix: weights were saved with scikit-learn 1.9.1, numpy 2.5.3 and pandas 3.0.6. `requirements.txt` pinned 1.10.0, 2.5.5 and 3.1.2 | Every checkpoint fell back to physics after a clean install | No | Step 1.2 |
 | G3 | **Closed (#14, #15).** `train.load` warns on a version mismatch, and `MANIFEST.json` holds data hashes. `replay.py` prints the warning and copies it into `run_info.json` | None | No | Step 1.3, done |
 | G4 | `mm/plugins.py` M2 entry is a CSV lookup | Router cannot forecast a new fire | No | Step 3.1 |

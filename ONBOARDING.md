@@ -17,7 +17,7 @@ This repository combines **two distinct tracks**. Do not mix their numbers.
 
 **Current PS1 state at a glance (22 Dec 2026):**
 - The supported offline path uses saved weights in `app/ps1/weights/` (Blend + 30% CNN) with physics fallback, input adaptation, output constraints, stateful crew planning, read-only API and offline map.
-- Fresh-clone offline run is **reported by the team**; in a clean install of `requirements.txt` on Windows on 23 Dec, **124 passed** in 148 s with `tests/test_neural_spread.py::test_cpu_training_repeats_with_seed` deselected. That one test hangs on this computer, so plain `python -m pytest` does not finish here. Earlier partial-audit counts remain history.
+- Fresh-clone offline run is **reported by the team**; in a clean install of `requirements.txt` on Windows on 23 Dec, plain `python -m pytest` gave **125 passed** in 82 s. GitHub Actions gave 124 passed and 1 skipped (it needs organizer data). Earlier partial-audit counts remain history.
 - Crew policies were re-scored on CAL01 (`docs/ps1_blackout/outputs/crew_policies.json`): physics-only Adaptive reaches 125 of 1,693 newly affected cells (~7%); saved-model (in-sample, weights trained/tuned on CAL01) Adaptive reaches 219 (~13%). A new uncertainty-aware CVaR policy (200 sampled Bernoulli futures) reached 120.8 and 210.6 respectively and **did not beat Adaptive** (negative result kept). Outputs now report treated cells, units used, straight-line travel distance and reach; CAL01 burned cells/area/containment are explicitly unavailable (only five checkpoint snapshots, no counterfactual model). Held-out synthetic fires SYN006-009 (`outputs/crew_policies_synthetic.json`, synthetic only, 1,273 truth cells) show Greedy ahead (52 physics / 56 saved model), Adaptive 30/16, CVaR 27.9/16.1, Random 22.6/34.3, Nearest 40/32; controlled-fire synthetic runs feed crew treatment times into `synthetic.simulate_fire` (Option A: treated cells cannot ignite after treatment) to report burned cells/area, saved cells, containment time, units used, reach and travel distance (one-pass best case, synthetic only): baseline No Action 2,468 cells/2,468 ha, CVaR burns 1,937.9 physics / 1,940.7 saved vs Adaptive 1,950/1,989, Adaptive+Stage 1,824/1,834; 3 of 4 fires still burning at 720-min horizon so aggregate containment time is null (only SYN006 contained at 10 min); no second real fire yet.
 - `app/ps1/mm/` router is an experiment, **not used by `replay.py`**. Its M2 plugin looks up stored rows in `app/ps1/blind_predictions_v3.csv`, and M5 writes `fraction`, so image readings pass cleaning; `replay.py` takes no image files and no image input is scored.
 - `source_trust.py` and `wind.py` were measured on 23 Dec and are **left out** of the saved forecast model; see `docs/ps1_blackout/README.md`.
@@ -125,7 +125,7 @@ python app/ps1/replay.py --data <folder> --out <folder>
 ### 4.1 Where we are (22 December 2026)
 
 - Commits `126985a` to `c68f4e5` implemented the plan tasks: snapshot adapter/clean (`S1`/`S2`), saved weights (`P2`), snapshot prediction (`P3`), output constraints (`P4`), edge-wrap fix (`P5`), stateful crews (`S4`/`S5`), replay (`N2`/`N3`), and tests (`N4`). Router/detector and M5 reader came in `c96c46e`.
-- Test suite: in a clean install of `requirements.txt` on Windows on 23 Dec, **124 passed** in 148 s with `tests/test_neural_spread.py::test_cpu_training_repeats_with_seed` deselected. That one test hangs on this computer, so plain `python -m pytest` does not finish here. The team reports a fresh-copy offline run with a renamed scenario, moved cutoffs, no GPU and no internet; treat that as reported, not independently re-run here.
+- Test suite: in a clean install of `requirements.txt` on Windows on 23 Dec, plain `python -m pytest` gave **125 passed** in 82 s. GitHub Actions gave 124 passed and 1 skipped (it needs organizer data). The team reports a fresh-copy offline run with a renamed scenario, moved cutoffs, no GPU and no internet; treat that as reported, not independently re-run here.
 - Current per-issue state and missing items are in [ISSUE_STATUS.md](ISSUE_STATUS.md). Remaining work is listed in 4.9.
 - Every real-fire score comes from one fire (CAL01) that was also used for tuning. Treat scores as optimistic.
 
@@ -262,7 +262,7 @@ python -m app.risk.trust                 # all six patches -> human-facing/resea
 python -m app.risk.trust nilgiris        # single patch -> human-facing/research/results/trust_nilgiris.json
 ```
 
-**Tests:** `python -m pytest` (fixtures need no organizer data). Result: in a clean install of `requirements.txt` on Windows on 23 Dec, **124 passed** in 148 s with `tests/test_neural_spread.py::test_cpu_training_repeats_with_seed` deselected. That one test hangs on this computer, so plain `python -m pytest` does not finish here; `tests/test_ps1_tactical.py` has **17 passed**. See each component's `ARCHITECTURE.md`.
+**Tests:** `python -m pytest` (fixtures need no organizer data). Result: in a clean install of `requirements.txt` on Windows on 23 Dec, plain `python -m pytest` gave **125 passed** in 82 s. GitHub Actions gave 124 passed and 1 skipped (it needs organizer data); `tests/test_ps1_tactical.py` has **17 passed**. See each component's `ARCHITECTURE.md`.
 
 ---
 

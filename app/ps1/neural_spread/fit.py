@@ -14,7 +14,7 @@ def train_member(factory, x, y, burnable, seed, steps):
     # Independent crop RNG so architecture-specific initialization cannot change sampling.
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
-    net = factory(x.shape[1]).to(x.device, memory_format=torch.channels_last)
+    net = factory(x.shape[1]).to(x.device)
     opt = torch.optim.AdamW(net.parameters(), lr=LR)
     tiles = torch.cat((x, y, burnable[:, None]), dim=1)
     offsets = torch.arange(CROP, device=x.device)
@@ -28,7 +28,7 @@ def train_member(factory, x, y, burnable, seed, steps):
             batch = batch.flip(3)
         batch = torch.rot90(batch, int(rng.integers(4)), (2, 3))
         image, label, mask = batch.split((x.shape[1], y.shape[1], 1), dim=1)
-        logits = net(image.contiguous(memory_format=torch.channels_last))
+        logits = net(image.contiguous())
         loss = F.binary_cross_entropy_with_logits(logits, label, reduction="none")
         loss = (loss * mask).sum() / (mask.sum().clamp_min(1) * y.shape[1])
         opt.zero_grad(set_to_none=True)

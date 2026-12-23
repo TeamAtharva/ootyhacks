@@ -10,9 +10,9 @@ Steps are in dependency order. Commands run from the repository root unless a st
 
 ## Phase 1: Fixes & Missing Glue
 
-- [ ] **Step 1.1: Make plain `python -m pytest` work (G1)**
+- [x] **Step 1.1: Make plain `python -m pytest` work (G1)**
 
-**Status, 23 Dec (#15): partly done.** Option A. Collection works and `test_crew.py` skips without `ortools`. In a clean install, 124 tests passed with one deselected. **Left:** `tests/test_neural_spread.py::test_cpu_training_repeats_with_seed` hangs on this Windows computer. Switching the `channels_last` memory layout in `app/ps1/neural_spread/fit.py` to the default stopped the hang in a trial copy.
+**Status, 23 Dec (#15): done.** Option A. Collection works and `test_crew.py` skips without `ortools`. One neural test hung on Windows; `app/ps1/neural_spread/fit.py` now uses the default memory layout instead of `channels_last`. In a clean install, plain `python -m pytest` gave 125 passed. The recorded M7 scores were measured before this layout change and were not re-run.
 
 **File(s):** `pytest.ini` (new), `tests/test_crew.py`
 **Mini-steps:**
@@ -340,9 +340,9 @@ Steps are in dependency order. Commands run from the repository root unless a st
 
 **Done Criteria:** `python run_demo.py --data data/ps1` goes from a clean checkout to an open map with the network off, and prints which model ran.
 
-- [ ] **Step 4.3: Run checks on every push and package the environment (G13)**
+- [x] **Step 4.3: Run checks on every push and package the environment (G13)**
 
-**Status, 23 Dec (#15): workflow added.** Option A, `.github/workflows/tests.yml`. Tick this once it passes on `main`.
+**Status, 23 Dec (#15): done.** Option A, `.github/workflows/tests.yml`. It passed on `main` (run 51240421092: 124 passed, 1 skipped) with the pinned versions in its log. The optional container was not built.
 
 **File(s):** `.github/workflows/tests.yml` (new), `Dockerfile` (new, optional)
 **Mini-steps:**
