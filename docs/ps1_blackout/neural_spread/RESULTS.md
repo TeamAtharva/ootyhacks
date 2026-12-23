@@ -1,6 +1,43 @@
 # M7 synthetic spread comparison
 
-## Expanded evaluation · #25
+## Three-run decision · synthetic only
+
+**Keep M7 experimental and outside replay.** The refitted blend ranked spread higher than raw M7 at both horizons on the predeclared standard packets. M7 missed the required +0.020 PR-AUC gain and the strict majority of eligible fires in every run. The existing #14 registry record stays `skip` with no plugin. No registration change is proposed.
+
+[All models, intervals, win counts and damage levels](FOLLOWUP_SCORES.md) · [Predeclared rules](FOLLOWUP.md) · [Per-fire scores and reliability bins](../outputs/neural_spread_followup.json) · [Commands, validation and work log](CHAITYANYASOLVING.md) · [Implementation](ARCHITECTURE.md)
+
+| Synthetic standard packets | M7 (919,796) PR-AUC | Best comparator PR-AUC | M7 gain [paired 95% CI] | M7 wins by run | Wins overall |
+|---|---:|---:|---|---|---:|
+| 30 minutes | 0.094894 | 0.104449 | −0.009555 [−0.039179, +0.008754] | 1/7, 3/8, 8/10 | 12/25 |
+| 60 minutes | 0.178208 | 0.200047 | −0.021839 [−0.056052, +0.001833] | 1/7, 2/8, 4/10 | 7/25 |
+
+The blend tied its calibrated version at 30 minutes and led outright at 60. The width-44 U-Net (917,976 parameters) also ranked ahead of M7 at 0.101726 / 0.190060. For burning now, the blend led M7 0.355573 to 0.316082. For affected now, M7 led the blend 0.747535 to 0.741288, just below width 44 at 0.747734.
+
+**No single fire reverses the pooled result.** Dropping any one eligible fire leaves M7’s mean spread margin between −0.011037 and −0.007052 at 30 minutes and between −0.024700 and −0.019077 at 60. Run 2 alone favored M7 at both horizons. Both hierarchical intervals include zero. The evidence fails the promotion rule without establishing a universal ranking. Only three independent refits inform between-run uncertainty.
+
+Each run used ten whole training fires, four separate validation fires and ten test fires. Five test fires had no positive burning or new spread observations (`0:SYN047`, `0:SYN048`, `0:SYN052`, `1:SYN044`, `1:SYN053`). Their PR-AUCs for those targets are null. All 30 contributed affected PR-AUC and all Brier scores. Fire means weight eligible fires equally. Each simulator run shares the organizer map and assumptions. These scores provide **no real-fire evidence**. CAL01 was used for tuning elsewhere and its earlier one-fire check was neither repeated nor pooled.
+
+### Calibration and sensor damage
+
+| Synthetic standard packets | 30 min Brier | 60 min Brier | 30 min ECE | 60 min ECE |
+|---|---:|---:|---:|---:|
+| M7 (919,796) | 0.008064 | 0.015706 | 0.006492 | 0.012196 |
+| M7 + Platt (919,796) | 0.007981 | 0.015472 | 0.003098 | 0.005652 |
+| Refitted blend | 0.007953 | 0.015440 | 0.002188 | 0.005564 |
+| Blend + Platt | 0.007992 | 0.015556 | 0.002971 | 0.006671 |
+
+Validation-only Platt calibration passed the standard-packet rule for M7 on all four targets. The largest PR-AUC decrease was under 0.00004. Keep it as an experimental candidate only. Additional blend calibration worsened Brier and ECE on **every** target and is rejected. Even calibrated M7 had higher spread Brier than the raw blend.
+
+| Synthetic packets | M7 (919,796) spread PR-AUC, 30 / 60 min | Blend PR-AUC | M7 spread Brier | Blend Brier |
+|---|---|---|---|---|
+| Light | 0.082419 / 0.157549 | 0.078495 / 0.154236 | 0.008254 / 0.016420 | 0.008076 / 0.015850 |
+| Heavy | 0.043095 / 0.090614 | 0.041253 / 0.082542 | 0.008736 / 0.018461 | 0.008324 / 0.016883 |
+
+Under both damage levels raw M7 ranked spread above the blend but had higher probability error. Under heavy damage even zero-spread persistence had lower Brier (0.008490 / 0.017570). Applying the standard M7 calibrator to heavy damage increased affected-now Brier from 0.062083 to 0.072500 and reduced PR-AUC from 0.446267 to 0.432863. These stress tests cannot substitute for the primary comparison.
+
+The full CUDA run took **11,603.902 seconds** on an NVIDIA GeForce RTX 5060 Laptop GPU. The following sections preserve the two older studies on different splits. Their scores are historical and do not enter this decision.
+
+## Historical expanded evaluation · #25
 
 **Keep M7 experimental.** On standard packets, raw M7 ranked spread better than the size control and the refitted blend at both horizons. This time no single positive fire explains the mean advantage. The blend still ranked active burning better (0.371450 versus 0.356437). Under heavy damage, M7's spread Brier was worse than simply predicting no new spread. No registry entry is proposed.
 

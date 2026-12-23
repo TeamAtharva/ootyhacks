@@ -12,6 +12,7 @@ import pandas as pd
 import torch
 
 from .fit import BATCH, CROP, LR, ensemble
+from .metrics import METRICS, calibration_gate, compare
 from .model import ResNet18UNet, TARGETS, small_unet
 
 # Legacy PS1 modules import one another by bare name.
@@ -27,6 +28,10 @@ import train
 
 ROOT = Path(__file__).resolve().parents[3]
 OUTPUT = ROOT / "docs/ps1_blackout/outputs/neural_spread.json"
+FOLLOWUP = (range(30, 40), range(40, 44), range(44, 54))
+BOOTSTRAPS = 10000
+BOOT_SEED = 25
+MIN_GAIN = .02
 
 
 def output_path(out=None):
@@ -109,13 +114,17 @@ def summarize(pred, truth, held):
     return summary
 
 
-def run(data, device, seed, steps, members, *, expanded=False, cal01=False):
+def run(data, device, seed, steps, members, *, expanded=False, cal01=False, followup=False):
     started = time.perf_counter()
-    if expanded:
+    if followup:
+        expanded = True
+        train_ids, val_ids, test_ids = map(list, FOLLOWUP)
+    elif expanded:
         train_ids, val_ids, test_ids = list(range(10)), list(range(10, 14)), list(range(14, 22))
     else:
         train_ids, val_ids, test_ids = list(range(6)), [], list(range(6, 10))
-    seeds = list(range(seed, seed + members))
+    init = seed * max(members, models.FULL["cnn_seeds"], models.FULL["bag"]) if followup else seed
+    seeds = list(range(init, init + members))
     torch.set_num_threads(4)
     torch.backends.cudnn.benchmark = False
     torch.backends.cudnn.deterministic = True
@@ -125,6 +134,7 @@ def run(data, device, seed, steps, members, *, expanded=False, cal01=False):
     names, other, truth, rule = generate(tables, train_ids, val_ids + test_ids, seed)
     validation, held = other[:len(val_ids)], other[len(val_ids):]
     config = dict(train=names, validation=validation, test=held, seed=seed, seeds=seeds,
+                  blend_seed=init, fire_seeds={s: 1000 * seed + int(s[3:]) for s in names + other},
                   cutoffs=list(synthetic.CUTOFFS),
                   steps_per_seed=steps, batch=BATCH, crop=CROP, learning_rate=LR,
                   model_class="ResNet18UNet", width=16, comparator="models.make_unet (four heads)",
@@ -141,7 +151,7 @@ def run(data, device, seed, steps, members, *, expanded=False, cal01=False):
                   command="python -m app.ps1.neural_spread.evaluate " + " ".join(sys.argv[1:]),
                   models={})
     training = truth[truth.scenario_id.isin(names)]
-    bundle = train.fit(tables, training, names, seed)
+    bundle = train.fit(tables, training, names, init)
     if expanded:
         from .expanded import evaluate_expanded
         print("Full blend fitted. Building paired grids.", flush=True)
@@ -163,11 +173,125 @@ def run(data, device, seed, steps, members, *, expanded=False, cal01=False):
     return result
 
 
+def bootstrap_weights(groups):
+    """Counts for paired draws. Sample all fires before masking undefined AP."""
+    rng = np.random.default_rng(BOOT_SEED)
+    n_runs, n_fires = len(groups), len(groups[0])
+    runs = rng.integers(n_runs, size=(BOOTSTRAPS, n_runs, 1))
+    indices = runs * n_fires + rng.integers(n_fires, size=(BOOTSTRAPS, n_runs, n_fires))
+    return np.stack([np.bincount(draw.ravel(), minlength=n_runs * n_fires) for draw in indices])
+
+
+def interval(weights, values):
+    available = np.isfinite(values)
+    if not available.any():
+        return None
+    total = weights @ np.nan_to_num(values)
+    count = weights @ available
+    valid = count > 0
+    return np.quantile(total[valid] / count[valid], [.025, .975]).tolist()
+
+
+def pool(groups, weights):
+    """Keep the run ID in each fire key, including when names repeat across runs."""
+    combined = {}
+    for tag in groups[0][1]:
+        fires = {f"{seed}:{name}": rows[tag]["fires"][name]
+                 for seed, rows in groups for name in rows["m7"]["fires"]}
+        combined[tag] = {"fires": fires}
+        if "reliability" in groups[0][1][tag]:
+            combined[tag]["mean_run_ece"] = {
+                t: float(np.mean([rows[tag]["reliability"][t]["ece"] for _, rows in groups]))
+                for t in TARGETS}
+    compare(combined)
+    for tag, row in combined.items():
+        for metric in METRICS:
+            means = row["mean_" + metric] = {}
+            for target in TARGETS:
+                stats = row["across_fires"][target][metric]
+                means[target] = stats["mean"]
+                values = np.array([fire[target][metric] for fire in row["fires"].values()], float)
+                stats["ci95"] = interval(weights, values)
+                if tag != "m7":
+                    ref = np.array([fire[target][metric] for fire in combined["m7"]["fires"].values()], float)
+                    gain = ref - values if metric == "pr_auc" else values - ref
+                    stats["m7_margin"]["ci95"] = interval(weights, gain)
+    return combined
+
+
+def decisions(models_by_tag, runs):
+    calibration = {}
+    for tag in ("m7", "trained_blend"):
+        raw, fitted = models_by_tag[tag], models_by_tag[tag + "_platt"]
+        gate = calibration_gate(raw, fitted)
+        for t in TARGETS:
+            gate["per_target"][t] &= fitted["mean_run_ece"][t] < raw["mean_run_ece"][t]
+        gate["all_targets"] = all(gate["per_target"].values())
+        calibration[tag] = gate
+    spread = {}
+    for t in TARGETS[2:]:
+        ranking = {k: v["mean_pr_auc"][t] for k, v in models_by_tag.items()
+                   if k not in ("m7", "m7_platt") and v["mean_pr_auc"][t] is not None}
+        if not ranking:
+            spread[t] = dict(passed=False, reason="no positive fires")
+            continue
+        best = max(ranking, key=ranking.get)
+        stats = models_by_tag[best]["across_fires"][t]["pr_auc"]
+        by_run = [r["models"][best]["across_fires"][t]["pr_auc"] for r in runs]
+        consistent = all(s["m7_wins"] * 2 > s["n"] for s in by_run)
+        gain = stats["m7_margin"]["mean"]
+        spread[t] = dict(best=best, gain=gain, strict_majority_each_run=consistent,
+                         passed=gain >= MIN_GAIN and consistent)
+    return dict(calibration=calibration, spread=spread, minimum_gain=MIN_GAIN,
+                review_only=any(s["passed"] for s in spread.values()))
+
+
+def followup_report(runs):
+    seeds = [r["config"]["seed"] for r in runs]
+    tests = [r["config"]["test"] for r in runs]
+    fire_ids = [i for r in runs for i in r["config"]["fire_seeds"].values()]
+    if len(set(fire_ids)) != len(fire_ids) or len(set(seeds)) != len(runs):
+        raise ValueError("repeated fire or run seed")
+    if len({len(group) for group in tests}) != 1:
+        raise ValueError("expected equal test sizes")
+    weights = bootstrap_weights(tests)
+    standard = pool([(s, r["models"]) for s, r in zip(seeds, runs)], weights)
+    damage = {level: pool([(s, r["damage"][level]) for s, r in zip(seeds, runs)], weights)
+              for level in ("light", "heavy")}
+    gates = decisions(standard, runs)
+    # Keep each per-fire observation once, in the pooled tables. Retain per-run bins and wins.
+    for r in runs:
+        del r["standard_calibration_gate"]
+        for group in (r["models"], *r["damage"].values()):
+            for row in group.values():
+                del row["fires"]
+    return dict(synthetic_only=True, caveat=runs[0]["caveat"], command=runs[0]["command"],
+                config=dict(run_seeds=seeds, bootstrap_draws=BOOTSTRAPS, bootstrap_seed=BOOT_SEED,
+                            ci95="paired percentile bootstrap of runs then whole fires",
+                            weighting="equal fire weights, omit undefined PR-AUC only",
+                            positive_margin="higher M7 PR-AUC or lower M7 Brier"),
+                runs=runs, models=standard, damage=damage, decisions=gates)
+
+
+def run_followup(data, device, seed, steps, members):
+    started = time.perf_counter()
+    runs = []
+    for s in range(seed, seed + 3):
+        print(f"Synthetic-only run {s}", flush=True)
+        runs.append(run(data, device, s, steps, members, followup=True))
+        print(f"Run {s} runtime_seconds={runs[-1]['runtime_seconds']}", flush=True)
+    result = followup_report(runs)
+    result["runtime_seconds"] = round(time.perf_counter() - started, 3)
+    return result
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=ROOT / "data/ps1")
     parser.add_argument("--out", type=Path, help="Report path (default relative to repository root)")
-    parser.add_argument("--expanded", action="store_true", help="10 train / 4 calibration / 8 test fires")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--legacy", action="store_true", help="Original 6/4 split instead of three runs")
+    mode.add_argument("--expanded", action="store_true", help="Single 10/4/8 split instead of three runs")
     parser.add_argument("--cal01", action="store_true", help="Separate one-off CAL01 check in expanded mode")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--steps", type=int, default=600)
@@ -178,8 +302,12 @@ if __name__ == "__main__":
     if args.cal01 and not args.expanded:
         parser.error("--cal01 requires --expanded")
     out = output_path(args.out)
-    result = run(args.data, torch.device("cuda" if torch.cuda.is_available() else "cpu"),
-                 args.seed, args.steps, args.members, expanded=args.expanded, cal01=args.cal01)
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    if args.legacy or args.expanded:
+        result = run(args.data, device, args.seed, args.steps, args.members,
+                     expanded=args.expanded, cal01=args.cal01)
+    else:
+        result = run_followup(args.data, device, args.seed, args.steps, args.members)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     for tag, row in result["models"].items():

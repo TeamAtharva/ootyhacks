@@ -1,6 +1,103 @@
 # CHAITYANYASOLVING
 
-## Follow-up to issue #25 · expanded evidence
+## Three independent GPU runs · issue #25
+
+[Decision](RESULTS.md) · [Protocol fixed before training](FOLLOWUP.md) · [Score tables and fire support](FOLLOWUP_SCORES.md) · [Machine-readable evidence](../outputs/neural_spread_followup.json) · [QA comment](https://github.com/TeamAtharva/ootyhacks/issues/25#issuecomment-7965831010)
+
+**Decision — retain the experimental `skip` status.** On 25 eligible synthetic fires, M7 won only 12 spread comparisons at 30 minutes and seven at 60 minutes against the full blend. Both mean differences were negative. Removing one fire at a time did not reverse either pooled comparison. The earlier eight-fire result below did not generalize to these splits. These fires use the same simulator and terrain. CAL01 is one scenario used for tuning elsewhere. No independent real-fire validation was added.
+
+### What was run
+
+| Run | Simulator seeds, train / validate / test | Initialization | Positive test fires, burning / affected / new 30 / new 60 | Seconds |
+|---|---|---|---|---:|
+| 0 | 30–39 / 40–43 / 44–53 | 0–4 | 7 / 10 / 7 / 7 | 3,688.835 |
+| 1 | 1030–1039 / 1040–1043 / 1044–1053 | 5–9 | 8 / 10 / 8 / 8 | 3,768.342 |
+| 2 | 2030–2039 / 2040–2043 / 2044–2053 | 10–14 | 10 / 10 / 10 / 10 | 4,145.749 |
+
+1. Pulled `main` before starting. The experiment launched from the working tree based on `50fd6f4`. Subsequent rebases preserved the implementation, default tensor layout and original split. Upstream added demo features and a separate damaged-CAL01 evaluator without changing the shared training and scoring functions used by M7.
+2. Reused the existing persistence, heat-distance, physics, native CNN and refitted blend predictors. Compared width 32 (491,364 parameters), width 44 (917,976) and M7 (919,796) with identical crops and schedules. Every run refit the blend and networks from scratch. No downloaded weights, saved models or production changes.
+3. Fitted M7 and blend Platt maps on the four validation fires of each run. Tested each predictor under standard, light and heavy packet damage against identical labels. Only M7 calibration met the Brier, ECE and PR-AUC checks under standard conditions. Under heavy damage, its affected-now ranking and Brier both worsened. No calibrated model is deployed.
+4. Used the 30 test fires for reporting only. Added paired hierarchical bootstrap intervals, a strict majority check in every run and a threshold of +0.020 PR-AUC against the best comparator. The five quiet fires still count for Brier. The JSON keeps their undefined spread PR-AUC values as null.
+5. After saving the output, independently recomputed all 240 model/condition/target/metric means, strict win counts, leave-one-fire-out ranges and 216 paired mean gains. Directly indexing the 10,000 replicate draws reproduced all 456 percentile intervals to within 1e−12. Verified 72 distinct simulation seeds, the validation assignments and the CUDA device in all three configurations.
+
+### CUDA execution
+
+Local organizer inputs were already available in the ignored data directory. The CUDA environment used Python 3.14.10, torch 2.15.0+cu134, CUDA 13.4, NVIDIA GeForce RTX 5060 Laptop GPU, NumPy 2.5.4, pandas 3.1.2, LightGBM 4.7.0, scikit-learn 1.10.0 and SciPy 1.18.1. This differs from the pinned CPU test environment. The existing shared blend emitted scikit-learn’s future warning about logistic regression’s `C` argument. It completed successfully. The combined runtime includes scoring and aggregation and excludes interpreter startup and file serialization.
+
+```powershell
+$env:OMP_NUM_THREADS = "4"
+$env:OPENBLAS_NUM_THREADS = "1"
+$env:PYTHONDONTWRITEBYTECODE = "1"
+python -m app.ps1.neural_spread.evaluate --data data/ps1 --seed 0 --steps 600 --members 5 --out docs/ps1_blackout/outputs/neural_spread_followup.json
+```
+
+Exit 0. The following lines are the synthetic-only run times and final standard-condition console scores. Each model line gives PR-AUC followed by Brier. The JSON has the complete configurations, reliability bins, per-fire evidence and damage scores. Repetitive fitting progress is omitted.
+
+```text
+Run 0 runtime_seconds=3688.835
+Run 1 runtime_seconds=3768.342
+Run 2 runtime_seconds=4145.749
+persistence {'burning_now': 0.036888756595948806, 'affected_now': 0.10354009122045486, 'new_affected_3': 0.010188174807197943, 'new_affected_6': 0.021083804627249358} {'burning_now': 0.024346186803770355, 'affected_now': 0.13467180805484144, 'new_affected_3': 0.008490145672664953, 'new_affected_6': 0.017569837189374472}
+distance {'burning_now': 0.036888756595948806, 'affected_now': 0.10354009122045486, 'new_affected_3': 0.022236138067725855, 'new_affected_6': 0.04101057598406059} {'burning_now': 0.024346186803770355, 'affected_now': 0.13467180805484144, 'new_affected_3': 0.011197506407038304, 'new_affected_6': 0.030927195490534184}
+trained_blend {'burning_now': 0.35557308407562827, 'affected_now': 0.7412877991719565, 'new_affected_3': 0.10444907149266534, 'new_affected_6': 0.2000470867936069} {'burning_now': 0.0167931145182928, 'affected_now': 0.02004335232192485, 'new_affected_3': 0.007952757551472836, 'new_affected_6': 0.015440295780226345}
+physics_baseline {'burning_now': 0.05873702714675714, 'affected_now': 0.5587643900882256, 'new_affected_3': 0.016201458725111723, 'new_affected_6': 0.030827027935751497} {'burning_now': 0.04767536580673745, 'affected_now': 0.18787067983664507, 'new_affected_3': 0.016287305983422994, 'new_affected_6': 0.04542852438126526}
+native_cnn_with_blend_affected {'burning_now': 0.3136341660531855, 'affected_now': 0.7465259765060289, 'new_affected_3': 0.09512550066944772, 'new_affected_6': 0.17889022664694543} {'burning_now': 0.02566403476029813, 'affected_now': 0.022378836792688168, 'new_affected_3': 0.013977642297166467, 'new_affected_6': 0.02652762710967507}
+small_unet_4head {'burning_now': 0.31613356180206525, 'affected_now': 0.7466954174606408, 'new_affected_3': 0.1029636343460298, 'new_affected_6': 0.19138376482299574} {'burning_now': 0.017443039778286113, 'affected_now': 0.019769499250043003, 'new_affected_3': 0.007974095595039999, 'new_affected_6': 0.015404609294146226}
+unet_w44 {'burning_now': 0.321083003539151, 'affected_now': 0.7477343243748729, 'new_affected_3': 0.10172569833252144, 'new_affected_6': 0.1900596965867839} {'burning_now': 0.017628090904350732, 'affected_now': 0.020008219927809, 'new_affected_3': 0.007953785190071554, 'new_affected_6': 0.015351772376727562}
+m7 {'burning_now': 0.3160818874221958, 'affected_now': 0.7475348945287279, 'new_affected_3': 0.09489430995002573, 'new_affected_6': 0.17820761660374845} {'burning_now': 0.018409251544282846, 'affected_now': 0.023626872029526527, 'new_affected_3': 0.008063777371845089, 'new_affected_6': 0.015706222799255275}
+m7_platt {'burning_now': 0.316081886765841, 'affected_now': 0.7474981570662969, 'new_affected_3': 0.09489430969269338, 'new_affected_6': 0.17820414214385705} {'burning_now': 0.017285890003828994, 'affected_now': 0.017595148796176442, 'new_affected_3': 0.00798127432594354, 'new_affected_6': 0.015471913363542176}
+trained_blend_platt {'burning_now': 0.35557308407562827, 'affected_now': 0.7411341457029768, 'new_affected_3': 0.10444907149266534, 'new_affected_6': 0.19984877690813532} {'burning_now': 0.016887924708509985, 'affected_now': 0.020728197450772402, 'new_affected_3': 0.007992072965115142, 'new_affected_6': 0.015555774884592389}
+neural_spread_followup.json runtime_seconds=11603.902
+```
+
+### Validation on current main
+
+CPU validation used Python 3.12.16 and torch 2.11.0 with the new dependency pins in isolated test directories. The first suite passed 147 tests. After upstream introduced upload and vision tests, the first rerun of `python -m pytest tests -q` returned `6 failed, 205 passed, 8 warnings in 273.42s (0:04:33)`. Upload requests returned HTTP 500 under the long Windows sandbox temp path. Setting TEMP and TMP to a shorter writable directory outside the repository resolved all six without changing the API. `python -m pytest tests/test_api/test_uploads.py -q` gave `20 passed, 1 warning in 4.20s`. The next full run gave `211 passed, 8 warnings in 276.32s (0:04:36)`. Another pull added tests. Final commands and output follow, with machine-specific path prefixes shortened.
+
+```text
+python -m pytest tests/test_neural_spread.py -q
+..............                                                           [100%]
+14 passed in 17.99s
+
+python -m pytest tests -q
+........................................................................ [ 32%]
+........................................................................ [ 64%]
+........................................................................ [ 96%]
+........                                                                 [100%]
+============================== warnings summary ===============================
+..\auditenv\Lib\site-packages\fastapi\testclient.py:1
+  <work>\auditenv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+<frozen importlib._bootstrap>:488
+  <frozen importlib._bootstrap>:488: DeprecationWarning: builtin type SwigPyPacked has no __module__ attribute
+
+<frozen importlib._bootstrap>:488
+  <frozen importlib._bootstrap>:488: DeprecationWarning: builtin type SwigPyObject has no __module__ attribute
+
+<frozen importlib._bootstrap>:488
+  <frozen importlib._bootstrap>:488: DeprecationWarning: builtin type swigvarlink has no __module__ attribute
+
+tests/test_ps1_replay.py::test_probabilities_are_between_0_and_1
+tests/test_ps1_replay.py::test_fallback_is_visible
+tests/test_ps1_replay.py::test_top_risk_fallback_labels_and_remapped_cells
+tests/test_ps1_replay.py::test_top_risk_fallback_labels_and_remapped_cells
+  <repo>\app\ps1\replay.py:63: UserWarning: MANIFEST.json is missing: no data hash, and library versions of the weights were not checked
+    bundle, problem = train.load(weights_dir or train.WEIGHTS_DIR), None
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+224 passed, 8 warnings in 452.68s (0:07:32)
+
+python -m compileall -q app/ps1/neural_spread
+```
+
+Compilation exited 0 with no output. The full suite warnings came from dependency deprecations and replay tests using temporary weights without a manifest. No test was excluded by name. Training used CUDA separately.
+
+### What remains
+
+Only three independent training populations and one terrain contribute here. The bootstrap intervals do not account for searching across comparators. The simulator, sensor corruption assumptions and the single previously tuned CAL01 scenario cannot validate real deployment. Independent fires with organizer truth are needed before reconsidering the model. The #14 record already says `skip` with a null plugin. The supported replay, weights, registry, CAL01 artifacts and requirements remain unchanged by this work.
+
+## Earlier follow-up to issue #25 · expanded evidence
 
 [Evaluator and tests](https://github.com/TeamAtharva/ootyhacks/commit/89da480) · [Commands and validation output](RESULTS.md#execution-and-checks) · [All per-fire scores](EXPANDED.md) · [Expanded JSON](../outputs/neural_spread_expanded.json)
 
