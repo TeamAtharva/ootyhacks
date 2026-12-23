@@ -41,7 +41,15 @@ code{font-family:Consolas,ui-monospace,monospace;font-size:.92em}
 .top nav a{color:var(--nmuted);text-decoration:none;padding:5px 10px;border-radius:5px;font-size:.95rem;white-space:nowrap}
 .top nav a:hover{color:var(--nink)}
 .top nav a.on{color:var(--night);background:var(--nink)}
-.labels{margin:0 0 0 auto;font-size:.84rem;color:#ffe9b0;display:flex;gap:4px 16px;flex-wrap:wrap}
+.screens{display:inline-flex;border:1px solid #45676b;border-radius:7px;overflow:hidden}
+.top .screens a{color:var(--nink);text-decoration:none;padding:7px 16px;font-weight:600;font-size:.98rem;white-space:nowrap;border-left:1px solid #45676b}
+.top .screens a:first-child{border-left:0}
+.top .screens a:hover{background:var(--night3)}
+.top .screens a[aria-current]{background:var(--crew);color:var(--night)}
+.top .screens a:focus-visible{outline-offset:-3px}
+#whichrun{background:var(--crew);color:var(--night);border-radius:4px;padding:2px 9px;font-size:.88rem;font-weight:600}
+.labels{margin:0 0 0 auto;font-size:.82rem;line-height:1.35;color:#ffe9b0;display:flex;flex-direction:column;text-align:right}
+#satellite{padding:64px 0 56px;scroll-margin-top:400px}/* the tab opens at the top of the screen, not at the heading */
 .clock{border-top:1px solid var(--night3);background:var(--night2);color:var(--nink)}
 #ranwith{color:var(--nmuted);font-size:.9rem}
 .seg{display:inline-flex;border:1px solid #45676b;border-radius:6px;overflow:hidden}
@@ -210,11 +218,11 @@ footer{padding:28px 0 60px;color:var(--muted);font-size:.92rem}
   .relaylist{display:flex;overflow-x:auto;padding:6px}.relaylist button{grid-template-columns:38px auto;padding:8px 12px;width:auto;align-items:center}
   .relaylist small,.relaylist li button::after{display:none!important}.relaylist b{white-space:nowrap}}
 @media (max-width:900px){.wrap{padding:0 16px}.split,.split.wide,.three,.questions{grid-template-columns:minmax(0,1fr);gap:26px}.limits{columns:1}
-  .top{position:static}html{scroll-padding-top:12px}.labels{margin:0}.sceneui,.scenectl{left:16px;right:10px}.relaybody{padding:20px 16px}
+  .top{position:static}html{scroll-padding-top:12px}.labels{margin:0;text-align:left}.sceneui,.scenectl{left:16px;right:10px}.relaybody{padding:20px 16px}
   main section.part,#uploadpanel{padding:48px 0 44px}.top nav{flex-wrap:nowrap;overflow-x:auto;max-width:100%}.scene{height:auto;min-height:680px}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.bar span{transition:none}.bar.indet span{animation:none;width:100%;opacity:.4}}
 #uploadpanel{padding-top:0!important}
-.hero{background:var(--night);color:var(--nink);padding:72px 0 56px}
+.hero{background:var(--night);color:var(--nink);padding:56px 0 36px}
 .hero h2{font-size:clamp(2.4rem,5vw,4.2rem)}
 .hero .questions>li{border-color:#6c8c8e}
 .hero .muted{color:var(--nmuted)}
@@ -223,10 +231,20 @@ footer{padding:28px 0 60px;color:var(--muted);font-size:.92rem}
 .top .wrap{max-width:none}
 .relaylist{scrollbar-width:none}
 @media (max-width:600px){.relaybody .minis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.satform{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 36px;align-items:start}
+.satform label{font-weight:600}
+.satform input{display:block;margin:8px 0 14px;max-width:100%}
+.verdict{font:600 1.3rem/1.35 var(--head);max-width:44em}
+.satkey{display:flex;flex-wrap:wrap;gap:6px 20px;margin:14px 0 0;font-size:.92rem;color:var(--muted)}
+.satkey i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:7px;vertical-align:-2px}
+.satkey .ramp{width:120px;margin:0 7px}
+@media (max-width:900px){.satform{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){.screens{width:100%}.top .screens a{flex:1;text-align:center;padding:8px 4px;font-size:.9rem}}
 </style>
 <header class="top" id="top">
 <div class="wrap row">
 <span class="brand">PS1 - The Blackout</span>
+<div class="screens" id="screens" role="navigation" aria-label="Screens"><a href="#fire">Fire</a><a href="#run">Run your files</a><a href="#satellite">Satellite</a></div>
 <nav id="nav" aria-label="Sections"></nav>
 <p class="labels" role="note"><span>Simulated scenario, not an operational forecast.</span>
 <span>Crew moves are advice only and need a person to approve.</span></p>
@@ -235,6 +253,7 @@ footer{padding:28px 0 60px;color:var(--muted);font-size:.92rem}
 <div class="seg" id="scenarios" role="group" aria-label="Fire scenario"></div>
 <button type="button" class="play" id="play">Play</button>
 <div class="track" id="track" role="group" aria-label="Checkpoint"></div>
+<span id="whichrun" hidden>From your files</span>
 <span id="ranwith"></span>
 </div></div>
 </header>
@@ -248,8 +267,8 @@ three questions on a 64 x 64 grid of 100 m cells. A person decides what to do wi
 <li><b>Forecast 30 and 60 min</b>Which cells are likely to be newly affected in the next 30 and 60 minutes?</li>
 <li><b>Where to send crews</b>Where could the six crews go first? Advice only, a person approves.</li>
 </ol>
-<p class="actions" id="lastrun" hidden><a class="go" href="/mission">Open the latest fire</a>
-<span class="muted">The last replay on this computer, in 3D, with every agent's decision.</span></p>
+<p class="actions" id="lastrun" hidden><a class="go" href="/">Back to the demo fire</a>
+<span class="muted">The Fire tab now shows the files you uploaded.</span></p>
 </div></div><div class="wrap">
 <div class="card" style="margin-top:40px">
 <h3>Upload organizer files and start a run</h3>
@@ -269,7 +288,6 @@ Files go only to this local server and the run happens on this computer.</p>
 <div class="actions">
 <button type="submit" id="startrun" class="primary" disabled>Upload and run</button>
 <button type="button" id="clearfiles" class="btn" hidden>Clear files</button>
-<a href="/satellite">Try the separate satellite model</a>
 </div>
 </form>
 </div>
@@ -410,18 +428,6 @@ are lost, 30% are repeated and 25% are replaced with random values.</p>
 capacity and rest time. Thin lines show the lowest and highest of 10 random seeds.</p>
 </div></section>
 
-<section class="part" id="satellite" hidden><div class="wrap">
-<h2>A separate experiment: fire seen from space</h2>
-<p class="lead" id="satlabel"></p>
-<div class="controls"><div class="pseg" id="sattile" role="group" aria-label="Example tile"></div></div>
-<div class="minis big" id="satmaps">
-<figure class="mini"><canvas id="sattoday" width="64" height="64"></canvas><figcaption><b>Fire today</b>What the model is given</figcaption></figure>
-<figure class="mini"><canvas id="satprob" width="64" height="64"></canvas><figcaption><b>Model, next day</b>Chance of fire in each 1 km cell</figcaption></figure>
-<figure class="mini"><canvas id="satnext" width="64" height="64"></canvas><figcaption><b>What really happened</b>Fire seen the next day</figcaption></figure>
-</div>
-<div class="block split"><div><h3>Finding new fire the next day</h3><figure class="fig" id="satfig"></figure></div><p class="note" id="satnote"></p></div>
-</div></section>
-
 <section class="part" id="honest"><div class="wrap">
 <h2>What we do not claim</h2>
 <ul class="limits" id="caveats">
@@ -474,8 +480,37 @@ capacity and rest time. Thin lines show the lowest and highest of 10 random seed
 </div>
 </div></section>
 </main>
-<footer><div class="wrap">Team 0TY141, OOTY HACKS Mission 01. This page works offline and loads nothing from the internet.
-<span id="homelink" hidden><a href="/">Run your own files</a></span></div></footer>
+<section class="part" id="satellite" hidden><div class="wrap">
+<h2>Fire seen from space: where could it be tomorrow?</h2>
+<p class="lead">A separate experiment. The model sees one day of satellite, weather and terrain data and gives every 1 km cell a chance of fire the next day.</p>
+<p class="note" id="satlabel">Separate satellite evidence: next day, 1 km cells, model trained on US fires. Not used in the PS1 forecast or the crew plan.</p>
+<form id="satform" class="card satform" hidden>
+<div><h3>Run the model on your file</h3>
+<label for="satfile">Satellite file (.tfrecord or GeoTIFF .tif, up to 20 tiles)</label>
+<input type="file" id="satfile" accept=".tfrecord,.tfrecords,.tif,.tiff" required>
+<button class="primary" id="satgo">Predict tomorrow</button></div>
+<p class="note">Each tile needs all 12 layers of the Next Day Wildfire Spread dataset. A file with a missing layer or an obvious unit mistake is refused.
+A GeoTIFF needs 1 km cells, a size in multiples of 64, and each band named after its layer. The file is not stored. The training tiles are usually
+centred on a fire, so the model can show a false hot spot in the middle of a tile.</p>
+</form>
+<p id="satstatus" role="status" aria-live="polite"></p>
+<div id="saterror" class="alert alert-bad" role="alert" hidden></div>
+<div id="satresult" class="block" hidden>
+<h3 id="sattitle"></h3>
+<div class="controls"><div class="pseg" id="sattile" role="group" aria-label="Tile"></div>
+<button type="button" class="btn" id="satsaved" hidden>Back to the saved examples</button></div>
+<p class="verdict" id="satsummary"></p>
+<div class="minis big" id="satmaps">
+<figure class="mini"><canvas id="sattoday" width="64" height="64" role="img" aria-label="Fire today"></canvas><figcaption><b>Fire today</b>What the model is given</figcaption></figure>
+<figure class="mini"><canvas id="satprob" width="64" height="64" role="img" aria-label="Predicted chance of fire tomorrow"></canvas><figcaption><b>Predicted for tomorrow</b>Chance of fire in each 1 km cell</figcaption></figure>
+<figure class="mini" id="sattruth"><canvas id="satnext" width="64" height="64" role="img" aria-label="Fire on the next day"></canvas><figcaption><b>What really happened</b>Fire seen the next day</figcaption></figure>
+</div>
+<p class="satkey" id="satkey"></p>
+<p class="note" id="satsource" style="margin-top:12px"></p>
+</div>
+<div class="block split" id="satscore" hidden><div><h3>Finding new fire the next day</h3><figure class="fig" id="satfig"></figure></div><p class="note" id="satnote"></p></div>
+</div></section>
+<footer><div class="wrap">Team 0TY141, OOTY HACKS Mission 01. This page works offline and loads nothing from the internet.</div></footer>
 <div class="tip" id="tip" hidden></div>
 <svg id="ns" width="0" height="0" style="position:absolute" aria-hidden="true"></svg>
 <script>
@@ -1349,16 +1384,57 @@ function renderHeld() {
   $("heldnote").textContent = `CAL01, the only fire with answers. These forecasts come from models retrained without the checkpoint shown, not from the shipped weights. PR-AUC here: ${c.pr_auc[held.target].toFixed(3)}, mean over the five checkpoints: ${H.mean_pr_auc[held.target].toFixed(3)}. These five models were trained again for this figure, so the means can differ from the scores below by up to .01. The fire was also used for tuning, so a new fire would probably score lower.`;
 }
 
-/* ---------- Satellite ---------- */
-function initSatellite(s) {
-  $("satellite").hidden = false;
-  const show = k => { const t = s.tiles[k]; paint($("sattoday"), t.today, "fire"); paint($("satprob"), t.probability, "fire"); paint($("satnext"), t.next_day, "fire"); };
-  segmented($("sattile"), s.tiles.map((t, i) => [i, `Test tile ${t.tile}`]), 0, show); show(0);
-  $("satlabel").textContent = s.label;
-  const all = s.whole_test_pr_auc_new_fire;
+/* ---------- Satellite: saved examples first, and a live run on a file when there is a server ---------- */
+const seen = v => v === 1 ? color(1, "fire") : v < 0 ? [124, 133, 128] : color(0, "fire");  // -1 means the satellite could not see the cell
+function showTiles(s, live) {
+  const pick = k => {
+    const t = s.tiles[k], burning = t.today.reduce((n, v) => n + (v === 1), 0), top = t.probability.reduce((a, b) => Math.max(a, b), 0);
+    paint($("sattoday"), t.today, seen); paint($("satprob"), t.probability, "fire");
+    $("sattruth").hidden = !t.next_day; if (t.next_day) paint($("satnext"), t.next_day, seen);
+    $("satsummary").textContent = `${whole(burning)} cells burning today. Highest chance for tomorrow: ${chance(top)}.`
+      + (typeof t.pr_auc_new_fire === "number" ? ` Score on newly burning cells: ${t.pr_auc_new_fire.toFixed(3)} (PR-AUC, 1 is perfect, this tile only).` : "");
+  };
+  segmented($("sattile"), s.tiles.map((t, i) => [i, `${live ? "Tile" : "Test tile"} ${t.tile}`]), 0, pick); pick(0);
+  $("sattitle").textContent = live ? "Result for your file" : "Saved examples, not a live run";
+  $("satsource").textContent = `Model: ${s.model}.` + (s.row_order ? ` Map rows are ${s.row_order}.` : "")
+    + (live ? (s.note ? ` ${s.note}` : "") : s.tile_rule ? ` How the examples were chosen: ${s.tile_rule}` : s.note ? ` ${s.note}` : "");
+  $("satsaved").hidden = !live; $("satresult").hidden = false;
+}
+function drawSatelliteScore() {
+  const all = E.satellite; $("satscore").hidden = !all; if (!all) return;
   svg($("satfig"), 84, "Satellite model against a simple guess", (g0, w) => { const l = Math.min(190, w * .42), X = v => v / .3 * (w - l - 60);
     [["Model", all.model, CSS.trained], ["Fire stays where it is", all.fire_stays_put, "#9fafa5"]].forEach(([n, v, c], k) => g0.append(label(l - 10, k * 38 + 23, n, "", "end"), bar(l, k * 38 + 8, Math.max(2, X(v)), 21, c), label(l + Math.max(2, X(v)) + 9, k * 38 + 23, v.toFixed(3), "val"))); });
-  $("satnote").textContent = `PR-AUC over all ${whole(s.test_tiles)} test tiles, higher is better. How the examples were chosen: ${s.tile_rule} Model: ${s.model}. Data: ${s.dataset}. Saved output, not run live. The test tiles were split at random, so scores may be optimistic.`;
+  $("satnote").textContent = `PR-AUC over all ${whole(all.tiles)} test tiles, higher is better. Measured earlier and saved, not run live. The test tiles were split at random, so scores may be optimistic.`;
+}
+async function initSatellite() {
+  const swatch = (c, t) => { const i = document.createElement("i"); i.style.background = rgb(c); return el("span", "", i, t); };
+  const ramp = document.createElement("i"); ramp.className = "ramp";
+  ramp.style.background = `linear-gradient(90deg,${Array.from({length: 11}, (_, k) => rgb(color(k / 10, "fire"))).join(",")})`;
+  $("satkey").replaceChildren(swatch(seen(1), "fire"), swatch(seen(0), "no fire"), swatch(seen(-1), "unknown"), el("span", "", "Chance: 0%", ramp, "100%"));
+  drawSatelliteScore();
+  let saved = D && D.satellite;
+  if (SERVED) {
+    $("satform").hidden = false;
+    $("satform").onsubmit = async event => {
+      event.preventDefault();
+      const file = $("satfile").files[0]; if (!file) return;
+      const form = new FormData(); form.append("files", file);
+      $("satgo").disabled = true; $("saterror").hidden = $("satresult").hidden = true;
+      $("satstatus").textContent = "Checking the file and running the model...";
+      try {
+        const reply = await fetch("/v1/satellite", {method: "POST", body: form, cache: "no-store"}), body = await reply.json().catch(() => ({}));
+        if (!reply.ok) throw new Error(typeof body.detail === "string" ? body.detail : "The server could not read this file.");
+        showTiles(body, true);
+        $("satstatus").textContent = `Done: ${body.tiles.length} tile${body.tiles.length === 1 ? "" : "s"}.`;
+      } catch (error) {  // an old answer must never look like the answer for this file
+        $("satstatus").textContent = ""; $("saterror").textContent = error.message; $("saterror").hidden = false; $("satsaved").hidden = !saved;
+        if (saved) showTiles(saved, false);
+      } finally { $("satgo").disabled = false; }
+    };
+    $("satsaved").onclick = () => { $("satstatus").textContent = ""; showTiles(saved, false); };
+    if (!saved) try { const r = await fetch("/v1/satellite/examples", {cache: "no-store"}); if (r.ok) saved = await r.json(); } catch (error) { saved = null; }
+  }
+  if (saved && $("satresult").hidden && !$("satgo").disabled) showTiles(saved, false);
 }
 
 /* ---------- Tables, and drawing everything ---------- */
@@ -1400,14 +1476,40 @@ function startNav(parts) {
   for (const [id] of parts) seen.observe($(id));
 }
 let redraw = null;
+function redrawAll() { if (D) { resize(); render(); } drawEvidence(); drawSatelliteScore(); }
+
+/* ---------- One page, three screens. The part after # in the address says which one is open ---------- */
+const SERVED = location.protocol.startsWith("http"), SCREENS = {fire: "mapmain", run: "uploadpanel", satellite: "satellite"};
+let screen_ = null;
+function showScreen() {
+  const id = location.hash.slice(1), part = id && !SCREENS[id] ? $(id) : null;
+  let name = SCREENS[id] ? id : part && $("mapmain").contains(part) ? "fire" : D ? "fire" : "run";
+  if (name === "run" && !SERVED) name = "fire";
+  if (name === screen_) { if (id === name) scrollTo(0, 0); return; }
+  screen_ = name;
+  for (const [k, box] of Object.entries(SCREENS)) $(box).hidden = k !== name;
+  for (const a of $("screens").children) if (a.getAttribute("href") === "#" + name) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  $("clock").hidden = !D || name !== "fire"; $("nav").hidden = name !== "fire"; $("tip").hidden = true;
+  if (D && name !== "fire") stopPlay();
+  redrawAll();  // a hidden figure has no width, so everything is measured again when it is shown
+  if (part && name === "fire") part.scrollIntoView({behavior: "auto"}); else scrollTo(0, 0);
+}
+function startScreens() {
+  const [fire, run] = $("screens").children;
+  if (!D) fire.textContent = "How it works";
+  run.hidden = !SERVED;
+  initSatellite();
+  showScreen();
+  addEventListener("hashchange", showScreen);
+  addEventListener("resize", onResize);
+}
 function onResize() {
   clearTimeout(redraw);
-  redraw = setTimeout(() => { if (D) { resize(); render(); } drawEvidence(); }, 150);
+  redraw = setTimeout(() => { redrawAll(); }, 150);
 }
 const PARTS = [["agents", "Agents"], ["models", "Models"], ["stress", "Stress test"], ["crews", "Crews"]];
 function initMap() {
-  $("clock").hidden = false;
-  $("homelink").hidden = !location.protocol.startsWith("http");
+  $("mapmain").hidden = false;
   now.scenario = D.views[0].scenario; now.step = D.views[0].step;
   startStage();
   tabs($("maptabs"));
@@ -1415,22 +1517,25 @@ function initMap() {
   if (first) now.cell = first.row * N + first.col;
   $("play").onclick = togglePlay;
   render(); renderHeld();
-  if (D.satellite) initSatellite(D.satellite);
-  drawEvidence();
-  startNav([["live", "Live fire"], ...PARTS, ...(D.satellite ? [["satellite", "Satellite"]] : []), ["honest", "Limits"]]);
-  addEventListener("resize", onResize);
+  startNav([["live", "Live"], ...PARTS, ["honest", "Limits"]]);
+  const uploaded = SERVED && (/[?&]run=/.test(location.search) || location.pathname.startsWith("/v1/runs/"));
+  $("whichrun").hidden = $("lastrun").hidden = !uploaded;
+  if (SERVED) initRun();
+  startScreens();
 }
 
-/* ---------- Served at GET /: upload, progress, results ---------- */
+/* ---------- No run yet: explain and measure, and let someone start one ---------- */
 function initUpload() {
-  $("uploadpanel").hidden = false;
   // no run is loaded: explain the agents and show the measured evidence, hide what needs a run
-  $("mapmain").hidden = false;
   for (const id of ["live", "follow", "ganttblock", "tablesblock", "gainblock"]) $(id).hidden = true;
-  renderAgents(null); drawEvidence();
-  startNav([["uploadpanel", "Run"], ...PARTS, ["honest", "Limits"]]);
-  addEventListener("resize", onResize);
-  fetch("/mission", {method: "HEAD", cache: "no-store"}).then(r => { $("lastrun").hidden = !r.ok; }).catch(() => {});
+  renderAgents(null);
+  startNav([...PARTS, ["honest", "Limits"]]);
+  initRun();
+  startScreens();
+}
+
+/* ---------- Run your files: upload, progress, results ---------- */
+function initRun() {
   const MAX_FILE = 10 * 1024 * 1024, MAX_TOTAL = 50 * 1024 * 1024, MAX_COUNT = 20, EXT = /\.(csv|json|jsonl|parquet)$/i;
   const PHASE = {queued: "Waiting for a free worker.", replay: "Replaying checkpoints.", map: "Building the offline map.",
     done: "Finished.", failed: "Stopped with an error."};
@@ -1552,7 +1657,7 @@ function initUpload() {
       stat("Checkpoints", String(cps.length)),
       stat("Warnings", String((r.warnings || []).length), (r.warnings || []).length ? "warn" : "ok"),
       stat("Model time, all checkpoints", secs.length ? `${total.toFixed(1)} s` : "not recorded"));
-    $("maplink").href = r.map_url; $("jsonlink").href = r.results_url;
+    $("maplink").href = "/?run=" + encodeURIComponent(id); $("jsonlink").href = r.results_url;
     table($("resultcheckpoints"), [["Scenario", {t: "Step", cls: "num"}, "Model", "Fallback reason", {t: "Units sent", cls: "num"},
         {t: "Seconds", cls: "num"}],
       ...cps.map(c => [c.scenario_id, {t: c.cutoff_step, cls: "num"}, c.model, c.fallback_reason || "none",

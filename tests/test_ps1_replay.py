@@ -239,6 +239,32 @@ def test_strict_demo_propagates_fallback_and_does_not_build_map(tmp_path, monkey
     assert commands[0][-1] == "--require-trained"
 
 
+def test_demo_never_reuses_a_port_that_an_older_server_holds():
+    import socket
+
+    with socket.socket() as old:
+        old.bind(("127.0.0.1", 0))
+        old.listen()
+        taken = old.getsockname()[1]
+        assert run_demo.free_port(taken) > taken
+
+
+def test_browser_opens_only_after_the_server_answers(monkeypatch):
+    opened, answers = [], [OSError("not yet"), None]
+
+    def ask(link, timeout):
+        answer = answers.pop(0)
+        if answer:
+            raise answer
+        from io import BytesIO
+        return BytesIO()
+
+    monkeypatch.setattr(run_demo.urllib.request, "urlopen", ask)
+    monkeypatch.setattr(run_demo.time, "sleep", lambda s: None)
+    monkeypatch.setattr(run_demo.webbrowser, "open", opened.append)
+    assert run_demo.open_when_ready("http://127.0.0.1:1/") and opened == ["http://127.0.0.1:1/"]
+
+
 def top_risk(tmp_path):
     t = pd.read_csv(tmp_path / "out/top_risk.csv",
                     dtype={"scenario_id": str, "cell_id": str, "assigned_unit": str, "model": str})

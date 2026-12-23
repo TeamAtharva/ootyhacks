@@ -16,8 +16,8 @@ Implemented and tested: a FastAPI service that serves the files written by `app/
 
 | Method and path | Response |
 |---|---|
-| `GET /` | The offline home page from `app/ui/map.html`: three questions, file upload, run progress and results, the agents, and the measured evidence (see `app/ui/ARCHITECTURE.md`). No external assets. `Cache-Control: no-store` |
-| `GET /mission` | The full fire page of the default run: `map.html` in `PS1_RUN_DIR`. 404 with an explanation if there is none. `Cache-Control: no-store` |
+| `GET /` | The whole interface on one offline page: Fire, Run your files, Satellite (see `app/ui/ARCHITECTURE.md`). Shows `map.html` from `PS1_RUN_DIR`, or the upload screen when there is none. `/?run=<id>` shows a finished uploaded run; an unknown or unfinished id goes back to `/`. No external assets. `Cache-Control: no-store` |
+| `GET /mission`, `GET /satellite` | Old links. Redirect to `/` and `/#satellite` |
 | `GET /v1/stages` | Availability of `state`, `forecast`, `crew-plan`, `top-risk`, and `trust` (always `available=false`; the Mission 01 trust layer in `app/risk/trust.py` (#21) is not integrated into this PS1 API). `top-risk` is unavailable on an older run without `top_risk.csv` |
 | `GET /v1/checkpoints` | Provenance for every scenario/cutoff in `run_info.json` |
 | `GET /v1/state/{scenario_id}/{cutoff_step}` | `provenance` + per-cell `cell_id`, `burning_now`, `affected_now` |
@@ -28,7 +28,6 @@ Implemented and tested: a FastAPI service that serves the files written by `app/
 | `GET /v1/runs/{run_id}` | Status: `state` (`queued`/`running`/`succeeded`/`failed`), `phase` (`queued`, `replay`, `map`, `done`, `failed`), `progress` (`done`/`total` checkpoints), `created_at`/`started_at`/`finished_at` (Unix seconds; not-yet values are `null`), `elapsed_seconds` (from upload to now, frozen at the finish), `warnings` from `run_info.json`, `error` tail when failed, output paths and `map_url`/`results_url`/`status_url`, `advisory_only: true`, `needs_human_confirmation: true`. Unknown id 404. `Cache-Control: no-store` |
 | `GET /v1/runs/{run_id}/results` | Finished results: `model`/`models` used, `fallback_used`, `warnings`, `map_path`/`map_url`, `outputs`, `top_risk` rows, `crew_plan` rows, `checkpoints` (each with `scenario_id`, `cutoff_step`, `model`, short `fallback_reason`, `units_sent`, `elapsed_seconds` from `run_info.json` or `null`, `warnings`), `advisory_only: true`, `needs_human_confirmation: true`. 404 unknown id; 409 queued/running/failed; 503 missing output files; 500 with the exception class when outputs cannot be parsed. `Cache-Control: no-store` |
 | `GET /v1/runs/{run_id}/map` | The generated standalone offline `map.html` for a succeeded run (409 if not finished/failed; 503 if the map file is missing; 404 unknown id). `Cache-Control: no-store` |
-| `GET /satellite` | Offline page for the separate satellite model (`app/ui/satellite.html`) |
 | `GET /v1/satellite/examples` | Three saved test tiles in the same shape as an upload answer, labelled as saved output |
 | `POST /v1/satellite` | One `.tfrecord` or GeoTIFF `.tif` file, at most 5 MB and 20 tiles; returns the next-day fire probability per tile. Not stored, not used by PS1. Errors 400, 413, 415, 422, 503 |
 
@@ -71,7 +70,7 @@ python -m pytest tests/test_api/test_api.py tests/test_api/test_uploads.py -q
 - **In-memory run registry:** run state lives in the app process; restarting the server forgets `run_id`s (output folders stay under `PS1_RUNS_DIR`). Outputs are not served after a failure because the folder is cleaned up.
 - **Older runs:** a run made before `top_risk.csv` existed keeps serving its forecasts and crew plan, but `/v1/top-risk/...` returns 503 and `/v1/stages` reports `top-risk` unavailable until `replay.py` is re-run.
 - **Trust stage not built:** `/v1/stages` reports `trust` unavailable; issue #21 is open.
-- **Satellite model is separate:** `/satellite` predicts the next day at 1 km from Next Day Wildfire Spread files only. It takes no pictures and does not feed the PS1 forecast or crew plan.
+- **Satellite model is separate:** the Satellite screen (`POST /v1/satellite`) predicts the next day at 1 km from Next Day Wildfire Spread files only. It takes no pictures and does not feed the PS1 forecast or crew plan.
 - **Cache:** default-run results are cached for the lifetime of the app instance; restart after a new replay if the same `run_dir` is reused. Browser caching is switched off (`no-store`) for the page and every run endpoint, so an old status or map is never shown as current.
 - **Provenance:** only the exception class part of the fallback reason is exposed to avoid leaking filesystem paths; failed-run error tails are truncated to 2000 characters and no secrets are logged.
 - **Data format:** CSV/JSON written by `replay.py`; schema version `"1.0"`.

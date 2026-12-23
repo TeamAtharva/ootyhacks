@@ -113,15 +113,6 @@ def test_other_request_errors():
     assert send(b"0" * (upload.MAX_BODY_BYTES + 1)).status_code == 413
 
 
-def test_page_is_offline_and_labelled():
-    page = client.get("/satellite")
-    assert page.status_code == 200
-    for bad in ("http://", "https://", "//cdn", "url(", "@import"):
-        assert bad not in page.text
-    assert "Not an operational forecast" in page.text
-    assert "Not used in the PS1 forecast or the crew plan" in page.text
-
-
 @pytest.mark.skipif(not REAL.is_file(), reason="real TFRecord slice is not on this computer")
 def test_real_records_are_accepted():
     reply = send(REAL.read_bytes())

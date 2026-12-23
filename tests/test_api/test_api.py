@@ -123,15 +123,25 @@ def test_unbuilt_trust_stage_is_reported(client):
         "state": True, "forecast": True, "crew-plan": True, "top-risk": True, "trust": False}
 
 
-def test_mission_page_is_the_default_runs_map_or_an_explanation(run_dir):
+def test_one_link_shows_the_default_fire_and_older_links_lead_to_it(run_dir):
     client = TestClient(create_app(run_dir))
-    r = client.get("/mission")
-    assert r.status_code == 404 and "run_demo.py" in r.json()["detail"] and str(run_dir) not in r.text
-    assert client.head("/mission").status_code == 404
-    (run_dir / "map.html").write_text("<!doctype html>my fire", encoding="utf-8")
-    r = client.get("/mission")
-    assert r.text == "<!doctype html>my fire" and r.headers["cache-control"] == "no-store"
-    assert client.head("/mission").status_code == 200
+    assert "/*DATA*/null" in client.get("/").text  # no page built yet: upload and explanation
+    (run_dir / "map.html").write_text("<!doctype html>a page from before the screens were joined", encoding="utf-8")
+    assert "/*DATA*/null" in client.get("/").text
+    (run_dir / "map.html").write_text('<!doctype html><div id="screens">my fire', encoding="utf-8")
+    r = client.get("/")
+    assert "my fire" in r.text and r.headers["cache-control"] == "no-store"
+    for old, new in (("/mission", "/"), ("/satellite", "/#satellite"), ("/?run=unknown", "/")):
+        r = client.get(old, follow_redirects=False)
+        assert r.status_code == 307 and r.headers["location"] == new, old
+
+
+def test_one_page_holds_all_three_screens(client):
+    page = client.get("/").text
+    for link, box in (("#fire", "mapmain"), ("#run", "uploadpanel"), ("#satellite", "satellite")):
+        assert f'<a href="{link}">' in page and f'id="{box}"' in page
+    assert 'id="uploadform"' in page and 'id="satform"' in page
+    assert "Not used in the PS1 forecast or the crew plan" in page and "not an operational forecast" in page
 
 
 def test_home_page_carries_the_measured_evidence(client):

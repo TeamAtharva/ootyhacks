@@ -14,11 +14,9 @@ from pathlib import Path
 import numpy as np
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import HTMLResponse
 
 from app.api.runs import _parse_multipart, _safe_name
 
-PAGE = Path(__file__).resolve().parents[1] / "ui" / "satellite.html"
 EXAMPLES = Path(__file__).resolve().parents[2] / "docs" / "vision" / "demo_tiles.json"
 GEOTIFF = (".tif", ".tiff")
 EXTENSIONS = (".tfrecord", ".tfrecords") + GEOTIFF
@@ -113,11 +111,6 @@ async def _read_body(request: Request) -> bytes:
         if len(body) > MAX_BODY_BYTES:
             raise HTTPException(413, f"file is too large, the limit is {MAX_TILES} tiles (about 4 MB)")
     return bytes(body)
-
-
-@router.get("/satellite", response_class=HTMLResponse)
-def satellite_page() -> HTMLResponse:
-    return HTMLResponse(PAGE.read_text(encoding="utf-8"), headers=NO_STORE)
 
 
 @router.get("/v1/satellite/examples")

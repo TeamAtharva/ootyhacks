@@ -9,8 +9,12 @@ the demo propagates replay failures without showing an earlier map.
 import argparse
 import json
 import os
+import socket
 import subprocess
 import sys
+import threading
+import time
+import urllib.request
 import webbrowser
 from collections import Counter
 from pathlib import Path
@@ -55,6 +59,30 @@ def earlier_map(out):
     return old
 
 
+def free_port(first):
+    """The first port from `first` that nothing answers on, so an older server is never shown by mistake."""
+    for port in range(first, first + 20):
+        with socket.socket() as s:
+            s.settimeout(0.5)
+            if s.connect_ex(("127.0.0.1", port)):
+                return port
+        print(f"Port {port} is already in use.", flush=True)
+    return first
+
+
+def open_when_ready(link, seconds=60):
+    """Open the browser only once the server answers."""
+    for _ in range(seconds):
+        try:
+            urllib.request.urlopen(link, timeout=5).close()
+        except OSError:
+            time.sleep(1)
+        else:
+            webbrowser.open(link)
+            return True
+    return False
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data", required=True, help="folder with the organizer CSVs")
@@ -77,12 +105,16 @@ def main(argv=None):
         print("There is no earlier map to show.")
         return 1
     print(f"Map: {page}" + ("" if ok else f"\n{EARLIER}"), flush=True)
-    if not a.no_open:
+    if not a.no_open and (a.no_api or not ok):
         webbrowser.open(page.as_uri())
     if not ok:
         return 1
     if not a.no_api:
-        print(f"API: http://127.0.0.1:{a.port}/v1/checkpoints (Ctrl+C stops it)", flush=True)
+        a.port = free_port(a.port)
+        link = f"http://127.0.0.1:{a.port}/"
+        print(f"Open {link} for everything: fire, upload and satellite. Keep this window open (Ctrl+C stops it).", flush=True)
+        if not a.no_open:
+            threading.Thread(target=open_when_ready, args=(link,), daemon=True).start()
         try:
             return subprocess.run([sys.executable, "-m", "uvicorn", "app.api.main:app", "--port", str(a.port)],
                                   cwd=ROOT, env={**os.environ, "PS1_RUN_DIR": str(out)}).returncode

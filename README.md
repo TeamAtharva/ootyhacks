@@ -22,7 +22,9 @@ Do the [setup](#setup) once, put the organizer files in `data/ps1/` (ignored by 
 python run_demo.py --data data/ps1
 ```
 
-This runs the replay, opens the map (with a top-risk panel) and starts the local API (including the offline upload/run page). If the replay fails, it can show an earlier map, clearly labelled as such.
+On Windows you can double-click `start_ui.bat` instead; it also does the setup the first time.
+
+This runs the replay, starts the local API and opens **one page, `http://127.0.0.1:8000/`**, with three tabs: Fire, Run your files, Satellite. Keep the window open while you use it. If the port is taken, the next free one is used and printed. If the replay fails, it can show an earlier map, clearly labelled as such.
 
 To check that every checkpoint used the trained model, without opening a browser or starting the API:
 
@@ -42,7 +44,7 @@ python -m uvicorn app.api.main:app
 
 **Input:** tables of sensor readings, weather, land and crews as `.csv`, `.tsv` or `.json`. The replay does not read images. For the judges: *"Our system takes drone, satellite and ground sensor readings as CSV. Reading images directly is future work."*
 
-**Output in `out/`:** `forecasts.csv`, `crew_plan.csv`, `top_risk.csv` (top 20 cells per checkpoint), `run_info.json`, `trace.json` (what each agent decided) and `map.html`, one offline page: the fire in 3D, every agent's decision, how the models were built and scored, and what we do not claim. With the API running it is also at `http://127.0.0.1:8000/mission`. The result API also serves `GET /v1/top-risk/{scenario}/{cutoff}` and a bounded `POST /v1/runs` upload-and-run flow (`GET /`, `/v1/runs/{run_id}`, `/results`, `/map`), with no dispatch endpoint.
+**Output in `out/`:** `forecasts.csv`, `crew_plan.csv`, `top_risk.csv` (top 20 cells per checkpoint), `run_info.json`, `trace.json` (what each agent decided) and `map.html`, one offline page: the fire in 3D, every agent's decision, how the models were built and scored, and what we do not claim. With the API running, `http://127.0.0.1:8000/` is the whole interface: the fire, uploading your own files, and the satellite model. The result API also serves `GET /v1/top-risk/{scenario}/{cutoff}` and a bounded `POST /v1/runs` upload-and-run flow (`GET /`, `/v1/runs/{run_id}`, `/results`, `/map`), with no dispatch endpoint.
 
 ### How it works
 

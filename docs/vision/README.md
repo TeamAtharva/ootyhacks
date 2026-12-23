@@ -3,7 +3,7 @@
 Everything in this folder is **external dataset / synthetic-style demonstration, not PS1 CAL01
 evidence**. Nothing here feeds the PS1 forecast or the crew plan.
 The demo map shows `demo_tiles.json` in its own section, labelled as separate evidence.
-The page `/satellite` runs the R5 model on an uploaded `.tfrecord` or GeoTIFF `.tif` file (`app/vision/upload.py`); the file is not stored.
+The Satellite tab of the page at `/` runs the R5 model on an uploaded `.tfrecord` or GeoTIFF `.tif` file (`app/vision/upload.py`); the file is not stored.
 A GeoTIFF (`app/vision/geotiff.py`) must hold all 12 layers as bands named after the layers, in the dataset's units,
 on 1 km cells, with width and height in multiples of 64. Nothing is resampled or filled in. It was checked with files we
 made ourselves from dataset tiles, not with a GeoTIFF from another source.
