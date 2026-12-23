@@ -21,6 +21,7 @@ Plan: [`../COMPUTER_VISION_PLAN.md`](../COMPUTER_VISION_PLAN.md).
 | [`modis_nilgiris_series.json`](modis_nilgiris_series.json) | Multi-date MODIS MOD13Q1 series at cutoff `2026-05-01T00:00:00Z`: 319/319 manifest items available (acquisition 2011-12-19..2025-12-19, 0 future items rejected), per-item means, per-cell means/std/latest and descriptive z-score anomalies (98x129 EPSG:32643 grid), uncertainty flags and FIRMS/fire-label comparison status `unavailable` (no fire-label files present). | `external_dataset_only: true`, `not_ps1_data: true`, `not_ps1_cal01_evidence: true`, `evidence_type: "vegetation_fuel_context"`, `fire_detection_capable: false`, `supports_10min_fire_state: false` |
 | [`r5_eval.json`](r5_eval.json) | R5 U-Net from `mcybar/ndws-wildfire-spread` (five trained copies and their average) on the full NDWS test split (1,689 tiles) | external dataset, not PS1 evidence |
 | `demo_tiles.json` | Three NDWS test tiles with the R5 U-Net output, shown on the demo map. Chosen by fire counts, not by score | external dataset, not PS1 evidence |
+| [`m5_eval.json`](m5_eval.json) | Thermal fire reader (M5) test on 109 FLAME 3 pictures: two brightness rules, SegFormer-B0 and U-Net. Both trained models failed the false-fire rule | external dataset, not PS1 evidence |
 
 ## Commands (from repository root)
 
@@ -49,6 +50,7 @@ python -m app.vision.modis --modis-dir data/vision/modis13q1/nilgiris `
   --series --cutoff 2026-05-01T00:00:00Z --out docs/vision/modis_nilgiris_series.json
 python -m app.vision.r5_eval --ndws-dir data/vision/ndws/data --out docs/vision/r5_eval.json
 python -m app.vision.demo_tiles --ndws-dir data/vision/ndws/data --out docs/vision/demo_tiles.json
+python app/vision/m5_train.py
 ```
 
 In one line each on POSIX shells:
@@ -61,7 +63,26 @@ python -m app.vision.modis --modis-dir data/vision/modis13q1/nilgiris --cutoff 2
 python -m app.vision.modis --modis-dir data/vision/modis13q1/nilgiris --series --cutoff 2026-05-01T00:00:00Z --out docs/vision/modis_nilgiris_series.json
 python -m app.vision.r5_eval --ndws-dir data/vision/ndws/data --out docs/vision/r5_eval.json
 python -m app.vision.demo_tiles --ndws-dir data/vision/ndws/data --out docs/vision/demo_tiles.json
+python app/vision/m5_train.py
 ```
+
+## Thermal fire reader (M5): tested, not connected (23 Dec 2026)
+
+Task: mark fire pixels in an ordinary thermal picture. The answer comes from the matching temperature
+file (80 C or hotter). Data: FLAME 3 subset, 738 pictures from one Oregon burn, split by capture time
+(502 train, 110 practice, 109 test). Rules set before training: F1 at least .70, at least .05 above the
+brightness rule, and false fire in at most 5% of the 27 no-fire test pictures (20 or more wrong pixels).
+
+| Method | F1 | IoU | Precision | Recall | No-fire pictures with false fire |
+|---|---|---|---|---|---|
+| Brightness rule | .131 | .070 | .070 | .987 | 27 of 27 |
+| Current M5 rule | .051 | .026 | .031 | .147 | 27 of 27 |
+| SegFormer-B0 | .769 | .625 | .868 | .691 | 18 of 27 (66.7%) |
+| U-Net | .766 | .621 | .762 | .771 | 25 of 27 (92.6%) |
+
+Decision: both trained models pass the F1 rules and fail the false-fire rule, so M5 stays unconnected.
+Most no-fire pictures come from one flight that is also in training, so this check is not fully independent.
+Training used `torch 2.11.0+cu128` and `transformers 5.18.0` in a separate environment. The weights are not in the repo.
 
 ## Measured result summary (23 Dec 2026)
 

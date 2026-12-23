@@ -213,7 +213,7 @@ No module in `app/vision/` imports `app.ps1`, `app.api`, `app.ui`, `app.risk`, `
 - **Acceptance**: plan contains all nine #18-comment sections; local links resolve; no file outside allowed ownership changed; `git ls-files data` empty.
 - **Tests**: link check (local paths) and `pytest tests/test_vision -q`.
 - **M5 note**: the previously requested Phase 0 "fix/verify M5 unit handling + fixture test" is already present from commit `4258efb` (`thermal_unit="fraction"`, fixture test in [`tests/test_ps1_input.py`](../tests/test_ps1_input.py)); verified by inspection, not duplicated or modified here. M5 assumptions (brighter = hotter, whole-grid coverage, step 0) remain `TODO: confirm`.
-- **Must NOT claim**: that image input is wired into replay or scored; that M5 brightness is thermal truth.
+- **Must NOT claim**: that image input is wired into replay or scored; that M5 brightness is thermal truth; that the trained M5 works (it failed its false-fire rule, see [`vision/m5_eval.json`](vision/m5_eval.json)).
 
 ### Phase 1 — External NDWS baseline evaluation (done, this task)
 
