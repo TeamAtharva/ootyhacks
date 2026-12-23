@@ -2,11 +2,11 @@
 
 Written 22 December 2026 at commit `24c41a2`, checked against `1a6f67e`. Deadline: 24 December 2026. The evidence behind each step is in [`AUDIT.md`](AUDIT.md); gap numbers (G1 to G18) point to its section 6.
 
-Steps 1.3 and 2.1 to 2.7 were updated on 23 December 2026 after the #14 work (commit `f81752f`). Steps 3.7, 4.1 and 4.4 were reconciled on 23 December with the current checkout (`b44427b` plus `1dbf20f`).
+Steps 1.3 and 2.1 to 2.7 were updated on 23 December 2026 after the #14 work (commit `f81752f`). Steps 3.7, 4.1 and 4.4 were reconciled on 23 December with the current checkout (HEAD `8991418`, after `b44427b`/`1dbf20f`, `5e194e7`, `4cff2a2` and `188ebc8`).
 
 Steps are in dependency order. Commands run from the repository root unless a step says otherwise.
 
-**Current `.venv` verification (23 Dec):** `.\.venv\Scripts\python.exe -m pytest tests -q` gave **206 passed, 8 warnings in 139.54s (0:02:19)**; `.\.venv\Scripts\python.exe -m pytest --collect-only -q | Select-Object -Last 3` gave **206 tests collected in 3.54s**. Earlier 125/128/124 counts in the step notes are historical clean-install/CI observations.
+**Current `.venv` verification (23 Dec):** `.\.venv\Scripts\python.exe -m pytest tests -q` gave **221 passed, 8 warnings in 134.00s (0:02:13)**; `.\.venv\Scripts\python.exe -m pytest --collect-only -q | Select-Object -Last 3` gave **221 tests collected in 2.70s**. Earlier 125/128/124 counts in the step notes are historical clean-install/CI observations.
 
 **If time runs short, do these first:** 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 2.1, 3.7, 4.2, 4.5, 4.6, 4.7. The rest improves the project, but the offline demo works without it.
 

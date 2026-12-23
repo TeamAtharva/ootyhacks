@@ -54,6 +54,10 @@ All dates are commit dates from the local Git history (2026). "Implemented" mean
 | `ac0a593` | 2026-12-23 11:06:28 +0530 | Add bounded upload and background replay run interface with offline status UI | Added `app/api/runs.py`, `POST /v1/runs`, status/results/map endpoints, offline upload/run panel in `app/ui/map.html`, and API/UI upload tests (TODO step 4.1) |
 | `b2b91ea` | 2026-12-23 11:08:36 +0530 | Write ranked top-risk cells in replay output for issue #17 | `replay.py` now writes `top_risk.csv` (20 cells per checkpoint); `/v1/top-risk` and map top-risk panel added in `ac0a593` (TODO step 3.7) |
 | `b44427b`, `1dbf20f` | 2026-12-23 | Merge remote main; add vision download helper | Current checkout includes pinned vision deps (`zarr`, `numcodecs`, `safetensors`), isolated `app/vision/` external evidence, and `download_vision_data.py`; PS1 replay/API/UI still do not use satellite images |
+| `5e194e7` | 2026-12-23 11:34:08 +0530 | Show satellite model output on the demo map as separate evidence (#18) | Added `app/vision/demo_tiles.py` and `docs/vision/demo_tiles.json`; the offline map gained a separate saved satellite-tile section. This is external dataset evidence, not a satellite layer over the PS1 grid and not PS1/CAL01 results |
+| `4cff2a2` | 2026-12-23 11:59:38 +0530 | Reconcile docs with PS1 demo, model decisions and 206-test suite | Documentation-only commit that recorded the then-current suite (**206 passed**) and the team model-status tables. That 206 count predates the two UI commits below, which added 15 tests. |
+| `188ebc8` | 2026-12-23 12:28:48 +0530 | Make the PS1 demo page judge-ready: home screen, progress, result tabs, map detail (#26) | UI polish for the served demo page (home screen, progress display, result tabs, cell detail); added 15 tests in `tests/test_api/test_uploads.py` and `tests/test_ui/test_map.py` |
+| `8991418` | 2026-12-23 12:48:03 +0530 | Merge remote-tracking branch 'origin/main' | Current HEAD; includes the UI tests above. Pinned `.venv` suite now **221 passed, 8 warnings in 134.00s (0:02:13)** with **221 tests collected in 2.70s** |
 
 ## 2. Architecture variants
 

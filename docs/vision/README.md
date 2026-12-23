@@ -90,7 +90,7 @@ Python 3.13.12, Windows-11-10.0.26100-SP0, torch 2.11.0+cpu, numpy 2.4.4, scikit
 safetensors 0.8.0, zarr 3.4.2, numcodecs 0.17.1, rasterio 1.5.2, pandas 3.0.1, scipy 1.17.1.
 Raw data and weights stay under git-ignored `data/vision/`; `git ls-files data` is empty.
 
-Optional vision dependencies (install locally; `requirements.txt` is intentionally unchanged):
+Vision dependencies (pinned in the root `requirements.txt` by commit `007dd3c`, now on `main`, and installed in `.venv`):
 
 ```powershell
 python -m pip install zarr==3.4.2 numcodecs==0.17.1 safetensors==0.8.0

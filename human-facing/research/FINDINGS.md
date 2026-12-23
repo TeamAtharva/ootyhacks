@@ -178,7 +178,7 @@ All policies share the same 6 units, travel/arrival window, capacity, cooldown a
 - Router/replay are separate paths: `replay.py` does not use `app/ps1/mm/`; `mm/plugins.py::m2_blend_cnn` looks up stored rows in `app/ps1/blind_predictions_v3.csv`.
 - Unseen synthetic-fire scores (6 train, 4 test fires, one test fire had almost no fire): mean PR-AUC burning .339 / affected .695 / new in 30 min .093 / new in 60 min .189, against .068 / .641 / .018 / .036 for the physics fallback. Synthetic only, never to be mixed with CAL01 numbers.
 - `source_trust.py` and `wind.py` are not used by the saved forecast model. Both were measured on 23 Dec and left out.
-- Tests: pinned `.venv` on 23 Dec 2026, `.\.venv\Scripts\python.exe -m pytest tests -q` gave **206 passed, 8 warnings in 139.54s (0:02:19)**; plain collection gave **206 tests collected in 3.54s** (`pytest.ini`). `tests/test_crew.py` and `tests/test_api/test_api.py` both run locally. Earlier 101/129 counts are historical.
+- Tests: pinned `.venv` on 23 Dec 2026, `.\.venv\Scripts\python.exe -m pytest tests -q` gave **221 passed, 8 warnings in 134.00s (0:02:13)**; plain collection gave **221 tests collected in 2.70s** (`pytest.ini`). `tests/test_crew.py` and `tests/test_api/test_api.py` both run locally. Earlier 101/129 counts are historical.
 - Organizer answers (22 Dec): deadline 24 Dec; no fixed input/output format; use provided datasets; own crew logic allowed; core simulation offline. Still `TODO: confirm`: scoring metric and whether the known ignition cell may be used for blind scenarios (`docs/ps1_blackout/ORGANIZER_QUESTIONS.md`).
 
 ## Architecture audit observations (22 Dec 2026)
@@ -205,7 +205,7 @@ All policies share the same 6 units, travel/arrival window, capacity, cooldown a
 - `app/ps1`: PS1 cleaning, prior/assimilation, Stage A/B LightGBM, isotonic calibration, blind predictions, greedy crew, corruption test — runnable from `app/ps1/`; canonical outputs in `docs/ps1_blackout/outputs/` and reports in `docs/ps1_blackout/reports/`.
 - `docs/ps1_blackout/m1_cellular_automaton`: GPU ensemble, LOCO tuning, improvement sweeps, sanity tests — hand-run experiments; retained results in `RESULTS.md`.
 - `docs/ps1_blackout/m2_ml_blend`: boost features, blend v2 (LGBM+MLP+ET), CNN U-Net, CNN+blend rank-avg, augmentation, corruption tests — hand-run experiments; retained results in `RESULTS.md`.
-- Tests: pinned `.venv` on 23 Dec 2026, `.\.venv\Scripts\python.exe -m pytest tests -q` gave **206 passed, 8 warnings in 139.54s (0:02:19)**; `tests/test_risk_trust.py` has **16 passed**, `tests/test_crew.py` and `tests/test_api/test_api.py` run, and `tests/test_ps1_tactical.py` has **17 passed**. Plain collection gives **206 tests collected in 3.54s**. Earlier 101/129 counts are historical.
+- Tests: pinned `.venv` on 23 Dec 2026, `.\.venv\Scripts\python.exe -m pytest tests -q` gave **221 passed, 8 warnings in 134.00s (0:02:13)**; `tests/test_risk_trust.py` has **16 passed**, `tests/test_crew.py` and `tests/test_api/test_api.py` run, and `tests/test_ps1_tactical.py` has **17 passed**. Plain collection gives **221 tests collected in 2.70s**. Earlier 101/129 counts are historical.
 
 ## Mission 01 trust layer (#21): measured on five of six patches (later 22 Dec 2026)
 

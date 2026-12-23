@@ -1,6 +1,6 @@
 # PS1 "The Blackout" - FINAL WORKFLOW PLAN (Team 0TY141)
 
-Planning record, written 2026-12-22; status reconciled 2026-12-23 with the current checkout (`b44427b` plus `1dbf20f`). Longer version of [PS1_PIPELINE_MAP.txt](PS1_PIPELINE_MAP.txt). Section 7 supersedes the statuses in sections 3 and 4.
+Planning record, written 2026-12-22; status reconciled 2026-12-23 with the current checkout (HEAD `8991418`). Longer version of [PS1_PIPELINE_MAP.txt](PS1_PIPELINE_MAP.txt). Section 7 supersedes the statuses in sections 3 and 4.
 The one launch command is `python run_demo.py --data data/ps1`; the core command is `python app/ps1/replay.py --data data/ps1 --out out` (saved weights, `top_risk.csv`, physics fallback); current scores are in [README.md](README.md).
 
 ## 0. Rules
@@ -22,6 +22,8 @@ Fallback: router or model fails -> M1 alone + banner.
 
 ## 3. What runs, why, and where it feeds
 
+> **Historical plan table — see [section 7](#7-status-as-of-2026-12-23-supersedes-status-in-sections-3-4) and the current README/AUDIT for actual state.** The statuses below were written on 22 December before the saved-weight replay, top-risk output, upload/run UI and one-command demo; words such as "not built" or "RUNNING" in this table are the original planning record and are superseded by section 7.
+
 | # | Run | Stage | Why | Bar / output | Status |
 |---|-----|-------|-----|--------------|--------|
 | 1 | Finish blind run: `predict_blind3.py` (blend 70% + aug CNN 30%) | E | CAL01 LOCO new3 .547 / new6 .698 vs blend .522 / .666 | `blind_predictions_v3.csv` sane, no NaN | RUNNING, log `m2/predict_blind3.log`, untested script |
@@ -40,6 +42,8 @@ Fallback: router or model fails -> M1 alone + banner.
 Order: 1, 2, 3, 7, 8, 4, 5, 10, 11, 9, 6, 12. Runs 4-6 are cut first if time runs out.
 
 ## 4. Done so far (CAL01 LOCO mean PR; naive baseline new3 .166 / new6 .259)
+
+> Historical snapshot only; section 7 supersedes these statuses. CAL01 is one fire that was also used for tuning, so all scores here are optimistic; new3/new6 count only cells truly not yet affected.
 | Model | burning | new3 | new6 |
 |-------|---------|------|------|
 | M1 CA ensemble | - | .29 | .42 |
@@ -75,7 +79,7 @@ Crew greedy (older pipeline): 157 of 1693 true new-burning cells treated vs 42 r
 | Ranked top-risk list | DONE (`b2b91ea`, `ac0a593`) | `top_risk.csv` (20 cells per checkpoint), `GET /v1/top-risk/...`, top-risk map panel |
 | Upload/run interface and one launch command | DONE (`ac0a593`) | `POST /v1/runs`, status/results/map endpoints, offline upload page, `python run_demo.py --data data/ps1`; CI in `.github/workflows/tests.yml` |
 | Offline command | DONE | `app/ps1/replay.py`; `predict.py` is the older experiment |
-| Tests | VERIFIED | pinned `.venv`: **206 passed, 8 warnings in 139.54s (0:02:19)**; plain collection **206 tests collected in 3.54s** (`pytest.ini`) |
+| Tests | VERIFIED | pinned `.venv`: **221 passed, 8 warnings in 134.00s (0:02:13)**; plain collection **221 tests collected in 2.70s** (`pytest.ini`) |
 | Organizer questions | ANSWERED, except metric and ignition cell | [ORGANIZER_QUESTIONS.md](ORGANIZER_QUESTIONS.md) |
 | Final push | WAITING | TeamAtharva only. Organizers answered 22 Dec: deadline 24 December 2026 |
 CAL01 scores are from one fire (CAL01) that we also tuned on. No blind truth. M7 rows are synthetic-only. Full team model decisions: [`AUDIT.md`](../../AUDIT.md#model-decisions-for-the-submission-team-status-tables-reconciled-with-this-checkout).

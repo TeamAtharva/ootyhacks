@@ -159,7 +159,7 @@ Kutai fires in every month, so its weather needs a refetch if we keep it in the 
 | Item | Why we need it | Status |
 |---|---|---|
 | FIRMS detections with lat, lon, date | Cell-day labels | Missing, blocked on a key |
-| NDWS benchmark | Check the spread model on a known test | Not downloaded |
+| NDWS benchmark | External spread benchmark, isolated `app/vision/` experiment | Downloaded locally under git-ignored `data/vision/ndws/data/` (train/eval/test 14,979/1,877/1,689 tiles, 64x64, CC BY 4.0); **not a PS1 input**, not wired into replay/API/UI, never PS1/CAL01 evidence |
 | Satellite replay of a past fire | Second spread check | Not chosen |
 | Crew locations, speeds | Dispatch inputs | None exist; we assume values and state them |
 

@@ -35,7 +35,7 @@ Plain summary: we have profiled six fire regions across four continents, built a
 | OpenStreetMap (Geofabrik) | Roads and villages | 6 patches (`osm_roads.json`) | ODbL | Wood Buffalo has only 44 road segments; completeness varies by country |
 | MODIS MCD64A1 v061 | Monthly burned-area map at 463 m (independent of FIRMS) | Nilgiris, Jan 2012 to Dec 2016, 60 months x 3 layers | open, no login (Microsoft Planetary Computer) | 463 m pixels; misses small burns |
 | Global Fire Atlas | Individual fire events: day of burn, spread speed, direction, fire line | Nilgiris clip, 2012-2016, 4 layers x 5 years | open (Zenodo record 17669692) | Built from MODIS, so inherits its resolution. The ignition-point table (`ignitions.csv`) has not downloaded yet |
-| NDWS (Next Day Wildfire Spread) | Training data for a neural spread correction | not downloaded | CC BY 4.0 | US only, which may not transfer to India |
+| NDWS (Next Day Wildfire Spread) | External next-day benchmark data (isolated `app/vision/` experiment), not a PS1 input | Downloaded locally under git-ignored `data/vision/ndws/data/`: train/eval/test 14,979/1,877/1,689 tiles, 64x64, 12 features + `PrevFireMask` + `FireMask` | CC BY 4.0 | US-only 1 km next-day data; not wired into PS1 replay/API/UI and never PS1/CAL01 evidence |
 
 Regions with results but no raw data on this machine: Uttarakhand, Central India and Mizoram. Their transfer numbers are in `research/results/risk_transfer.json`. Re-running them needs the data re-downloaded.
 

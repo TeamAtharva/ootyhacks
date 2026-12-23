@@ -1,6 +1,6 @@
 # Architecture and progress
 
-For [issue #24](https://github.com/TeamAtharva/ootyhacks/issues/24). Reconciled on 23 December 2026 with the current checkout (`b44427b` plus `1dbf20f`). The diagram source is [`ARCHITECTURE_PROGRESS.mmd`](ARCHITECTURE_PROGRESS.mmd). Evidence is in [`AUDIT.md`](../AUDIT.md), and the work left is in [`TODO.md`](../TODO.md).
+For [issue #24](https://github.com/TeamAtharva/ootyhacks/issues/24) (closed 23 Dec). Reconciled on 23 December 2026 with the current checkout (HEAD `8991418`). Open issues now active in this diagram: #17, #18, #19, #20, #21, #25 and #26; closed as completed: #2, #12, #14, #15, #22 (and #23, #24). The diagram source is [`ARCHITECTURE_PROGRESS.mmd`](ARCHITECTURE_PROGRESS.mmd). Evidence is in [`AUDIT.md`](../AUDIT.md), and the work left is in [`TODO.md`](../TODO.md).
 
 Across the 42 status blocks (the original 41 plus M7 #25 outside replay), **21 are implemented, 14 are partial and 7 are not implemented**. TOP, GUI and CI are now implemented (`b2b91ea`, `ac0a593`); VER, CAL and BR are partial; M5, M7 and Wildfire-FM remain disconnected/rejected as described in [`AUDIT.md`](../AUDIT.md).
 

@@ -1,6 +1,6 @@
 # Audit: PS1 "The Blackout" repository against the multi-model plan
 
-Team 0TY141. Written 22 December 2026 at commit `24c41a2`, then updated for `1a6f67e` (new crew test on synthetic fires) and reconciled on 23 December 2026 with the current checkout (`b44427b` plus the `1dbf20f` download helper). Deadline: 24 December 2026.
+Team 0TY141. Written 22 December 2026 at commit `24c41a2`, then updated for `1a6f67e` (new crew test on synthetic fires) and reconciled on 23 December 2026 with the current checkout at `8991418` (`b44427b`, `1dbf20f`, `5e194e7`, `4cff2a2`, `188ebc8`). Deadline: 24 December 2026.
 Compared against the team plan `wildfire_pipeline_multimodel.md` (an older copy is in `human-facing/research/attachments/`). The diagram with issue links is in [`docs/ARCHITECTURE_PROGRESS.md`](docs/ARCHITECTURE_PROGRESS.md). The work left to do is in [`TODO.md`](TODO.md).
 The older `WHAT_ALL_YOU_NEED_TO_IMPROVE.md` is a snapshot from before the fixes; this file is the current state.
 
@@ -8,9 +8,9 @@ The older `WHAT_ALL_YOU_NEED_TO_IMPROVE.md` is a snapshot from before the fixes;
 
 | Check | Result |
 |---|---|
-| `.\.venv\Scripts\python.exe -m pytest tests -q` | **206 passed, 8 warnings in 139.54s (0:02:19)** |
-| `.\.venv\Scripts\python.exe -m pytest --collect-only -q \| Select-Object -Last 3` | **206 tests collected in 3.54s**; `pytest.ini` confines collection to `tests` |
-| `git log --oneline -8` | `1dbf20f` at HEAD; `b44427b` merge immediately below |
+| `.\.venv\Scripts\python.exe -m pytest tests -q` | **221 passed, 8 warnings in 134.00s (0:02:13)** |
+| `.\.venv\Scripts\python.exe -m pytest --collect-only -q \| Select-Object -Last 2` | **221 tests collected in 2.70s**; `pytest.ini` confines collection to `tests` |
+| `git log --oneline -8` | `8991418` at HEAD; `188ebc8`, `4cff2a2`, `5e194e7`, `1dbf20f`, `b44427b` below |
 | `git status --short` | Clean before this documentation update |
 
 The original 22 December audit commands (`95 passed` with `--ignore=tests/test_crew.py`, the archived `mm/test_mm.py` collection error, the first replay timing, and the one-laptop GPU run) are historical observations, not the current verification.
@@ -24,7 +24,7 @@ The original 22 December audit commands (`95 passed` with `--ignore=tests/test_c
 - Images, Excel and JSON do not reach the replay command.
 - The demo now has one launch command (`python run_demo.py --data data/ps1`), a ranked `top_risk.csv` (20 cells per checkpoint), a top-risk map panel, and a bounded local upload-and-run interface (`POST /v1/runs`, `GET /v1/runs/{run_id}`, `/results`, `/map`, `GET /`). Results endpoints remain read-only and there is no dispatch endpoint.
 - The Adaptive crew policy wins on CAL01 but loses to Greedy on held-out synthetic fires (section 5).
-- The main delivery risk found by this audit was a version mismatch between saved weights and `requirements.txt`. Fixed on 23 Dec (#15); the pinned `.venv` suite now passes 206 tests. A clean install on another computer is not tested.
+- The main delivery risk found by this audit was a version mismatch between saved weights and `requirements.txt`. Fixed on 23 Dec (#15); the pinned `.venv` suite now passes 221 tests. A clean install on another computer is not tested.
 
 ## 2. Component audit
 
@@ -231,7 +231,7 @@ Test laptop: RTX 5060 Laptop GPU with 8 GB of video memory (VRAM), Python 3.12.1
 | M2c CNN | Gridded tables. Spatial forecast | Channels on 64x64 to per-cell scores | Trained; `weights/cnn.pt`, 9.9 MB | Same commands as M2. GPU optional; replay also ran with the GPU hidden |
 | M3 ASUFM | TFRecord/rasters. Next-day spread | Image channels to fire mask | Skip: no usable weights; predicts one day ahead, not 30/60 minutes. Not in demo. Source: `github.com/bronteee/fire-asufm` | None |
 | M4 U-Net (eitanlebras) | GeoTIFF/rasters. Next-day spread | Image channels to fire mask | Skip: weight repository not found; one-day horizon, not in demo | None |
-| M5 image reader | Image (PNG, JPG, TIF) to table. Input stage | Picture to 64x64 `thermal_packets` rows (`fraction`) | Written, a rule rather than a trained model; synthetic images only; **not connected to replay/demo and no real-image score** | From `app/ps1`: `python -m mm.test_mm`. CPU |
+| M5 image reader | Image (PNG, JPG, TIF) to table. Input stage | Picture to 64x64 `thermal_packets` rows (`fraction`) | Written, a rule rather than a trained model; synthetic images only; **not connected to replay/demo and no real-image score**. Its assumptions are unconfirmed (`TODO: confirm`): brighter = hotter, whole image = whole 64x64 grid, `event_step = 0` | From `app/ps1`: `python -m mm.test_mm`. CPU |
 | M6 crew planner | Forecast to actions. Mitigation | Forecast, units, state to dispatches | Works; no training needed; in demo | Runs inside replay. Compare: `python app/ps1/tactical.py --data data/ps1 --out crew_policies.json`. CPU |
 | M7 (#25) | CSV turned into 64x64 grids, trained from scratch without WildfireSpreadTS | 67 channels to four 64×64 probability grids | **Experimental, not in demo**: expanded synthetic run is the latest committed evidence; blend ranked active burning better (.371450 vs .356437) and heavy damage broke M7's spread Brier. Registry says `skip`. Newer uncommitted follow-up is not claimed | [Results and limitations](docs/ps1_blackout/neural_spread/RESULTS.md) |
 | Wildfire-FM | Rasters. 12-hour occupancy, 5 km cells, California | 16 channels to 64x64 occupancy | **Finished and rejected**: tested zero-shot on the older CAL01 blend; every weight lowered new3/new6 (w0 .520/.650, w.1 .444/.608, w.5 .268/.414, w1 .128/.216). Registry says `skip` | From `app/ps1`: `python ../../docs/ps1_blackout/m2_ml_blend/m2_wfm_weights.py`. Needs external weights and `FIRELINE_SOTA_WEIGHTS` |
@@ -280,8 +280,9 @@ Test laptop: RTX 5060 Laptop GPU with 8 GB of video memory (VRAM), Python 3.12.1
 **Reconciliation with repository reality (do not silently change meaning):**
 - **#18:** PS1 replay/API/UI still do not use satellite images. An isolated `app/vision/` experiment evaluates external NDWS (US-only, 1 km, next-day) and MODIS (250 m, 16-day vegetation context) with 28 fixture tests; it is **not wired into replay, API or UI** and must never be presented as PS1 or CAL01 evidence. See [`docs/COMPUTER_VISION_PLAN.md`](docs/COMPUTER_VISION_PLAN.md) and [`docs/vision/README.md`](docs/vision/README.md). PS1 integration remains future work.
 - **M7:** committed expanded synthetic evidence is in [`docs/ps1_blackout/neural_spread/RESULTS.md`](docs/ps1_blackout/neural_spread/RESULTS.md); registry status is `skip` and replay does not use M7. Newer follow-up work is **uncommitted and is not claimed here**.
-- **M5:** writes `fraction`, so readings pass cleaning; no replay connection or real-image score.
+- **M5:** writes `fraction`, so readings pass cleaning; no replay connection or real-image score. Unconfirmed assumptions: brighter = hotter, whole image = whole 64x64 grid, `event_step = 0`.
 - **Wildfire-FM:** rejected with the registry numbers above (w0 .520/.650, w.1 .444/.608, w.5 .268/.414, w1 .128/.216 on the older CAL01 blend); registry status `skip`.
+- **Registry `active` is not demo membership:** `app/ps1/mm/registry.json` marks M5 and M6 `active`, but `replay.py` does not import `app/ps1/mm/` at all, and `app/ps1/mm/plugins.py` implements only `m1_ca` and `m2_blend_cnn` (no M5/M6 plugin). M5 is a reader that is not called by replay; M6 runs directly through `app/ps1/tactical.py` inside replay. The demo models are M1, M2 and M6; M3, M4, M5, M7, Wildfire-FM and FirePFN are not in the demo.
 
 ## 5. Measured results
 
@@ -362,7 +363,7 @@ Adaptive is best on CAL01 but not here. With the saved model it is worse than Ra
 | G10 | **Closed (#14).** The trained pipeline is scored under light and heavy damage | One fire and one damage seed only | No | Step 2.1, done |
 | G11 | Fire does not react to crew work | "Mitigation" is a count of cells reached | No | Step 3.6 |
 | G12 | **Closed (#15, `ac0a593`).** `run_demo.py` is the single launch command and `POST /v1/runs` + the offline page provide bounded upload-and-run with status/results/map | None for the core demo | Partly | Steps 4.1, 4.2, done |
-| G13 | **Closed (#15).** `.github/workflows/tests.yml` runs pinned pytest on every push (206 tests pass in `.venv`); Docker container was optional and not built | No CI gap; no container | No | Step 4.3, done |
+| G13 | **Closed (#15).** `.github/workflows/tests.yml` runs pinned pytest on every push (221 tests pass in `.venv`); Docker container was optional and not built | No CI gap; no container | No | Step 4.3, done |
 | G14 | **Closed (#14).** `wfm_adapter.py` reads its folder from `FIRELINE_SOTA_WEIGHTS`; Wildfire-FM was scored and rejected | None | No | Step 2.4, done |
 | G15 | Scoring metric, cell mask and use of the known ignition cell are unconfirmed | We may be tuning the wrong number | Partly | Step 1.6 |
 | G16 | Grids above 64x64 are rejected | Fails on a larger area | No | Step 3.5 |

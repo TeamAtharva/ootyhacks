@@ -58,8 +58,9 @@ real-time PS1 100 m / 10-minute data. This work starts that path in a separate p
 Environment actually used for this task (verified): Python 3.13.12, `torch 2.11.0+cpu`
 (`torch.cuda.is_available() == False` on this laptop; docs mention an RTX 5060 but the run here
 was CPU), `numpy 2.4.4`, `rasterio 1.5.2`, `scikit-learn 1.9.0`, `zarr 3.4.2`,
-`numcodecs 0.17.1`, `safetensors 0.8.0`. `requirements.txt` is intentionally unchanged (it is
-owned by another teammate); install the optional vision dependencies in your own environment:
+`numcodecs 0.17.1`, `safetensors 0.8.0`. These three pins were added to the root `requirements.txt`
+by commit `007dd3c` (now on `main`) and are installed in the local `.venv`; the install line is
+kept for reproducing the environment elsewhere:
 
 ```powershell
 python -m pip install zarr==3.4.2 numcodecs==0.17.1 safetensors==0.8.0

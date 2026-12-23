@@ -22,7 +22,7 @@ This package is an **experimental multi-model router** for PS1. It is **not** ca
 
 | Item | Details |
 |---|---|
-| Registry | `app/ps1/mm/registry.json` — models M1-M6, each with `id`, `name`, `plugin`, `needs`, `status`, `weight`, and CAL01 notes. M1 weight 0.0 (fallback only), M2 weight 1.0, M3/M4 `skip`, M5 `active` (input reader), M6 `active` but no matching plugin in `PLUGINS`. |
+| Registry | `app/ps1/mm/registry.json` — models M1-M7, FirePFN and Wildfire-FM, each with `id`, `name`, `plugin`, `needs`, `status`, `weight` and a reason. M1 weight 0.0 (fallback only), M2 weight 1.0, M3/M4/M7/FirePFN/Wildfire-FM `skip`, M5 `active` (input reader), M6 `active` but no matching plugin in `PLUGINS`. **`active` here does not mean "in the demo": `replay.py` does not import `mm/`, and `plugins.py` implements only `m1_ca` and `m2_blend_cnn`. M5 is not called by replay; M6 runs directly through `app/ps1/tactical.py`. |
 | Inputs | Organizer tables passed as a dict of DataFrames by `test_mm.py` or `predict.py` |
 | Outputs | Per-cell DataFrame with `cell_id` + four probabilities, plus router info dict; no files written by the package itself |
 
@@ -50,7 +50,7 @@ The manual test checks detection on real and messy inputs (renamed columns JSON,
 - **M2 plugin is not a model:** `m2_blend_cnn` performs a CSV lookup keyed only by `scenario_id` and `cutoff_step`; it cannot generalise to renamed scenarios or new checkpoints, and will fail over to M1 in the router.
 - **Router is not wired into replay:** the supported command uses saved weights directly (`app/ps1/forecast.py`), not this registry/router.
 - **M5 assumptions:** brighter = hotter, whole image = whole 64x64 grid, `event_step = 0`; `TODO: confirm`.
-- **Registry statuses:** M3 `skip` ("weights unavailable"), M4 `skip` ("HF repo not found"), M6 `active` but no plugin implementation in `PLUGINS`.
+- **Registry statuses:** M3 `skip` ("weights unavailable"), M4 `skip` ("HF repo not found"), M6 `active` but no plugin implementation in `PLUGINS`, M7/FirePFN/Wildfire-FM `skip`. M5 `active` is an input-reader label only; its assumptions (brighter = hotter, whole image = 64x64 grid, `event_step = 0`) are unconfirmed (`TODO: confirm`) and it has no real-image score. `replay.py` imports none of this package, so `active` must not be read as "in the supported demo".
 - **Pillow dependency:** image reading imports `PIL`; Pillow was not listed in `requirements.txt` before this audit fix.
 - Not evaluated as a multi-model ensemble; the router has no independent performance evidence.
 
