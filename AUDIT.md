@@ -249,7 +249,7 @@ Test laptop: RTX 5060 Laptop GPU with 8 GB of video memory (VRAM), Python 3.12.1
 | M3: ASUFM | Get the trained files or train it ourselves, then adapt it to our data | No. It predicts one day ahead; we need 30 and 60 minutes. |
 | M4: eitanlebras U-Net | Same as M3 | No, for the same reason. |
 | FirePFN | We have the files, but it has never been run | No. It works in 12-hour steps; our data is every 10 minutes. |
-| Satellite image model (#18) | Everything: labelled images, a model and testing | No. List it as future work. |
+| Satellite image model (#18) | Shown on the demo map as three saved examples, separate from the forecast. Using it in the PS1 forecast would need labelled images at our scale | No. Keep it as separate evidence. |
 
 > "No model has to be finished before we submit. M1, M2 and M6 already run the full demo. These are the unfinished ones."
 > "Wildfire-FM is finished: we tested it, it made our results worse, and we rejected it."
@@ -272,13 +272,13 @@ Test laptop: RTX 5060 Laptop GPU with 8 GB of video memory (VRAM), Python 3.12.1
 | Input | Where it stands |
 |---|---|
 | Images (PNG, JPG, TIF) | Started, not finished. The basic reader (M5) exists, but it isn't connected to the demo or tested on real fire images. |
-| Satellite map images (GeoTIFF) | Planned, not started. This is issue #18. M4 reads this format, but we never got its trained files. |
+| Satellite map images (GeoTIFF) | Not read by the demo. M4 reads this format, but we never got its trained files. The #18 satellite work uses its own external files. |
 
 > "We do already use satellite data, just as numbers. The organizers' CSV has heat readings from one satellite, and M2 uses them."
 > "For the judges: 'Our system takes drone, satellite and ground sensor readings as CSV. Reading images directly is future work.'"
 
 **Reconciliation with repository reality (do not silently change meaning):**
-- **#18:** PS1 replay/API/UI still do not use satellite images. An isolated `app/vision/` experiment evaluates external NDWS (US-only, 1 km, next-day) and MODIS (250 m, 16-day vegetation context) with 28 fixture tests; it is **not wired into replay, API or UI** and must never be presented as PS1 or CAL01 evidence. See [`docs/COMPUTER_VISION_PLAN.md`](docs/COMPUTER_VISION_PLAN.md) and [`docs/vision/README.md`](docs/vision/README.md). PS1 integration remains future work.
+- **#18:** The PS1 forecast and crew plan do not use satellite images; the demo map shows three saved tiles as separate evidence. An isolated `app/vision/` experiment evaluates external NDWS (US-only, 1 km, next-day) and MODIS (250 m, 16-day vegetation context) with 28 fixture tests; it is **not used by the PS1 forecast or crew plan** and must never be presented as PS1 or CAL01 evidence. See [`docs/COMPUTER_VISION_PLAN.md`](docs/COMPUTER_VISION_PLAN.md) and [`docs/vision/README.md`](docs/vision/README.md). PS1 integration remains future work.
 - **M7:** committed expanded synthetic evidence is in [`docs/ps1_blackout/neural_spread/RESULTS.md`](docs/ps1_blackout/neural_spread/RESULTS.md); registry status is `skip` and replay does not use M7. Newer follow-up work is **uncommitted and is not claimed here**.
 - **M5:** writes `fraction`, so readings pass cleaning; no replay connection or real-image score.
 - **Wildfire-FM:** rejected with the registry numbers above (w0 .520/.650, w.1 .444/.608, w.5 .268/.414, w1 .128/.216 on the older CAL01 blend); registry status `skip`.
