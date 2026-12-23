@@ -15,3 +15,6 @@ torch==2.11.0
 fastapi==0.142.2
 uvicorn==0.54.0
 pillow==12.1.1
+zarr==3.4.2
+numcodecs==0.17.1
+safetensors==0.8.0
