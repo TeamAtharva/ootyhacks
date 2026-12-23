@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import numpy as np
 import rasterio
+from rasterio.enums import MaskFlags
 from rasterio.errors import RasterioError
 from rasterio.io import MemoryFile
 
@@ -16,6 +17,19 @@ from app.vision.tfrecord import TARGET
 
 FIRE = ("PrevFireMask", TARGET)
 METRES_PER_DEGREE = 111_320
+MAX_BANDS = 32
+MAX_BLOCK_CELLS = 512 * 512
+
+
+def _check_storage(src) -> None:
+    """Bound the memory a read needs: a tiny file can declare huge internal blocks."""
+    if src.count > MAX_BANDS:
+        raise ValueError(f"the file has {src.count} bands, the limit is {MAX_BANDS}")
+    if any(h * w > MAX_BLOCK_CELLS for h, w in src.block_shapes):
+        raise ValueError("internal blocks are too large, save the file with 256 x 256 blocks")
+    # An internal mask has its own block size, which rasterio does not show.
+    if any(MaskFlags.per_dataset in flags for flags in src.mask_flag_enums):
+        raise ValueError("internal mask or alpha bands are not supported, use a nodata value")
 
 
 def _check_grid(src) -> None:
@@ -79,6 +93,7 @@ def read_tiles(data: bytes, max_tiles: int | None = None) -> dict[str, np.ndarra
                 count = (src.width // TILE) * (src.height // TILE)
                 if max_tiles is not None and count > max_tiles:
                     raise ValueError(f"the file holds {count} tiles, the limit is {max_tiles}")
+                _check_storage(src)
                 _check_grid(src)
                 return {name: _tiles(src, name, n) for name, n in _bands(src).items()}
     except (RasterioError, OSError) as error:

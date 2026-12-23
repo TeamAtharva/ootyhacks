@@ -70,7 +70,8 @@ def predict_file(data: bytes, geotiff: bool = False) -> dict:
     else:
         from app.vision.tfrecord import read_tiles
 
-    raw = read_tiles(data, max_tiles=MAX_TILES)
+    with _one_at_a_time:  # reading unpacks the file, so limit it to one upload as well
+        raw = read_tiles(data, max_tiles=MAX_TILES)
     truth = raw.pop(TARGET, None)
     if truth is not None and not np.isin(truth, (-1, 0, 1)).all():
         raise ValueError("FireMask may only hold -1 (unknown), 0 or 1")

@@ -116,6 +116,27 @@ def test_bad_files_are_refused_with_a_reason(data, words):
     assert words in reply.json()["detail"]
 
 
+def test_small_file_cannot_ask_for_a_lot_of_memory():
+    huge = tif(layers(), tiled=True, blockxsize=2048, blockysize=2048, compress="deflate")
+    assert len(huge) < 5 * 1024 * 1024
+    assert "blocks are too large" in send(huge).json()["detail"]
+    many = layers() | {f"extra{i}": np.zeros((64, 64), "f4") for i in range(30)}
+    assert "bands, the limit is" in send(tif(many)).json()["detail"]
+    with rasterio.Env(GDAL_TIFF_INTERNAL_MASK=True), MemoryFile() as memory:
+        with memory.open(driver="GTiff", width=64, height=64, count=1, dtype="float32",
+                         crs="EPSG:32611", transform=NORTH_UP) as dst:
+            dst.write(np.zeros((64, 64), "f4"), 1)
+            dst.write_mask(np.full((64, 64), 255, "u1"))
+        masked = memory.read()
+    assert "internal mask" in send(masked).json()["detail"]
+
+
+def test_normal_block_layouts_are_accepted():
+    for profile in ({"tiled": True, "blockxsize": 256, "blockysize": 256},
+                    {"tiled": True, "blockxsize": 512, "blockysize": 512, "interleave": "pixel"}, {}):
+        assert set(read_tiles(tif(layers(64, 1280), **profile))) == set(LAYERS)
+
+
 @pytest.mark.skipif(not REAL.is_file(), reason="real TFRecord slice is not on this computer")
 def test_real_tile_gives_the_same_answer_in_both_formats():
     raw = tfrecord.read_tiles(REAL.read_bytes(), max_tiles=20)
