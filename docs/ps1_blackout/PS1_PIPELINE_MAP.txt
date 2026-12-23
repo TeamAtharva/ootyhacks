@@ -1,7 +1,7 @@
 PS1 "THE BLACKOUT" - PIPELINE MAP (what each piece contributes)
 Team 0TY141. Planning record, written 2026-12-22. docs/FINAL_ARCHITECTURE.md stays as the model list.
 Since then: a first version of runs 4 and 5 is in app/ps1/mm (not yet used by app/ps1/replay.py), and runs 6 and 7 are done.
-Status note (23 Dec, HEAD 8991418): one launch command is python run_demo.py --data data/ps1; the core command is app/ps1/replay.py --data data/ps1 --out out with saved weights in app/ps1/weights/. Replay writes forecasts.csv, crew_plan.csv, top_risk.csv, run_info.json (plus cells.csv if remapped). The API also has bounded upload/run (POST /v1/runs) and the offline map has top-risk and upload/run panels. Pinned .venv suite: 221 passed, 8 warnings in 134.00s (0:02:13); plain collection 221 tests collected in 2.70s; pytest.ini confines collection to tests.
+Status note (23 Dec, HEAD 8991418): one launch command is python run_demo.py --data data/ps1; the core command is app/ps1/replay.py --data data/ps1 --out out with saved weights in app/ps1/weights/. Replay writes forecasts.csv, crew_plan.csv, top_risk.csv, run_info.json (plus cells.csv if remapped). The API also has bounded upload/run (POST /v1/runs) and the offline map has top-risk and upload/run panels. Pinned .venv suite: 232 passed, 8 warnings in 769.64s (12:49); plain collection 232 tests collected in 4.08s; pytest.ini confines collection to tests.
 The M5 image reader writes thermal_unit="fraction" and passes cleaning, but replay.py takes no image files, is not connected to the demo and has no real-image score.
 The mm/ router is an experiment only; mm/plugins.py::m2_blend_cnn reads stored rows from app/ps1/blind_predictions_v3.csv.
 Scores below count only cells that are truly not yet affected.
@@ -30,7 +30,7 @@ STAGE D - MODELS
  DONE   M2 LightGBM + boost + MLP + ExtraTrees blend : new3 .522 / new6 .666 (burning .450).
  DONE   U-Net CNN                         : alone new3 .468 / new6 .668. Joins blend at 30%.
  Run 2  DEM + ESA WorldCover + OpenStreetMap : slope, fuel type, roads. Contributes: better spread physics for M1/M2 features; roads for stage F. Bar: new3 +.02.
- M7 (#25) experimental synthetic comparison : app/ps1/neural_spread, expanded run in neural_spread/RESULTS.md. Registry status skip, no replay connection; newer follow-up is uncommitted and not claimed. Blend ranked active burning better (.371450 vs .356437); heavy damage broke M7 spread Brier.
+ M7 (#25) experimental synthetic comparison : app/ps1/neural_spread, expanded run in neural_spread/RESULTS.md. Registry status skip, no replay connection; the three-run follow-up is committed (`3be7bc0`, `a8c8c18`) and remains experimental. Blend ranked active burning better (.371450 vs .356437); heavy damage broke M7 spread Brier.
  SKIPPED M3 ASUFM, M4 eitanlebras: weights unavailable, next-day scale. FirePFN: 12-hour fixed steps, no adapter, never run. Wildfire-FM: finished, tested and rejected (w0 .520/.650, w.1 .444/.608, w.5 .268/.414, w1 .128/.216 on older CAL01 blend); registry says skip.
  FUTURE (#18) satellite images: not in PS1 demo. Isolated app/vision/ external NDWS/MODIS evidence (28 tests) is not wired into replay/API/UI and is never PS1/CAL01 evidence; see docs/COMPUTER_VISION_PLAN.md and docs/vision/README.md.
 

@@ -6,7 +6,7 @@ Steps 1.3 and 2.1 to 2.7 were updated on 23 December 2026 after the #14 work (co
 
 Steps are in dependency order. Commands run from the repository root unless a step says otherwise.
 
-**Current `.venv` verification (23 Dec):** `.\.venv\Scripts\python.exe -m pytest tests -q` gave **221 passed, 8 warnings in 134.00s (0:02:13)**; `.\.venv\Scripts\python.exe -m pytest --collect-only -q | Select-Object -Last 3` gave **221 tests collected in 2.70s**. Earlier 125/128/124 counts in the step notes are historical clean-install/CI observations.
+**Current `.venv` verification (23 Dec):** `.\.venv\Scripts\python.exe -m pytest tests -q` gave **232 passed, 8 warnings in 769.64s (12:49)**; `.\.venv\Scripts\python.exe -m pytest --collect-only -q | Select-Object -Last 3` gave **232 tests collected in 4.08s**. Earlier 125/128/124 counts in the step notes are historical clean-install/CI observations.
 
 **If time runs short, do these first:** 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 2.1, 3.7, 4.2, 4.5, 4.6, 4.7. The rest improves the project, but the offline demo works without it.
 

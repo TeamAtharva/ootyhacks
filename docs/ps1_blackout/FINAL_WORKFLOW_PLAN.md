@@ -73,13 +73,13 @@ Crew greedy (older pipeline): 157 of 1693 true new-burning cells treated vs 42 r
 | 4 router weights | DONE | M1 mix best +.013/+.014 < +.02 bar, M1 weight 0 |
 | 5 robustness on final | DONE | heavy corruption .394 / .591 (clean .554 / .696); damaged-sensor scoring also in `outputs/damaged_sensors.json` |
 | 6 seed spread | DONE | 3-seed mean ~.546 / ~.691, noise +-.01 |
-| 7, 8 WSTS | SKIP | no data, scale mismatch; committed M7 synthetic follow-up is experimental, not registered or in replay; newer follow-up uncommitted and not claimed |
+| 7, 8 WSTS | SKIP | no data, scale mismatch; committed M7 synthetic follow-up is experimental, not registered or in replay; three-run follow-up now committed (`3be7bc0`, `a8c8c18`), still experimental |
 | M3 ASUFM, M4 eitanlebras, FirePFN | SKIP | weights unavailable or 12-hour fixed-step mismatch; not in demo |
 | Wildfire-FM plugin | FINISHED, REJECTED (`skip`) | scored on older CAL01 blend: w0 .520/.650, w.1 .444/.608, w.5 .268/.414, w1 .128/.216 (new3/new6); every weight lowered scores |
 | Ranked top-risk list | DONE (`b2b91ea`, `ac0a593`) | `top_risk.csv` (20 cells per checkpoint), `GET /v1/top-risk/...`, top-risk map panel |
 | Upload/run interface and one launch command | DONE (`ac0a593`) | `POST /v1/runs`, status/results/map endpoints, offline upload page, `python run_demo.py --data data/ps1`; CI in `.github/workflows/tests.yml` |
 | Offline command | DONE | `app/ps1/replay.py`; `predict.py` is the older experiment |
-| Tests | VERIFIED | pinned `.venv`: **221 passed, 8 warnings in 134.00s (0:02:13)**; plain collection **221 tests collected in 2.70s** (`pytest.ini`) |
+| Tests | VERIFIED | pinned `.venv`: **232 passed, 8 warnings in 769.64s (12:49)**; plain collection **232 tests collected in 4.08s** (`pytest.ini`) |
 | Organizer questions | ANSWERED, except metric and ignition cell | [ORGANIZER_QUESTIONS.md](ORGANIZER_QUESTIONS.md) |
 | Final push | WAITING | TeamAtharva only. Organizers answered 22 Dec: deadline 24 December 2026 |
 CAL01 scores are from one fire (CAL01) that we also tuned on. No blind truth. M7 rows are synthetic-only. Full team model decisions: [`AUDIT.md`](../../AUDIT.md#model-decisions-for-the-submission-team-status-tables-reconciled-with-this-checkout).

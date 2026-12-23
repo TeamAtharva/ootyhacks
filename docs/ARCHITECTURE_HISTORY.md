@@ -57,7 +57,12 @@ All dates are commit dates from the local Git history (2026). "Implemented" mean
 | `5e194e7` | 2026-12-23 11:34:08 +0530 | Show satellite model output on the demo map as separate evidence (#18) | Added `app/vision/demo_tiles.py` and `docs/vision/demo_tiles.json`; the offline map gained a separate saved satellite-tile section. This is external dataset evidence, not a satellite layer over the PS1 grid and not PS1/CAL01 results |
 | `4cff2a2` | 2026-12-23 11:59:38 +0530 | Reconcile docs with PS1 demo, model decisions and 206-test suite | Documentation-only commit that recorded the then-current suite (**206 passed**) and the team model-status tables. That 206 count predates the two UI commits below, which added 15 tests. |
 | `188ebc8` | 2026-12-23 12:28:48 +0530 | Make the PS1 demo page judge-ready: home screen, progress, result tabs, map detail (#26) | UI polish for the served demo page (home screen, progress display, result tabs, cell detail); added 15 tests in `tests/test_api/test_uploads.py` and `tests/test_ui/test_map.py` |
-| `8991418` | 2026-12-23 12:48:03 +0530 | Merge remote-tracking branch 'origin/main' | Current HEAD; includes the UI tests above. Pinned `.venv` suite now **221 passed, 8 warnings in 134.00s (0:02:13)** with **221 tests collected in 2.70s** |
+| `8991418` | 2026-12-23 12:48:03 +0530 | Merge remote-tracking branch 'origin/main' | Included the UI tests above; pinned `.venv` suite was 221 passed at that point |
+| `171b256` | 2026-12-23 | Correct satellite wording | Demo map shows saved NDWS tiles as separate evidence, never a PS1 layer |
+| `3be7bc0` | 2026-12-23 | Repeat M7 on fresh synthetic splits and bootstrap paired fire scores (#25) | Added `docs/ps1_blackout/neural_spread/FOLLOWUP.md` and follow-up tests; M7 stays experimental |
+| `a8c8c18` | 2026-12-23 | Report three-run synthetic evidence and keep M7 experimental (#25) | Added `FOLLOWUP_SCORES.md` and committed `neural_spread_followup.json`; docs updated. M7 trailed the blend and remains registry `skip` |
+| `dc053f0` | 2026-12-23 | Use the R5 U-Net for the satellite evidence section | Added `app/vision/r5_unet.py`, `r5_eval.py`, `docs/vision/r5_eval.json`, R5 weights and `demo_tiles.json`; evidence remains external-only |
+| `e65cc03` | 2026-12-23 | Train compact NDWS U-Net on CUDA GPU and record seed 0/1 results (#18) | Current HEAD: `ndws_train_eval.json` / `ndws_train_eval_seed1.json` (12-epoch GPU runs) and seed-1 tests. Pinned `.venv` suite now **232 passed, 8 warnings** (docs sync run 140.17s; CV-agent run 769.64s; 224 passed before R5/GPU commits) |
 
 ## 2. Architecture variants
 

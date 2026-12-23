@@ -1,6 +1,6 @@
 # Audit: PS1 "The Blackout" repository against the multi-model plan
 
-Team 0TY141. Written 22 December 2026 at commit `24c41a2`, then updated for `1a6f67e` (new crew test on synthetic fires) and reconciled on 23 December 2026 with the current checkout at `8991418` (`b44427b`, `1dbf20f`, `5e194e7`, `4cff2a2`, `188ebc8`). Deadline: 24 December 2026.
+Team 0TY141. Written 22 December 2026 at commit `24c41a2`, then updated for `1a6f67e` (new crew test on synthetic fires) and reconciled on 23 December 2026 with the current checkout at `e65cc03` (includes `3be7bc0`, `a8c8c18`, `dc053f0`, R5/GPU vision work). Deadline: 24 December 2026.
 Compared against the team plan `wildfire_pipeline_multimodel.md` (an older copy is in `human-facing/research/attachments/`). The diagram with issue links is in [`docs/ARCHITECTURE_PROGRESS.md`](docs/ARCHITECTURE_PROGRESS.md). The work left to do is in [`TODO.md`](TODO.md).
 The older `WHAT_ALL_YOU_NEED_TO_IMPROVE.md` is a snapshot from before the fixes; this file is the current state.
 
@@ -8,9 +8,9 @@ The older `WHAT_ALL_YOU_NEED_TO_IMPROVE.md` is a snapshot from before the fixes;
 
 | Check | Result |
 |---|---|
-| `.\.venv\Scripts\python.exe -m pytest tests -q` | **221 passed, 8 warnings in 134.00s (0:02:13)** |
-| `.\.venv\Scripts\python.exe -m pytest --collect-only -q \| Select-Object -Last 2` | **221 tests collected in 2.70s**; `pytest.ini` confines collection to `tests` |
-| `git log --oneline -8` | `8991418` at HEAD; `188ebc8`, `4cff2a2`, `5e194e7`, `1dbf20f`, `b44427b` below |
+| `.\.venv\Scripts\python.exe -m pytest tests -q` | **232 passed, 8 warnings in 140.17s (0:02:20)** (docs sync run at `e65cc03`); CV-agent run of the same suite: **232 passed, 8 warnings in 769.64s**. Earlier verified count before the R5/GPU commits was 224 passed |
+| `.\.venv\Scripts\python.exe -m pytest --collect-only -q \| Select-Object -Last 2` | **232 tests collected in 4.08s**; `pytest.ini` confines collection to `tests` |
+| `git log --oneline -8` | `e65cc03` at HEAD; `ba7f198`, `e453767`, `dc053f0`, `de9515a`, `a8c8c18`, `3be7bc0`, `171b256` below |
 | `git status --short` | Clean before this documentation update |
 
 The original 22 December audit commands (`95 passed` with `--ignore=tests/test_crew.py`, the archived `mm/test_mm.py` collection error, the first replay timing, and the one-laptop GPU run) are historical observations, not the current verification.
@@ -24,7 +24,7 @@ The original 22 December audit commands (`95 passed` with `--ignore=tests/test_c
 - Images, Excel and JSON do not reach the replay command.
 - The demo now has one launch command (`python run_demo.py --data data/ps1`), a ranked `top_risk.csv` (20 cells per checkpoint), a top-risk map panel, and a bounded local upload-and-run interface (`POST /v1/runs`, `GET /v1/runs/{run_id}`, `/results`, `/map`, `GET /`). Results endpoints remain read-only and there is no dispatch endpoint.
 - The Adaptive crew policy wins on CAL01 but loses to Greedy on held-out synthetic fires (section 5).
-- The main delivery risk found by this audit was a version mismatch between saved weights and `requirements.txt`. Fixed on 23 Dec (#15); the pinned `.venv` suite now passes 221 tests. A clean install on another computer is not tested.
+- The main delivery risk found by this audit was a version mismatch between saved weights and `requirements.txt`. Fixed on 23 Dec (#15); the pinned `.venv` suite now passes 232 tests (CV-agent run at `e65cc03`; 224 passed before the R5/GPU commits). A clean install on another computer is not tested.
 
 ## 2. Component audit
 
@@ -278,7 +278,7 @@ Test laptop: RTX 5060 Laptop GPU with 8 GB of video memory (VRAM), Python 3.12.1
 > "For the judges: 'Our system takes drone, satellite and ground sensor readings as CSV. Reading images directly is future work.'"
 
 **Reconciliation with repository reality (do not silently change meaning):**
-- **#18:** The PS1 forecast and crew plan do not use satellite images; the demo map shows three saved NDWS test tiles in a separate "Satellite evidence" section. An isolated `app/vision/` experiment evaluates external NDWS (US-only, 1 km, next-day) and MODIS (250 m, 16-day vegetation context) with 28 fixture tests; it is **not wired into replay, API or UI** and must never be presented as PS1 or CAL01 evidence. See [`docs/COMPUTER_VISION_PLAN.md`](docs/COMPUTER_VISION_PLAN.md) and [`docs/vision/README.md`](docs/vision/README.md). PS1 integration remains future work.
+- **#18:** The PS1 forecast and crew plan do not use satellite images; the demo map shows three saved NDWS test tiles in a separate "Satellite evidence" section. An isolated `app/vision/` experiment evaluates external NDWS (US-only, 1 km, next-day) and MODIS (250 m, 16-day vegetation context) with 28 fixture tests. Committed external results include two 12-epoch GPU compact U-Net runs (`docs/vision/ndws_train_eval.json`, `ndws_train_eval_seed1.json`; test PR-AUC all/spread 0.3601/0.2660 and 0.3505/0.2665) and the R5 U-Net average (`docs/vision/r5_eval.json`, 0.3736/0.2834; `dc053f0`). It is **not wired into replay, API or UI** and must never be presented as PS1 or CAL01 evidence. See [`docs/COMPUTER_VISION_PLAN.md`](docs/COMPUTER_VISION_PLAN.md) and [`docs/vision/README.md`](docs/vision/README.md). PS1 integration remains future work.
 - **M7:** three-run synthetic results are in [`docs/ps1_blackout/neural_spread/RESULTS.md`](docs/ps1_blackout/neural_spread/RESULTS.md) (30 new synthetic test fires; M7 lost to the refitted blend by 0.009555 / 0.021839 PR-AUC at 30 / 60 minutes, wins 12/25 and 7/25); registry status is `skip` and replay does not use M7. Neither spread horizon met the +0.020 PR-AUC and per-run win requirements.
 - **M5:** writes `fraction`, so readings pass cleaning; no replay connection or real-image score. Unconfirmed assumptions: brighter = hotter, whole image = whole 64x64 grid, `event_step = 0`.
 - **Wildfire-FM:** rejected with the registry numbers above (w0 .520/.650, w.1 .444/.608, w.5 .268/.414, w1 .128/.216 on the older CAL01 blend); registry status `skip`.
@@ -363,7 +363,7 @@ Adaptive is best on CAL01 but not here. With the saved model it is worse than Ra
 | G10 | **Closed (#14).** The trained pipeline is scored under light and heavy damage | One fire and one damage seed only | No | Step 2.1, done |
 | G11 | Fire does not react to crew work | "Mitigation" is a count of cells reached | No | Step 3.6 |
 | G12 | **Closed (#15, `ac0a593`).** `run_demo.py` is the single launch command and `POST /v1/runs` + the offline page provide bounded upload-and-run with status/results/map | None for the core demo | Partly | Steps 4.1, 4.2, done |
-| G13 | **Closed (#15).** `.github/workflows/tests.yml` runs pinned pytest on every push (221 tests pass in `.venv`); Docker container was optional and not built | No CI gap; no container | No | Step 4.3, done |
+| G13 | **Closed (#15).** `.github/workflows/tests.yml` runs pinned pytest on every push (232 tests pass in `.venv`); Docker container was optional and not built | No CI gap; no container | No | Step 4.3, done |
 | G14 | **Closed (#14).** `wfm_adapter.py` reads its folder from `FIRELINE_SOTA_WEIGHTS`; Wildfire-FM was scored and rejected | None | No | Step 2.4, done |
 | G15 | Scoring metric, cell mask and use of the known ignition cell are unconfirmed | We may be tuning the wrong number | Partly | Step 1.6 |
 | G16 | Grids above 64x64 are rejected | Fails on a larger area | No | Step 3.5 |
