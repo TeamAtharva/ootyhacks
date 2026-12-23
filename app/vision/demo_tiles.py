@@ -4,8 +4,7 @@ This is separate evidence: next-day fire on 1 km squares in the US. It never
 feeds the PS1 forecast or the crew plan. The map reads the saved JSON, so the
 demo needs neither torch nor internet.
 
-    python -m app.vision.demo_tiles --ndws-dir data/vision/ndws/data \
-        --weights-dir data/vision/sfsu_unet --out docs/vision/demo_tiles.json
+    python -m app.vision.demo_tiles --ndws-dir data/vision/ndws/data --out docs/vision/demo_tiles.json
 """
 
 import argparse
@@ -17,10 +16,10 @@ import numpy as np
 from app.vision.metrics import per_tile_counts, score_predictions
 from app.vision.ndws import FEATURES, NDWSSplit
 from app.vision.ndws_eval import library_versions, resolve_device
-from app.vision.sfsu_unet import load_model, predict_batch
+from app.vision.r5_eval import AVERAGE
+from app.vision.r5_unet import SOURCE_COMMIT, load_models, predict_batch
 
-EVAL_JSON = Path(__file__).resolve().parents[2] / "docs" / "vision" / "ndws_eval.json"
-SEED = "seed0"
+EVAL_JSON = Path(__file__).resolve().parents[2] / "docs" / "vision" / "r5_eval.json"
 MIN_FIRE_TODAY = 20
 MIN_NEW_FIRE = 50
 N_TILES = 3
@@ -41,21 +40,18 @@ def choose_tiles(counts, n=N_TILES):
     return ok[:n]
 
 
-def export(ndws_dir, weights_dir, device="auto"):
+def export(ndws_dir, device="auto"):
     import torch
 
     device = resolve_device(torch, device)
-    weights_dir = Path(weights_dir)
-    model, stats = load_model(weights_dir / "unet" / f"{SEED}.safetensors",
-                              weights_dir / "unet" / "unet.yaml",
-                              weights_dir / "training_statistics.json", device=device)
+    models = load_models(device=device)
     tiles = []
     with NDWSSplit.open(ndws_dir, "test") as split:
         n = split.n_tiles
         after, today = split.read("FireMask", 0, n), split.read("PrevFireMask", 0, n)
         for t in choose_tiles(per_tile_counts(after, today)):
             raw = {name: split.read(name, t, t + 1) for name in FEATURES}
-            prob = np.asarray(predict_batch(model, raw, stats, device=device))
+            prob = np.asarray(predict_batch(models, raw, device=device))
             s = score_predictions(prob, after[t:t + 1], today[t:t + 1])
             tiles.append({
                 "tile": int(t),
@@ -70,15 +66,15 @@ def export(ndws_dir, weights_dir, device="auto"):
     return {
         "label": LABEL,
         "tile_rule": RULE,
-        "model": "sfsu-wildfire-spread/ndws-next-day-fire-spread, U-Net, seed 0 (MIT)",
-        "model_revision": "3afe9699ce8e64fc2eb3045568e7f1e081620daa",
+        "model": "mcybar/ndws-wildfire-spread, R5 U-Net, average of five copies (MIT)",
+        "model_revision": SOURCE_COMMIT,
         "dataset": "TheRootOf3/next-day-wildfire-spread, test split (CC BY 4.0)",
         "dataset_revision": "aca7cf3a58ad52d81c1b91c202143eb180f7938c",
         "test_tiles": int(n),
         "whole_test_pr_auc_new_fire": {
-            "model": round(metrics[SEED]["pr_auc_spread"], 4),
+            "model": round(metrics[AVERAGE]["pr_auc_spread"], 4),
             "fire_stays_put": round(metrics["persistence"]["pr_auc_spread"], 4)},
-        "scores_from": "docs/vision/ndws_eval.json",
+        "scores_from": "docs/vision/r5_eval.json",
         "versions": library_versions(),
         "tiles": tiles,
     }
@@ -87,11 +83,10 @@ def export(ndws_dir, weights_dir, device="auto"):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--ndws-dir", required=True)
-    p.add_argument("--weights-dir", required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--device", default="auto")
     a = p.parse_args()
-    out = export(a.ndws_dir, a.weights_dir, a.device)
+    out = export(a.ndws_dir, a.device)
     if len(out["tiles"]) < N_TILES:
         raise SystemExit(f"only {len(out['tiles'])} tiles meet the rule; nothing written")
     Path(a.out).write_text(json.dumps(out, separators=(",", ":"), allow_nan=False) + "\n",
