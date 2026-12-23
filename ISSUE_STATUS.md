@@ -17,7 +17,7 @@
 
 ### [#25 — M7 neural spread](https://github.com/TeamAtharva/ootyhacks/issues/25)
 
-Experimental only. [Protocol](docs/ps1_blackout/neural_spread/ARCHITECTURE.md) and [results](docs/ps1_blackout/neural_spread/RESULTS.md) cover the committed expanded synthetic run (ten training fires, four calibration fires, eight held-out fires, validation-only calibration and three levels of packet damage). The blend ranked active burning better (.371450 vs .356437), heavy damage broke M7's spread Brier, and the registry says `skip`; a newer follow-up is **uncommitted and not claimed**. CAL01 is one scenario used for tuning elsewhere. No change to replay or shared weights.
+Experimental only. The [three-run comparison](docs/ps1_blackout/neural_spread/RESULTS.md) used 30 new synthetic test fires, 25 with spread positives. Raw M7 trailed the refitted blend by 0.009555 / 0.021839 PR-AUC at 30 / 60 minutes. Wins were 12/25 and 7/25. Neither horizon met the [predeclared rule](docs/ps1_blackout/neural_spread/FOLLOWUP.md). Validation-only calibration improved standard M7 reliability but did not justify deployment. CAL01 remains one tuned scenario. Registry status stays `skip` with no change to replay or shared weights.
 
 ## Beyond-PS1 extensions (optional, not PS1 release gates)
 
@@ -81,4 +81,4 @@ The core command `python app/ps1/replay.py --data data/ps1 --out out` writes `fo
 - Keep raw data and organizer archives outside Git; record licences, provenance, coverage and missingness.
 - Treat all outputs as decision support/scenarios, not operational dispatch or guaranteed forecasts.
 - Never quote a PS1 score without "one calibration fire, also used for tuning".
-- No unfinished model is required: M1, M2 and M6 run the full demo; M5/M7/M3/M4/FirePFN are not connected (`skip`) and Wildfire-FM was tested and rejected. Do not claim newer uncommitted M7 follow-up results or PS1 satellite-image fusion; `app/vision/` is isolated external evidence.
+- No unfinished model is required: M1, M2 and M6 run the full demo; M5/M7/M3/M4/FirePFN are not connected (`skip`) and Wildfire-FM was tested and rejected. Do not claim real-fire M7 validation or PS1 satellite-image fusion; `app/vision/` is isolated external evidence.

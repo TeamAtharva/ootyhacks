@@ -14,7 +14,7 @@ Steps are in dependency order. Commands run from the repository root unless a st
 
 - [x] **Step 1.1: Make plain `python -m pytest` work (G1)**
 
-**Status, 23 Dec (#15): done.** Option A. Collection works and `test_crew.py` skips without `ortools`. One neural test hung on Windows; `app/ps1/neural_spread/fit.py` now uses the default memory layout instead of `channels_last`. In a clean install, plain `python -m pytest` gave 125 passed (128 after later tests were added). The recorded M7 scores were measured before this layout change and were not re-run.
+**Status, 23 Dec (#15): done.** Option A. Collection works and `test_crew.py` skips without `ortools`. One neural test hung on Windows; `app/ps1/neural_spread/fit.py` now uses the default memory layout instead of `channels_last`. In a clean install, plain `python -m pytest` gave 125 passed (128 after later tests were added). The original and expanded M7 scores predate this layout change. The three-run follow-up below uses the default layout.
 
 **File(s):** `pytest.ini` (new), `tests/test_crew.py`
 **Mini-steps:**
@@ -188,7 +188,7 @@ Steps are in dependency order. Commands run from the repository root unless a st
 **Done, 23 Dec (#14): all three are `skip` in `registry.json`, each with a reason.** M3 and M4 have no usable weights. M7 is experimental and outside the replay.
 
 
-**M7 update (#25).** Option B runs from scratch in `app/ps1/neural_spread/`. The [expanded protocol](docs/ps1_blackout/neural_spread/ARCHITECTURE.md) adds a near-equal-size control, simple baselines, validation-only calibration, packet damage and an isolated CAL01 check. [Evidence](docs/ps1_blackout/neural_spread/RESULTS.md) stays experimental. No replay training or shared weight change follows from this experiment.
+**M7 update (#25).** Option B now has [three independent synthetic runs](docs/ps1_blackout/neural_spread/FOLLOWUP.md) with 10 training, 4 validation and 10 test fires each. The [report](docs/ps1_blackout/neural_spread/RESULTS.md) compares the width-44 control, persistence, distance and full blend, including per-run wins, paired intervals, calibration and packet damage. The previous single tuned CAL01 check stays separate.
 
 **File(s):** `app/ps1/mm/registry.json`, `docs/FINAL_ARCHITECTURE.md`, `docs/ps1_blackout/m2_ml_blend/` (new training script, only for Option B)
 **Mini-steps:**
@@ -200,7 +200,7 @@ Steps are in dependency order. Commands run from the repository root unless a st
 *Option A:* Keep all three as `skip` and describe them as related work.
 *Option B (M7 tested):* The residual U-Net and two U-Net controls ran on an 8 GB RTX 5060 Laptop GPU at the PS1 scale.
 *Option C:* Download the WildfireSpreadTS data (about 25 GB) to pretrain M7. Real fires, but daily steps at a different scale, plus a long download and training run.
-**M7 recommendation:** Keep Option B experimental. The standard-condition spread gains do not establish robust probability estimates under heavy damage.
+**M7 recommendation:** Keep Option B experimental. On 25 synthetic fires with spread positives, M7 missed the +0.020 PR-AUC threshold at both horizons and did not win a majority in every run.
 **Done Criteria:** M3 and M4 have registry entries with a reason. For M7 record the [experiment decision](docs/ps1_blackout/neural_spread/RESULTS.md) separately and keep it outside the supported replay.
 
 - [x] **Step 2.7: Final training run**

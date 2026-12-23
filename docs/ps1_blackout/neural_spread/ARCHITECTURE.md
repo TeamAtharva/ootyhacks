@@ -1,6 +1,28 @@
 # PS1 neural spread experiment
 
-This package tests whether a residual encoder improves short-horizon fire maps. It has no replay, router or registry integration. All training is from scratch. It uses no torchvision, network requests, external weights or CAL01 weights. Models live only in memory.
+This package tests whether a residual encoder improves short-horizon fire maps. The registry records a `skip` decision with no plugin. Replay never calls M7. All training is from scratch. It uses no torchvision, network requests, external weights or CAL01 weights. Models live only in memory.
+
+## Three independent runs for #25
+
+The default CLI now follows the [predeclared protocol](FOLLOWUP.md). From the repository root, with the ignored PS1 inputs available, use a separate output path to preserve both previous reports.
+
+```powershell
+$env:OMP_NUM_THREADS = "4"
+$env:OPENBLAS_NUM_THREADS = "1"
+$env:PYTHONDONTWRITEBYTECODE = "1"
+python -m app.ps1.neural_spread.evaluate --data data/ps1 --seed 0 --steps 600 --members 5 --out docs/ps1_blackout/outputs/neural_spread_followup.json
+```
+
+The base seed starts three full evaluations. Each regenerates the train, validation and test fires and refits the full blend, its native CNN and the three paired networks. The numbered fire names repeat but their simulator seeds differ. Each member block starts at the run seed times the larger of the requested member count and the blend's seed counts. The command above trains 45 four-head members and 15 native CNN members across the runs. The five members in one ensemble see the same fires. They are never counted as independent evaluations.
+
+The original architectures, standard-packet calibration fits and packet stress tests below apply to each run. The new calibration decision also requires a strict ECE reduction for every target. ECE is computed on the pooled burnable observations **within** each run, then averaged across runs. No CAL01 rows enter any decision.
+
+### Reading the follow-up JSON
+
+* `runs` holds the three configurations, device and library versions, simulator seeds, class counts, per-member variation, Platt coefficients, ten-bin reliability tables, per-run scores and runtimes.
+* `models` and `damage.light` / `damage.heavy` contain per-fire scores under `fires["run:SYNnnn"]`. The same keys apply to every predictor. `across_fires` gives denominators, averages, ranges, sample SDs and confidence intervals. For comparators it also includes ties, strict raw M7 wins and leave-one-fire-out margins. Gains are M7 minus comparator for PR-AUC and comparator minus M7 for Brier.
+* Each of 10,000 bootstrap draws samples three runs with replacement and ten fires with replacement for each chosen run. Every method and condition uses the same draws. Mask null PR-AUC **after** resampling and drop empty draws for that metric. The 2.5th and 97.5th percentiles describe uncertainty under this simulator and split design. Three clusters cannot establish stable coverage across training populations.
+* `decisions` applies the predeclared thresholds to standard packets only. The review flag cannot enable a plugin. Overall time includes data loading, refits, all damage conditions and the bootstrap, excluding interpreter startup and serialization.
 
 ## Expanded protocol for issue #25
 
@@ -70,13 +92,13 @@ Use the shared scorer on each fire. Report per-fire means, observed minima and m
 From the repository root with PS1 dependencies installed, place the organizer tables under the ignored `data/ps1/` directory. Reference tables may be in `core_reference/`. Use the organizer terrain, weather packets and historical transitions with the scenario and checkpoint tables required by `clean.read_tables`. Calibration truth is unnecessary. See [results](RESULTS.md) for the measured environment.
 
 ```powershell
-python -m app.ps1.neural_spread.evaluate --data data/ps1 --seed 0 --steps 600 --members 5
+python -m app.ps1.neural_spread.evaluate --legacy --data data/ps1 --seed 0 --steps 600 --members 5 --out neural_spread_legacy.json
 python -m pytest tests/test_neural_spread.py -q
 python -m pytest tests -q
 python -m compileall -q app/ps1/neural_spread
 ```
 
-The evaluation selects CUDA when PyTorch exposes it and otherwise uses CPU. It replaces `docs/ps1_blackout/outputs/neural_spread.json` on completion. Runtime starts before reading the data and ends after scoring, excluding interpreter startup and result serialization. The JSON records the device, versions, feature order, positive counts, scores and training settings. The steps and members arguments control the two matched networks. The original blend always uses `models.FULL`.
+The evaluation selects CUDA when PyTorch exposes it and otherwise uses CPU. Use `--legacy` for the original split. The explicit path above protects the tracked default. Runtime starts before reading the data and ends after scoring, excluding interpreter startup and result serialization. The JSON records the device, versions, feature order, positive counts, scores and training settings. The steps and members arguments control the two matched networks. The original blend always uses `models.FULL`.
 
 ## Data and split
 

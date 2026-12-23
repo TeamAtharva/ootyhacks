@@ -153,6 +153,8 @@ All dates are commit dates from the local Git history (2026). "Implemented" mean
 
 On 23 December 2026, `47cc73e` added the four-head residual U-Net and the first six-train/four-test evaluation. `0f62c70` documented that run. The [follow-up](ps1_blackout/neural_spread/RESULTS.md) uses ten training fires, four independent calibration fires and eight new test fires. It adds a width-44 capacity control, persistence, distance, packet damage and a separate CAL01 check. The original evaluation remains available. Neither run registers M7 or changes replay.
 
+The [three-run protocol](ps1_blackout/neural_spread/FOLLOWUP.md) then separated ensemble initialization from independent simulation and training runs. It reserved 30 fresh synthetic test fires and added paired bootstrap intervals, per-run majority checks and a reliability requirement for calibration. The registry decision from #14 remains `skip` with no plugin.
+
 ## 3. Current architecture in one line
 
 For the runnable repository:
