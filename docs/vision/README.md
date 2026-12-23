@@ -3,6 +3,9 @@
 Everything in this folder is **external dataset / synthetic-style demonstration, not PS1 CAL01
 evidence**. Nothing here feeds the PS1 forecast or the crew plan.
 The demo map shows `demo_tiles.json` in its own section, labelled as separate evidence.
+The page `/satellite` runs the R5 model on an uploaded `.tfrecord` file (`app/vision/upload.py`); the file is not stored.
+
+Limit: tiles in this dataset are usually centred on a fire. In the 1,689 test tiles the middle 8x8 cells burn the next day at a rate of .2004, against .0122 overall. Distance to the centre alone scores PR-AUC .1435 on all cells and .1268 on newly burning cells (R5 average: .3736 and .2834), so part of the score comes from the centring, and a tile not centred on a fire can show a false hot spot in the middle.
 
 Plan: [`../COMPUTER_VISION_PLAN.md`](../COMPUTER_VISION_PLAN.md).
 

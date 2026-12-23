@@ -19,6 +19,7 @@ from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, Field
 
 from app.api.runs import RunManager, parse_upload
+from app.vision.upload import router as satellite_router
 
 SCHEMA_VERSION = "1.0"
 FILES = ("forecasts.csv", "crew_plan.csv", "run_info.json")
@@ -223,6 +224,7 @@ def create_app(run_dir=None, runs_dir=None, runner=None, builder=None, max_concu
     def run_map(run_id: str):
         return FileResponse(runs.map_file(run_id), media_type="text/html", headers=NO_STORE)
 
+    app.include_router(satellite_router)  # separate next-day satellite evidence, never part of a PS1 run
     return app
 
 

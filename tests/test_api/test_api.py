@@ -109,7 +109,7 @@ def test_nothing_can_be_changed_or_dispatched(client):
     for path, methods in paths.items():
         lowered = path.lower()
         assert "dispatch" not in lowered and "confirm" not in lowered, path
-        if path == "/v1/runs":
+        if path in ("/v1/runs", "/v1/satellite"):  # both only take a file; satellite stores nothing
             assert set(methods) == {"post"}, path
         else:
             assert set(methods) == {"get"}, path
