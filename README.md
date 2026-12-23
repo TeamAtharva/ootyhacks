@@ -181,3 +181,8 @@ python -m app.risk.transfer
 ## Data and claims
 
 Inputs include NASA FIRMS, Open-Meteo historical weather, Copernicus DEM GLO-30, ESA WorldCover, OpenStreetMap, MODIS MCD64A1, Global Fire Atlas and the organizer PS1 packet dataset. Raw and processed source datasets remain outside the repository; selected reference attachments and experiment results are retained under `human-facing/research/` and `docs/`. Check each source's terms and attribution requirements before redistribution, and do not describe planned interfaces or models as implemented.
+
+## Licence
+
+AGPL-3.0-only, see [LICENSE](LICENSE). Anyone who uses this system over a network must be offered its source code.
+Third-party parts keep their own licences.
