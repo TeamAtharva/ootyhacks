@@ -17,6 +17,7 @@ An "agent" on this page is a program with one job: it reads the result of the ag
 |---|---|
 | `map.html` | Layout, styles and all drawing code |
 | `build_map.py` | Reads one run (and the input tables with `--data`) and embeds it |
+| `satellite.html` | The separate satellite page at `/satellite`: upload one file, or open three saved examples. Same look as `map.html` |
 | `evidence.py` | Measured results from the committed reports in `docs/`. Missing file: `None`, and the page says the result is not there |
 
 ## Sections of the fire page

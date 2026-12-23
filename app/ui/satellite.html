@@ -2,67 +2,120 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Satellite check: next-day fire spread</title>
 <style>
-:root{--ink:#1b1f24;--muted:#58606c;--line:#d8dce2;--bg:#f4f5f7;--card:#fff;--warn:#7a5200;--warnbg:#fff1c7;--bad:#a3201a;--badbg:#fde4e1}
+/* Same look as map.html: night band, pale paper, and only fire is fire-coloured. */
+:root{--paper:#f6f8f4;--ink:#14211f;--muted:#51605b;--line:#cbd5cc;--night:#0d1a1c;--night2:#15282b;--nink:#e9f2ee;--nmuted:#a3b7b2;
+  --trained:#00729e;--crew:#7fe3f7;--bad:#9b2620;--badbg:#f9e0dc;
+  --head:Bahnschrift,"DIN Alternate","Avenir Next Condensed","Roboto Condensed","Segoe UI",sans-serif;
+  --body:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
-.wrap{max-width:1100px;margin:0 auto;padding:20px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px;margin:16px 0}
-.alert{padding:10px 14px;border-radius:6px;margin:12px 0}
-.alert-warn{background:var(--warnbg);color:var(--warn)}
-.alert-bad{background:var(--badbg);color:var(--bad)}
-.note{color:var(--muted);font-size:14px}
-button.primary{background:#c2410c;color:#fff;border:0;border-radius:6px;padding:10px 18px;font:inherit;cursor:pointer}
-button.primary:disabled{opacity:.5;cursor:default}
-.maps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
-figure{margin:0}
-figcaption{font-weight:600;margin-bottom:6px}
-canvas{width:100%;aspect-ratio:1;border:1px solid var(--line);image-rendering:pixelated}
-.key span{display:inline-block;width:14px;height:14px;border:1px solid var(--line);vertical-align:-2px;margin:0 4px 0 12px}
 [hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 var(--body)}
+:focus-visible{outline:3px solid #1a8fbd;outline-offset:2px}
+h1,h2{font-family:var(--head);font-weight:600;line-height:1.12;margin:0;text-wrap:balance}
+h1{font-size:clamp(2.1rem,4.6vw,3.8rem);margin-bottom:16px;max-width:17em}
+h2{font-size:1.42rem;margin-bottom:10px}
+p{margin:0 0 12px}
+.wrap{max-width:1440px;margin:0 auto;padding:0 28px}
+.top{background:var(--night);color:var(--nink)}
+.top .wrap{max-width:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px;padding-top:13px;padding-bottom:13px}
+.brand{font:600 1.12rem/1 var(--head)}
+.top a{color:var(--nmuted);text-decoration:none;font-size:.95rem}
+.top a:hover{color:var(--nink)}
+.labels{margin-left:auto;color:#ffe9b0;font-size:.84rem}
+.hero{background:var(--night);color:var(--nink);padding:52px 0 48px}
+.lead{font-size:1.13rem;max-width:66ch}
+.note{color:var(--muted);font-size:.93rem;max-width:78ch}
+.hero .note{color:var(--nmuted)}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:24px 26px;margin:32px 0}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px}
+label{font-weight:600}
+input[type=file]{font:inherit;display:block;margin:8px 0 14px;max-width:100%}
+button{font:inherit;cursor:pointer}
+.primary,.second{border-radius:6px;padding:10px 20px;font-weight:600}
+.primary{border:0;background:var(--trained);color:#fff}
+.second{border:1px solid var(--trained);background:none;color:var(--trained)}
+button:disabled{opacity:.45;cursor:default}
+.bad{background:var(--badbg);color:var(--bad);border-radius:6px;padding:10px 14px}
+.verdict{font:600 1.5rem/1.3 var(--head);max-width:36em;margin-bottom:16px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid #9fafa5;border-radius:6px;overflow:hidden;margin-bottom:18px}
+.seg button{border:0;border-left:1px solid #9fafa5;background:none;padding:6px 13px}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper);font-weight:600}
+.maps{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:22px;margin-bottom:18px}
+figure{margin:0}
+canvas{display:block;width:100%;aspect-ratio:1;border-radius:4px;image-rendering:pixelated}
+figcaption{margin-top:8px;color:var(--muted);font-size:.93rem}
+figcaption b{display:block;font:600 1.06rem/1.3 var(--head);color:var(--ink)}
+.key{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;font-size:.93rem;margin-bottom:14px}
+.key i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:7px;vertical-align:-2px}
+.key .ramp{width:120px}
+@media (max-width:800px){.wrap{padding:0 16px}.pick{grid-template-columns:minmax(0,1fr)}.labels{margin:0}.card{padding:18px 16px}.hero{padding:36px 0}}
 </style>
 </head>
 <body>
-<div class="wrap">
+<header class="top"><div class="wrap"><span class="brand">PS1 - The Blackout</span><a href="/">Back to the home page</a>
+<span class="labels"><strong>Not an operational forecast.</strong></span></div></header>
+<div class="hero"><div class="wrap">
 <h1>Satellite check: where could the fire be tomorrow?</h1>
-<p class="alert alert-warn"><strong>Not an operational forecast.</strong> Separate satellite evidence: next day, 1 km cells, model trained on US fires. Not used in the PS1 forecast or the crew plan. The training tiles are usually centred on a fire, so the model can show a false hot spot in the middle of a tile.</p>
-<div class="card">
+<p class="lead">A separate experiment. The model sees one day of satellite, weather and terrain data and gives every 1 km cell a chance of fire the next day.</p>
+<p class="note">Separate satellite evidence: next day, 1 km cells, model trained on US fires. Not used in the PS1 forecast or the crew plan. The training tiles are usually centred on a fire, so the model can show a false hot spot in the middle of a tile.</p>
+</div></div>
+<main class="wrap">
+<div class="card pick">
 <form id="form">
-<p><label for="file">Satellite file (.tfrecord or GeoTIFF .tif, up to 20 tiles)</label></p>
-<p><input type="file" id="file" accept=".tfrecord,.tfrecords,.tif,.tiff" required></p>
+<h2>Run the model on your file</h2>
+<label for="file">Satellite file (.tfrecord or GeoTIFF .tif, up to 20 tiles)</label>
+<input type="file" id="file" accept=".tfrecord,.tfrecords,.tif,.tiff" required>
 <button class="primary" id="go">Predict tomorrow</button>
+<p class="note" style="margin-top:14px">Each tile needs all 12 layers of the Next Day Wildfire Spread dataset. A file with a missing layer or an obvious unit mistake is refused. A GeoTIFF needs 1 km cells, a size in multiples of 64, and each band named after its layer. The file is not stored.</p>
 </form>
-<p class="note">Each tile needs all 12 layers of the Next Day Wildfire Spread dataset. A file with a missing layer or an obvious unit mistake is refused. A GeoTIFF needs 1 km cells, a size in multiples of 64, and each band named after its layer. The file is not stored.</p>
+<div>
+<h2>No file? See saved examples</h2>
+<p>Three tiles from the test split, with what really happened the next day. This is saved output, not a live run.</p>
+<button class="second" id="example" type="button">Show the examples</button>
+</div>
+</div>
 <p id="status" role="status" aria-live="polite"></p>
-<p id="error" class="alert alert-bad" role="alert" hidden></p>
-</div>
-<div class="card" id="result" hidden>
-<p><label for="tile">Tile</label> <select id="tile"></select></p>
+<p id="error" class="bad" role="alert" hidden></p>
+<section class="card" id="result" hidden>
+<p class="verdict" id="summary"></p>
+<div class="seg" id="tile" role="group" aria-label="Tile"></div>
 <div class="maps">
-<figure><figcaption>Fire today (input)</figcaption><canvas id="today" width="640" height="640" role="img" aria-label="Fire today"></canvas></figure>
-<figure><figcaption>Predicted for tomorrow</figcaption><canvas id="probability" width="640" height="640" role="img" aria-label="Predicted fire probability for tomorrow"></canvas></figure>
-<figure id="truthbox"><figcaption>What really happened</figcaption><canvas id="next_day" width="640" height="640" role="img" aria-label="Fire on the next day"></canvas></figure>
+<figure><canvas id="today" width="64" height="64" role="img" aria-label="Fire today"></canvas><figcaption><b>Fire today</b>What the model is given</figcaption></figure>
+<figure><canvas id="probability" width="64" height="64" role="img" aria-label="Predicted fire probability for tomorrow"></canvas><figcaption><b>Predicted for tomorrow</b>Chance of fire in each cell</figcaption></figure>
+<figure id="truthbox"><canvas id="next_day" width="64" height="64" role="img" aria-label="Fire on the next day"></canvas><figcaption><b>What really happened</b>Fire seen the next day</figcaption></figure>
 </div>
-<p class="key note"><span style="background:#c2410c"></span>fire <span style="background:#f1f3f5"></span>no fire <span style="background:#9aa3ad"></span>unknown. The prediction gets darker as the probability rises.</p>
-<p id="summary"></p>
+<div class="key"><span><i style="background:#ffefb8"></i>fire</span><span><i style="background:#15282b"></i>no fire</span><span><i style="background:#7c8580"></i>unknown</span><span>Chance: 0% <i class="ramp" id="ramp"></i>100%</span></div>
 <p class="note" id="source"></p>
-</div>
-<p><a href="/">Back to the fire map</a></p>
-</div>
+</section>
+</main>
 <script>
 const $ = id => document.getElementById(id);
-const N = 64, S = 10;
-let data = null;
-const mask = v => v === 1 ? "#c2410c" : v < 0 ? "#9aa3ad" : "#f1f3f5";
-const heat = p => `hsl(18 85% ${Math.round(95 - 65 * Math.sqrt(p))}%)`;
+const N = 64;
+const STOPS = [[21, 40, 43], [92, 27, 20], [194, 69, 30], [246, 140, 40], [255, 239, 184]];
+let data = null, at = 0;
+const heat = p => {  // low chances are stretched so they stay visible
+  const x = Math.min(.9999, Math.sqrt(Math.max(0, p))) * (STOPS.length - 1), k = Math.floor(x);
+  return STOPS[k].map((c, i) => c + (STOPS[k + 1][i] - c) * (x - k));
+};
+const mask = v => v === 1 ? [255, 239, 184] : v < 0 ? [124, 133, 128] : [21, 40, 43];
+$("ramp").style.background = `linear-gradient(90deg,${Array.from({length: 11}, (_, i) => `rgb(${heat(i / 10).map(Math.round).join(",")})`).join(",")})`;
 function draw(id, values, color) {
-  const g = $(id).getContext("2d");
-  values.forEach((v, i) => { g.fillStyle = color(v); g.fillRect(i % N * S, Math.floor(i / N) * S, S, S); });
+  const g = $(id).getContext("2d"), image = g.createImageData(N, N);
+  values.forEach((v, i) => image.data.set([...color(v), 255], i * 4));
+  g.putImageData(image, 0, 0);
 }
-function show() {
-  const t = data.tiles[$("tile").value];
+function show(index) {
+  at = index;
+  const t = data.tiles[at];
+  $("tile").replaceChildren(...data.tiles.map((x, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = `Tile ${x.tile}`; b.setAttribute("aria-pressed", String(i === at)); b.onclick = () => show(i);
+    return b;
+  }));
   draw("today", t.today, mask);
   draw("probability", t.probability, heat);
   $("truthbox").hidden = !t.next_day;
@@ -71,32 +124,35 @@ function show() {
   if (t.pr_auc_new_fire != null) text += ` Score on newly burning cells: ${t.pr_auc_new_fire.toFixed(3)} (PR-AUC, 1 is perfect, this tile only).`;
   $("summary").textContent = text;
 }
-$("tile").addEventListener("change", show);
-$("form").addEventListener("submit", async event => {
-  event.preventDefault();
+async function load(message, done, url, options) {
   $("error").hidden = $("result").hidden = true;
-  $("go").disabled = true;
-  $("status").textContent = "Checking the file and running the model...";
+  $("go").disabled = $("example").disabled = true;
+  $("status").textContent = message;
   try {
-    const form = new FormData();
-    form.append("files", $("file").files[0]);
-    const reply = await fetch("/v1/satellite", {method: "POST", body: form});
+    const reply = await fetch(url, options);
     const body = await reply.json().catch(() => ({}));
     if (!reply.ok) throw new Error(typeof body.detail === "string" ? body.detail : "The server could not read this file.");
     data = body;
-    $("tile").replaceChildren(...data.tiles.map((t, i) => new Option(`Tile ${t.tile}`, i)));
-    $("source").textContent = `Model: ${data.model}. Map rows are ${data.row_order}.`;
+    $("source").textContent = `Model: ${data.model}. Map rows are ${data.row_order}.${data.note ? " " + data.note : ""}`;
     $("result").hidden = false;
-    show();
-    $("status").textContent = `Done: ${data.tiles.length} tile(s).`;
+    show(0);
+    $("status").textContent = done(data.tiles.length);
+    $("result").scrollIntoView({behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth"});
   } catch (error) {
     $("status").textContent = "";
     $("error").textContent = error.message;
     $("error").hidden = false;
   } finally {
-    $("go").disabled = false;
+    $("go").disabled = $("example").disabled = false;
   }
+}
+$("form").addEventListener("submit", event => {
+  event.preventDefault();
+  const form = new FormData();
+  form.append("files", $("file").files[0]);
+  load("Checking the file and running the model...", n => `Done: ${n} tile(s).`, "/v1/satellite", {method: "POST", body: form});
 });
+$("example").onclick = () => load("Loading the saved examples...", n => `Showing ${n} saved test tiles.`, "/v1/satellite/examples", {cache: "no-store"});
 </script>
 </body>
 </html>

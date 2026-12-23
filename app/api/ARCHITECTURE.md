@@ -29,6 +29,7 @@ Implemented and tested: a FastAPI service that serves the files written by `app/
 | `GET /v1/runs/{run_id}/results` | Finished results: `model`/`models` used, `fallback_used`, `warnings`, `map_path`/`map_url`, `outputs`, `top_risk` rows, `crew_plan` rows, `checkpoints` (each with `scenario_id`, `cutoff_step`, `model`, short `fallback_reason`, `units_sent`, `elapsed_seconds` from `run_info.json` or `null`, `warnings`), `advisory_only: true`, `needs_human_confirmation: true`. 404 unknown id; 409 queued/running/failed; 503 missing output files; 500 with the exception class when outputs cannot be parsed. `Cache-Control: no-store` |
 | `GET /v1/runs/{run_id}/map` | The generated standalone offline `map.html` for a succeeded run (409 if not finished/failed; 503 if the map file is missing; 404 unknown id). `Cache-Control: no-store` |
 | `GET /satellite` | Offline page for the separate satellite model (`app/ui/satellite.html`) |
+| `GET /v1/satellite/examples` | Three saved test tiles in the same shape as an upload answer, labelled as saved output |
 | `POST /v1/satellite` | One `.tfrecord` or GeoTIFF `.tif` file, at most 5 MB and 20 tiles; returns the next-day fire probability per tile. Not stored, not used by PS1. Errors 400, 413, 415, 422, 503 |
 
 Unknown scenario/cutoff returns 404 with the available steps or scenarios. Non-integer cutoff returns 422.

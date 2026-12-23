@@ -5,6 +5,7 @@ in memory, never stored, and missing or badly scaled layers are refused, never f
 """
 from __future__ import annotations
 
+import json
 import math
 import threading
 from functools import lru_cache
@@ -18,6 +19,7 @@ from fastapi.responses import HTMLResponse
 from app.api.runs import _parse_multipart, _safe_name
 
 PAGE = Path(__file__).resolve().parents[1] / "ui" / "satellite.html"
+EXAMPLES = Path(__file__).resolve().parents[2] / "docs" / "vision" / "demo_tiles.json"
 GEOTIFF = (".tif", ".tiff")
 EXTENSIONS = (".tfrecord", ".tfrecords") + GEOTIFF
 MAX_TILES = 20
@@ -116,6 +118,23 @@ async def _read_body(request: Request) -> bytes:
 @router.get("/satellite", response_class=HTMLResponse)
 def satellite_page() -> HTMLResponse:
     return HTMLResponse(PAGE.read_text(encoding="utf-8"), headers=NO_STORE)
+
+
+@router.get("/v1/satellite/examples")
+def satellite_examples(response: Response) -> dict:
+    """Saved test tiles from demo_tiles.py, in the shape of an upload answer. Nothing is run."""
+    if not EXAMPLES.is_file():
+        raise HTTPException(404, "the saved satellite examples are not in this copy")
+    saved = json.loads(EXAMPLES.read_text(encoding="utf-8"))
+    response.headers.update(NO_STORE)
+    return {
+        "label": LABEL,
+        "model": saved["model"],
+        "row_order": "as stored in the file: the original dataset puts south at the top",
+        "note": f"Saved output, not a live run. How the tiles were chosen: {saved['tile_rule']}",
+        "tiles": [{**t, "burning_today": t["today"].count(1), "highest_probability": max(t["probability"])}
+                  for t in saved["tiles"]],
+    }
 
 
 @router.post("/v1/satellite")

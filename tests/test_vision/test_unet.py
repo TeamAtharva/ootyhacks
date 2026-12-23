@@ -21,7 +21,12 @@ def test_unet_parameter_count_and_forward_shape():
     assert out.shape == (2, 64, 64)
 
 
-def test_read_unet_config_yaml(tmp_path):
+@pytest.mark.parametrize("installed", [True, False])
+def test_read_unet_config_yaml(tmp_path, monkeypatch, installed):
+    if installed:
+        pytest.importorskip("yaml")
+    else:
+        monkeypatch.setitem(sys.modules, "yaml", None)  # import yaml now raises ImportError
     cfg = tmp_path / "unet.yaml"
     cfg.write_text(
         "# comment\nname: unet\nargs:\n  in_ch: 13\n  enc_channels: [32, 64, 128]\n"

@@ -127,3 +127,13 @@ def test_real_records_are_accepted():
     reply = send(REAL.read_bytes())
     assert reply.status_code == 200, reply.text
     assert len(reply.json()["tiles"]) == 10
+
+
+def test_saved_examples_have_the_shape_of_an_upload_and_say_they_are_saved():
+    reply = client.get("/v1/satellite/examples")
+    body = reply.json()
+    assert reply.headers["cache-control"] == "no-store" and "not a live run" in body["note"]
+    assert "Not used in the PS1 forecast or the crew plan" in body["label"] and len(body["tiles"]) == 3
+    for t in body["tiles"]:
+        assert len(t["today"]) == len(t["next_day"]) == len(t["probability"]) == 64 * 64
+        assert t["burning_today"] == t["today"].count(1) > 0 and t["highest_probability"] == max(t["probability"])

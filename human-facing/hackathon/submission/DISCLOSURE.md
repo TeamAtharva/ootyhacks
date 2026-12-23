@@ -60,5 +60,6 @@ Submit this with the project. Add a row when you start using anything. Times are
 | Model | ResNet18 U-Net (M7), 67 input layers | `app/ps1/neural_spread/` | Our own code, trained from scratch; no pretrained weights | Trained and scored on synthetic fires only; not connected to the demo | Chaitanya | TODO: confirm |
 | Dataset | MODIS MOD13Q1 v061 vegetation index | Microsoft Planetary Computer, `modis-13Q1-061` | See `docs/COMPUTER_VISION_PLAN.md` | Nilgiris vegetation check (`docs/vision/modis_nilgiris_check.json`); not connected to the demo | Niranjan | 23 Dec 2026 |
 | Library | zarr 3.4.2, numcodecs 0.17.1, safetensors 0.8.0 | PyPI | TODO: confirm | Optional, only for `app/vision/`; not needed for the demo | Niranjan | 23 Dec 2026 |
+| Library | PyYAML 6.0.5 | PyPI | MIT | Reads the U-Net settings file in `app/vision/` | Sai Reddy | 23 Dec 2026 |
 
 Libraries installed but not used yet are listed in [`../reference/DEPENDENCIES.md`](../reference/DEPENDENCIES.md); add each here when first used.
