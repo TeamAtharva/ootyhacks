@@ -2,8 +2,8 @@
 
     python app/ps1/replay.py --data data/ps1 --out out
 
-Writes forecasts.csv, crew_plan.csv and run_info.json. If the trained weights are missing or fail,
-a physics-only forecast is used, and every output row says so in its `model` column.
+Writes forecasts.csv, crew_plan.csv, top_risk.csv and run_info.json. If the trained weights are
+missing or fail, a physics-only forecast is used, and every output row says so in its `model` column.
 Add --require-trained to exit with code 2 when that happened (the results are still written).
 """
 import argparse
@@ -23,6 +23,9 @@ import train
 TRAINED, FALLBACK = "trained_blend", "physics_fallback"
 PLAN_COLS = ["scenario_id", "cutoff_step", "unit_id", "from_cell", "target_cell", "depart_min",
              "arrive_min", "expected_cells", "treated_cells", "model"]
+TOP_RISK_COLS = ["scenario_id", "cutoff_step", "rank", "cell_id", "row", "col", "burning_now", "affected_now",
+                 "new_affected_3", "new_affected_6", "model", "assigned_unit"]
+TOP_N = 20
 
 
 def read_requests(data_dir, tables=None):
@@ -70,7 +73,7 @@ def run(data_dir, out_dir, weights_dir=None):
     else:
         raise ValueError(f"no usable historical_transitions and no saved weights ({problem}): nothing can forecast")
 
-    forecasts, plan, info, state, current = [], [], [], [], None
+    forecasts, plan, info, top_risk, state, current = [], [], [], [], [], None
     for scenario, cutoff in read_requests(data_dir, tables):
         started = perf_counter()
         snap = clean.build_snapshot(tables, scenario, cutoff)
@@ -87,10 +90,24 @@ def run(data_dir, out_dir, weights_dir=None):
         if scenario != current:
             state, current = tactical.start_state(snap["resources"]), scenario
         sent, state = tactical.plan_checkpoint(pred, snap["resources"], state, cutoff * tactical.STEP_MIN)
+        pred = pred.assign(grid_id=pred["cell_id"])
         if names:  # back to the input's own cell ids; empty grid places are left out
             pred = pred[pred.cell_id.isin(names)].assign(cell_id=lambda d: d.cell_id.map(names))
             sent = [{**d, "from_cell": names[d["from_cell"]], "target_cell": names[d["target_cell"]],
                      "treated_cells": [names[c] for c in d["treated_cells"]]} for d in sent]
+        unit_by_cell = {}
+        for d in sent:
+            for c in d.get("treated_cells", []):
+                unit_by_cell.setdefault(c, d["unit_id"])
+        ranked = pred.sort_values(["new_affected_6", "cell_id"], ascending=[False, True], kind="mergesort").head(TOP_N).copy()
+        grid_num = ranked["grid_id"].str[1:].astype(int)
+        ranked["rank"] = range(1, len(ranked) + 1)
+        ranked["row"] = grid_num // 64
+        ranked["col"] = grid_num % 64
+        ranked["assigned_unit"] = ranked["cell_id"].map(unit_by_cell).fillna("")
+        ranked["scenario_id"] = scenario
+        ranked["model"] = model
+        top_risk.append(ranked[TOP_RISK_COLS])
         forecasts.append(pred.assign(scenario_id=scenario, model=model))
         plan += [{**d, "scenario_id": scenario, "cutoff_step": cutoff, "model": model,
                   "treated_cells": " ".join(d["treated_cells"])} for d in sent]
@@ -106,6 +123,7 @@ def run(data_dir, out_dir, weights_dir=None):
     pd.concat(forecasts)[["scenario_id", "cutoff_step", "cell_id", *FC.OUT_COLS, "model"]].to_csv(
         out / "forecasts.csv", index=False)
     pd.DataFrame(plan, columns=PLAN_COLS).to_csv(out / "crew_plan.csv", index=False)
+    pd.concat(top_risk)[TOP_RISK_COLS].to_csv(out / "top_risk.csv", index=False)
     cells = out / "cells.csv"  # lets the map place renamed cells
     cells.unlink(missing_ok=True)
     if names:
