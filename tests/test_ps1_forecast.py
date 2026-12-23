@@ -23,12 +23,12 @@ from prior import evidence  # noqa: E402
 N = 64
 
 
-def make_truth(tables):
+def make_truth(tables, cutoffs=(6, 12)):
     ter = tables["terrain"]
     i = np.arange(N * N)
     d = np.hypot(i // N - 31, i % N - 31)
     rows = []
-    for c in (6, 12):
+    for c in cutoffs:
         r = 1 + c / 2
         t = pd.DataFrame({"scenario_id": "TEST_A", "cell_id": ter.cell_id, "cutoff_step": c,
                           "burnable": (ter.land_cover != "rock").astype(int),
@@ -67,6 +67,29 @@ def test_version_mismatch_is_reported(world, tmp_path):
     (tmp_path / "tabular.joblib").write_bytes(b"broken")
     with pytest.warns(UserWarning), pytest.raises(RuntimeError, match="scikit-learn 0.0.1"):
         train.load(tmp_path)
+
+
+def test_bundle_without_manifest_loads_with_a_note(world, tmp_path):
+    train.save(world[1], tmp_path)
+    (tmp_path / train.MANIFEST).unlink()
+    with pytest.warns(UserWarning, match="no data hash"):
+        bundle = train.load(tmp_path)
+    assert "no data hash" in bundle["warnings"][0]
+
+
+def test_default_output_is_unchanged_with_switches_off(world):
+    """A bundle from before the switches existed must give exactly the same numbers."""
+    tables, bundle = world
+    snap = build_snapshot(tables, "TEST_A", 12)
+    old = {k: v for k, v in bundle.items() if k not in ("use", "calibrate", "now_cal")}
+    pd.testing.assert_frame_equal(forecast.predict_snapshot(snap, bundle), forecast.predict_snapshot(snap, old))
+
+
+def test_damaged_sensor_scoring():
+    tables = make_tables(cutoffs=(6, 9, 12))  # leaving one out must leave two
+    r = forecast_eval.evaluate_damaged_cal01(tables, make_truth(tables, (6, 9, 12)), size=models.QUICK)
+    assert set(r["pr_auc"]) == {"real_packets", *forecast_eval.DAMAGE}
+    assert all(0 <= x <= 1 for lv in r["brier"].values() for m in lv.values() for x in m.values())
 
 
 def test_manifest_records_training_data(world, tmp_path):

@@ -1,0 +1,283 @@
+{
+ "what": "trained pipeline and physics fallback on CAL01 with damaged thermal readings",
+ "seed": 0,
+ "versions": {
+  "python": "3.12.10",
+  "lightgbm": "4.7.0",
+  "scikit-learn": "1.9.1",
+  "numpy": "2.5.3",
+  "pandas": "3.0.6",
+  "torch": "2.11.0+cu128"
+ },
+ "command": "python app/ps1/forecast_eval.py --data data/ps1 --damaged-cal01 --out robust.json",
+ "label": "CAL01, leave one checkpoint out, all burnable cells, mean over checkpoints: one fire, also used for tuning",
+ "levels_missing_duplicate_invalid": {
+  "simulated_normal": [
+   0.033,
+   0.022,
+   0.01
+  ],
+  "light": [
+   0.3,
+   0.15,
+   0.1
+  ],
+  "heavy": [
+   0.5,
+   0.3,
+   0.25
+  ]
+ },
+ "note": "Damaged levels are readings simulated from the truth by synthetic.degrade_sensors. Compare them with simulated_normal, not with real_packets.",
+ "pr_auc": {
+  "real_packets": {
+   "trained_blend": {
+    "burning_now": 0.4538,
+    "affected_now": 0.9567,
+    "new_affected_3": 0.2565,
+    "new_affected_6": 0.4111
+   },
+   "physics": {
+    "burning_now": 0.3825,
+    "affected_now": 0.9364,
+    "new_affected_3": 0.2785,
+    "new_affected_6": 0.4167
+   }
+  },
+  "simulated_normal": {
+   "trained_blend": {
+    "burning_now": 0.3808,
+    "affected_now": 0.9373,
+    "new_affected_3": 0.1846,
+    "new_affected_6": 0.3469
+   },
+   "physics": {
+    "burning_now": 0.3262,
+    "affected_now": 0.9511,
+    "new_affected_3": 0.2311,
+    "new_affected_6": 0.4035
+   }
+  },
+  "light": {
+   "trained_blend": {
+    "burning_now": 0.3611,
+    "affected_now": 0.9338,
+    "new_affected_3": 0.1912,
+    "new_affected_6": 0.3617
+   },
+   "physics": {
+    "burning_now": 0.3246,
+    "affected_now": 0.9515,
+    "new_affected_3": 0.2314,
+    "new_affected_6": 0.4038
+   }
+  },
+  "heavy": {
+   "trained_blend": {
+    "burning_now": 0.3493,
+    "affected_now": 0.9358,
+    "new_affected_3": 0.2117,
+    "new_affected_6": 0.3796
+   },
+   "physics": {
+    "burning_now": 0.3227,
+    "affected_now": 0.9513,
+    "new_affected_3": 0.2311,
+    "new_affected_6": 0.4033
+   }
+  }
+ },
+ "brier": {
+  "real_packets": {
+   "trained_blend": {
+    "burning_now": 0.0534,
+    "affected_now": 0.0483,
+    "new_affected_3": 0.0411,
+    "new_affected_6": 0.0663
+   },
+   "physics": {
+    "burning_now": 0.0641,
+    "affected_now": 0.0586,
+    "new_affected_3": 0.0406,
+    "new_affected_6": 0.0693
+   }
+  },
+  "simulated_normal": {
+   "trained_blend": {
+    "burning_now": 0.0579,
+    "affected_now": 0.0813,
+    "new_affected_3": 0.0425,
+    "new_affected_6": 0.0718
+   },
+   "physics": {
+    "burning_now": 0.0663,
+    "affected_now": 0.0563,
+    "new_affected_3": 0.0409,
+    "new_affected_6": 0.0689
+   }
+  },
+  "light": {
+   "trained_blend": {
+    "burning_now": 0.0588,
+    "affected_now": 0.0902,
+    "new_affected_3": 0.0419,
+    "new_affected_6": 0.0709
+   },
+   "physics": {
+    "burning_now": 0.0663,
+    "affected_now": 0.0564,
+    "new_affected_3": 0.0409,
+    "new_affected_6": 0.0688
+   }
+  },
+  "heavy": {
+   "trained_blend": {
+    "burning_now": 0.0585,
+    "affected_now": 0.1046,
+    "new_affected_3": 0.0416,
+    "new_affected_6": 0.0712
+   },
+   "physics": {
+    "burning_now": 0.0664,
+    "affected_now": 0.0567,
+    "new_affected_3": 0.0409,
+    "new_affected_6": 0.0689
+   }
+  }
+ },
+ "trained_beats_physics_pr_auc": {
+  "real_packets": {
+   "burning_now": true,
+   "affected_now": true,
+   "new_affected_3": false,
+   "new_affected_6": false
+  },
+  "simulated_normal": {
+   "burning_now": true,
+   "affected_now": false,
+   "new_affected_3": false,
+   "new_affected_6": false
+  },
+  "light": {
+   "burning_now": true,
+   "affected_now": false,
+   "new_affected_3": false,
+   "new_affected_6": false
+  },
+  "heavy": {
+   "burning_now": true,
+   "affected_now": false,
+   "new_affected_3": false,
+   "new_affected_6": false
+  }
+ },
+ "second_test_damage_applied_to_real_packets": {
+  "command": "python docs/ps1_blackout/score_damaged_sensors.py --data data/ps1 --out docs/ps1_blackout/outputs/damaged_sensors.json",
+  "levels_lost_repeated_random": {
+   "clean": [
+    0,
+    0,
+    0
+   ],
+   "light": [
+    0.3,
+    0.15,
+    0.1
+   ],
+   "heavy": [
+    0.5,
+    0.3,
+    0.25
+   ]
+  },
+  "pr_auc": {
+   "clean": {
+    "left_out": {
+     "burning_now": 0.4538,
+     "affected_now": 0.9567,
+     "new_affected_3": 0.2565,
+     "new_affected_6": 0.4111
+    },
+    "physics": {
+     "burning_now": 0.3825,
+     "affected_now": 0.9364,
+     "new_affected_3": 0.2785,
+     "new_affected_6": 0.4167
+    }
+   },
+   "light": {
+    "left_out": {
+     "burning_now": 0.4353,
+     "affected_now": 0.953,
+     "new_affected_3": 0.2673,
+     "new_affected_6": 0.4247
+    },
+    "physics": {
+     "burning_now": 0.373,
+     "affected_now": 0.9358,
+     "new_affected_3": 0.2697,
+     "new_affected_6": 0.4091
+    }
+   },
+   "heavy": {
+    "left_out": {
+     "burning_now": 0.4022,
+     "affected_now": 0.9442,
+     "new_affected_3": 0.2327,
+     "new_affected_6": 0.4087
+    },
+    "physics": {
+     "burning_now": 0.3425,
+     "affected_now": 0.937,
+     "new_affected_3": 0.2392,
+     "new_affected_6": 0.3906
+    }
+   }
+  },
+  "brier": {
+   "clean": {
+    "left_out": {
+     "burning_now": 0.0534,
+     "affected_now": 0.0483,
+     "new_affected_3": 0.0411,
+     "new_affected_6": 0.0663
+    },
+    "physics": {
+     "burning_now": 0.0641,
+     "affected_now": 0.0586,
+     "new_affected_3": 0.0406,
+     "new_affected_6": 0.0693
+    }
+   },
+   "light": {
+    "left_out": {
+     "burning_now": 0.0547,
+     "affected_now": 0.0504,
+     "new_affected_3": 0.0409,
+     "new_affected_6": 0.0661
+    },
+    "physics": {
+     "burning_now": 0.0646,
+     "affected_now": 0.059,
+     "new_affected_3": 0.0409,
+     "new_affected_6": 0.0703
+    }
+   },
+   "heavy": {
+    "left_out": {
+     "burning_now": 0.0566,
+     "affected_now": 0.054,
+     "new_affected_3": 0.0422,
+     "new_affected_6": 0.0679
+    },
+    "physics": {
+     "burning_now": 0.0652,
+     "affected_now": 0.0575,
+     "new_affected_3": 0.0411,
+     "new_affected_6": 0.0704
+    }
+   }
+  }
+ },
+ "decision": "measurement only: shipped model and weights unchanged, no retraining"
+}

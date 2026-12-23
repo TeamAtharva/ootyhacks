@@ -1,0 +1,134 @@
+{
+ "what": "source_trust.py and wind.py measured one at a time as optional inputs, off by default",
+ "seed": 0,
+ "versions": {
+  "python": "3.12.10",
+  "lightgbm": "4.7.0",
+  "scikit-learn": "1.9.1",
+  "numpy": "2.5.3",
+  "pandas": "3.0.6",
+  "torch": "2.11.0+cu128"
+ },
+ "labels": {
+  "cal01": "CAL01, leave one checkpoint out, all burnable cells: one fire, also used for tuning",
+  "synthetic": "synthetic only: 6 made-up fires for training, 4 others for scoring, not the shipped weights"
+ },
+ "rule": "keep only if CAL01 mean PR-AUC rises by at least .02 and synthetic mean PR-AUC does not fall",
+ "commands": {
+  "off": [
+   "python docs/ps1_blackout/score_damaged_sensors.py --data data/ps1 --out docs/ps1_blackout/outputs/damaged_sensors.json",
+   "python app/ps1/forecast_eval.py --data data/ps1 --train 6 --test 4 --out docs/ps1_blackout/synthetic_scores.json"
+  ],
+  "trust": [
+   "python docs/ps1_blackout/score_damaged_sensors.py --data data/ps1 --use trust --out docs/ps1_blackout/outputs/damaged_sensors_trust.json",
+   "python app/ps1/forecast_eval.py --data data/ps1 --train 6 --test 4 --use trust --out docs/ps1_blackout/outputs/synthetic_trust.json"
+  ],
+  "wind": [
+   "python docs/ps1_blackout/score_damaged_sensors.py --data data/ps1 --use wind --out docs/ps1_blackout/outputs/damaged_sensors_wind.json",
+   "python app/ps1/forecast_eval.py --data data/ps1 --train 6 --test 4 --use wind --out docs/ps1_blackout/outputs/synthetic_wind.json"
+  ]
+ },
+ "off": {
+  "cal01": {
+   "pr_auc": {
+    "burning_now": 0.4538,
+    "affected_now": 0.9567,
+    "new_affected_3": 0.2565,
+    "new_affected_6": 0.4111
+   },
+   "brier": {
+    "burning_now": 0.0534,
+    "affected_now": 0.0483,
+    "new_affected_3": 0.0411,
+    "new_affected_6": 0.0663
+   },
+   "mean_pr_auc": 0.5195
+  },
+  "synthetic": {
+   "pr_auc": {
+    "burning_now": 0.3394,
+    "affected_now": 0.6952,
+    "new_affected_3": 0.0933,
+    "new_affected_6": 0.1886
+   },
+   "brier": {
+    "burning_now": 0.0168,
+    "affected_now": 0.0202,
+    "new_affected_3": 0.0071,
+    "new_affected_6": 0.0147
+   },
+   "mean_pr_auc": 0.3291
+  }
+ },
+ "trust": {
+  "cal01": {
+   "pr_auc": {
+    "burning_now": 0.4529,
+    "affected_now": 0.9568,
+    "new_affected_3": 0.2678,
+    "new_affected_6": 0.4085
+   },
+   "brier": {
+    "burning_now": 0.0533,
+    "affected_now": 0.0482,
+    "new_affected_3": 0.0411,
+    "new_affected_6": 0.0664
+   },
+   "mean_pr_auc": 0.5215
+  },
+  "synthetic": {
+   "pr_auc": {
+    "burning_now": 0.3443,
+    "affected_now": 0.7029,
+    "new_affected_3": 0.0999,
+    "new_affected_6": 0.1907
+   },
+   "brier": {
+    "burning_now": 0.0167,
+    "affected_now": 0.0202,
+    "new_affected_3": 0.0071,
+    "new_affected_6": 0.0147
+   },
+   "mean_pr_auc": 0.3344
+  },
+  "change_cal01": 0.002,
+  "change_synthetic": 0.0053,
+  "decision": "dropped: stays off, default forecast unchanged"
+ },
+ "wind": {
+  "cal01": {
+   "pr_auc": {
+    "burning_now": 0.4503,
+    "affected_now": 0.9531,
+    "new_affected_3": 0.2745,
+    "new_affected_6": 0.436
+   },
+   "brier": {
+    "burning_now": 0.0533,
+    "affected_now": 0.0488,
+    "new_affected_3": 0.0416,
+    "new_affected_6": 0.0676
+   },
+   "mean_pr_auc": 0.5285
+  },
+  "synthetic": {
+   "pr_auc": {
+    "burning_now": 0.3312,
+    "affected_now": 0.7026,
+    "new_affected_3": 0.0763,
+    "new_affected_6": 0.1629
+   },
+   "brier": {
+    "burning_now": 0.0169,
+    "affected_now": 0.0201,
+    "new_affected_3": 0.0072,
+    "new_affected_6": 0.0151
+   },
+   "mean_pr_auc": 0.3183
+  },
+  "change_cal01": 0.009,
+  "change_synthetic": -0.0108,
+  "decision": "dropped: stays off, default forecast unchanged"
+ },
+ "decision": "both dropped: neither trust nor wind raises mean PR-AUC by .02 on CAL01, and wind lowers it on the synthetic fires. Both stay off by default, so the default forecast is unchanged."
+}
