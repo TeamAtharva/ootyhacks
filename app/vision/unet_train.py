@@ -72,6 +72,52 @@ def iter_split_batches(split, stats, batch_size=64, include_target=True, start=0
             yield idx, x, y
 
 
+def build_device_input_cache(split, stats, device, start=0, stop=None,
+                             include_target=True, batch_size=256):
+    """Precompute cleaned 13-channel tiles once on ``device`` (float16) for fast epochs.
+
+    Label mask stays in int8 (values -1, 0, 1). Used on CUDA runs to avoid re-reading
+    and re-decompressing the zip every epoch. Eval/test labels are not modified.
+    """
+    stop = split.n_tiles if stop is None else min(int(stop), split.n_tiles)
+    start = int(start)
+    n = stop - start
+    x_cache = torch.empty((n, 13, 64, 64), dtype=torch.float16, device=device)
+    y_cache = torch.empty((n, 64, 64), dtype=torch.int8, device=device) if include_target else None
+    for idx, x_np, y_np in iter_split_batches(
+        split, stats, batch_size=batch_size, include_target=include_target, start=start, stop=stop
+    ):
+        count = len(x_np)
+        x_cache[idx - start:idx - start + count] = torch.from_numpy(
+            np.asarray(x_np, dtype=np.float32)
+        ).to(device=device, dtype=torch.float16)
+        if y_cache is not None:
+            y_cache[idx - start:idx - start + count] = torch.from_numpy(
+                np.asarray(y_np)
+            ).to(device=device, dtype=torch.int8)
+    return x_cache, y_cache
+
+
+def cached_batches(x_cache, y_cache, batch_size=64):
+    """Yield (index, inputs, targets) slices from cached tensors in stored order."""
+    n = int(x_cache.shape[0])
+    for i in range(0, n, int(batch_size)):
+        yield i, x_cache[i:i + int(batch_size)], y_cache[i:i + int(batch_size)]
+
+
+@torch.no_grad()
+def predict_cached(model, x_cache, device, batch_size=64):
+    """Return float32 probabilities for cached float16 inputs in stored order."""
+    model.eval()
+    n = int(x_cache.shape[0])
+    probs = np.empty((n, 64, 64), dtype=np.float32)
+    for i in range(0, n, int(batch_size)):
+        x = x_cache[i:i + int(batch_size)].to(device=device, dtype=torch.float32)
+        logits = model(x).float()
+        probs[i:i + len(x)] = torch.sigmoid(logits).cpu().numpy().astype(np.float32)
+    return probs
+
+
 def train_epoch(model, batches, optimizer, device, positive_weight=3.0, max_steps=None):
     """One pass over batches yielding (inputs, targets) or (index, inputs, targets)."""
     model.train()
@@ -83,8 +129,12 @@ def train_epoch(model, batches, optimizer, device, positive_weight=3.0, max_step
             _, inputs, targets = item
         else:
             inputs, targets = item
-        x = torch.from_numpy(np.asarray(inputs, dtype=np.float32)).to(device)
-        y = torch.from_numpy(np.asarray(targets, dtype=np.float32)).to(device)
+        if torch.is_tensor(inputs):
+            x = inputs.to(device=device, dtype=torch.float32)
+            y = targets.to(device=device, dtype=torch.float32)
+        else:
+            x = torch.from_numpy(np.asarray(inputs, dtype=np.float32)).to(device)
+            y = torch.from_numpy(np.asarray(targets, dtype=np.float32)).to(device)
         optimizer.zero_grad(set_to_none=True)
         logits = model(x)
         loss = weighted_bce_loss(logits, y, positive_weight)
@@ -266,6 +316,7 @@ def run_training(ndws_dir, stats_path, baseline_json=None, out=None, epochs=4, b
         "max_train_tiles": max_train_tiles,
         "max_eval_tiles": max_eval_tiles,
         "max_test_tiles": max_test_tiles,
+        "input_cache": "disabled",
     }
     environment = environment_metadata(torch, resolved)
 
@@ -286,18 +337,42 @@ def run_training(ndws_dir, stats_path, baseline_json=None, out=None, epochs=4, b
         best_epoch = None
         best_eval_metrics = None
         train_started = time.time()
+        cache_used = False
+        cache_seconds = 0.0
+        train_x_cache = train_y_cache = eval_x_cache = None
+        if resolved.startswith("cuda"):
+            cache_started = time.time()
+            try:
+                train_x_cache, train_y_cache = build_device_input_cache(
+                    train, stats, resolved, 0, n_train, include_target=True
+                )
+                eval_x_cache, _ = build_device_input_cache(
+                    eval_split, stats, resolved, 0, n_eval, include_target=False
+                )
+                cache_used = True
+                config["input_cache"] = "cuda_float16_device_cache"
+            except RuntimeError as exc:
+                print(f"GPU cache unavailable, falling back to streamed zip batches: {exc}", flush=True)
+                train_x_cache = train_y_cache = eval_x_cache = None
+            cache_seconds = time.time() - cache_started
         for epoch in range(1, int(epochs) + 1):
             epoch_started = time.time()
-            batches = iter_split_batches(
-                train, stats, batch_size=batch_size, include_target=True, start=0, stop=n_train
-            )
+            if cache_used:
+                batches = cached_batches(train_x_cache, train_y_cache, batch_size=batch_size)
+            else:
+                batches = iter_split_batches(
+                    train, stats, batch_size=batch_size, include_target=True, start=0, stop=n_train
+                )
             train_stats = train_epoch(
                 model, batches, optimizer, resolved, positive_weight=positive_weight
             )
             lr_used = optimizer.param_groups[0]["lr"]
             scheduler.step()
-            eval_probs = predict_split(model, eval_split, stats, resolved, batch_size=batch_size,
-                                       start=0, stop=n_eval)
+            if cache_used:
+                eval_probs = predict_cached(model, eval_x_cache, resolved, batch_size=batch_size)
+            else:
+                eval_probs = predict_split(model, eval_split, stats, resolved, batch_size=batch_size,
+                                           start=0, stop=n_eval)
             eval_metrics = _metric_summary(score_predictions(eval_probs, eval_labels, eval_prev))
             score = eval_metrics.get(selection_key)
             selected = False
@@ -329,6 +404,10 @@ def run_training(ndws_dir, stats_path, baseline_json=None, out=None, epochs=4, b
             raise RuntimeError(f"no epoch produced a finite {selection_key!r} on eval")
         model.load_state_dict(best_state)
         model.to(resolved).eval()
+        if cache_used:
+            del train_x_cache, train_y_cache, eval_x_cache
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
     finally:
         train.close()
         eval_split.close()
@@ -406,6 +485,7 @@ def run_training(ndws_dir, stats_path, baseline_json=None, out=None, epochs=4, b
         "config": config,
         "runtime_seconds": round(time.time() - started, 3),
         "training_seconds": round(training_seconds, 3),
+        "cache_seconds": round(cache_seconds, 3),
         "test_evaluation_seconds": round(test_seconds, 3),
         "best_epoch": best_epoch,
         "best_eval_metrics": best_eval_metrics,

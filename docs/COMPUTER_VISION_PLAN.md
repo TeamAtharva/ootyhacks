@@ -53,14 +53,20 @@ real-time PS1 100 m / 10-minute data. This work starts that path in a separate p
 | UI | [`app/ui/build_map.py`](../app/ui/build_map.py) builds an offline map from replay output and has no imagery layer. | Code inspected |
 | Cached external data | Git-ignored `data/vision/` now holds NDWS zarr zips, SFSU U-Net weights/statistics and Nilgiris MODIS MOD13Q1 NDVI/EVI GeoTIFFs (Section 3). `git ls-files data` is empty. | `git ls-files data`; file sizes listed below |
 | This task | New isolated package `app/vision/` with readers, evidence contract, evaluation CLI, compact U-Net training CLI (`unet_train.py`) and MODIS multi-date series CLI; fixture tests in `tests/test_vision/`; outputs in `docs/vision/`. Nothing calls PS1. | [`app/vision/`](../app/vision/), [`tests/test_vision/`](../tests/test_vision/) |
-| Training baseline + series | Compact U-Net trained from scratch on NDWS train (4 epochs, selected on eval, test scored once) -> `docs/vision/ndws_train_eval.json`; MODIS Nilgiris multi-date series/anomalies -> `docs/vision/modis_nilgiris_series.json`. Both run on CPU (`torch 2.11.0+cpu`); no FIRMS/fire-label files are present under `data/`, so that comparison is reported `unavailable`. | [`app/vision/unet_train.py`](../app/vision/unet_train.py), [`app/vision/modis.py`](../app/vision/modis.py), outputs below |
+| Training baseline + series | Compact U-Net trained from scratch **on GPU (CUDA)** on NDWS train (12 epochs, seeds 0 and 1, selected on eval, test scored once) -> `docs/vision/ndws_train_eval.json` and `docs/vision/ndws_train_eval_seed1.json`; MODIS Nilgiris multi-date series/anomalies (CPU) -> `docs/vision/modis_nilgiris_series.json`. No FIRMS/fire-label files are present under `data/`, so that comparison is reported `unavailable`. | [`app/vision/unet_train.py`](../app/vision/unet_train.py), [`app/vision/modis.py`](../app/vision/modis.py), outputs below |
 
-Environment actually used for this task (verified): Python 3.13.12, `torch 2.11.0+cpu`
-(`torch.cuda.is_available() == False` on this laptop; docs mention an RTX 5060 but the run here
-was CPU), `numpy 2.4.4`, `rasterio 1.5.2`, `scikit-learn 1.9.0`, `zarr 3.4.2`,
-`numcodecs 0.17.1`, `safetensors 0.8.0`. These three pins were added to the root `requirements.txt`
-by commit `007dd3c` (now on `main`) and are installed in the local `.venv`; the install line is
-kept for reproducing the environment elsewhere:
+Environment actually used for this task (verified): CPU evaluation/series ran with Python
+3.13.12, `torch 2.11.0+cpu` (`torch.cuda.is_available() == False`), `numpy 2.4.4`,
+`rasterio 1.5.2`, `scikit-learn 1.9.0`, `zarr 3.4.2`, `numcodecs 0.17.1`, `safetensors 0.8.0`.
+The compact U-Net training runs used a separate CUDA-enabled venv
+(`C:\Users\User\AppData\Local\Temp\opencode\venv_cuda\Scripts\python.exe`, outside the repo):
+Python 3.13.12, `torch 2.11.0+cu130` (torch CUDA 13.0, cuDNN 91900), `numpy 2.5.3`,
+`numcodecs 0.17.1`, `safetensors 0.8.0`, with `torch.cuda.is_available() == True` on
+`NVIDIA GeForce RTX 4060 Laptop GPU` (nvidia-smi reports RTX 4060 Laptop GPU, 8,188 MiB, not the
+RTX 5060 in project docs). The earlier 4-epoch CPU compact run is superseded by the GPU runs.
+The three vision pins were added to the root `requirements.txt` by commit `007dd3c` and are
+installed in the local `.venv`; the install line is kept for reproducing the environment
+elsewhere:
 
 ```powershell
 python -m pip install zarr==3.4.2 numcodecs==0.17.1 safetensors==0.8.0
@@ -224,13 +230,17 @@ No module in `app/vision/` imports `app.ps1`, `app.api`, `app.ui`, `app.risk`, `
 
 - **Files**: [`app/vision/unet_train.py`](../app/vision/unet_train.py), [`tests/test_vision/test_unet_train.py`](../tests/test_vision/test_unet_train.py).
 - **Inputs**: `data/vision/ndws/data/{train,eval,test}.zarr.zip`, `data/vision/sfsu_unet/training_statistics.json` (training-split statistics), `docs/vision/ndws_eval.json` baselines (verified identical test-split counts before reuse).
-- **Outputs**: [`docs/vision/ndws_train_eval.json`](vision/ndws_train_eval.json) with labels `external_dataset_only: true`, `not_ps1_data: true`, `not_ps1_cal01_evidence: true`, `dataset: "Next Day Wildfire Spread"`, `resolution_m: 1000`, `time_step_hours: 24`; epoch history, config, seeds, device, runtime, per-tile aggregates and persistence/SFSU-seed baselines.
-- **Config actually run**: compact U-Net 320,081 parameters, enc channels [16,32,64], bottleneck 64, dropout 0.1, 4 epochs, batch 64, AdamW lr 1e-3, weight decay 0.01, cosine scheduler, weighted BCE with unknown label -1 ignored and fire weight x3, seed 0. Train 14,979 tiles -> eval 1,877 tiles (selected `pr_auc_all`, best epoch 4) -> test 1,689 tiles scored once after selection. No test labels used for training, early stopping, checkpoint selection or preprocessing statistics; weights kept in memory only (none saved/committed).
-- **Actual run (23 Dec 2026, CPU: `torch 2.11.0+cpu`, `cuda_available=False`, device_name AMD64 CPU)**: runtime 469.069 s (training 452.074 s, test evaluation 14.148 s). Epoch eval PR-AUC all/spread: 1) 0.1591/0.1210, 2) 0.1892/0.1571, 3) 0.2284/0.1854, 4) 0.2521/0.2082. Test: **PR-AUC all 0.3208, spread 0.2284, Brier all 0.011349, spread 0.009090**; test counts 1,689 tiles, 6,727,699 valid cells, 84,331 next-day positives, 60,758 spread positives; trained minus persistence PR-AUC +0.2142 all / +0.2192 spread; SFSU seeds remain higher (0.3549/0.2653, 0.3466/0.2442, 0.3509/0.2558).
-- **Acceptance**: command exits 0; JSON includes all requested metrics, baselines, provenance, device/versions, seeds and labels; baseline split counts verified; test scored once after selection.
-- **Tests**: `test_unet_train.py` (weighted BCE ignores -1 and upweights fire; chunk-aligned sequential batches and 13 channels; train step changes parameters and stays finite; probability shape/range; raw preprocessing shape); existing `test_unet.py` and `test_sfsu_preprocessing.py`.
-- **Must NOT claim**: PS1/CAL01 or real-fire evidence; GPU training (this run used CPU because `torch.cuda.is_available()` was false; script switches to CUDA automatically when available); that 4 epochs/1 seed is a tuned benchmark; that NDWS random splits are temporal/spatial held-out.
-- **Command**: `python -m app.vision.unet_train --ndws-dir data/vision/ndws/data --stats data/vision/sfsu_unet/training_statistics.json --baseline-json docs/vision/ndws_eval.json --out docs/vision/ndws_train_eval.json --epochs 4 --device auto`
+- **Outputs**: [`docs/vision/ndws_train_eval.json`](vision/ndws_train_eval.json) (seed 0) and [`docs/vision/ndws_train_eval_seed1.json`](vision/ndws_train_eval_seed1.json) (seed 1) with labels `external_dataset_only: true`, `not_ps1_data: true`, `not_ps1_cal01_evidence: true`, `dataset: "Next Day Wildfire Spread"`, `resolution_m: 1000`, `time_step_hours: 24`; epoch history, config, seeds, device, runtime, per-tile aggregates and persistence/SFSU-seed baselines.
+- **Config actually run**: compact U-Net 320,081 parameters, enc channels [16,32,64], bottleneck 64, dropout 0.1, 12 epochs, batch 64, AdamW lr 1e-3, weight decay 0.01, cosine scheduler, weighted BCE with unknown label -1 ignored and fire weight x3, seeds 0 and 1, device `cuda` (`NVIDIA GeForce RTX 4060 Laptop GPU`), input cache `cuda_float16_device_cache`. Train 14,979 tiles -> eval 1,877 tiles (selected `pr_auc_all`) -> test 1,689 tiles scored once after selection. No test labels used for training, early stopping, checkpoint selection or preprocessing statistics; weights kept in memory only (none saved/committed).
+- **Actual GPU runs (23 Dec 2026; `torch 2.11.0+cu130`, CUDA 13.0, cuDNN 91900, Python 3.13.12)**:
+  - **Seed 0** (`ndws_train_eval.json`): best epoch 9, eval PR-AUC all 0.2863 / spread 0.2328; test **PR-AUC all 0.3601, spread 0.2660, Brier all 0.010814, spread 0.008579**; runtime 185.734 s (training 173.032 s including 29.792 s cache build, test evaluation 9.59 s). Test counts: 1,689 tiles, 6,727,699 valid cells, 84,331 next-day positives, 60,758 spread positives.
+  - **Seed 1** (`ndws_train_eval_seed1.json`): best epoch 12, eval PR-AUC all 0.2856 / spread 0.2346; test **PR-AUC all 0.3505, spread 0.2665, Brier all 0.011058, spread 0.008871**; runtime 182.371 s (training 170.266 s including 28.422 s cache build, test evaluation 9.343 s).
+  - **Comparison on identical test split**: persistence 0.1065 / 0.0092; SFSU seeds 0.3549/0.2653, 0.3466/0.2442, 0.3509/0.2558. Compact seed0 exceeds persistence and all supplied SFSU seeds on both PR-AUC metrics; compact seed1 exceeds persistence and supplied SFSU spread PR-AUC, and is slightly below SFSU seed0/seed2 on PR-AUC all (0.3505 vs 0.3549/0.3509). Positive external benchmark overall with a mixed seed-1 all-cell comparison; not a PS1 claim.
+- **Calibration**: not added — eval was used for epoch/model selection, so no genuinely separate validation calibration split was available without selection leakage.
+- **Acceptance**: command exits 0; JSON records `device=cuda`, `device_name`, torch/CUDA/Python versions, exact command, runtime, per-epoch eval metrics, best epoch, test metrics, baselines and labels; baseline split counts verified; test scored once after selection.
+- **Tests**: `test_unet_train.py` (weighted BCE ignores -1 and upweights fire; chunk-aligned sequential batches and 13 channels; train step changes parameters and stays finite; probability shape/range; raw preprocessing shape; device input cache/cached batches/predict_cached); existing `test_unet.py` and `test_sfsu_preprocessing.py`.
+- **Must NOT claim**: PS1/CAL01 or real-fire evidence; that RTX 5060 was used (actual CUDA device was RTX 4060 Laptop GPU); that 12 epochs/2 seeds is a tuned benchmark; that NDWS random splits are temporal/spatial held-out.
+- **Command** (executed with `C:\Users\User\AppData\Local\Temp\opencode\venv_cuda\Scripts\python.exe` because `python`/`.venv` here are CPU-only): `python -m app.vision.unet_train --ndws-dir data/vision/ndws/data --stats data/vision/sfsu_unet/training_statistics.json --baseline-json docs/vision/ndws_eval.json --out docs/vision/ndws_train_eval.json --epochs 12 --device cuda`; seed 1 adds `--out docs/vision/ndws_train_eval_seed1.json --seed 1`.
 
 ### Phase 2 — MODIS vegetation/fuel evidence contract + Nilgiris reader (done, this task)
 
@@ -298,11 +308,11 @@ No module in `app/vision/` imports `app.ps1`, `app.api`, `app.ui`, `app.risk`, `
    dispatch or safety-of-life decisions.
 9. **Offline and reproducible.** Tests use synthetic fixtures only (no network, no full data
    dependency) and skip cleanly if optional libraries are absent. Verified with pytest plugin
-   autoload disabled and imports blocked: missing `numcodecs` skips `test_ndws.py` (25 passed,
-   1 skipped); missing `rasterio` skips `test_modis.py` (22 passed, 1 skipped); missing `torch`
-   skips `test_unet.py` and `test_unet_train.py` (22 passed, 2 skipped; `test_unet.py` also
-   needs `safetensors`); blocking all four leaves `13 passed, 4 skipped` modules. With optional
-   deps installed: `28 passed`.
+   autoload disabled and imports blocked: missing `numcodecs` skips `test_ndws.py` (33 passed,
+   1 skipped); missing `rasterio` skips `test_modis.py` (30 passed, 1 skipped); missing `torch`
+   skips `test_unet.py`, `test_unet_train.py` and `test_r5_unet.py` (22 passed, 3 skipped;
+   `test_unet.py` also needs `safetensors`); blocking all four leaves `13 passed, 5 skipped`
+   modules. With optional deps installed: `36 passed`.
 
 ## 8. Open questions / `TODO: confirm`
 
@@ -323,11 +333,11 @@ No module in `app/vision/` imports `app.ps1`, `app.api`, `app.ui`, `app.risk`, `
   `event_step = 0`; and whether any PS1 scenario will ever supply imagery.
 - `TODO: confirm` organizer scoring metric and whether known ignition cell may be used for blind
   scenarios (existing `docs/ps1_blackout/ORGANIZER_QUESTIONS.md` item, unchanged).
-- `TODO: confirm` whether the evaluation GPU machine has CUDA-enabled torch; this run used
-  `torch 2.11.0+cpu` (`cuda_available=False`) on the laptop although `nvidia-smi` showed an
-  NVIDIA GPU (reported RTX 4060, not the RTX 5060 in project docs), so training and evaluation
-  ran on CPU and GPU runtime/throughput is unrecorded (`unet_train.py`/`ndws_eval.py --device cuda`
-  switch automatically when `torch.cuda.is_available()` is true).
+- `TODO: confirm` whether the project should pin/document a CUDA torch environment; system
+  Python and `.venv` use `torch 2.11.0+cpu` (`cuda_available=False`), so the GPU runs used a
+  separate temp venv `C:\Users\User\AppData\Local\Temp\opencode\venv_cuda` with
+  `torch 2.11.0+cu130` on the actual `NVIDIA GeForce RTX 4060 Laptop GPU` (not RTX 5060).
+  `requirements.txt` was not changed for this task.
 - `TODO: confirm` whether a temporally/spatially matched FIRMS or other fire-label comparison
   should be added for the MODIS series later; currently no label files are present under `data/`
   and the series JSON reports `fires_comparison.status = "unavailable"`.
@@ -347,7 +357,7 @@ Local repository links (all paths verified to exist on 23 Dec 2026):
 | Grid geometry (read-only) | [`app/data/patches.py`](../app/data/patches.py), [`app/data/dataset.py`](../app/data/dataset.py), [`app/config.py`](../app/config.py) | code inspected and used |
 | Cached dataset readmes/manifest | [`ndws/README.md`](../data/vision/ndws/README.md), [`sfsu_unet/README.md`](../data/vision/sfsu_unet/README.md), [`modis manifest`](../data/vision/modis13q1/nilgiris/manifest.json) | files read on disk (git-ignored) |
 | New vision modules | [`ndws.py`](../app/vision/ndws.py), [`modis.py`](../app/vision/modis.py), [`evidence.py`](../app/vision/evidence.py), [`metrics.py`](../app/vision/metrics.py), [`sfsu_preprocessing.py`](../app/vision/sfsu_preprocessing.py), [`sfsu_unet.py`](../app/vision/sfsu_unet.py), [`ndws_eval.py`](../app/vision/ndws_eval.py), [`unet_train.py`](../app/vision/unet_train.py) | created/tested/run this task |
-| New outputs | [`docs/vision/ndws_eval.json`](vision/ndws_eval.json), [`docs/vision/ndws_train_eval.json`](vision/ndws_train_eval.json), [`docs/vision/modis_nilgiris_check.json`](vision/modis_nilgiris_check.json), [`docs/vision/modis_nilgiris_series.json`](vision/modis_nilgiris_series.json), [`docs/vision/README.md`](vision/README.md) | generated/validated this task |
+| New outputs | [`docs/vision/ndws_eval.json`](vision/ndws_eval.json), [`docs/vision/ndws_train_eval.json`](vision/ndws_train_eval.json), [`docs/vision/ndws_train_eval_seed1.json`](vision/ndws_train_eval_seed1.json), [`docs/vision/modis_nilgiris_check.json`](vision/modis_nilgiris_check.json), [`docs/vision/modis_nilgiris_series.json`](vision/modis_nilgiris_series.json), [`docs/vision/README.md`](vision/README.md) | generated/validated this task |
 | New tests | [`test_ndws.py`](../tests/test_vision/test_ndws.py), [`test_modis.py`](../tests/test_vision/test_modis.py), [`test_evidence.py`](../tests/test_vision/test_evidence.py), [`test_metrics.py`](../tests/test_vision/test_metrics.py), [`test_sfsu_preprocessing.py`](../tests/test_vision/test_sfsu_preprocessing.py), [`test_unet.py`](../tests/test_vision/test_unet.py), [`test_unet_train.py`](../tests/test_vision/test_unet_train.py) | executed this task |
 
 External links (HTTP status checked 23 Dec 2026; no publisher score is claimed verified unless

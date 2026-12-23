@@ -141,7 +141,7 @@ def test_build_check_evidence_contract_and_labels(tmp_path):
 
 def test_series_respects_cutoff_and_has_context_anomalies(tmp_path):
     modis_dir = make_modis_dir(tmp_path)
-    record = modis.build_series(modis_dir, "2025-05-01T00:00:00Z")
+    record = modis.build_series(modis_dir, "2025-05-01T00:00:00Z", fire_label_root=tmp_path)
     assert record["external_dataset_only"] is True
     assert record["not_ps1_data"] is True
     assert record["not_ps1_cal01_evidence"] is True
@@ -170,7 +170,7 @@ def test_series_respects_cutoff_and_has_context_anomalies(tmp_path):
 
 def test_series_rejects_future_items_at_earlier_cutoff(tmp_path):
     modis_dir = make_modis_dir(tmp_path)
-    record = modis.build_series(modis_dir, "2025-02-01T00:00:00Z")
+    record = modis.build_series(modis_dir, "2025-02-01T00:00:00Z", fire_label_root=tmp_path)
     summary = record["summary"]
     assert summary["items_available_at_cutoff"] == 1
     assert summary["items_rejected_after_cutoff"] == 1

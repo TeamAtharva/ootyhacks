@@ -272,9 +272,9 @@ def _json_float(value, digits=5):
     return round(value, digits) if np.isfinite(value) else None
 
 
-def fire_label_status():
+def fire_label_status(base_dir=None):
     """Report whether any FIRMS/fire-label files are actually present under data/."""
-    repo = Path(__file__).resolve().parents[2]
+    repo = Path(base_dir) if base_dir is not None else Path(__file__).resolve().parents[2]
     candidates = [
         repo / "data" / "raw" / "firms",
         repo / "data" / "raw" / "firms_country",
@@ -294,7 +294,7 @@ def fire_label_status():
     }
 
 
-def build_series(modis_dir, cutoff, patch="nilgiris", grid=None):
+def build_series(modis_dir, cutoff, patch="nilgiris", grid=None, fire_label_root=None):
     """Multi-date NDVI/EVI vegetation/fuel context + per-cell anomalies up to cutoff.
 
     Uses every item whose available_time <= cutoff (future items rejected). For
@@ -460,7 +460,7 @@ def build_series(modis_dir, cutoff, patch="nilgiris", grid=None):
         },
         "series": series_rows,
         "per_cell": cells,
-        "fires_comparison": fire_label_status(),
+        "fires_comparison": fire_label_status(fire_label_root),
         "disclaimer": (
             "External satellite vegetation/fuel context only; not fire detection, cannot support "
             "PS1 100 m / 10-minute fire state, and not PS1 CAL01 evidence."

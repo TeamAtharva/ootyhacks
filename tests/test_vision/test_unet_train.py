@@ -12,7 +12,10 @@ sys.path.insert(0, str(ROOT))
 from app.vision.ndws import FEATURES, TARGET  # noqa: E402
 from app.vision.sfsu_unet import UNet  # noqa: E402
 from app.vision.unet_train import (  # noqa: E402
+    build_device_input_cache,
+    cached_batches,
     iter_split_batches,
+    predict_cached,
     predict_split,
     raw_to_inputs,
     train_epoch,
@@ -103,6 +106,25 @@ def test_train_epoch_updates_weights_and_predict_split_shape():
     assert np.isfinite(stats["loss"])
     assert any(not torch.equal(a, b.detach()) for a, b in zip(before, model.parameters()))
     probs = predict_split(model, split, STATS, "cpu", batch_size=2)
+    assert probs.shape == (3, 64, 64)
+    assert np.isfinite(probs).all()
+    assert probs.min() >= 0.0 and probs.max() <= 1.0
+
+
+def test_device_input_cache_and_cached_batches():
+    split = _FakeSplit(n_tiles=3)
+    x_cache, y_cache = build_device_input_cache(split, STATS, "cpu", include_target=True, batch_size=2)
+    assert x_cache.shape == (3, 13, 64, 64)
+    assert x_cache.dtype == torch.float16
+    assert y_cache.shape == (3, 64, 64)
+    assert y_cache.dtype == torch.int8
+    batches = list(cached_batches(x_cache, y_cache, batch_size=2))
+    assert [b[0] for b in batches] == [0, 2]
+    assert batches[0][1].shape == (2, 13, 64, 64)
+    assert batches[1][1].shape == (1, 13, 64, 64)
+    torch.manual_seed(0)
+    model = UNet(in_ch=13, enc_channels=[4, 8, 16], bottleneck_ch=16, dropout=0.0)
+    probs = predict_cached(model, x_cache, "cpu", batch_size=2)
     assert probs.shape == (3, 64, 64)
     assert np.isfinite(probs).all()
     assert probs.min() >= 0.0 and probs.max() <= 1.0
