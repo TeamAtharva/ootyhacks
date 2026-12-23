@@ -331,6 +331,6 @@ def test_served_page_and_run_map_stay_offline_with_the_new_ui(tmp_path):
     run_id = upload(client).json()["run_id"]
     wait_status(client, run_id)
     page = client.get(f"/v1/runs/{run_id}/map").text
-    assert 'id="celldetail"' in page and 'id="ticks"' in page and "const D = {" in page
+    assert 'id="celldetail"' in page and 'id="relaylist"' in page and "const D = {" in page
     for text in (home, page):
         assert "http://" not in text and "https://" not in text and "<link" not in text

@@ -42,7 +42,7 @@ python -m uvicorn app.api.main:app
 
 **Input:** tables of sensor readings, weather, land and crews as `.csv`, `.tsv` or `.json`. The replay does not read images. For the judges: *"Our system takes drone, satellite and ground sensor readings as CSV. Reading images directly is future work."*
 
-**Output in `out/`:** `forecasts.csv`, `crew_plan.csv`, `top_risk.csv` (top 20 cells per checkpoint), `run_info.json` and `map.html`, one offline page. The result API also serves `GET /v1/top-risk/{scenario}/{cutoff}` and a bounded `POST /v1/runs` upload-and-run flow (`GET /`, `/v1/runs/{run_id}`, `/results`, `/map`), with no dispatch endpoint.
+**Output in `out/`:** `forecasts.csv`, `crew_plan.csv`, `top_risk.csv` (top 20 cells per checkpoint), `run_info.json`, `trace.json` (what each agent decided) and `map.html`, one offline page: the fire in 3D, every agent's decision, how the models were built and scored, and what we do not claim. With the API running it is also at `http://127.0.0.1:8000/mission`. The result API also serves `GET /v1/top-risk/{scenario}/{cutoff}` and a bounded `POST /v1/runs` upload-and-run flow (`GET /`, `/v1/runs/{run_id}`, `/results`, `/map`), with no dispatch endpoint.
 
 ### How it works
 

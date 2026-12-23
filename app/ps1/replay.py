@@ -2,7 +2,8 @@
 
     python app/ps1/replay.py --data data/ps1 --out out
 
-Writes forecasts.csv, crew_plan.csv, top_risk.csv and run_info.json. If the trained weights are
+Writes forecasts.csv, crew_plan.csv, top_risk.csv, run_info.json and trace.json (what each model and planner
+step answered, for the demo page). If the trained weights are
 missing or fail, a physics-only forecast is used, and every output row says so in its `model` column.
 Add --require-trained to exit with code 2 when that happened (the results are still written).
 """
@@ -15,6 +16,7 @@ from time import perf_counter
 import pandas as pd
 
 import clean
+import explain
 import features
 import forecast as FC
 import tactical
@@ -73,23 +75,25 @@ def run(data_dir, out_dir, weights_dir=None):
     else:
         raise ValueError(f"no usable historical_transitions and no saved weights ({problem}): nothing can forecast")
 
-    forecasts, plan, info, top_risk, state, current = [], [], [], [], [], None
+    forecasts, plan, info, top_risk, traces, state, current = [], [], [], [], [], [], None
     for scenario, cutoff in read_requests(data_dir, tables):
         started = perf_counter()
         snap = clean.build_snapshot(tables, scenario, cutoff)
-        model, reason, pred = TRAINED, None, None
+        model, reason, pred, steps, crew_steps = TRAINED, None, None, {}, []
         if bundle is None:
             model, reason = FALLBACK, problem
         else:
             try:
-                pred = FC.predict_snapshot(snap, bundle)
+                pred = FC.predict_snapshot(snap, bundle, trace=steps)
             except Exception as e:
                 model, reason = FALLBACK, f"{type(e).__name__}: {e}"
         if pred is None:
             pred = physics_forecast(snap, ignition)
         if scenario != current:
             state, current = tactical.start_state(snap["resources"]), scenario
-        sent, state = tactical.plan_checkpoint(pred, snap["resources"], state, cutoff * tactical.STEP_MIN)
+        sent, state = tactical.plan_checkpoint(pred, snap["resources"], state, cutoff * tactical.STEP_MIN,
+                                               trace=crew_steps)
+        traces.append(explain.checkpoint(scenario, cutoff, steps if model == TRAINED else {}, crew_steps))
         pred = pred.assign(grid_id=pred["cell_id"])
         if names:  # back to the input's own cell ids; empty grid places are left out
             pred = pred[pred.cell_id.isin(names)].assign(cell_id=lambda d: d.cell_id.map(names))
@@ -128,6 +132,8 @@ def run(data_dir, out_dir, weights_dir=None):
     cells.unlink(missing_ok=True)
     if names:
         pd.DataFrame({"cell_id": names.values(), "grid_id": names.keys()}).to_csv(cells, index=False)
+    (out / "trace.json").write_text(json.dumps({"feature_gain": explain.feature_gain(bundle), "checkpoints": traces},
+                                               separators=(",", ":")), encoding="utf-8")
     (out / "run_info.json").write_text(json.dumps(info, indent=2), encoding="utf-8")
     return info
 

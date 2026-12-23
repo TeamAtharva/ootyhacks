@@ -16,7 +16,8 @@ Implemented and tested: a FastAPI service that serves the files written by `app/
 
 | Method and path | Response |
 |---|---|
-| `GET /` | The offline `app/ui/map.html` template. Without embedded data it shows the PS1 home screen: title, three questions, permanent labels, model status table, file chooser with validation, run progress and result tabs (see `app/ui/ARCHITECTURE.md`). No external assets. `Cache-Control: no-store` |
+| `GET /` | The offline home page from `app/ui/map.html`: three questions, file upload, run progress and results, the agents, and the measured evidence (see `app/ui/ARCHITECTURE.md`). No external assets. `Cache-Control: no-store` |
+| `GET /mission` | The full fire page of the default run: `map.html` in `PS1_RUN_DIR`. 404 with an explanation if there is none. `Cache-Control: no-store` |
 | `GET /v1/stages` | Availability of `state`, `forecast`, `crew-plan`, `top-risk`, and `trust` (always `available=false`; the Mission 01 trust layer in `app/risk/trust.py` (#21) is not integrated into this PS1 API). `top-risk` is unavailable on an older run without `top_risk.csv` |
 | `GET /v1/checkpoints` | Provenance for every scenario/cutoff in `run_info.json` |
 | `GET /v1/state/{scenario_id}/{cutoff_step}` | `provenance` + per-cell `cell_id`, `burning_now`, `affected_now` |

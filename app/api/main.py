@@ -19,6 +19,7 @@ from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, Field
 
 from app.api.runs import RunManager, parse_upload
+from app.ui import evidence
 from app.vision.upload import router as satellite_router
 
 SCHEMA_VERSION = "1.0"
@@ -199,8 +200,19 @@ def create_app(run_dir=None, runs_dir=None, runner=None, builder=None, max_concu
 
     @app.get("/", response_class=HTMLResponse)
     def upload_page():
-        """The same offline map template; without embedded data it shows the upload/run form."""
-        return HTMLResponse(MAP_TEMPLATE.read_text(encoding="utf-8"), headers=NO_STORE)
+        """The same offline page template; without a run it shows the upload form, the agents and the measured evidence."""
+        page = MAP_TEMPLATE.read_text(encoding="utf-8").replace("/*EVIDENCE*/null", evidence.as_script_json())
+        return HTMLResponse(page, headers=NO_STORE)
+
+    @app.head("/mission", include_in_schema=False)
+    @app.get("/mission", response_class=HTMLResponse)
+    def mission():
+        """The full page of the default run: `map.html` in PS1_RUN_DIR, written by run_demo.py or build_map.py."""
+        page = folder / "map.html"
+        if not page.is_file():
+            raise HTTPException(404, "No fire page yet. Run run_demo.py, or app/ui/build_map.py with --html "
+                                     "map.html inside the PS1_RUN_DIR folder.")
+        return FileResponse(page, media_type="text/html", headers=NO_STORE)
 
     @app.post("/v1/runs", status_code=202)
     async def start_run(request: Request, response: Response):

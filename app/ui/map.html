@@ -4,147 +4,440 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PS1 - The Blackout</title>
 <style>
-:root{--ink:#1b1f24;--muted:#58606c;--line:#d8dce2;--bg:#f4f5f7;--card:#fff;--crew:#0b4fa8;--ok:#1a7f37;--okbg:#dcf3e1;
-  --warn:#7a5200;--warnbg:#fff1c7;--bad:#a3201a;--badbg:#fde4e1;--idle:#4b5563;--idlebg:#e8eaee;--focus:#0b4fa8}
+/* Rule for the whole page: only fire is fire-coloured. Night panels show the simulated ground, paper shows evidence. */
+:root{--paper:#f6f8f4;--ink:#14211f;--muted:#51605b;--line:#cbd5cc;--wash:#e8eee6;
+  --night:#0d1a1c;--night2:#15282b;--night3:#234044;--nink:#e9f2ee;--nmuted:#a3b7b2;
+  --ember:#c2451e;--soon:#a06ad0;--later:#5f3a99;--ash:#7c8580;--trained:#00729e;--physics:#b07a10;--crew:#7fe3f7;
+  --ok:#1f6b3b;--okbg:#dcefe0;--warn:#6f4a00;--warnbg:#fbeec6;--bad:#9b2620;--badbg:#f9e0dc;--idle:#495651;--idlebg:#e2e8e1;
+  --head:Bahnschrift,"DIN Alternate","Avenir Next Condensed","Roboto Condensed","Segoe UI",sans-serif;
+  --body:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0;background:var(--bg);color:var(--ink)}
-@media (min-width:1600px){body{font-size:18px}}
-:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
-h1{font-size:1.7rem;line-height:1.2;margin:0 0 6px}
-h2{font-size:1.15rem;margin:0 0 10px}
-h3{font-size:1rem;margin:16px 0 6px}
-p{margin:0 0 10px}
-code,.mono{font-family:ui-monospace,Consolas,monospace;font-size:.92em}
-.wrap{max-width:1320px;margin:0 auto;padding:0 20px}
-.banner{position:sticky;top:0;z-index:5;background:#2b1d0e;color:#fff;border-bottom:3px solid #e8590c}
-.banner .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding-top:8px;padding-bottom:8px}
-.banner .brand{font-weight:700;letter-spacing:.02em}
-.banner .labels{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0;font-size:.95rem}
-.banner .labels span{background:#fff1c7;color:#3d2a00;padding:2px 10px;border-radius:4px;font-weight:600}
-.page{padding:20px 0 40px}
-.page,.card,aside{min-width:0}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:0 0 18px}
-.lead{font-size:1.05rem;color:var(--ink);max-width:70ch}
-.muted,.note{color:var(--muted)}
-.note{font-size:.92rem;margin:6px 0}
-.questions{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;padding:0;margin:14px 0 0}
-.questions li{border:1px solid var(--line);border-radius:8px;padding:10px 14px;background:#fafbfc}
-.questions b{display:block;font-size:1.02rem}
-.cols{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:start}
-@media (max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
-.badge{display:inline-block;padding:1px 9px;border-radius:999px;font-size:.85rem;font-weight:600;white-space:nowrap}
+html{scroll-behavior:smooth;scroll-padding-top:118px}
+body{font:17px/1.55 var(--body);margin:0;background:var(--paper);color:var(--ink)}
+@media (min-width:1700px){body{font-size:18px}}
+:focus-visible{outline:3px solid #1a8fbd;outline-offset:2px}
+h1,h2,h3,h4{font-family:var(--head);font-weight:600;line-height:1.12;text-wrap:balance;margin:0}
+h1{font-size:1.15rem}
+h2{font-size:clamp(1.9rem,3.4vw,3rem);letter-spacing:-.01em;margin:0 0 14px;max-width:24em}
+h3{font-size:1.42rem;margin:0 0 8px}
+h4{font-size:1.06rem;margin:0 0 6px}
+h2+div>h3:first-child,h2+div>div>h3:first-child{margin-top:22px}
+p{margin:0 0 12px}
+.lead{font-size:1.13rem;max-width:66ch}
+.note{color:var(--muted);font-size:.93rem;max-width:78ch}
+.muted{color:var(--muted)}
+.wrap{max-width:1440px;margin:0 auto;padding:0 28px}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--trained)}
+code{font-family:Consolas,ui-monospace,monospace;font-size:.92em}
+
+/* top bar: brand, sections, labels, and one clock that every figure follows */
+.top{position:sticky;top:0;z-index:20;background:var(--night);color:var(--nink)}
+.top .row{display:flex;align-items:center;gap:8px 22px;flex-wrap:wrap;padding-top:9px;padding-bottom:9px}
+.brand{font:600 1.12rem/1 var(--head);white-space:nowrap}
+.top nav{display:flex;gap:2px;flex-wrap:wrap}
+.top nav a{color:var(--nmuted);text-decoration:none;padding:5px 10px;border-radius:5px;font-size:.95rem;white-space:nowrap}
+.top nav a:hover{color:var(--nink)}
+.top nav a.on{color:var(--night);background:var(--nink)}
+.labels{margin:0 0 0 auto;font-size:.84rem;color:#ffe9b0;display:flex;gap:4px 16px;flex-wrap:wrap}
+.clock{border-top:1px solid var(--night3);background:var(--night2);color:var(--nink)}
+#ranwith{color:var(--nmuted);font-size:.9rem}
+.seg{display:inline-flex;border:1px solid #45676b;border-radius:6px;overflow:hidden}
+.seg button{border:0;background:none;padding:5px 12px;font-size:.93rem;border-left:1px solid #45676b}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed=true]{background:var(--nink);color:var(--night);font-weight:600}
+.track{display:flex;align-items:center;flex:1;min-width:260px;max-width:720px}
+.track button{flex:1;border:0;background:none;padding:4px 2px 0;position:relative;color:var(--nmuted);font-size:.86rem;line-height:1.3}
+.track button::before{content:"";display:block;height:3px;background:var(--night3);margin:7px -2px 8px}
+.track button::after{content:"";position:absolute;left:50%;top:5px;width:13px;height:13px;margin-left:-7px;border-radius:50%;background:var(--night2);border:2px solid #6c8c8e}
+.track button.past::before{background:#6c8c8e}
+.track button[aria-pressed=true]{color:var(--nink);font-weight:600}
+.track button[aria-pressed=true]::after{background:var(--nink);border-color:var(--nink)}
+.play{border:0;border-radius:6px;background:var(--nink);color:var(--night);font-weight:600;padding:6px 16px;min-width:88px}
+
+/* the stage */
+.stage{background:var(--night);color:var(--nink);position:relative;overflow:hidden}
+.stagegrid{display:grid;grid-template-columns:minmax(0,1fr) 372px;min-height:min(calc(100vh - 104px),860px)}
+.scene{position:relative;min-height:520px;min-width:0}
+.scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#map{cursor:grab;touch-action:pan-y}
+#map.flat{cursor:crosshair}
+.sceneui{position:absolute;left:28px;right:16px;top:22px;pointer-events:none}
+.stage h1{color:var(--nmuted);font-weight:500;display:inline-block}
+.stage h1[style]{background:#fff;padding:6px 10px;border-radius:4px}
+#headline{font:600 clamp(1.5rem,2.5vw,2.4rem)/1.14 var(--head);max-width:21em;margin:6px 0 0;text-shadow:0 1px 14px var(--night)}
+#headline .f{color:#ff9a5c}#headline .s{color:#cfa9f5}#headline .c{color:var(--crew)}
+#trainedon{display:inline-block;margin-top:10px;font-size:.9rem;background:var(--warnbg);color:var(--warn);padding:3px 10px;border-radius:4px}
+.scenectl{position:absolute;left:28px;right:16px;bottom:18px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;pointer-events:none}
+.scenectl>*{pointer-events:auto}
+.scenectl select{background:var(--night2);border:1px solid #45676b;border-radius:6px;padding:6px 8px;color:var(--nink)}
+.scenectl label{font-size:.9rem;color:var(--nmuted);display:flex;gap:7px;align-items:center;background:var(--night);border-radius:6px;padding:2px 6px 2px 0}
+.scenectl .seg{background:var(--night2)}
+.legend{font-size:.86rem;color:var(--nmuted);background:var(--night);border-radius:6px;padding:6px 10px}
+.legend .keys{display:flex;flex-wrap:wrap;gap:3px 14px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+#ramp{height:12px;border-radius:2px;width:250px}
+.ticks{position:relative;height:18px;width:250px;font-variant-numeric:tabular-nums}
+.ticks span{position:absolute;transform:translateX(-50%)}
+.ticks span:first-child{transform:none}.ticks span:last-child{transform:translateX(-100%)}
+.side{border-left:1px solid var(--night3);padding:20px 22px;background:#0f1f21;font-size:.95rem}
+.side h3{font-size:1.1rem;margin:0 0 8px}
+.side section+section{margin-top:18px;border-top:1px solid var(--night3);padding-top:14px}
+.side .note{color:var(--nmuted);font-size:.86rem;margin-bottom:0}
+.readout{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;margin:0 0 8px}
+.readout b{display:block;font:600 1.65rem/1.05 var(--head)}
+.readout span{color:var(--nmuted);font-size:.86rem;line-height:1.25;display:block;margin-top:3px}
+.kvs{width:100%;border-collapse:collapse}
+.kvs td{padding:3px 0;border-bottom:1px solid var(--night3);vertical-align:top}
+.kvs td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.pickrow{display:grid;grid-template-columns:3.6em 1fr 2.8em 2.4em;gap:9px;align-items:center;width:100%;border:0;background:none;padding:4px 6px;border-radius:4px;text-align:left}
+.pickrow:hover{background:var(--night2)}
+.pickrow.selected{background:var(--night3)}
+.pickrow i{display:block;height:8px;border-radius:0 4px 4px 0;background:#b98af0}
+.pickrow span{font-variant-numeric:tabular-nums}
+.pickrow span:last-child{color:var(--crew)}
+.stage a{color:var(--crew)}
+
+/* evidence sections */
+main section.part,#uploadpanel{padding:72px 0 64px;border-bottom:1px solid var(--line)}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px 48px}
+.split.wide{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+.block{margin-top:56px;min-width:0}
+.split>*{min-width:0}
+.fig{margin:0;min-width:0}
+.fig svg{display:block;width:100%;height:auto;overflow:visible}
+.fig text{font-family:var(--body);fill:var(--ink);font-size:14px}
+.fig text.ax{fill:var(--muted)}
+.fig text.val{font-weight:600;font-variant-numeric:tabular-nums}
+figcaption{color:var(--muted);font-size:.91rem;margin-top:8px;max-width:78ch}
+.key{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:.93rem;margin:0 0 10px}
+.key i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:7px;vertical-align:-2px}
+.tip{position:fixed;z-index:50;background:var(--ink);color:#fff;font-size:.88rem;line-height:1.35;padding:6px 10px;border-radius:5px;pointer-events:none;max-width:300px;white-space:pre-line}
+
+/* agents */
+.relay{display:grid;grid-template-columns:330px minmax(0,1fr);margin-top:30px;background:var(--night);color:var(--nink);border-radius:10px;overflow:hidden}
+.relaylist{list-style:none;margin:0;padding:14px 0;background:var(--night2)}
+.relaylist button{display:grid;grid-template-columns:42px 1fr;gap:12px;width:100%;border:0;background:none;text-align:left;padding:12px 18px;position:relative}
+.relaylist .no{width:38px;height:38px;border-radius:50%;border:2px solid #6c8c8e;display:grid;place-items:center;font:600 1.05rem/1 var(--head);background:var(--night2);z-index:1}
+.relaylist li:not(:last-child) button::after{content:"";position:absolute;left:36px;top:50px;bottom:-12px;width:2px;background:var(--night3)}
+.relaylist li.done button::after{background:var(--crew)}
+.relaylist li.done .no{border-color:var(--crew);color:var(--crew)}
+.relaylist li.on button{background:var(--night)}
+.relaylist li.on .no{background:var(--crew);border-color:var(--crew);color:var(--night)}
+.relaylist b{display:block;font:600 1.08rem/1.2 var(--head)}
+.relaylist small{display:block;color:var(--nmuted);font-size:.86rem;line-height:1.35;margin-top:3px}
+.relaybody{padding:26px 30px 30px;min-width:0}
+.relaybody h3{font-size:1.75rem}
+.relaybody .note,.relaybody figcaption{color:var(--nmuted)}
+.relaybody .fig text{fill:var(--nink)}.relaybody .fig text.ax{fill:var(--nmuted)}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin:18px 0 22px;border-top:1px solid var(--night3);border-bottom:1px solid var(--night3);padding:16px 0}
+.three h4{color:var(--nmuted);font-weight:500;font-size:.98rem}
+.three p{margin:0}
+.relaybar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:24px}
+.btn{border:1px solid #6c8c8e;background:none;border-radius:6px;padding:7px 16px}
+.primary{background:var(--trained);border:1px solid var(--trained);color:#fff;font-weight:600;border-radius:6px;padding:9px 20px}
+.light{background:var(--nink);border:1px solid var(--nink);color:var(--night);font-weight:600;border-radius:6px;padding:8px 18px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.minis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px}
+.minis.big{grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:22px}
+.mini{margin:0;min-width:0}
+.mini canvas{width:100%;aspect-ratio:1;display:block;image-rendering:pixelated;border-radius:4px;background:var(--night);cursor:crosshair}
+.mini figcaption{margin-top:6px;font-size:.9rem;line-height:1.3}
+.mini figcaption b{display:block;color:var(--ink);font:600 1rem/1.25 var(--head)}
+.relaybody .mini figcaption b{color:var(--nink)}
+.checks{list-style:none;padding:0;margin:0}
+.checks li{display:grid;grid-template-columns:5.5em 1fr;gap:18px;padding:9px 0;border-bottom:1px solid var(--night3);align-items:baseline}
+.checks b{font:600 1.35rem/1.1 var(--head);text-align:right;font-variant-numeric:tabular-nums}
+.loop{margin-top:22px;max-width:78ch}
+
+/* tables */
+.tablewrap{overflow:auto;max-height:560px;-webkit-overflow-scrolling:touch}
+table.t{border-collapse:collapse;width:100%;font-size:.94rem}
+.t th,.t td{text-align:left;padding:8px 16px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.t th{font-weight:600;color:var(--muted);position:sticky;top:0;background:var(--paper);white-space:nowrap;z-index:1}
+.card .t th{background:#fff}
+.t td.num,.t th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.t td.cells{font-family:Consolas,ui-monospace,monospace;font-size:.82rem;min-width:15em}
+.t tr.pick{cursor:pointer}.t tr.pick:hover td{background:var(--wash)}.t tr.selected td{background:#d5e8ee}
+.relaybody .t th{background:var(--night);color:var(--nmuted)}.relaybody .t th,.relaybody .t td{border-color:var(--night3)}
+.badge{display:inline-block;padding:2px 10px;border-radius:4px;font-size:.88rem;font-weight:600}
 .b-ok{background:var(--okbg);color:var(--ok)}.b-warn{background:var(--warnbg);color:var(--warn)}
 .b-bad{background:var(--badbg);color:var(--bad)}.b-idle{background:var(--idlebg);color:var(--idle)}
-.alert{border-radius:8px;padding:10px 14px;margin:10px 0}
-.alert-bad{background:var(--badbg);color:var(--bad);border:1px solid #f2b8b3}
-.alert-warn{background:var(--warnbg);color:var(--warn);border:1px solid #f0d58a}
-.alert-ok{background:var(--okbg);color:var(--ok);border:1px solid #a9dcb5}
-.alert pre{white-space:pre-wrap;word-break:break-word;max-height:16em;overflow:auto;background:#fff;color:var(--ink);
-  border:1px solid var(--line);border-radius:6px;padding:8px;margin:8px 0 0;font-size:.85rem}
-.alert ul{margin:4px 0 0;padding-left:20px}
-button,select,input{font:inherit}
-button{cursor:pointer;border-radius:8px;border:1px solid #9aa3ae;background:#fff;color:var(--ink);padding:6px 14px}
-button.primary{background:#c2410c;border-color:#c2410c;color:#fff;font-weight:700;padding:10px 22px}
-button:disabled{opacity:.5;cursor:not-allowed}
-select{padding:5px 8px;border-radius:6px;border:1px solid #9aa3ae;background:#fff;max-width:100%}
-.drop{display:block;border:2px dashed #9aa3ae;border-radius:10px;padding:18px;text-align:center;background:#fafbfc;margin:0 0 12px}
-.drop.over{border-color:#c2410c;background:#fff4ec}
-.drop input{display:block;margin:10px auto 0;max-width:100%}
-.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0 0}
-.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:8px;background:#fff;max-height:560px}
-table{border-collapse:collapse;width:100%;font-size:.93rem}
-th,td{text-align:left;padding:6px 10px;border-bottom:1px solid #e6e9ee;vertical-align:top}
-th{background:#eef1f4;position:sticky;top:0;z-index:1;white-space:nowrap}
-td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.kv td.num{text-align:left}
-td .badge{white-space:normal}
-td.cells{font-family:ui-monospace,Consolas,monospace;font-size:.82rem;min-width:14em}
-tr.pick{cursor:pointer}
-tr.pick:hover td{background:#f3f6fa}
-tr.selected td{background:#ffe8d6!important}
-.kv th{width:42%;white-space:normal;position:static}
-.bar{height:14px;border-radius:7px;background:#e4e7eb;overflow:hidden;margin:8px 0}
-.bar span{display:block;height:100%;width:0;background:#c2410c;transition:width .3s}
+.tabs{display:flex;flex-wrap:wrap;gap:4px 22px;border-bottom:1px solid var(--line);margin:0 0 16px}
+.tabs button{border:0;border-bottom:3px solid transparent;background:none;padding:8px 0;color:var(--muted);font-weight:600}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+.pseg{display:inline-flex;flex-wrap:wrap;border:1px solid #9fafa5;border-radius:6px;overflow:hidden}
+.pseg button{border:0;background:none;padding:6px 13px;border-left:1px solid #9fafa5}
+.pseg button:first-child{border-left:0}
+.pseg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin:0 0 18px}
+.verdict{font:600 clamp(1.25rem,2vw,1.7rem)/1.25 var(--head);max-width:34em;margin:0 0 16px}
+.approve{display:grid;grid-template-columns:3em minmax(0,1fr) auto;gap:14px;align-items:center;padding:9px 0;border-bottom:1px solid var(--night3)}
+.approve b{font-family:var(--head);font-size:1.1rem}
+.approve .seg button[aria-pressed=true].no{background:#f1b2a8;color:#3d0d08}
+.approve .seg button[aria-pressed=true].yes{background:#a9dcb5;color:#0b2a15}
+.limits{columns:2;column-gap:48px;padding-left:1.1em;margin:0}
+.limits li{break-inside:avoid;margin:0 0 12px}
+
+/* upload page */
+.questions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;padding:0;margin:26px 0 40px;list-style:none}
+.questions li{border-top:3px solid var(--ink);padding-top:12px}
+.questions b{display:block;font:600 1.2rem/1.2 var(--head);margin-bottom:4px}
+.card{border:1px solid var(--line);border-radius:10px;padding:24px 26px;background:#fff;margin:0 0 24px}
+.drop{display:block;border:2px dashed #8fa398;border-radius:8px;padding:30px 20px;text-align:center;background:var(--paper);margin:14px 0 12px}
+.drop.over{border-color:var(--trained);background:#e2eff4}
+.drop input{display:block;margin:12px auto 0;max-width:100%}
+.actions{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin:14px 0 0}
+.bar{height:14px;border-radius:4px;background:var(--idlebg);overflow:hidden;margin:10px 0}
+.bar span{display:block;height:100%;width:0;background:var(--trained);transition:width .3s}
 .bar.indet span{width:35%;animation:slide 1.2s ease-in-out infinite}
 @keyframes slide{0%{margin-left:-35%}100%{margin-left:100%}}
-@media (prefers-reduced-motion:reduce){.bar span{transition:none}.bar.indet span{animation:none;width:100%;opacity:.4}}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
-.stat{border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:#fafbfc}
-.stat small{display:block;color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.04em}
-.stat b{font-size:1.15rem}
-.tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:2px solid var(--line);margin:14px 0 14px}
-.tabs button{border:0;border-bottom:3px solid transparent;border-radius:6px 6px 0 0;background:none;padding:8px 14px;
-  margin-bottom:-2px;font-weight:600;color:var(--muted)}
-.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:#c2410c;background:#fff}
-.toolbar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end}
-.toolbar label{display:flex;flex-direction:column;font-size:.85rem;color:var(--muted);gap:2px}
-.toolbar label.check{flex-direction:row;align-items:center;gap:6px;font-size:.95rem;color:var(--ink)}
-.stepper{display:flex;gap:4px;align-items:end}
-.stepper button{padding:5px 10px}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
-.chip{border:1px solid var(--line);border-radius:999px;padding:2px 12px;background:#fff;font-size:.92rem}
-.mapgrid{display:grid;grid-template-columns:minmax(0,660px) minmax(280px,1fr);gap:20px;align-items:start}
-@media (max-width:1000px){.mapgrid{grid-template-columns:minmax(0,1fr)}}
-canvas#map{display:block;width:100%;max-width:640px;aspect-ratio:1;border:1px solid #7d8590;image-rendering:pixelated;
-  cursor:crosshair;background:#e3e6ea}
-.legend{max-width:640px;margin:10px 0 0}
-#ramp{height:16px;border:1px solid #7d8590;border-radius:3px}
-.ticks{display:flex;justify-content:space-between;font-size:.82rem;font-variant-numeric:tabular-nums;color:var(--muted)}
-#hover{min-height:1.5em;font-size:.92rem}
-.forecastnote{border-left:4px solid #e8590c;padding:4px 10px;background:#fff7ef;font-size:.92rem;max-width:640px}
-#satellite{padding:0 0 24px}
-#satmaps{display:flex;flex-wrap:wrap;gap:16px;margin:10px 0}
-#satmaps figure{margin:0}
-#satmaps canvas{width:min(320px,92vw);aspect-ratio:1;border:1px solid #7d8590;image-rendering:pixelated}
-#resultmap{width:100%;height:1050px;border:1px solid var(--line);border-radius:8px;background:#fff}
-@media (max-width:700px){.wrap{padding:0 12px}.card{padding:14px}#resultmap{height:85vh}h1{font-size:1.4rem}}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:18px;margin:14px 0}
+.stat small{display:block;color:var(--muted);font-size:.9rem}
+.stat b{font:600 1.4rem/1.2 var(--head)}
+.alert{border-radius:6px;padding:12px 16px;margin:12px 0}
+.alert-bad{background:var(--badbg);color:var(--bad)}.alert-warn{background:var(--warnbg);color:var(--warn)}.alert-ok{background:var(--okbg);color:var(--ok)}
+.alert pre{white-space:pre-wrap;word-break:break-word;max-height:16em;overflow:auto;background:#fff;color:var(--ink);border-radius:4px;padding:8px;margin:8px 0 0;font-size:.85rem}
+.alert ul{margin:4px 0 0;padding-left:20px}
+a.go{display:inline-block;background:var(--trained);color:#fff;text-decoration:none;font-weight:600;border-radius:6px;padding:10px 20px}
+footer{padding:28px 0 60px;color:var(--muted);font-size:.92rem}
+
+@media (max-width:1180px){.stagegrid{grid-template-columns:minmax(0,1fr)}.scene{height:66vh}
+  .side{border-left:0;border-top:1px solid var(--night3);display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px 28px}
+  .side section+section{margin:0;border:0;padding:0}.relay{grid-template-columns:minmax(0,1fr)}
+  .relaylist{display:flex;overflow-x:auto;padding:6px}.relaylist button{grid-template-columns:38px auto;padding:8px 12px;width:auto;align-items:center}
+  .relaylist small,.relaylist li button::after{display:none!important}.relaylist b{white-space:nowrap}}
+@media (max-width:900px){.wrap{padding:0 16px}.split,.split.wide,.three,.questions{grid-template-columns:minmax(0,1fr);gap:26px}.limits{columns:1}
+  .top{position:static}html{scroll-padding-top:12px}.labels{margin:0}.sceneui,.scenectl{left:16px;right:10px}.relaybody{padding:20px 16px}
+  main section.part,#uploadpanel{padding:48px 0 44px}.top nav{flex-wrap:nowrap;overflow-x:auto;max-width:100%}.scene{height:auto;min-height:680px}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.bar span{transition:none}.bar.indet span{animation:none;width:100%;opacity:.4}}
+#uploadpanel{padding-top:0!important}
+.hero{background:var(--night);color:var(--nink);padding:72px 0 56px}
+.hero h2{font-size:clamp(2.4rem,5vw,4.2rem)}
+.hero .questions>li{border-color:#6c8c8e}
+.hero .muted{color:var(--nmuted)}
+.hero .go{background:var(--crew);color:var(--night)}
+.top nav{scrollbar-width:none}
+.top .wrap{max-width:none}
+.relaylist{scrollbar-width:none}
+@media (max-width:600px){.relaybody .minis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
-<header class="banner"><div class="wrap">
+<header class="top" id="top">
+<div class="wrap row">
 <span class="brand">PS1 - The Blackout</span>
+<nav id="nav" aria-label="Sections"></nav>
 <p class="labels" role="note"><span>Simulated scenario, not an operational forecast.</span>
 <span>Crew moves are advice only and need a person to approve.</span></p>
-</div></header>
-
-<section id="uploadpanel" hidden class="page"><div class="wrap">
-<div class="card">
-<h1 id="hometitle">PS1 - The Blackout</h1>
-<p class="lead">Fire sensors failed during a simulated wildfire. From the packets that still arrived, this tool answers
-three questions on a 64 x 64 grid of 100 m cells, and a person decides what to do with the answers.</p>
-<ol class="questions">
-<li><b>1. State now</b>Which cells are burning, or already burnt, at the checkpoint?</li>
-<li><b>2. Forecast 30 and 60 min</b>Which cells are likely to be newly affected in the next 30 and 60 minutes?</li>
-<li><b>3. Where to send crews</b>Where could the six crews go first? Advice only, a person approves.</li>
-</ol>
 </div>
+<div class="clock" id="clock" hidden><div class="wrap row">
+<div class="seg" id="scenarios" role="group" aria-label="Fire scenario"></div>
+<button type="button" class="play" id="play">Play</button>
+<div class="track" id="track" role="group" aria-label="Checkpoint"></div>
+<span id="ranwith"></span>
+</div></div>
+</header>
 
-<div class="cols">
-<div class="card">
-<h2>Upload organizer files and start a run</h2>
+<section id="uploadpanel" hidden class="page"><div class="hero"><div class="wrap">
+<h2 id="hometitle">PS1 - The Blackout</h2>
+<p class="lead">Fire sensors failed during a simulated wildfire. From the readings that still arrived, this system answers
+three questions on a 64 x 64 grid of 100 m cells. A person decides what to do with the answers.</p>
+<ol class="questions">
+<li><b>State now</b>Which cells are burning, or already burnt, at the checkpoint?</li>
+<li><b>Forecast 30 and 60 min</b>Which cells are likely to be newly affected in the next 30 and 60 minutes?</li>
+<li><b>Where to send crews</b>Where could the six crews go first? Advice only, a person approves.</li>
+</ol>
+<p class="actions" id="lastrun" hidden><a class="go" href="/mission">Open the latest fire</a>
+<span class="muted">The last replay on this computer, in 3D, with every agent's decision.</span></p>
+</div></div><div class="wrap">
+<div class="card" style="margin-top:40px">
+<h3>Upload organizer files and start a run</h3>
 <form id="uploadform">
 <label class="drop" id="dropzone" for="files">
 <b>Drop the organizer files here</b>, or choose them:
 <input type="file" id="files" name="files" multiple accept=".csv,.json,.jsonl,.parquet">
 </label>
-<p class="note">Accepted: .csv, .json, .jsonl, .parquet. Up to 20 files, 10 MB each, 50 MB total.
+<p class="note">Accepted: .csv, .json, .jsonl, .parquet. Up to 20 files, 10 MB each, 50 MB total. Choose them all together.
 Files go only to this local server and the run happens on this computer.</p>
 <div id="chosen" hidden>
-<h3>Chosen files</h3>
-<div class="tablewrap"><table id="filelist"></table></div>
+<h4>Chosen files</h4>
+<div class="tablewrap"><table class="t" id="filelist"></table></div>
 <p id="filetotals" class="note"></p>
 </div>
 <div id="uploaderror" class="alert alert-bad" role="alert" hidden></div>
 <div class="actions">
 <button type="submit" id="startrun" class="primary" disabled>Upload and run</button>
-<button type="button" id="clearfiles" hidden>Clear files</button>
+<button type="button" id="clearfiles" class="btn" hidden>Clear files</button>
+<a href="/satellite">Try the separate satellite model</a>
 </div>
 </form>
 </div>
+<div id="runpanel" class="card" hidden aria-live="polite">
+<h3>Run <code id="runid"></code></h3>
+<p><span id="runstate" class="badge b-idle"></span> <span id="runphase"></span></p>
+<div class="bar" id="runbar" role="progressbar" aria-label="Checkpoints replayed" aria-valuemin="0" aria-valuemax="100"><span id="runbarfill"></span></div>
+<p><span id="runprogress"></span> · <span id="runelapsed"></span></p>
+<div id="runwarnings" class="alert alert-warn" hidden></div>
+<div id="runerror" class="alert alert-bad" role="alert" hidden></div>
+<div id="runfinished" class="alert alert-ok" hidden></div>
+</div>
+<div id="results" class="card" hidden>
+<h3>Results of this run</h3>
+<div class="stats" id="resultstats"></div>
+<p class="actions" style="margin-bottom:22px"><a id="maplink" class="go">Open this fire</a>
+<a id="jsonlink" target="_blank" rel="noopener">Results as JSON</a></p>
+<div class="tabs" role="tablist" aria-label="Run results" id="resulttabs">
+<button role="tab" data-tab="rtop" aria-controls="rtop">Top-risk cells</button>
+<button role="tab" data-tab="rplan" aria-controls="rplan">Crew plan</button>
+<button role="tab" data-tab="revidence" aria-controls="revidence">Model evidence</button>
+</div>
+<p id="resultfilterbar"><label>Scenario and checkpoint <select id="resultfilter"></select></label></p>
+<div id="rtop" role="tabpanel"><div class="tablewrap"><table class="t" id="resulttoprisk"></table></div></div>
+<div id="rplan" role="tabpanel"><p class="note">Advice only. A person approves or rejects each move.</p>
+<div class="tablewrap"><table class="t" id="resultplan"></table></div></div>
+<div id="revidence" role="tabpanel"><div class="tablewrap"><table class="t" id="resultmodel"></table></div>
+<h4 style="margin-top:22px">Model and time per checkpoint</h4>
+<div class="tablewrap"><table class="t" id="resultcheckpoints"></table></div></div>
+</div>
+</div></section>
 
-<div class="card" id="statushome">
+<main id="mapmain">
+<section class="stage" id="live" aria-label="Live fire">
+<div class="stagegrid">
+<div class="scene" id="scene">
+<canvas id="gl" aria-hidden="true"></canvas>
+<canvas id="map" tabindex="0" role="img" aria-label="Fire map, 64 by 64 cells. Click a cell, or use the arrow keys, to read its values."></canvas>
+<div class="sceneui">
+<h1>The Blackout: fire map</h1>
+<p id="headline" aria-live="polite"></p>
+<span id="trainedon" hidden>The shipped model was trained on this fire, so it looks better here than on a new one.</span>
+</div>
+<div class="scenectl">
+<div class="seg" id="viewmode" role="group" aria-label="View"><button type="button" data-v="3d">3D</button><button type="button" data-v="flat">Flat</button></div>
+<label>Show <select id="layer"></select></label>
+<label><input type="checkbox" id="crew" checked> Crews</label>
+<label><input type="checkbox" id="outline"> Top-risk cells</label>
+<div class="legend" id="legend"></div>
+</div>
+</div>
+<aside class="side">
+<section><h3>What the system says</h3>
+<div class="readout" id="readout"></div>
+<p class="note">Expected hectares: all the cell probabilities added up. One cell is one hectare. Forecasts, not observations.</p></section>
+<section><h3 id="celltitle">Selected cell</h3>
+<div id="celldetail" aria-live="polite"></div>
+<p class="note" style="margin-top:8px"><a href="#models">Follow this cell through every model</a></p></section>
+<section><h3>Highest risk in the next hour</h3>
+<div id="topfive"></div></section>
+</aside>
+</div>
+</section>
+
+<section class="part" id="agents"><div class="wrap">
+<h2>Six agents turn broken signals into a plan. A person decides.</h2>
+<p class="lead">Each agent is a program with one job. It reads what the agent before it produced, makes its own decision, and hands
+the result on. They are our own code and our own trained models, running offline on this computer. None of them is a chatbot.</p>
+<div class="relay">
+<ol class="relaylist" id="relaylist"></ol>
+<div class="relaybody" id="relaybody"></div>
+</div>
+<p class="loop" id="looptext">The loop repeats at every checkpoint. New readings arrive, all six agents run again, and the crews continue from
+where they really are: a crew that is still resting cannot be sent out early.</p>
+</div></section>
+
+<section class="part" id="models"><div class="wrap">
+<h2>How the models think, and how we got here</h2>
+<div id="follow">
+<h3 id="followtitle">One cell, every model</h3>
+<p class="lead" id="followlead"></p>
+<div class="split wide"><figure class="fig" id="followfig"></figure><div id="followtext"></div></div>
+</div>
+<div class="block" id="journey">
+<h3>Each step had to earn its place</h3>
+<p class="lead">We started with a guess and added one idea at a time. Every step was scored on a checkpoint the model had never seen.</p>
+<div class="key" id="journeykey"></div>
+<figure class="fig" id="journeyfig"></figure>
+<p class="note">Score: PR-AUC, higher is better. CAL01, one checkpoint hidden at a time. New-fire scores here count only cells that were truly not affected yet.
+CAL01 is one fire that was also used for tuning, so expect lower scores on a new fire. Steps smaller than .02 are within noise.</p>
+</div>
+<div class="block" id="heldout" hidden>
+<h3>Forecast against what really happened</h3>
+<p class="verdict" id="heldverdict"></p>
+<div class="controls"><div class="pseg" id="heldtarget" role="group" aria-label="Question"></div><div class="pseg" id="heldstep" role="group" aria-label="Checkpoint"></div></div>
+<div class="minis big" id="heldmaps"></div>
+<p class="note" id="heldnote" style="margin-top:14px"></p>
+</div>
+<div class="block split">
+<div><h3>Trained model against physics alone</h3>
+<p class="note">CAL01, the only organizer fire that comes with answers. All burnable cells, one checkpoint hidden at a time.</p>
+<div class="key scorekey"></div>
+<figure class="fig" id="scorereal"></figure></div>
+<div><h3>The same recipe on fires it never saw</h3>
+<p class="note">Synthetic fires from our own simulator, Trained on 6 fires, scored on 4 others.</p>
+<div class="key scorekey"></div>
+<figure class="fig" id="scoresyn"></figure></div>
+</div>
+<div class="block split">
+<div id="gainblock"><h3>What the decision trees look at</h3><div class="pseg" id="gainpick" role="group" aria-label="Question" style="margin-bottom:14px"></div>
+<figure class="fig" id="gainfig"></figure></div>
+<div><h3>When it says 30%, does it happen 30% of the time?</h3>
+<figure class="fig" id="relfig"></figure></div>
+</div>
+<div class="block"><h3>What we tried and did not ship</h3>
+<p class="lead">We tested these ideas and kept only what clearly helped. Knowing what does not work is part of the result.</p>
+<div class="tablewrap" style="max-height:none"><table class="t" id="tested"></table></div></div>
+</div></section>
+
+<section class="part" id="stress"><div class="wrap">
+<h2>We broke the sensors on purpose</h2>
+<p class="lead">The mission is a blackout, so we damaged the readings and scored the system again. Heavy damage means half of the readings
+are lost, 30% are repeated and 25% are replaced with random values.</p>
+<div class="key scorekey"></div>
+<figure class="fig" id="stressfig"></figure>
+<p class="note" id="stressnote"></p>
+</div></section>
+
+<section class="part" id="crews"><div class="wrap">
+<h2>Six crews against a fire that keeps moving</h2>
+<div id="ganttblock"><h3>Every crew, every move</h3>
+<figure class="fig" id="ganttfig"></figure>
+</div>
+<h3 style="margin-top:56px">Is our planner any good? It depends on the fire.</h3>
+<p class="lead" id="crewlead"></p>
+<div class="split" id="crewfigs"></div>
+<p class="note" style="margin-top:16px">Cells reached: treated cells that the fire truly entered within the next 60 minutes. Every policy gets the same six crews, travel speed,
+capacity and rest time. Thin lines show the lowest and highest of 10 random seeds.</p>
+</div></section>
+
+<section class="part" id="satellite" hidden><div class="wrap">
+<h2>A separate experiment: fire seen from space</h2>
+<p class="lead" id="satlabel"></p>
+<div class="controls"><div class="pseg" id="sattile" role="group" aria-label="Example tile"></div></div>
+<div class="minis big" id="satmaps">
+<figure class="mini"><canvas id="sattoday" width="64" height="64"></canvas><figcaption><b>Fire today</b>What the model is given</figcaption></figure>
+<figure class="mini"><canvas id="satprob" width="64" height="64"></canvas><figcaption><b>Model, next day</b>Chance of fire in each 1 km cell</figcaption></figure>
+<figure class="mini"><canvas id="satnext" width="64" height="64"></canvas><figcaption><b>What really happened</b>Fire seen the next day</figcaption></figure>
+</div>
+<div class="block split"><div><h3>Finding new fire the next day</h3><figure class="fig" id="satfig"></figure></div><p class="note" id="satnote"></p></div>
+</div></section>
+
+<section class="part" id="honest"><div class="wrap">
+<h2>What we do not claim</h2>
+<ul class="limits" id="caveats">
+<li>There is only one fire with known answers, CAL01, one fire that was also used for tuning. We cannot score the two blind fires.</li>
+<li>On CAL01 the trained model is better at finding current fire. For new fires, physics alone is slightly better when readings are undamaged.</li>
+<li>Scores on unseen fires were measured on synthetic fires only, made by our own simulator on the same ground.</li>
+<li>Our crew planner wins on CAL01 but came last on synthetic fires. We do not call it the best policy.</li>
+<li>Crew rules are our own assumptions. Crews travel in a straight line because the input has no roads.</li>
+<li>The organizer scoring metric is not confirmed. We report PR-AUC and say which cells are counted.</li>
+<li>Images are not read in this demo. The satellite model is separate and never changes the forecast.</li>
+<li>Crew moves are advice only and need a person to approve. The system has no way to dispatch anyone.</li>
+</ul>
+<div class="block split">
 <section id="modelstatus" aria-labelledby="modelstatustitle">
-<h2 id="modelstatustitle">Model status in this demo</h2>
-<div class="tablewrap"><table id="modelstatustable">
+<h3 id="modelstatustitle">Model status in this demo</h3>
+<table class="t" id="modelstatustable">
 <tr><th>Model</th><th>Status</th></tr>
 <tr><td>M1 physics</td><td><span class="badge b-ok">in the demo</span></td></tr>
 <tr><td>M2 trained blend + 30% CNN</td><td><span class="badge b-ok">in the demo</span></td></tr>
@@ -153,159 +446,48 @@ Files go only to this local server and the run happens on this computer.</p>
 <tr><td>M7 ResNet18 U-Net</td><td><span class="badge b-idle">not connected, synthetic-only experiment</span></td></tr>
 <tr><td>M3 ASUFM, M4 eitanlebras U-Net, FirePFN</td><td><span class="badge b-idle">not used (weights/scale mismatch)</span></td></tr>
 <tr><td>Satellite/CV (#18)</td><td><span class="badge b-idle">future work for PS1; app/vision external evidence only</span></td></tr>
-</table></div>
-<p class="note">Only M1, M2 and M6 make the numbers on this page. No scores are shown in this table.</p>
+</table>
 </section>
+<div><h3>Where every number comes from</h3>
+<table class="t">
+<tr><th>Shown</th><th>Source</th></tr>
+<tr><td>Fire layers, cell values</td><td>forecasts.csv from replay.py</td></tr>
+<tr><td>Agent decisions, model votes</td><td>trace.json from replay.py</td></tr>
+<tr><td>Sensor counts, terrain</td><td>organizer files, cleaned by clean.py</td></tr>
+<tr><td>Top risk cells</td><td>top_risk.csv from replay.py</td></tr>
+<tr><td>Crew plan</td><td>crew_plan.csv from replay.py</td></tr>
+<tr><td>Model that ran, fallback, time</td><td>run_info.json from replay.py</td></tr>
+<tr><td>Test scores</td><td>result files in docs/ps1_blackout, read by app/ui/evidence.py</td></tr></table></div>
 </div>
-</div>
-
-<div id="runpanel" class="card" hidden aria-live="polite">
-<h2>Run <code id="runid"></code></h2>
-<p><span id="runstate" class="badge b-idle"></span> <span id="runphase"></span></p>
-<div class="bar" id="runbar" role="progressbar" aria-label="Checkpoints replayed" aria-valuemin="0" aria-valuemax="100"><span id="runbarfill"></span></div>
-<p><span id="runprogress"></span> · <span id="runelapsed"></span></p>
-<div id="runwarnings" class="alert alert-warn" hidden></div>
-<div id="runerror" class="alert alert-bad" role="alert" hidden></div>
-<div id="runfinished" class="alert alert-ok" hidden></div>
-</div>
-
-<div id="results" class="card" hidden>
-<h2>Results of this run</h2>
-<div class="stats" id="resultstats"></div>
-<p class="actions"><a id="maplink" target="_blank" rel="noopener">Open the map in a new tab</a>
-<a id="jsonlink" target="_blank" rel="noopener">Results as JSON</a></p>
-<div class="tabs" role="tablist" aria-label="Run results" id="resulttabs">
-<button role="tab" data-tab="rmap" aria-controls="rmap">Map</button>
-<button role="tab" data-tab="rtop" aria-controls="rtop">Top-risk cells</button>
-<button role="tab" data-tab="rplan" aria-controls="rplan">Crew plan</button>
-<button role="tab" data-tab="revidence" aria-controls="revidence">Model evidence</button>
-</div>
-<p class="toolbar" id="resultfilterbar"><label>Scenario and checkpoint <select id="resultfilter"></select></label></p>
-<div id="rmap" role="tabpanel">
-<iframe id="resultmap" title="Fire map for the finished run" hidden></iframe>
-</div>
-<div id="rtop" role="tabpanel"><h3>Top risk cells (next 60 min)</h3><div class="tablewrap"><table id="resulttoprisk"></table></div></div>
-<div id="rplan" role="tabpanel"><h3>Crew plan</h3><p class="note">Advice only. A person approves or rejects each move.</p>
-<div class="tablewrap"><table id="resultplan"></table></div></div>
-<div id="revidence" role="tabpanel"><h3>Model used</h3><div class="tablewrap"><table id="resultmodel" class="kv"></table></div>
-<h3>Model and time per checkpoint</h3>
-<div class="tablewrap"><table id="resultcheckpoints"></table></div>
-<div id="resultcaveats"></div></div>
-</div>
-</div></section>
-
-<main id="mapmain" class="page"><div class="wrap">
-<div class="card">
-<h1>The Blackout: fire map</h1>
-<p class="muted">One replay run, drawn from its own output files. Probabilities are forecasts, not observations.</p>
-<div class="toolbar">
-<label>Scenario <select id="scenario"></select></label>
-<div class="stepper"><label>Checkpoint <select id="step"></select></label>
-<button type="button" id="prevstep" aria-label="Previous checkpoint">&#9664;</button>
-<button type="button" id="nextstep" aria-label="Next checkpoint">&#9654;</button></div>
-</div>
-<div class="chips" id="viewsummary" aria-live="polite"></div>
-<div class="tabs" role="tablist" aria-label="Fire map views" id="maptabs">
-<button role="tab" data-tab="tabmap" aria-controls="tabmap">Map</button>
+<div class="block" id="tablesblock">
+<h3>The raw answers for this checkpoint</h3>
+<div class="tabs" role="tablist" aria-label="Tables" id="maptabs">
 <button role="tab" data-tab="tabtop" aria-controls="tabtop">Top-risk cells</button>
 <button role="tab" data-tab="tabplan" aria-controls="tabplan">Crew plan</button>
 <button role="tab" data-tab="tabevidence" aria-controls="tabevidence">Model evidence</button>
 </div>
-
-<div id="tabmap" role="tabpanel">
-<div class="mapgrid">
-<div>
-<div class="toolbar">
-<label>Layer <select id="layer"></select></label>
-<label class="check"><input type="checkbox" id="crew" checked> Crew routes</label>
-<label class="check"><input type="checkbox" id="outline"> Outline top-risk cells</label>
+<div id="tabtop" role="tabpanel"><p class="note">Top risk cells (next 60 min), ranked by forecast probability. Click a row to show the cell on the map. <span id="toprisknote"></span></p>
+<div class="tablewrap"><table class="t" id="toprisk"></table></div></div>
+<div id="tabplan" role="tabpanel"><p class="note">Advice only. A person approves or rejects each move. Nothing is sent from this page.</p>
+<div class="tablewrap"><table class="t" id="plan"></table></div></div>
+<div id="tabevidence" role="tabpanel"><div class="tablewrap"><table class="t" id="evidence"></table></div></div>
 </div>
-<p></p>
-<canvas id="map" width="640" height="640" tabindex="0" role="img"
- aria-label="Fire map, 64 by 64 cells. Click a cell, or use the arrow keys, to read its values."></canvas>
-<div class="legend">
-<div id="ramp"></div>
-<div class="ticks" id="ticks"><span>0</span><span>0.25</span><span>0.5</span><span>0.75</span><span>1</span></div>
-<div id="legend" class="note"></div>
-</div>
-<p class="forecastnote" id="forecastnote">Colours are forecast probabilities from the model named above, not
-observed fire. Blue line: suggested crew route, square: start, dot: target.</p>
-<div id="hover" aria-live="polite">Point at a cell to read its value.</div>
-</div>
-<aside>
-<h2>Cell detail</h2>
-<div id="celldetail" aria-live="polite"></div>
-<h3>Highest risk now (top 5)</h3>
-<div class="tablewrap"><table id="topfive"></table></div>
-<p class="note">Click a row to select that cell. The full list is in the Top-risk cells tab.</p>
-</aside>
-</div>
-</div>
-
-<div id="tabtop" role="tabpanel">
-<h2>Top risk cells (next 60 min)</h2>
-<p id="toprisknote" class="note"></p>
-<p class="note">Ranked by forecast probability. Click a row to show the cell on the map.</p>
-<div class="tablewrap"><table id="toprisk"></table></div>
-</div>
-
-<div id="tabplan" role="tabpanel">
-<h2>Crew plan</h2>
-<p class="note">Advice only. A person approves or rejects each move; nothing is sent from this page.</p>
-<div class="tablewrap"><table id="plan"></table></div>
-</div>
-
-<div id="tabevidence" role="tabpanel">
-<h2>Model evidence</h2>
-<div class="tablewrap"><table id="evidence" class="kv"></table></div>
-<div id="caveats">
-<h3>Read with care</h3>
-<ul>
-<li>The weights were chosen on CAL01, one fire that was also used for tuning. No independent real fire has validated them.</li>
-<li>Any scores shown were measured on synthetic fires only, not on real fires.</li>
-<li>Crew moves are advice only and need a person to approve.</li>
-</ul>
-</div>
-<div id="statusmap"></div>
-<h3>Where each value comes from</h3>
-<div class="tablewrap"><table>
-<tr><th>Shown</th><th>Source</th></tr>
-<tr><td>Fire layers and cell detail</td><td>forecasts.csv from replay.py</td></tr>
-<tr><td>Sensor readings</td><td>organizer thermal packets visible at the checkpoint, cleaned</td></tr>
-<tr><td>Top risk cells</td><td>top_risk.csv from replay.py</td></tr>
-<tr><td>Crew plan</td><td>crew_plan.csv from replay.py</td></tr>
-<tr><td>Model that ran, fallback, time</td><td>run_info.json from replay.py</td></tr>
-<tr><td>Scores</td><td>forecast_eval.py</td></tr></table></div>
-</div>
-</div>
-
-<section id="satellite" hidden>
-<div class="card">
-<h2>Satellite model: separate evidence</h2>
-<p class="alert alert-warn" id="satlabel"></p>
-<label>Example <select id="sattile"></select></label>
-<div id="satmaps">
-<figure><figcaption>Fire today (model input)</figcaption><canvas id="sattoday" width="640" height="640"></canvas></figure>
-<figure><figcaption>Model: chance of fire next day</figcaption><canvas id="satprob" width="640" height="640"></canvas></figure>
-<figure><figcaption>What really happened next day</figcaption><canvas id="satnext" width="640" height="640"></canvas></figure>
-</div>
-<p class="note">Probability, 0 (pale) to 1 (dark red). Today and next day: dark red is fire.</p>
-<div class="tablewrap"><table id="satscores"></table></div>
-<p class="note" id="satnote"></p>
-</div>
-</section>
-</div></main>
+</div></section>
+</main>
+<footer><div class="wrap">Team 0TY141, OOTY HACKS Mission 01. This page works offline and loads nothing from the internet.
+<span id="homelink" hidden><a href="/">Run your own files</a></span></div></footer>
+<div class="tip" id="tip" hidden></div>
+<svg id="ns" width="0" height="0" style="position:absolute" aria-hidden="true"></svg>
 <script>
-const D = /*DATA*/null, N = 64, S = 10, $ = id => document.getElementById(id);
-const LAYERS = {burning_now: "Burning now", affected_now: "Burnt or burning now",
+const D = /*DATA*/null, N = 64;
+const E = /*EVIDENCE*/null || {};
+const $ = id => document.getElementById(id);
+const LAYERS = {overview: "Everything at once", burning_now: "Burning now", affected_now: "Burnt or burning now",
   new_affected_3: "Newly affected within 30 min", new_affected_6: "Newly affected within 60 min",
   readings: "Sensor readings (last 30 min)"};
-const STOPS = [[255, 255, 204], [254, 217, 118], [253, 141, 60], [227, 26, 28], [128, 0, 38]];
-const color = v => {
-  v = Math.min(1, Math.max(0, Number(v) || 0));
-  const x = v * (STOPS.length - 1), i = Math.min(STOPS.length - 2, Math.floor(x)), t = x - i, a = STOPS[i], b = STOPS[i + 1];
-  return `rgb(${a.map((c, k) => Math.round(c + (b[k] - c) * t)).join(",")})`;
-};
+const CALM = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- Small helpers ---------- */
 const cell = (tag, c) => {
   const e = document.createElement(tag);
   if (c !== null && typeof c === "object") {
@@ -315,16 +497,32 @@ const cell = (tag, c) => {
   } else e.textContent = c === undefined || c === null ? "" : c;
   return e;
 };
-const table = (el, rows) => {
-  el.replaceChildren(...rows.map((r, i) => {
-    const tr = document.createElement("tr"); tr.append(...r.map(c => cell(i ? "td" : "th", c))); return tr; }));
-  return Array.from(el.rows).slice(1);
+const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
+const table = (box, rows) => {
+  box.replaceChildren(...rows.map((r, i) => el("tr", "", ...r.map(c => cell(i ? "td" : "th", c)))));
+  return Array.from(box.rows).slice(1);
 };
-const options = (el, pairs) => el.replaceChildren(...pairs.map(([v, t]) => { const o = cell("option", t); o.value = v; return o; }));
+const options = (box, pairs) => box.replaceChildren(...pairs.map(([v, t]) => { const o = cell("option", t); o.value = v; return o; }));
 const num = (x, d = 3) => ({t: x === null || x === undefined || x === "" ? "n/a" : Number(x).toFixed(d), cls: "num"});
+const right = t => ({t, cls: "num"});
 const cid = i => "C" + String(i).padStart(4, "0");
 const badge = (text, kind) => { const e = cell("span", text); e.className = "badge b-" + kind; return e; };
 const modelKind = m => m === "trained_blend" ? "ok" : m === "physics_fallback" ? "warn" : "idle";
+const whole = x => Math.round(x).toLocaleString("en-US");
+const chance = p => p > 0 && p < .01 ? "<1%" : p > .99 && p < 1 ? ">99%" : Math.round(p * 100) + "%";
+const clockText = min => `${Math.floor(min / 60)} h ${String(Math.round(min % 60)).padStart(2, "0")}`;
+const sum = a => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i]; return s; };
+const unpack = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
+const unpacked = new Map();
+const bytes = text => { if (!unpacked.has(text)) unpacked.set(text, unpack(text)); return unpacked.get(text); };
+const shares = text => text ? Array.from(bytes(text), b => b / 255) : null;
+function segmented(box, items, chosen, pick) {
+  box.replaceChildren(...items.map(([key, text]) => {
+    const b = cell("button", text); b.type = "button"; b.setAttribute("aria-pressed", String(key === chosen)); b.dataset.key = key;
+    b.onclick = () => { for (const k of box.children) k.setAttribute("aria-pressed", String(k === b)); pick(key); };
+    return b;
+  }));
+}
 function tabs(root, onShow) {
   const buttons = Array.from(root.querySelectorAll('[role="tab"]'));
   const show = id => {
@@ -348,192 +546,891 @@ function tabs(root, onShow) {
   return show;
 }
 
-/* ---------- Standalone map: data embedded by build_map.py ---------- */
-let selected = null, showTab = null;
-const view = () => D.views.find(v => v.scenario === $("scenario").value && v.step === +$("step").value) || D.views[0];
-const value = (v, i) => $("layer").value === "readings" ? (v.readings || {})[i] : v.layers[$("layer").value][i];
-function steps() {
-  const old = $("step").value, mine = D.views.filter(v => v.scenario === $("scenario").value);
-  options($("step"), mine.map(v => [v.step, `Step ${v.step} (${v.step * 10} min)`]));
-  if (mine.some(v => v.step === +old)) $("step").value = old;
-  render();
+/* ---------- Colour: one ramp per meaning, light always means more ---------- */
+const STOPS = {
+  fire: [[0, 20, 38, 42], [.15, 90, 31, 26], [.35, 168, 48, 26], [.6, 232, 100, 27], [.8, 247, 168, 48], [1, 255, 240, 184]],
+  soon: [[0, 20, 38, 42], [.2, 58, 42, 98], [.45, 107, 71, 168], [.72, 169, 123, 224], [1, 236, 218, 255]],
+  ash: [[0, 20, 38, 42], [.3, 62, 78, 80], [.65, 134, 145, 141], [1, 226, 230, 224]]};
+const GAMMA = .6;  // stretches low chances so they can be seen; the legend ticks are placed with the same curve
+const kindOf = layer => layer === "affected_now" ? "ash" : layer.startsWith("new_") ? "soon" : "fire";
+function rampAt(kind, s) {
+  const r = STOPS[kind]; let k = 1;
+  while (k < r.length - 1 && s > r[k][0]) k++;
+  const a = r[k - 1], b = r[k], t = Math.min(1, Math.max(0, (s - a[0]) / (b[0] - a[0])));
+  return [1, 2, 3].map(i => a[i] + (b[i] - a[i]) * t);
 }
-function move(delta) {
-  const s = $("step"), i = s.selectedIndex + delta;
-  if (i >= 0 && i < s.options.length) { s.selectedIndex = i; render(); }
+const rgb = c => `rgb(${c.map(Math.round).join(",")})`;
+const color = (v, kind) => rampAt(kind, Math.pow(Math.min(1, Math.max(0, Number(v) || 0)), GAMMA));
+const COVER = {grass: [58, 74, 52], shrub: [46, 66, 52], forest: [24, 54, 48], rock: [74, 82, 84], unknown: [40, 60, 58]};
+
+/* ---------- Tooltip shared by every figure ---------- */
+function tip(node, text) {
+  const move = e => {
+    const t = $("tip"); t.textContent = typeof text === "function" ? text(e) : text;
+    if (!t.textContent) { t.hidden = true; return; }
+    t.hidden = false;
+    const w = t.offsetWidth, h = t.offsetHeight;
+    t.style.left = Math.max(4, Math.min(innerWidth - w - 8, e.clientX + 14)) + "px";
+    t.style.top = (e.clientY + h + 22 > innerHeight ? e.clientY - h - 10 : e.clientY + 16) + "px";
+  };
+  node.addEventListener("pointermove", move);
+  node.addEventListener("pointerleave", () => { $("tip").hidden = true; });
+  return node;
 }
-function select(i, goToMap) {
-  selected = i;
-  if (goToMap && showTab) showTab("tabmap");
-  render();
+
+/* ---------- SVG ---------- */
+const NS = $("ns").namespaceURI;
+function g(tag, attrs, ...kids) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v);
+  e.append(...kids);
+  return e;
 }
-function draw(v) {
-  const g = $("map").getContext("2d");
+const label = (x, y, text, cls, anchor, more) => g("text", {x, y, class: cls || "", "text-anchor": anchor || "start", ...(more || {})}, String(text));
+const line = (x1, y1, x2, y2, stroke, w, more) => g("line", {x1, y1, x2, y2, stroke, "stroke-width": w || 1, ...(more || {})});
+function svg(box, height, title, draw) {
+  const w = Math.max(300, box.clientWidth || 640), s = g("svg", {viewBox: `0 0 ${w} ${height}`, role: "img", "aria-label": title});
+  draw(s, w);
+  const old = box.querySelector("svg"); if (old) old.replaceWith(s); else box.prepend(s);
+  return s;
+}
+const bar = (x, y, w, h, fill) => {  // rounded only at the data end
+  const r = Math.min(4, w / 2, h / 2);
+  return g("path", {d: `M${x} ${y}h${Math.max(0, w - r)}q${r} 0 ${r} ${r}v${h - 2 * r}q0 ${r} ${-r} ${r}h${-Math.max(0, w - r)}z`, fill});
+};
+const CSS = {ember: "#c2451e", soon: "#a06ad0", later: "#5f3a99", ash: "#7c8580", trained: "#00729e", physics: "#b07a10", grid: "#cbd5cc", night: "#234044"};
+
+/* ---------- Mini maps ---------- */
+function paint(canvas, values, how) {
+  canvas.width = canvas.height = N;
+  const c = canvas.getContext("2d"); if (!c) return;
+  const im = c.createImageData(N, N);
   for (let i = 0; i < N * N; i++) {
-    const p = value(v, i);
-    g.fillStyle = p === undefined ? "#e3e6ea" : color(p);
-    g.fillRect(i % N * S, Math.floor(i / N) * S, S, S);
+    const p = typeof how === "function" ? how(values[i], i) : color(values[i], how);
+    im.data.set([p[0], p[1], p[2], 255], i * 4);
   }
-  if ($("outline").checked) {
-    g.strokeStyle = "#111"; g.lineWidth = 1.5;
-    for (const r of v.top_risk || []) g.strokeRect(r.col * S + .75, r.row * S + .75, S - 1.5, S - 1.5);
-  }
-  if ($("crew").checked) for (const c of v.crew) {
-    const [x0, y0, x1, y1] = [c.from % N, Math.floor(c.from / N), c.to % N, Math.floor(c.to / N)].map(k => k * S + S / 2);
-    g.strokeStyle = g.fillStyle = "#0b4fa8"; g.lineWidth = 2.5;
-    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
-    g.fillRect(x0 - 4, y0 - 4, 8, 8);
-    g.beginPath(); g.arc(x1, y1, 6, 0, 7); g.fill();
-    g.font = "bold 14px system-ui,sans-serif";
-    const tx = Math.min(x1 + 9, 640 - 30), ty = Math.max(y1 - 7, 15), w = g.measureText(c.unit).width;
-    g.fillStyle = "rgba(255,255,255,.85)"; g.fillRect(tx - 2, ty - 13, w + 4, 17);
-    g.fillStyle = "#0b4fa8"; g.fillText(c.unit, tx, ty);
-  }
-  if (selected !== null) {
-    const x = selected % N * S, y = Math.floor(selected / N) * S;
-    g.lineWidth = 3; g.strokeStyle = "#fff"; g.strokeRect(x - 3, y - 3, S + 6, S + 6);
-    g.lineWidth = 2; g.strokeStyle = "#000"; g.strokeRect(x - 3, y - 3, S + 6, S + 6);
-  }
-  $("ramp").style.background = `linear-gradient(90deg,${[0, .25, .5, .75, 1].map(color).join(",")})`;
-  $("legend").textContent = $("layer").value === "readings"
-    ? (v.readings ? "Heat reading, 0 (left) to 1 (right). Grey: no reading in the last 30 min." : "Readings were not supplied for this map.")
-    : `${LAYERS[$("layer").value]}: forecast probability, 0 (left) to 1 (right).`;
+  c.putImageData(im, 0, 0);
 }
-function detail(v) {
-  if (selected === null) {
-    $("celldetail").replaceChildren(cell("p", "Click a cell on the map, or a row in a top-risk table, to see its values here."));
-    return;
-  }
-  const i = selected, top = (v.top_risk || []).find(r => r.cell_id === cid(i));
-  const targets = v.crew.filter(c => c.to === i).map(c => c.unit);
-  const treats = v.crew.filter(c => (c.treated || []).includes(cid(i))).map(c => c.unit);
-  const t = document.createElement("table"); t.className = "kv";
-  const rows = [["Cell", cid(i)], ["Row, col", `${Math.floor(i / N)}, ${i % N}`],
-    ["Burning now", num(v.layers.burning_now[i])], ["Burnt or burning now", num(v.layers.affected_now[i])],
-    ["Newly affected within 30 min", num(v.layers.new_affected_3[i])],
-    ["Newly affected within 60 min", num(v.layers.new_affected_6[i])]];
-  if (v.readings) rows.push(["Sensor reading (last 30 min)", v.readings[i] === undefined ? "no reading" : num(v.readings[i], 2)]);
-  rows.push(["Top-risk rank", top ? `${top.rank} of ${v.top_risk.length}` : (v.top_risk && v.top_risk.length ? `not in the top ${v.top_risk.length}` : "not available")],
-    ["Assigned unit", top ? (top.assigned_unit || "none") : "none"],
-    ["Crew target of", targets.length ? targets.join(", ") : "no unit"],
-    ["Treated by", treats.length ? treats.join(", ") : "no unit"]);
-  for (const [k, x] of rows) {
-    const tr = document.createElement("tr"); tr.append(cell("th", k), cell("td", x)); t.append(tr);
-  }
-  const note = cell("p", `Forecast by ${v.model}. Probabilities are forecasts, not observations.`); note.className = "note";
-  const wrap = document.createElement("div"); wrap.className = "tablewrap"; wrap.append(t);
-  $("celldetail").replaceChildren(wrap, note);
+function mini(title, note, values, how, say) {
+  const c = document.createElement("canvas");
+  c.setAttribute("role", "img"); c.setAttribute("aria-label", title);
+  paint(c, values, how);
+  const at = e => { const r = c.getBoundingClientRect(); return Math.min(N - 1, Math.max(0, Math.floor((e.clientY - r.top) / r.height * N))) * N
+    + Math.min(N - 1, Math.max(0, Math.floor((e.clientX - r.left) / r.width * N))); };
+  tip(c, e => { const i = at(e); return `${cid(i)}\n${say ? say(i) : chance(values[i])}`; });
+  c.onclick = e => { if (D) select(at(e)); };
+  return el("figure", "mini", c, el("figcaption", "", cell("b", title), note || ""));
 }
-function pickRows(trs, rows) {
-  trs.forEach((tr, k) => {
-    const i = rows[k].row * N + rows[k].col;
-    tr.className = "pick" + (i === selected ? " selected" : ""); tr.tabIndex = 0;
-    tr.onclick = () => select(i, true);
-    tr.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(i, true); } };
+
+/* ---------- The page clock: one scenario, one checkpoint, one cell ---------- */
+const now = {scenario: null, step: null, cell: null, playing: null, agent: 0, relay: null, approvals: {}};
+const mine = () => D.views.filter(v => v.scenario === now.scenario);
+const view = () => D.views.find(v => v.scenario === now.scenario && v.step === now.step) || D.views[0];
+const trained = v => v.model === "trained_blend";
+const traced = (v, target, name) => v.trace && v.trace.layers && v.trace.layers[target] ? shares(v.trace.layers[target][name]) : null;
+function go(scenario, step) {
+  now.scenario = scenario;
+  const have = mine().map(v => v.step);
+  now.step = have.includes(step) ? step : have[0];
+  const top = (view().top_risk || [])[0];
+  if (!now.picked && top) now.cell = top.row * N + top.col;  // until someone picks a cell, follow the highest risk
+  render();
+}
+function select(i, show) {
+  now.cell = i; now.picked = true;
+  if (show) $("live").scrollIntoView({behavior: CALM ? "auto" : "smooth"});
+  render();
+}
+function stopPlay() { clearTimeout(now.playing); now.playing = null; $("play").textContent = "Play"; }
+function playOn() {
+  const have = mine(), at = have.findIndex(v => v.step === now.step);
+  if (at >= have.length - 1) { stopPlay(); return; }
+  now.playing = setTimeout(() => { go(now.scenario, have[at + 1].step); playOn(); }, 2600);
+}
+function togglePlay() {
+  if (now.playing) { stopPlay(); return; }
+  const have = mine();
+  if (now.step === have[have.length - 1].step) go(now.scenario, have[0].step);
+  $("play").textContent = "Pause";
+  playOn();
+}
+function renderClock(v) {
+  const all = [...new Set(D.views.map(x => x.scenario))];
+  segmented($("scenarios"), all.map(s => [s, s]), now.scenario, s => { stopPlay(); go(s, now.step); });
+  const have = mine(), at = have.indexOf(v);
+  $("track").replaceChildren(...have.map((x, k) => {
+    const b = cell("button", clockText(x.step * 10)); b.type = "button"; b.title = `Checkpoint at step ${x.step}, ${x.step * 10} minutes`;
+    if (k <= at) b.className = "past";
+    b.setAttribute("aria-pressed", String(k === at));
+    b.onclick = () => { stopPlay(); go(now.scenario, x.step); };
+    return b;
+  }));
+  $("ranwith").textContent = (trained(v) ? "Trained model" : "Physics fallback") + (v.seconds ? `, answered in ${v.seconds} s` : "");
+}
+
+/* ---------- Stage: the fire on its ground ---------- */
+const stage = {mode: "3d", yaw: .62, pitch: .66, zoom: 1, w: 0, h: 0, moved: 0, mix: 1, from: 0, wind: [], dirty: true, touched: false, top: 128, bottom: 92};
+const RELIEF = 2;  // heights are drawn twice as tall as they are
+let heights = null, ground = null, corner = null, lift = 0, level = 0;
+function buildGround() {
+  const t = D.terrain, h = new Float32Array(N * N);
+  ground = new Array(N * N).fill([30, 52, 52]);
+  if (t) {
+    const raw = bytes(t.height), cover = bytes(t.cover), fuel = bytes(t.fuel);
+    lift = (t.high - t.low) / 100 * RELIEF;
+    for (let i = 0; i < N * N; i++) {
+      h[i] = raw[i] / 255 * lift;
+      const c = COVER[t.covers[cover[i]]] || COVER.unknown, f = .8 + .35 * fuel[i] / 255;
+      ground[i] = c.map(x => x * f);
+    }
+  }
+  heights = h; level = sum(h) / h.length;
+  corner = new Float32Array((N + 1) * (N + 1));
+  for (let r = 0; r <= N; r++) for (let c = 0; c <= N; c++) {
+    let s = 0, k = 0;
+    for (const [a, b] of [[r - 1, c - 1], [r - 1, c], [r, c - 1], [r, c]]) if (a >= 0 && b >= 0 && a < N && b < N) { s += h[a * N + b]; k++; }
+    corner[r * (N + 1) + c] = s / k;
+  }
+}
+const shade = i => {  // light from one side, so slopes read on the flat map too
+  const r = Math.floor(i / N), c = i % N, w = N + 1;
+  const dx = corner[r * w + c + 1] - corner[r * w + c], dz = corner[(r + 1) * w + c] - corner[r * w + c];
+  return Math.max(.55, Math.min(1.5, 1 - .5 * dx - .4 * dz));
+};
+const VERT = `#version 300 es
+in vec3 p; in vec3 n; uniform mat4 m; out vec3 q; out vec3 k;
+void main(){ q = p; k = n; gl_Position = m * vec4(p, 1.); }`;
+const FRAG = `#version 300 es
+precision highp float; in vec3 q; in vec3 k; out vec4 o;
+uniform sampler2D A; uniform sampler2D B; uniform sampler2D G; uniform sampler2D R;
+uniform float t; uniform float time; uniform int mode; uniform float calm;
+vec4 at(vec2 u){ return mix(texture(A, u), texture(B, u), t); }
+void main(){
+  vec2 u = (q.xz + 32.) / 64.; vec3 nn = normalize(k);
+  float side = step(abs(nn.y), .01);
+  float light = .5 + .75 * max(0., dot(nn, normalize(vec3(-.55, .75, -.35))));
+  vec3 g = texture(G, u).rgb * light * 1.25;
+  float line = abs(fract(q.y / 2. - .5) - .5) / max(fwidth(q.y / 2.), 1e-4);
+  g = mix(g + .055, g, smoothstep(0., 1.3, line));
+  vec4 v = at(u); vec3 c = g;
+  float glow = 0.;
+  for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) glow += at(u + vec2(float(a), float(b)) / 64.).r;
+  glow /= 25.;
+  if (mode == 0) {
+    c = mix(c, vec3(.53, .56, .54) * light * .82, smoothstep(.2, .9, v.g) * .8);
+    float s = pow(v.b, .6); c = mix(c, vec3(.60, .40, .88) * (.55 + .6 * s), smoothstep(.12, .6, s) * .92);
+    float f = pow(v.r, .6);
+    float fl = 1. + calm * .16 * sin(time * 5. + u.x * 190. + sin(u.y * 230. + time * 3.));
+    c = mix(c, texture(R, vec2(min(.99, f * fl), .5)).rgb * 1.12, smoothstep(.2, .55, f));
+    c += vec3(.75, .27, .05) * glow * .55;
+  } else if (mode == 1) {
+    float s = pow(v.a, .6); c = mix(c * .7, texture(R, vec2(min(.995, s), .5)).rgb, smoothstep(.05, .28, s));
+  } else if (v.a > .001) {
+    float s = pow((v.a * 255. - 1.) / 254., .6); c = mix(vec3(.30, .44, .47), texture(R, vec2(min(.995, s), .5)).rgb, smoothstep(.05, .4, s));
+  } else c *= .75;
+  if (side > .5) { c = vec3(.075, .125, .13) * (.6 + .5 * light) + .02 * step(.5, fract(q.y * .5)); }
+  o = vec4(c, 1.);
+}`;
+let gl = null, prog = null, count = 0, tex = {}, matrix = null;
+function startGl() {
+  const c = $("gl").getContext && $("gl").getContext("webgl2", {antialias: true});
+  if (!c) return false;
+  const make = (type, src) => { const s = c.createShader(type); c.shaderSource(s, src); c.compileShader(s);
+    if (!c.getShaderParameter(s, c.COMPILE_STATUS)) throw new Error(c.getShaderInfoLog(s)); return s; };
+  try {
+    prog = c.createProgram();
+    c.attachShader(prog, make(c.VERTEX_SHADER, VERT)); c.attachShader(prog, make(c.FRAGMENT_SHADER, FRAG)); c.linkProgram(prog);
+    if (!c.getProgramParameter(prog, c.LINK_STATUS)) throw new Error(c.getProgramInfoLog(prog));
+  } catch (e) { return false; }
+  gl = c;
+  const w = N + 1, out = [], H = (r, k) => corner[Math.min(N, Math.max(0, r)) * w + Math.min(N, Math.max(0, k))];
+  const normal = (r, k) => { const a = H(r, k - 1) - H(r, k + 1), b = H(r - 1, k) - H(r + 1, k), l = Math.hypot(a, 2, b); return [a / l, 2 / l, b / l]; };
+  const vert = (r, k) => out.push(k - 32, H(r, k), r - 32, ...normal(r, k));
+  for (let r = 0; r < N; r++) for (let k = 0; k < N; k++) for (const [a, b] of [[0, 0], [1, 0], [0, 1], [0, 1], [1, 0], [1, 1]]) vert(r + a, k + b);
+  const base = -5, wall = (r0, k0, r1, k1, n) => {
+    const P = (r, k, y) => out.push(k - 32, y, r - 32, ...n);
+    P(r0, k0, H(r0, k0)); P(r0, k0, base); P(r1, k1, H(r1, k1)); P(r1, k1, H(r1, k1)); P(r0, k0, base); P(r1, k1, base);
+  };
+  for (let i = 0; i < N; i++) { wall(0, i, 0, i + 1, [0, 0, -1]); wall(N, i, N, i + 1, [0, 0, 1]); wall(i, 0, i + 1, 0, [-1, 0, 0]); wall(i, N, i + 1, N, [1, 0, 0]); }
+  count = out.length / 6;
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.STATIC_DRAW);
+  gl.useProgram(prog);
+  for (const [name, off] of [["p", 0], ["n", 12]]) { const l = gl.getAttribLocation(prog, name); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 3, gl.FLOAT, false, 24, off); }
+  gl.enable(gl.DEPTH_TEST);
+  ["A", "B", "G", "R"].forEach((name, unit) => {
+    tex[name] = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex[name]);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    gl.uniform1i(gl.getUniformLocation(prog, name), unit);
   });
+  const flat = new Uint8Array(N * N * 4); ground.forEach((c, i) => flat.set([...c.map(x => Math.min(255, x)), 255], i * 4));
+  upload("G", N, N, flat);
+  return true;
 }
-function render() {
-  const v = view();
-  draw(v);
-  detail(v);
-  const ran = v.model === "trained_blend";
-  const chip = (...parts) => { const c = document.createElement("span"); c.className = "chip"; c.append(...parts); return c; };
-  $("viewsummary").replaceChildren(
-    chip("Model: ", badge(v.model, modelKind(v.model))),
-    chip(v.fallback ? `Fallback used: ${v.fallback}` : (ran ? "Fallback: not used" : "Fallback: used")),
-    chip(`Crews sent: ${v.units_sent === undefined || v.units_sent === null ? v.crew.length : v.units_sent}`),
-    chip(v.seconds === null || v.seconds === undefined ? "Replay time: not recorded" : `Replay time: ${v.seconds} s`));
-  const topRows = v.top_risk || [], p3 = x => num(x);
-  $("toprisknote").textContent = topRows.length ? "" : (v.top_risk_note || "Top risk list not available.");
-  pickRows(table($("toprisk"), [["Rank", "Cell", "Row, col", {t: "Burning now", cls: "num"}, {t: "Affected now", cls: "num"},
-      {t: "New 30 min", cls: "num"}, {t: "New 60 min", cls: "num"}, "Model", "Assigned unit"],
-    ...topRows.map(r => [{t: r.rank, cls: "num"}, r.cell_id, `${r.row}, ${r.col}`, p3(r.burning_now), p3(r.affected_now),
-      p3(r.new_affected_3), p3(r.new_affected_6), r.model, r.assigned_unit || "none"])]), topRows);
-  if (!topRows.length) table($("toprisk"), [["Rank", "Cell"], ["not available", ""]]);
-  const five = topRows.slice(0, 5);
-  pickRows(table($("topfive"), [["Rank", "Cell", {t: "New 60 min", cls: "num"}, "Unit"],
-    ...five.map(r => [{t: r.rank, cls: "num"}, r.cell_id, p3(r.new_affected_6), r.assigned_unit || "none"])]), five);
-  if (!five.length) table($("topfive"), [["Top risk"], [v.top_risk_note || "not available"]]);
-  table($("plan"), [["Unit", "Scenario, checkpoint", "From -> to", {t: "Depart (min)", cls: "num"}, {t: "Arrive (min)", cls: "num"},
-      {t: "Expected cells", cls: "num"}, "Treated cells"],
-    ...(v.crew.length ? v.crew.map(c => [c.unit, `${v.scenario}, step ${v.step}`, `${cid(c.from)} -> ${cid(c.to)}`,
-      num(c.depart, 0), num(c.arrive, 0), num(c.cells, 1),
-      {t: (c.treated || []).length ? `${c.treated.length}: ${c.treated.join(" ")}` : "not recorded", cls: "cells"}])
-      : [["No crew sent", "", "", "", "", "", ""]])]);
-  const s = m => D.scores && D.scores[m]
-    ? Object.entries(D.scores[m]).map(([k, x]) => `${LAYERS[k] || k} ${Number(x).toFixed(2)}`).join("; ") : "not supplied";
-  table($("evidence"), [["Item", "This view"],
-    ["Model that ran", v.model],
-    ["Fallback", v.fallback ? `used: ${v.fallback}` : (ran ? "not used" : "used")],
-    ["Weights", ran ? D.weights_note : "Physics model only, no learned weights."],
-    ["Trained blend, PR-AUC on synthetic fires", s("trained_blend")],
-    ["Physics only, PR-AUC on synthetic fires", s("physics_baseline")],
-    ["Replay time for this checkpoint", v.seconds === null || v.seconds === undefined ? "not recorded" : `${v.seconds} s`]]);
+function upload(name, w, h, data) {
+  gl.activeTexture(gl.TEXTURE0 + ["A", "B", "G", "R"].indexOf(name)); gl.bindTexture(gl.TEXTURE_2D, tex[name]);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
 }
-function initMap() {
-  $("statusmap").append($("modelstatus"));
-  options($("scenario"), [...new Set(D.views.map(v => v.scenario))].map(s => [s, s]));
-  options($("layer"), Object.entries(LAYERS));
-  $("layer").value = "new_affected_6";
-  $("scenario").onchange = steps;
-  for (const id of ["step", "layer", "crew", "outline"]) $(id).onchange = render;
-  $("prevstep").onclick = () => move(-1);
-  $("nextstep").onclick = () => move(1);
-  const at = e => {
-    const r = $("map").getBoundingClientRect(), c = Math.floor((e.clientX - r.left) / r.width * N),
-      w = Math.floor((e.clientY - r.top) / r.height * N);
+let shown = null;
+function sendFire(v) {
+  const layer = $("layer").value, px = new Uint8Array(N * N * 4), L = v.layers;
+  const single = layer === "overview" ? null : layer === "readings" ? null : L[layer];
+  for (let i = 0; i < N * N; i++) {
+    const read = v.readings && v.readings[i] !== undefined ? 1 + Math.round(Math.min(1, v.readings[i]) * 254) : 0;
+    px.set([L.burning_now[i] * 255, L.affected_now[i] * 255, L.new_affected_6[i] * 255, single ? single[i] * 255 : read], i * 4);
+  }
+  stage.shaderMode = layer === "overview" ? 0 : layer === "readings" ? 2 : 1;
+  if (!gl) return;
+  const kind = layer === "overview" ? "fire" : kindOf(layer), ramp = new Uint8Array(256 * 4);
+  for (let i = 0; i < 256; i++) ramp.set([...rampAt(kind, i / 255), 255], i * 4);
+  upload("R", 256, 1, ramp);
+  upload("A", N, N, shown || px); upload("B", N, N, px);
+  stage.mix = shown && !CALM ? 0 : 1; stage.from = performance.now();
+  shown = px;
+}
+const mul = (a, b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k]; return o; };
+function camera() {
+  const asp = stage.w / stage.h, f = 1 / Math.tan(.36), near = 5, far = 400;
+  const dist = Math.max(122, 134 / Math.min(asp, 1.1)) / stage.zoom, cy = Math.cos(stage.yaw), sy = Math.sin(stage.yaw), cp = Math.cos(stage.pitch), sp = Math.sin(stage.pitch);
+  const P = new Float32Array([f / asp, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0]);
+  const V = new Float32Array([cy, -sp * sy, cp * sy, 0, 0, cp, sp, 0, -sy, -sp * cy, cp * cy, 0, 0, -level * cp - 4, -dist - level * sp, 1]);
+  matrix = mul(P, V);
+}
+const square = () => { const s = Math.max(220, Math.min(stage.w - 32, stage.h - stage.top - stage.bottom)); return {x: (stage.w - s) / 2, y: stage.top, s}; };
+function room() {  // the flat map fits between the headline and the controls
+  const at = q => document.querySelector(q).offsetHeight || 0;
+  stage.top = at(".sceneui") + 36; stage.bottom = at(".scenectl") + 32;
+}
+function project(col, row, up) {  // grid position to screen, in either view
+  if (stage.mode === "flat") { const q = square(); return [q.x + col / N * q.s, q.y + row / N * q.s, 0]; }
+  const c = Math.min(N - 1, Math.max(0, Math.floor(col))), r = Math.min(N - 1, Math.max(0, Math.floor(row)));
+  const x = col - 32, y = heights[r * N + c] + (up || 0), z = row - 32, m = matrix;
+  const w = m[3] * x + m[7] * y + m[11] * z + m[15];
+  return [((m[0] * x + m[4] * y + m[8] * z + m[12]) / w * .5 + .5) * stage.w, (.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w * .5) * stage.h, w];
+}
+const middle = i => [i % N + .5, Math.floor(i / N) + .5];
+function pick(e) {
+  const r = $("map").getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  if (stage.mode === "flat") {
+    const q = square(), c = Math.floor((x - q.x) / q.s * N), w = Math.floor((y - q.y) / q.s * N);
     return c < 0 || w < 0 || c >= N || w >= N ? null : w * N + c;
-  };
-  $("map").onmousemove = e => {
-    const i = at(e); if (i === null) return;
-    const p = value(view(), i);
-    $("hover").textContent = `Cell ${cid(i)}, row ${Math.floor(i / N)}, col ${i % N}: ` +
-      `${LAYERS[$("layer").value]} ${p === undefined ? "no reading" : Number(p).toFixed(2)}. Click for detail.`;
-  };
-  $("map").onclick = e => { const i = at(e); if (i !== null) select(i); };
-  $("map").onkeydown = e => {
+  }
+  let best = null, score = 1e9;
+  for (let i = 0; i < N * N; i++) {
+    const p = project(...middle(i)), d = Math.hypot(p[0] - x, p[1] - y);
+    if (d < 13 && d + p[2] * .35 < score) { score = d + p[2] * .35; best = i; }
+  }
+  return best;
+}
+function cellColor(v, i, layer) {  // the flat map uses the same colours as the 3D one
+  const base = ground[i].map(x => x * shade(i)), mix = (a, b, t) => a.map((x, k) => x + (b[k] - x) * t), L = v.layers;
+  const step = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+  if (layer === "overview") {
+    const s = Math.pow(L.new_affected_6[i], GAMMA), f = Math.pow(L.burning_now[i], GAMMA);
+    let c = mix(base, [112, 119, 115], step(.2, .9, L.affected_now[i]) * .8);
+    c = mix(c, [153, 102, 224].map(x => x * (.55 + .6 * s)), step(.12, .6, s) * .92);
+    return mix(c, rampAt("fire", f), step(.2, .55, f));
+  }
+  if (layer === "readings") return !v.readings || v.readings[i] === undefined ? base.map(x => x * .75) : mix([76, 112, 120], color(v.readings[i], "fire"), step(.05, .4, Math.pow(v.readings[i], GAMMA)));
+  const s = Math.pow(L[layer][i], GAMMA);
+  return mix(base.map(x => x * .7), rampAt(kindOf(layer), s), step(.05, .28, s));
+}
+const flatMap = document.createElement("canvas");
+function resize() {
+  const box = $("scene").getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
+  stage.w = Math.max(280, box.width || 960); stage.h = Math.max(320, box.height || 640); stage.d = d;
+  for (const id of ["gl", "map"]) { $(id).width = Math.round(stage.w * d); $(id).height = Math.round(stage.h * d); }
+  stage.dirty = true;
+}
+function overlay(time) {
+  const c = $("map").getContext("2d"), v = view(); if (!c) return;
+  c.setTransform(stage.d, 0, 0, stage.d, 0, 0); c.clearRect(0, 0, stage.w, stage.h);
+  if (stage.mode === "flat") { const q = square(); c.imageSmoothingEnabled = false; c.drawImage(flatMap, q.x, q.y, q.s, q.s); }
+  const quad = (i, grow) => { const [x, y] = middle(i), h = .5 + (grow || 0); c.beginPath();
+    [[-h, -h], [h, -h], [h, h], [-h, h]].forEach(([a, b], k) => { const p = project(Math.min(63.99, Math.max(.01, x + a)), Math.min(63.99, Math.max(.01, y + b)), .15); c[k ? "lineTo" : "moveTo"](p[0], p[1]); }); c.closePath(); };
+  const wind = v.intake && v.intake.wind, speed = wind ? Math.hypot(wind.u, wind.v) : 0;
+  if (speed > .3) {  // streaks drift with the measured mean wind
+    c.lineWidth = 1.2; c.lineCap = "round";
+    for (const s of stage.wind) {
+      const x = ((s.x + wind.u / speed * time * .0035 * (1 + speed / 6)) % N + N) % N, y = ((s.y + wind.v / speed * time * .0035 * (1 + speed / 6)) % N + N) % N;
+      const a = project(x, y, 2.4), b = project(Math.min(63.9, Math.max(0, x - wind.u / speed * 2.4)), Math.min(63.9, Math.max(0, y - wind.v / speed * 2.4)), 2.4);
+      c.strokeStyle = `rgba(210,235,235,${.1 + .22 * s.a})`; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
+    }
+  }
+  if ($("outline").checked) { c.strokeStyle = "#fff"; c.lineWidth = 1.3; for (const r of v.top_risk || []) { quad(r.row * N + r.col); c.stroke(); } }
+  if ($("crew").checked) for (const m of v.crew) {
+    c.fillStyle = "rgba(127,227,247,.26)"; c.strokeStyle = "#7fe3f7"; c.lineWidth = 1;
+    for (const t of m.treated || []) { quad(+t.slice(1)); c.fill(); c.stroke(); }
+    const [x0, y0] = middle(m.from), [x1, y1] = middle(m.to), far = Math.hypot(x1 - x0, y1 - y0), n = 28, pts = [];
+    const ha = heights[m.from], hb = heights[m.to];
+    for (let k = 0; k <= n; k++) {  // a smooth arc between the two cells that never dips into the ground
+      const t = k / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t, under = heights[Math.floor(y) * N + Math.floor(x)];
+      pts.push(project(x, y, stage.mode === "flat" ? 0 : Math.max(.6, ha + (hb - ha) * t + .6 + Math.sin(Math.PI * t) * Math.min(11, far * .3) - under)));
+    }
+    c.lineWidth = 2; c.strokeStyle = "#7fe3f7"; c.beginPath(); pts.forEach((p, k) => c[k ? "lineTo" : "moveTo"](p[0], p[1])); c.stroke();
+    if (!CALM && far > 1) { const p = pts[Math.floor(time / 45 + far * 7) % (n + 1)]; c.fillStyle = "#fff"; c.beginPath(); c.arc(p[0], p[1], 3.2, 0, 7); c.fill(); }
+    c.fillStyle = "#7fe3f7"; c.fillRect(pts[0][0] - 4, pts[0][1] - 4, 8, 8);
+    const e = pts[n]; c.beginPath(); c.arc(e[0], e[1], 5.5, 0, 7); c.fill(); c.strokeStyle = "#0d1a1c"; c.lineWidth = 2; c.stroke();
+    c.font = "600 14px Bahnschrift, Segoe UI, sans-serif"; const w = c.measureText(m.unit).width;
+    c.fillStyle = "#0d1a1c"; c.fillRect(e[0] + 9, e[1] - 21, w + 10, 19); c.fillStyle = "#7fe3f7"; c.fillText(m.unit, e[0] + 14, e[1] - 7);
+  }
+  const start = D.ignition && D.ignition[v.scenario];
+  if (start !== undefined && start !== null) {
+    const p = project(...middle(start), .4); c.strokeStyle = "#ffe9b0"; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(p[0] - 5, p[1] - 5); c.lineTo(p[0] + 5, p[1] + 5); c.moveTo(p[0] + 5, p[1] - 5); c.lineTo(p[0] - 5, p[1] + 5); c.stroke();
+  }
+  if (now.cell !== null) { quad(now.cell, .35); c.strokeStyle = "#0d1a1c"; c.lineWidth = 5; c.stroke(); c.strokeStyle = "#fff"; c.lineWidth = 2.4; c.stroke(); }
+}
+let visible = true;
+function frame(time) {
+  requestAnimationFrame(frame);
+  if (!visible && !stage.dirty) return;
+  if (CALM && !stage.dirty) return;
+  stage.dirty = false;
+  if (!stage.touched && !CALM && stage.mode === "3d") stage.yaw = .62 + .22 * Math.sin(time / 9000);
+  camera();
+  if (gl && stage.mode === "3d") {
+    stage.mix = Math.min(1, CALM ? 1 : (performance.now() - stage.from) / 900);
+    gl.viewport(0, 0, $("gl").width, $("gl").height); gl.clearColor(.051, .102, .11, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    const u = n => gl.getUniformLocation(prog, n);
+    gl.uniformMatrix4fv(u("m"), false, matrix); gl.uniform1f(u("t"), stage.mix); gl.uniform1f(u("time"), time / 1000 % 1000);
+    gl.uniform1i(u("mode"), stage.shaderMode); gl.uniform1f(u("calm"), CALM ? 0 : 1);
+    gl.drawArrays(gl.TRIANGLES, 0, count);
+  }
+  overlay(time);
+}
+function setMode(m) {
+  stage.mode = m; $("gl").hidden = m !== "3d"; $("map").classList.toggle("flat", m === "flat");
+  for (const b of $("viewmode").children) b.setAttribute("aria-pressed", String(b.dataset.v === m));
+  stage.dirty = true;
+}
+function startStage() {
+  buildGround();
+  options($("layer"), Object.entries(LAYERS).filter(([k]) => k !== "readings" || D.views.some(v => v.readings)));
+  $("layer").value = "overview";
+  for (let k = 0; k < 70; k++) stage.wind.push({x: (k * 37.7) % N, y: (k * 23.3 + k * k * .7) % N, a: (k * 13 % 10) / 10});
+  const has3d = startGl();
+  resize(); setMode(has3d ? "3d" : "flat");
+  if (!has3d) $("viewmode").hidden = true;
+  for (const b of $("viewmode").children) b.onclick = () => setMode(b.dataset.v);
+  $("layer").onchange = render;
+  for (const id of ["crew", "outline"]) $(id).onchange = () => { stage.dirty = true; };
+  const m = $("map"); let drag = null;
+  m.onpointerdown = e => { drag = {x: e.clientX, y: e.clientY, yaw: stage.yaw, pitch: stage.pitch}; stage.moved = 0; };
+  addEventListener("pointerup", () => { drag = null; });
+  addEventListener("pointermove", e => {
+    if (!drag || stage.mode !== "3d") return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y; stage.moved = Math.max(stage.moved, Math.hypot(dx, dy));
+    if (stage.moved < 4) return;
+    stage.touched = true; stage.yaw = drag.yaw + dx * .006; stage.pitch = Math.min(1.45, Math.max(.22, drag.pitch + dy * .005)); stage.dirty = true;
+  });
+  m.onclick = e => { if (stage.moved > 4) return; const i = pick(e); if (i !== null) select(i); };
+  tip(m, e => {
+    if (e.buttons) return "";
+    const i = pick(e); if (i === null) return "";
+    const v = view(), r = v.readings ? v.readings[i] : undefined;
+    return `${cid(i)}\nBurning now ${chance(v.layers.burning_now[i])}\nNew within 60 min ${chance(v.layers.new_affected_6[i])}`
+      + (v.readings ? `\nSensor ${r === undefined ? "no reading" : Number(r).toFixed(2)}` : "");
+  });
+  m.onkeydown = e => {
     const d = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -N, ArrowDown: N}[e.key];
     if (d === undefined) return;
     e.preventDefault();
-    const top = (view().top_risk || [])[0], i = selected === null ? (top ? top.row * N + top.col : 0) : selected;
-    const c = i % N, next = i + d;
+    const i = now.cell === null ? 0 : now.cell, c = i % N, next = i + d;
     if (next < 0 || next >= N * N || (d === -1 && c === 0) || (d === 1 && c === N - 1)) return;
     select(next);
   };
-  showTab = tabs($("maptabs"));
-  steps();
-  const first = (view().top_risk || [])[0];
-  if (first) select(first.row * N + first.col);
-  if (D.satellite) initSatellite(D.satellite);
+  if (typeof IntersectionObserver === "function") new IntersectionObserver(x => { visible = x[0].isIntersecting; }).observe($("scene"));
+  if (typeof ResizeObserver === "function") new ResizeObserver(() => { resize(); room(); }).observe($("scene"));  // the side panel can change its height
+  requestAnimationFrame(frame);
 }
+function renderStage(v) {
+  const L = v.layers, layer = $("layer").value, burn = sum(L.burning_now), soon3 = sum(L.new_affected_3), soon = sum(L.new_affected_6), gone = sum(L.affected_now);
+  const part = (t, cls) => { const s = cell("span", t); s.className = cls; return s; };
+  $("headline").replaceChildren(`At ${clockText(v.step * 10)}, `, part(`about ${whole(burn)} hectares are burning`, "f"), ". ",
+    part(`${whole(soon)} more`, "s"), " could catch fire within the hour. ",
+    part(v.crew.length ? `${v.crew.length} crew${v.crew.length === 1 ? " has" : "s have"} a suggested move` : "No crew can reach a useful cell in time", "c"), ".");
+  $("trainedon").hidden = !(trained(v) && v.scenario === "CAL01");
+  const stat = (n, t) => el("div", "", cell("b", n), cell("span", t));
+  $("readout").replaceChildren(stat(whole(burn), "hectares burning now"), stat(whole(gone), "hectares burnt or burning"),
+    stat("+" + whole(soon3), "new within 30 min"), stat("+" + whole(soon), "new within 60 min"));
+  flatMap.width = flatMap.height = N;
+  paint(flatMap, L.burning_now, (_, i) => cellColor(v, i, layer));
+  sendFire(v);
+  const box = $("legend"), swatch = (c, t) => { const i = document.createElement("i"); i.style.background = c; return el("span", "", i, t); };
+  if (layer === "overview") {
+    box.replaceChildren(el("div", "keys", swatch(rgb(rampAt("fire", .7)), "burning"), swatch("#838b87", "already burnt"), swatch("#9966e0", "next 60 min"), swatch("#7fe3f7", "crew, treated cells"),
+      ...(D.ignition ? [el("span", "", "× fire started here")] : [])));
+  } else {
+    const kind = layer === "readings" ? "fire" : kindOf(layer), r = el("div", ""), t = el("div", "ticks"); r.id = "ramp"; t.id = "ticks";
+    r.style.background = `linear-gradient(90deg,${Array.from({length: 11}, (_, i) => rgb(rampAt(kind, i / 10))).join(",")})`;
+    t.append(...[0, .1, .25, .5, 1].map(p => { const s = cell("span", layer === "readings" ? p : p * 100 + "%"); s.style.left = Math.pow(p, GAMMA) * 100 + "%"; return s; }));
+    box.replaceChildren(cell("div", LAYERS[layer] + (layer === "readings" ? ", heat 0 to 1. Dark ground: no reading" : ", forecast probability")), r, t);
+  }
+  detail(v);
+  const top = (v.top_risk || []).slice(0, 5), most = top.length ? top[0].new_affected_6 || 1 : 1;
+  $("topfive").replaceChildren(...top.map(r => {
+    const i = r.row * N + r.col, b = document.createElement("i"), wrap = el("span", "", b); b.style.width = r.new_affected_6 / most * 100 + "%";
+    const row = el("button", "pickrow" + (i === now.cell ? " selected" : ""), cell("span", r.cell_id), wrap, cell("span", chance(r.new_affected_6)), cell("span", r.assigned_unit || ""));
+    row.type = "button"; row.title = r.assigned_unit ? `Treated by ${r.assigned_unit}` : "No crew treats this cell"; row.onclick = () => select(i);
+    return row;
+  }));
+  room();
+  if (!top.length) $("topfive").textContent = v.top_risk_note || "Not available.";
+  stage.dirty = true;
+}
+function detail(v) {
+  const i = now.cell;
+  $("celltitle").textContent = i === null ? "Selected cell" : `Cell ${cid(i)}`;
+  if (i === null) { $("celldetail").textContent = "Click a cell on the map to see its values here."; return; }
+  const top = (v.top_risk || []).find(r => r.row * N + r.col === i), treats = v.crew.filter(c => (c.treated || []).includes(cid(i))).map(c => c.unit);
+  const rows = [["Row, col", `${Math.floor(i / N)}, ${i % N}`]];
+  if (D.terrain) rows.push(["Ground", `${D.terrain.covers[bytes(D.terrain.cover)[i]]}, ${whole(D.terrain.low + bytes(D.terrain.height)[i] / 255 * (D.terrain.high - D.terrain.low))} m`]);
+  rows.push(["Burning now", chance(v.layers.burning_now[i])], ["Burnt or burning now", chance(v.layers.affected_now[i])],
+    ["Newly affected within 30 min", chance(v.layers.new_affected_3[i])], ["Newly affected within 60 min", chance(v.layers.new_affected_6[i])]);
+  if (v.readings) rows.push(["Sensor, last 30 min", v.readings[i] === undefined ? "no reading" : `heat ${Number(v.readings[i]).toFixed(2)}`]);
+  rows.push(["Top-risk rank", top ? `${top.rank} of ${v.top_risk.length}` : "not in the top 20"], ["Assigned unit", treats.length ? treats.join(", ") : "none"]);
+  $("celldetail").replaceChildren(el("table", "kvs", ...rows.map(([k, x]) => el("tr", "", cell("td", k), cell("td", x)))));
+}
+
+/* ---------- Agents: what each one saw, decided and handed over ---------- */
+const TARGET = {burning_now: "Burning now", affected_now: "Burnt or burning now", new_affected_3: "New within 30 min", new_affected_6: "New within 60 min"};
+const VOTE = {lightgbm: ["LightGBM", .5, "5 bags of 300 small decision trees"], neural_net: ["Neural net", .3, "5 small networks, averaged"],
+  extra_trees: ["ExtraTrees", .2, "300 random trees"]};
+const none = "Not recorded in this run.";
+const blend = (v, target) => { const p = Object.entries(VOTE).map(([k, x]) => [traced(v, target, k), x[1]]);
+  return p.every(x => x[0]) ? p[0][0].map((_, i) => p.reduce((s, [a, w]) => s + a[i] * w, 0)) : null; };
+const minis = (v, list) => el("div", "minis", ...list.filter(x => x[2]).map(x => mini(...x)));
+const AGENTS = [
+  {name: "Intake", job: "Decides which readings can be trusted to exist.", code: "app/ps1/adapt.py, clean.py",
+    sum: v => v && v.intake ? `${whole(v.intake.kept)} of ${whole(v.intake.sent)} readings kept` : "Cleans the readings",
+    sees: v => v && v.intake ? `${whole(v.intake.sent)} heat readings from ${v.intake.sources.length} sources, and wind from ${v.intake.wind.stations} stations.` : "Heat readings from drones, a satellite and ground nodes, plus wind stations.",
+    does: v => v && v.intake ? `Hides ${whole(v.intake.waiting)} that had not arrived yet. Removes ${whole(v.intake.broken)} broken and ${whole(v.intake.repeats)} repeated ones. Converts ${whole(v.intake.converted)} from percent.` : "Hides readings that had not arrived yet. Removes broken values and repeats. Converts units.",
+    gives: v => v && v.intake ? `${whole(v.intake.kept)} clean readings. Only ${whole(v.intake.cells_seen)} of 4,096 cells were seen in the last 30 minutes.` : "Clean readings. A missing reading stays missing, it never becomes zero.",
+    safe: "The time check runs before cleaning, so a reading from the future can never leak into a forecast.",
+    draw: (v, box) => {
+      if (!v || !v.intake) return;
+      const fig = el("figure", "fig"), k = v.intake; box.append(fig);
+      const keyed = (c, t) => { const i = document.createElement("i"); i.style.background = c; return el("span", "", i, t); };
+      fig.append(el("div", "key", keyed("#4fb3cf", "arrived in time"), keyed("#e0a83a", "taken, but still on its way")));
+      box.append(fig);
+      const chart = document.createElement("div"); fig.append(chart); chart.className = "fig";
+      svg(chart, 170, "Readings per 10 minutes, arrived and still on their way", (s, w) => {
+        const [a, b] = k.by_step, n = a.length, top = Math.max(...a.map((x, i) => x + b[i]), 1), bw = (w - 40) / n, y = x => 130 - x / top * 118;
+        s.append(line(34, 130, w, 130, "#45676b"), label(30, 16, whole(top), "ax", "end"), label(30, 134, "0", "ax", "end"));
+        a.forEach((x, i) => {
+          const X = 36 + i * bw, gap = Math.min(2, bw * .25), q = g("g", {});
+          q.append(g("rect", {x: X, y: y(x), width: bw - gap, height: 130 - y(x), fill: "#4fb3cf"}));
+          if (b[i]) q.append(g("rect", {x: X, y: y(x + b[i]), width: bw - gap, height: Math.max(1, y(x) - y(x + b[i]) - 1), fill: "#e0a83a"}));
+          q.append(g("rect", {x: X, y: 0, width: bw, height: 130, fill: "transparent"}));
+          s.append(tip(q, `Measured at ${clockText(i * 10)}\n${x} arrived\n${b[i]} still on the way`));
+        });
+        for (let i = 0; i < n; i += Math.ceil(n / 7)) s.append(label(36 + i * bw, 150, clockText(i * 10), "ax"));
+      });
+      fig.append(cell("figcaption", "Readings by the time they were measured. The newest ones, which matter most, are the ones still missing. That is the blackout."));
+      const t = document.createElement("table"); t.className = "t"; t.style.marginTop = "18px";
+      table(t, [["Source", "Type", right("Arrived"), right("Broken"), right("Average delay"), "Agrees with the others"],
+        ...k.sources.map(x => [x.id, x.kind, right(whole(x.arrived)), right(whole(x.broken)), right(x.delay === null ? "n/a" : `${Math.round(x.delay)} min`), x.why.replace("agrees with other sources in ", "")])]);
+      box.append(el("div", "tablewrap", t), Object.assign(cell("p", `${k.conflicts} of ${k.shared} readings that can be compared contradict each other. Agreement is shown for people. We tested it as a model input and left it out because the gain was too small.`), {className: "note", style: "margin-top:12px"}));
+    }},
+  {name: "State", job: "Decides what is burning right now, even where no sensor looked.", code: "app/ps1/models.py, forecast.py",
+    sum: v => v ? `${whole(sum(v.layers.burning_now))} hectares burning` : "Estimates the fire now",
+    sees: v => v && v.trace && v.trace.inputs ? `${v.trace.inputs.state} facts about each cell: heat, how old it is, who saw it, and what physics expects.` : "67 facts about each cell: heat, how old it is, who saw it, and what physics expects.",
+    does: () => "Three different models vote on every cell: LightGBM counts for 50%, a neural net for 30%, ExtraTrees for 20%.",
+    gives: v => v ? `A chance for all 4,096 cells. Added up: ${whole(sum(v.layers.burning_now))} hectares burning, ${whole(sum(v.layers.affected_now))} burnt or burning.` : "A chance of burning, and of being burnt, for all 4,096 cells.",
+    safe: "If the trained models cannot load or fail, the physics agent answers alone and every row says so.",
+    draw: (v, box) => {
+      if (!v || !traced(v, "burning_now", "lightgbm")) { if (v) box.append(cell("p", trained(v) ? none : "The physics fallback made this forecast, so there are no votes.")); return; }
+      box.append(minis(v, [["Physics alone", "no learning", traced(v, "burning_now", "physics"), "fire"],
+        ...Object.entries(VOTE).map(([k, x]) => [x[0], `counts for ${x[1] * 100}%`, traced(v, "burning_now", k), "fire"]),
+        ["Agreed answer", "burning now", v.layers.burning_now, "fire"]]));
+    }},
+  {name: "Spread", job: "Decides where wind, slope and fuel push the fire.", code: "app/ps1/stages.py, features.py",
+    sum: v => v && v.intake ? `Wind ${Math.hypot(v.intake.wind.u, v.intake.wind.v).toFixed(1)} m/s` : "Simulates the spread",
+    sees: v => v && v.intake ? `The state map, the ground, and the mean wind of the last hour: ${Math.hypot(v.intake.wind.u, v.intake.wind.v).toFixed(1)} m/s, ${v.intake.wind.temp} °C, ${v.intake.wind.humidity}% humidity.` : "The state map, height, fuel, moisture and the mean wind of the last hour.",
+    does: () => "Lets the fire jump from each cell to its 8 neighbours, step by step, for 6 steps of 10 minutes. The jump chance was learned from past fire transitions.",
+    gives: v => { const p = v && traced(v, "new_affected_6", "physics"); return p ? `A physics forecast. It becomes one more input for the next agent, not the final answer.` : "A physics forecast that the next agent uses as an input."; },
+    safe: "Needs no trained weights except the small ignition rule, so it is also our fallback.",
+    draw: (v, box) => {
+      if (!v) return;
+      const p = traced(v, "new_affected_6", "physics"), k = v.intake;
+      if (!p) { box.append(cell("p", none)); return; }
+      const m = minis(v, [["Start: burning now", "from the State agent", v.layers.burning_now, "fire"], ["Physics, 60 minutes later", "newly reached cells", p, "soon"]]);
+      if (k && Math.hypot(k.wind.u, k.wind.v) > .3) {
+        const f = el("figure", "mini fig"), holder = document.createElement("div"); f.append(holder);
+        svg(holder, 200, "Mean wind direction on the grid", (s, w) => {
+          s.setAttribute("viewBox", "0 0 200 200");
+          const a = Math.atan2(k.wind.v, k.wind.u), l = 62;
+          const x = 100 + Math.cos(a) * l, y = 100 + Math.sin(a) * l, h = (t, r) => `${x + Math.cos(a + t) * r},${y + Math.sin(a + t) * r}`;
+          s.append(g("rect", {x: 0, y: 0, width: 200, height: 200, rx: 4, fill: "#15282b"}), g("circle", {cx: 100, cy: 100, r: 78, fill: "none", stroke: "#45676b"}),
+            line(100 - Math.cos(a) * l, 100 - Math.sin(a) * l, x, y, "#e9f2ee", 5, {"stroke-linecap": "round"}), g("polygon", {points: `${h(0, 14)} ${h(2.3, 14)} ${h(-2.3, 14)}`, fill: "#e9f2ee"}));
+        });
+        f.append(el("figcaption", "", cell("b", `Wind ${Math.hypot(k.wind.u, k.wind.v).toFixed(1)} m/s`), "blowing this way on the map")); m.append(f);
+      }
+      box.append(m);
+    }},
+  {name: "Forecast", job: "Decides which cells catch fire in the next 30 and 60 minutes.", code: "app/ps1/forecast.py",
+    sum: v => v ? `+${whole(sum(v.layers.new_affected_6))} hectares in 60 min` : "Forecasts the next hour",
+    sees: v => v && v.trace && v.trace.inputs ? `${v.trace.inputs.forecast} facts per cell: everything above, plus the state map and the physics forecast.` : "71 facts per cell: everything above, plus the state map and the physics forecast.",
+    does: () => "The same three models vote again. Calibration turns votes into honest chances. Then a CNN, which sees the fire as a picture, re-orders the cells with a 30% say.",
+    gives: v => v ? `+${whole(sum(v.layers.new_affected_3))} hectares expected in 30 minutes, +${whole(sum(v.layers.new_affected_6))} in 60.` : "A 30-minute and a 60-minute chance for every cell.",
+    safe: "The CNN moves cells up or down the list. It cannot raise the highest chance or the total: it only shares out the chances the calibrated models gave.",
+    draw: (v, box) => {
+      const b = v && blend(v, "new_affected_6");
+      if (!b) { if (v) box.append(cell("p", trained(v) ? none : "The physics fallback made this forecast, so there are no votes.")); return; }
+      box.append(minis(v, [["1. Three-model vote", "before calibration", b, "soon"], ["2. Calibrated", "honest chances", traced(v, "new_affected_6", "calibrated"), "soon"],
+        ["3. CNN's opinion", "used for order only", traced(v, "new_affected_6", "cnn"), "soon"], ["4. Re-ordered", "70% vote, 30% CNN", traced(v, "new_affected_6", "reranked"), "soon"],
+        ["5. Final forecast", "already burnt removed", v.layers.new_affected_6, "soon"]]),
+        Object.assign(cell("p", "Steps 1 to 4 answer: if this cell is not burnt yet, will it catch fire? Step 5 removes cells that already burnt."), {className: "note", style: "margin-top:14px"}));
+    }},
+  {name: "Guard", job: "Rejects answers that cannot be true.", code: "app/ps1/forecast.py, replay.py",
+    sum: v => v && v.trace && v.trace.guard ? `${whole(v.trace.guard.rock_set_to_zero + v.trace.guard.later_below_sooner + v.trace.guard.burning_above_affected)} corrections` : "Checks the answers",
+    sees: () => "All four chances for all 4,096 cells, and the land cover.",
+    does: () => "Applies rules that no model may break. Every correction is counted.",
+    gives: v => v ? `A forecast that is possible in the real world, signed with the model that made it: ${trained(v) ? "trained blend" : "physics fallback"}.` : "A forecast that is possible in the real world, signed with the model that made it.",
+    safe: "If the trained models fail at a checkpoint, the guard switches to physics for that checkpoint and labels every row.",
+    draw: (v, box) => {
+      const k = v && v.trace && v.trace.guard;
+      if (!k) { if (v) box.append(cell("p", trained(v) ? none : `The physics fallback was used${v.fallback ? ": " + v.fallback : ""}.`)); return; }
+      const row = (n, t) => el("li", "", cell("b", whole(n)), cell("span", t));
+      box.append(el("ul", "checks", row(k.rock_set_to_zero, "rock cells set to zero, because rock does not burn"),
+        row(k.later_below_sooner, "cells where the 60-minute chance was below the 30-minute chance, raised to match"),
+        row(k.burning_above_affected, "cells where burning was more likely than burnt or burning, raised to match"),
+        row(k.out_of_range, "chances below 0% or above 100%"), row(0, trained(v) ? "fallbacks at this checkpoint, the trained models answered" : "")));
+    }},
+  {name: "Crew", job: "Decides where each crew does the most good.", code: "app/ps1/tactical.py",
+    sum: v => v ? `${v.crew.length} move${v.crew.length === 1 ? "" : "s"} suggested` : "Plans the crews",
+    sees: v => D && D.units && v ? `The 60-minute forecast, and ${D.units.length} crews with their position, speed, capacity and remaining rest.` : "The 60-minute forecast, and each crew's position, speed, capacity and remaining rest.",
+    does: () => "For every crew, tries every cell it can reach within 36 minutes and picks the spot that covers the most risk. No two crews get credit for the same cell.",
+    gives: v => v ? `${v.crew.length} suggested moves covering ${whole(sum(v.crew.map(c => (c.treated || []).length)))} cells. Expected new fire in those cells: ${sum(v.crew.map(c => c.cells)).toFixed(1)}.` : "Suggested moves, for a person to approve.",
+    safe: "Rules, not a trained model. A crew that is resting or too far away stays where it is.",
+    draw: (v, box) => {
+      if (!v) return;
+      const t = document.createElement("table"); t.className = "t";
+      const steps = (v.trace && v.trace.crew) || [], by = Object.fromEntries(v.crew.map(c => [c.unit, c])), units = steps.length ? steps.map(s => s.unit) : v.crew.map(c => c.unit);
+      table(t, [["Crew", right("Cells in reach"), right("Worth going to"), "Decision", right("Arrives"), right("Expected fire there"), right("Typical choice")],
+        ...units.slice().sort().map(u => { const s = steps.find(x => x.unit === u) || {}, m = by[u];
+          return [u, right(s.in_reach === undefined ? "n/a" : whole(s.in_reach)), right(s.worth_it === undefined ? "n/a" : whole(s.worth_it)),
+            m ? `${cid(m.from)} to ${cid(m.to)}, treat ${(m.treated || []).length} cells` : `Stay: ${s.why || "no useful target"}`,
+            right(m ? clockText(m.arrive) : ""), right(m ? m.cells.toFixed(1) + " cells" : ""), right(s.typical === undefined ? "" : s.typical.toFixed(1))]; })]);
+      box.append(el("div", "tablewrap", t), Object.assign(cell("p", "Typical choice is the median over all the cells that crew could have gone to. The gap to it is what planning adds."), {className: "note", style: "margin-top:12px"}));
+    }},
+  {name: "You", job: "Nothing moves until a person says yes.", code: "",
+    sum: v => { if (!v) return "Approve or reject"; const n = v.crew.filter(c => now.approvals[key(v, c)]).length; return `${n} of ${v.crew.length} moves reviewed`; },
+    sees: () => "The map, the forecast, and why each crew was given its target.",
+    does: () => "Approve or reject each move. You know things the sensors do not: roads, people, fatigue.",
+    gives: () => "Your decision. The system has no way to dispatch a crew, on purpose.",
+    safe: "Choices on this page stay on this page. Nothing is sent or saved.",
+    draw: (v, box) => {
+      if (!v) return;
+      if (!v.crew.length) box.append(cell("p", "No moves were suggested at this checkpoint."));
+      for (const c of v.crew) {
+        const k = key(v, c), s = el("div", "seg"), put = (name, text) => { const b = cell("button", text); b.type = "button"; b.className = name; b.setAttribute("aria-pressed", String(now.approvals[k] === name));
+          b.onclick = () => { now.approvals[k] = now.approvals[k] === name ? undefined : name; renderAgents(v); }; return b; };
+        s.append(put("yes", "Approve"), put("no", "Reject"));
+        box.append(el("div", "approve", cell("b", c.unit), cell("span", `${cid(c.from)} to ${cid(c.to)}. Leaves ${c.depart === null ? "n/a" : clockText(c.depart)}, arrives ${clockText(c.arrive)}, treats ${(c.treated || []).length} cells.`), s));
+      }
+    }}];
+const key = (v, c) => `${v.scenario}|${v.step}|${c.unit}`;
+function renderAgents(v) {
+  $("relaylist").replaceChildren(...AGENTS.map((a, i) => {
+    const b = el("button", "", el("span", "no", i < 6 ? String(i + 1) : "✓"), el("span", "", cell("b", a.name), cell("small", a.sum(v)))); b.type = "button";
+    b.setAttribute("aria-pressed", String(i === now.agent));
+    b.onclick = () => { stopRelay(); now.agent = i; renderAgents(v); };
+    return el("li", i === now.agent ? "on" : i < now.agent ? "done" : "", b);
+  }));
+  const a = AGENTS[now.agent], box = $("relaybody"), part = (h, t) => el("div", "", cell("h4", h), cell("p", t)), figure = el("div", "");
+  const next = cell("button", now.agent < 6 ? `Next: ${AGENTS[now.agent + 1].name}` : "Start again"), auto = cell("button", now.relay ? "Pause" : "Watch one decision, start to end");
+  next.type = auto.type = "button"; next.className = "btn"; auto.className = "light"; auto.id = "relayplay";
+  next.onclick = () => { stopRelay(); now.agent = (now.agent + 1) % 7; renderAgents(v); };
+  auto.onclick = () => { if (now.relay) { stopRelay(); renderAgents(v); } else { now.agent = now.agent === 6 ? 0 : now.agent; runRelay(v); } };
+  const last = now.agent === 6;
+  box.replaceChildren(cell("h3", last ? "You decide" : a.name + " agent"), Object.assign(cell("p", a.job), {className: "lead"}),
+    el("div", "three", part(last ? "You see" : "It sees", a.sees(v)), part(last ? "You do" : "It decides", a.does(v)), part(last ? "Result" : "It hands over", a.gives(v))), figure);
+  a.draw(v, figure);
+  box.append(Object.assign(cell("p", `Safety: ${a.safe}${a.code ? ` Code: ${a.code}` : ""}`), {className: "note", style: "margin-top:20px"}), el("div", "relaybar", auto, next));
+}
+function stopRelay() { clearTimeout(now.relay); now.relay = null; }
+function runRelay(v) {
+  now.relay = setTimeout(() => { if (now.agent < 6) { now.agent++; if (now.agent < 6) runRelay(v); else now.relay = null; } else now.relay = null; renderAgents(D ? view() : null); }, 5200);
+  renderAgents(v);
+}
+
+/* ---------- One cell through every model ---------- */
+function renderFollow(v) {
+  const i = now.cell, b = blend(v, "new_affected_6");
+  $("follow").hidden = false;
+  if (i === null || !b) { $("followlead").textContent = i === null ? "Click a cell on the map first." : trained(v) ? none : "The physics fallback made this forecast, so there are no model votes to follow."; $("followfig").replaceChildren(); $("followtext").replaceChildren(); return; }
+  const at = n => traced(v, "new_affected_6", n)[i], L = v.layers, cnn = traced(v, "new_affected_6", "cnn"), better = cnn.reduce((n, x) => n + (x > cnn[i]), 0);
+  $("followtitle").textContent = `Cell ${cid(i)}, every model`;
+  $("followlead").textContent = `Will this cell catch fire within 60 minutes? Follow the answer from the first vote to the final forecast. Click another cell on the map and this changes.`;
+  const rows = [["Physics simulation", at("physics"), CSS.physics, "an input, not a vote"], ["LightGBM", at("lightgbm"), CSS.trained, "50% of the vote"], ["Neural net", at("neural_net"), CSS.trained, "30% of the vote"],
+    ["ExtraTrees", at("extra_trees"), CSS.trained, "20% of the vote"], ["Vote together", b[i], CSS.trained, "weighted average"], ["Calibrated", at("calibrated"), CSS.trained, "matched to how often it really happens"],
+    ["After the CNN", at("reranked"), CSS.trained, "CNN re-orders the cells"], ["Final forecast", L.new_affected_6[i], CSS.later, "times the chance it is not burnt yet"]];
+  const top = Math.max(.1, ...rows.map(r => r[1]));
+  svg($("followfig"), rows.length * 40 + 12, `Model answers for cell ${cid(i)}`, (s, w) => {
+    const x0 = Math.max(126, Math.min(150, w * .3)), span = w - x0 - 60;
+    rows.forEach(([name, p, c, why], k) => {
+      const y = k * 40 + 6, q = g("g", {});
+      q.append(label(x0 - 12, y + 18, name, k === 7 ? "val" : "", "end"), line(x0, y - 4, x0, y + 34, CSS.grid), bar(x0, y + 3, Math.max(2, p / top * span), 20, c),
+        label(x0 + p / top * span + 9, y + 18, chance(p), "val"), g("rect", {x: 0, y: y - 4, width: w, height: 38, fill: "transparent"}));
+      s.append(tip(q, `${name}: ${(p * 100).toFixed(1)}%\n${why}`));
+    });
+  });
+  const votes = ["lightgbm", "neural_net", "extra_trees"].map(at), gap = Math.max(...votes) - Math.min(...votes), li = t => cell("li", t), read = v.readings ? v.readings[i] : undefined;
+  $("followtext").replaceChildren(cell("h4", "In plain words"), el("ul", "",
+    li(read === undefined ? "No sensor saw this cell in the last 30 minutes. The models work from its neighbours and from physics." : `A sensor saw this cell in the last 30 minutes: heat ${Number(read).toFixed(2)} on a 0 to 1 scale.`),
+    li(gap < .05 ? "The three models agree closely." : `The three models disagree by ${Math.round(gap * 100)} points. That is why we do not trust a single model.`),
+    li(`The CNN ranks this cell ${whole(better + 1)} of 4,096.`),
+    li(`There is a ${chance(L.affected_now[i])} chance it is already burnt or burning, so ${L.affected_now[i] > .3 ? "much of" : "little of"} the forecast is taken away at the end.`)));
+}
+
+/* ---------- Evidence figures ---------- */
+const keyed = (c, t) => { const i = document.createElement("i"); i.style.background = c; return el("span", "", i, t); };
+const missing = box => { box.replaceChildren(cell("p", "The result file for this figure is not in this copy.")); };
+function drawJourney() {
+  const J = E.journey; if (!J) { missing($("journeyfig")); return; }
+  const S = [["Burning now", 2, CSS.ember], ["New within 30 min", 3, CSS.soon], ["New within 60 min", 4, CSS.later]];
+  $("journeykey").replaceChildren(...S.map(([t, , c]) => keyed(c, t)));
+  const narrow = ($("journeyfig").clientWidth || 640) < 760;
+  svg($("journeyfig"), narrow ? 330 : 400, "Score after each step, from a naive guess to the shipped recipe", (s, w) => {
+    const l = 44, r = 64, bottom = narrow ? 270 : 300, col = (w - l - r) / (J.length - 1), X = k => l + k * col, Y = v => bottom - v / .75 * (bottom - 16);
+    for (const v of [0, .25, .5, .75]) s.append(line(l, Y(v), w - r + 10, Y(v), CSS.grid), label(l - 8, Y(v) + 5, v.toFixed(2), "ax", "end"));
+    J.forEach(([name, what], k) => {
+      if (narrow) { s.append(label(X(k), bottom + 24, String(k + 1), "val", "middle")); return; }
+      const lines = []; let cur = "";
+      for (const word of what.split(" ")) { if ((cur + " " + word).length > Math.max(14, col / 7.4)) { lines.push(cur); cur = word; } else cur = (cur + " " + word).trim(); } lines.push(cur);
+      const end = k === J.length - 1, a = k === 0 ? "start" : end ? "end" : "middle", x = k === 0 ? 0 : end ? w : X(k);
+      s.append(label(x, bottom + 26, name, "val", a), ...lines.map((t, q) => label(x, bottom + 45 + q * 17, t, "ax", a)));
+    });
+    for (const [t, idx, c] of S) {
+      s.append(g("path", {d: J.map((j, k) => `${k ? "L" : "M"}${X(k)} ${Y(j[idx])}`).join(""), fill: "none", stroke: c, "stroke-width": 2.5}));
+      J.forEach((j, k) => s.append(g("circle", {cx: X(k), cy: Y(j[idx]), r: 5, fill: c, stroke: "#f6f8f4", "stroke-width": 2})));
+      const first = J[0][idx], end = J[J.length - 1][idx];
+      s.append(label(X(J.length - 1) + 12, Y(end) + 5, end.toFixed(2).slice(1), "val"));
+      if (idx !== 3 && !narrow) s.append(label(X(0) + 2, Y(first) - 10, first.toFixed(2).slice(1), "val"));
+    }
+    J.forEach((j, k) => s.append(tip(g("rect", {x: X(k) - col / 2, y: 0, width: col, height: bottom, fill: "transparent"}), `${k + 1}. ${j[0]}\n${S.map(([t, idx]) => `${t} ${j[idx].toFixed(3).slice(1)}`).join("\n")}`)));
+  });
+  const old = $("journeyfig").querySelector("figcaption"); if (old) old.remove();
+  if (narrow) $("journeyfig").append(cell("figcaption", J.map((j, k) => `${k + 1}. ${j[0]}`).join("   ")));
+}
+function drawPairs(box, a, b, floor, names) {  // two dots per question, joined, so the gap is the message
+  const T = Object.keys(TARGET);
+  svg(box, T.length * 58 + 34, names, (s, w) => {
+    const l = Math.min(168, w * .36), X = v => l + v * (w - l - 40), base = T.length * 58;
+    for (const v of [0, .25, .5, .75, 1]) s.append(line(X(v), 0, X(v), base, CSS.grid), label(X(v), base + 20, v === 0 ? "0" : v.toFixed(2), "ax", "middle"));
+    T.forEach((t, k) => {
+      const y = k * 58 + 28, q = g("g", {}), hi = Math.max(a[t], b[t]), lo = Math.min(a[t], b[t]), f = v => v.toFixed(3).replace("0.", ".");
+      q.append(label(0, y + 5, TARGET[t]), line(X(lo), y, X(hi), y, "#9fafa5", 2));
+      if (floor) q.append(line(X(floor[t]), y - 10, X(floor[t]), y + 10, "#7c8580", 2));
+      q.append(g("circle", {cx: X(b[t]), cy: y, r: 7, fill: CSS.physics, stroke: "#f6f8f4", "stroke-width": 2}), g("circle", {cx: X(a[t]), cy: y, r: 7, fill: CSS.trained, stroke: "#f6f8f4", "stroke-width": 2}),
+        label(X(hi) + 12, y + 5, f(hi), "val"), g("rect", {x: 0, y: y - 28, width: w, height: 56, fill: "transparent"}));
+      if (X(lo) - 48 > l - 6 || !floor) q.append(label(X(lo) - 12, y + 5, f(lo), "val", "end"));
+      s.append(tip(q, `${TARGET[t]}\nTrained ${f(a[t])}\nPhysics ${f(b[t])}${floor ? `\nNo skill ${f(floor[t])}` : ""}`));
+    });
+  });
+}
+let gainTarget = "new_affected_6";
+const FACT = {asm_b: "Physics fire map, corrected by sensors", asm_b_nb: "The same, in the cells next door", asm_a: "Physics burnt area, corrected by sensors", asm_new3: "Physics + sensors: spread in 30 min", asm_new6: "Physics + sensors: spread in 60 min",
+  prior_b: "Physics fire map, no sensors", prior_b_nb: "The same, in the cells next door", prior_a: "Physics burnt area, no sensors", prior_a_nb: "Physics burnt area around the cell", prior_new3: "Physics: spread in 30 min", prior_new6: "Physics: spread in 60 min",
+  sim_new3: "Spread from our own state map, 30 min", sim_new6: "Spread from our own state map, 60 min", bel_burning_now: "State agent: burning now", bel_affected_now: "State agent: burnt or burning",
+  nb_all: "Hottest reading ever nearby", nb_r3: "Hottest reading nearby, last 30 min", ev_nb_max6_5: "Hottest reading nearby, last hour", ev_nb_mean6_9: "Average heat around, last hour", ev_nb_cum_5: "How often it was hot nearby", ev_dist_recent: "Distance to recent heat", ev_dist_ever: "Distance to any past heat", ev_since_strong: "Time since the last hot reading"};
+function drawGain() {
+  const G = D && D.feature_gain, rows = G && G[gainTarget];
+  $("gainblock").hidden = !rows; if (!rows) return;
+  segmented($("gainpick"), Object.keys(G).map(k => [k, TARGET[k]]), gainTarget, k => { gainTarget = k; drawGain(); });
+  const show = rows.slice(0, 8), top = show[0][1];
+  svg($("gainfig"), show.length * 33 + 4, "Most used inputs", (s, w) => {
+    const l = Math.min(290, w * .56);
+    show.forEach(([n, x], k) => { const y = k * 33, q = g("g", {}); q.append(label(l - 10, y + 19, FACT[n] || n, "", "end"), bar(l, y + 5, Math.max(2, x / top * (w - l - 52)), 19, CSS.trained), label(l + x / top * (w - l - 52) + 8, y + 19, Math.round(x * 100) + "%", "val"),
+      g("rect", {x: 0, y, width: w, height: 33, fill: "transparent"})); s.append(tip(q, `${FACT[n] || n}\nColumn ${n}, ${(x * 100).toFixed(1)}% of the split gain`)); });
+  });
+  const old = $("gainfig").querySelector("figcaption"); if (old) old.remove();
+  $("gainfig").append(cell("figcaption", "Share of what the shipped LightGBM learned from each input. Physics and sensors work together: the strongest inputs are physics maps, many of them corrected by readings."));
+}
+function drawReliability() {
+  const R = E.reliability; if (!R) { missing($("relfig")); return; }
+  const S = [["burning_now", CSS.ember], ["affected_now", CSS.ash]];
+  svg($("relfig"), 330, "Forecast chance against how often it happened", (s, w) => {
+    const l = 46, b = 280, W = Math.min(w - l - 16, 470), X = v => l + v * W, Y = v => b - v * (b - 10);
+    for (const v of [0, .25, .5, .75, 1]) s.append(line(l, Y(v), l + W, Y(v), CSS.grid), label(l - 8, Y(v) + 5, v * 100 + "%", "ax", "end"), label(X(v), b + 20, v * 100 + "%", "ax", "middle"));
+    s.append(line(X(0), Y(0), X(1), Y(1), "#7c8580", 1.5, {"stroke-dasharray": "5 5"}), label(l + W, b + 42, "the model said", "ax", "end"), label(l + 8, 20, "it really happened", "ax"));
+    for (const [t, c] of S) {
+      const rows = R.filter(r => r.target === t);
+      s.append(g("path", {d: rows.map((r, k) => `${k ? "L" : "M"}${X(r.predicted)} ${Y(r.observed)}`).join(""), fill: "none", stroke: c, "stroke-width": 2}));
+      for (const r of rows) s.append(tip(g("circle", {cx: X(r.predicted), cy: Y(r.observed), r: 6, fill: c, stroke: "#f6f8f4", "stroke-width": 2}), `${TARGET[t]}\nSaid ${Math.round(r.predicted * 100)}%, happened ${Math.round(r.observed * 100)}%\n${whole(r.count)} cells`));
+    }
+  });
+  const old = $("relfig").querySelectorAll("figcaption, .key"); old.forEach(x => x.remove());
+  const k = el("div", "key", ...S.map(([t, c]) => keyed(c, TARGET[t]))); k.style.marginTop = "8px";
+  $("relfig").append(k, cell("figcaption", "On the dashed line the chance is exactly right. CAL01, one checkpoint hidden at a time. Dots with few cells jump around."));
+}
+function drawStress() {
+  const S = E.damage; if (!S) { missing($("stressfig")); return; }
+  const levels = Object.keys(S.pr_auc), names = {clean: "No damage", light: "Light", heavy: "Heavy"}, T = Object.keys(TARGET), box = $("stressfig"), w = box.clientWidth || 640, cols = w > 1000 ? 4 : w > 520 ? 2 : 1;
+  svg(box, Math.ceil(T.length / cols) * 270, "Score at each damage level", s => {
+    const W = w / cols;
+    T.forEach((t, k) => {
+      const ox = (k % cols) * W, oy = Math.floor(k / cols) * 270, l = ox + 34, r = ox + W - 62, X = q => l + 10 + q / (levels.length - 1) * (r - l - 20), Y = v => oy + 222 - v * 176;
+      s.append(label(ox, oy + 18, TARGET[t], "val"));
+      for (const v of [0, .5, 1]) s.append(line(l, Y(v), r, Y(v), CSS.grid), label(l - 6, Y(v) + 5, v === .5 ? ".5" : v, "ax", "end"));
+      levels.forEach((v, q) => s.append(label(X(q), oy + 244, names[v] || v, "ax", "middle")));
+      const ends = ["trained", "physics"].map(m => S.pr_auc[levels[2]][m][t]), near = Math.abs(Y(ends[0]) - Y(ends[1])) < 16;
+      for (const [m, c] of [["physics", CSS.physics], ["trained", CSS.trained]]) {
+        const v = levels.map(x => S.pr_auc[x][m][t]), last = v[v.length - 1], up = near ? (last >= Math.max(...ends) ? -5 : 13) : 5;
+        s.append(g("path", {d: v.map((y, q) => `${q ? "L" : "M"}${X(q)} ${Y(y)}`).join(""), fill: "none", stroke: c, "stroke-width": 2.5}), label(X(levels.length - 1) + 12, Y(last) + up, last.toFixed(3).slice(1), "val"));
+        v.forEach((y, q) => s.append(g("circle", {cx: X(q), cy: Y(y), r: 5, fill: c, stroke: "#f6f8f4", "stroke-width": 2})));
+      }
+      levels.forEach((x, q) => s.append(tip(g("rect", {x: X(q) - (r - l) / 6, y: oy + 24, width: (r - l) / 3, height: 200, fill: "transparent"}), `${TARGET[t]}, ${(names[x] || x).toLowerCase()}\nTrained ${S.pr_auc[x].trained[t].toFixed(3)}\nPhysics ${S.pr_auc[x].physics[t].toFixed(3)}`)));
+    });
+  });
+  const a = S.pr_auc.clean.trained, b = S.pr_auc.heavy.trained;
+  $("stressnote").textContent = `Score: PR-AUC, higher is better. With heavy damage the trained model keeps ${Math.round(b.burning_now / a.burning_now * 100)}% of its score for current fire and ${Math.round(b.new_affected_6 / a.new_affected_6 * 100)}% for new fire within 60 minutes. For new fires, physics alone is about as good, so it is a safe fallback. CAL01 only, one checkpoint hidden at a time, all burnable cells.`;
+}
+function drawCrews() {
+  const C = E.crew; if (!C) { $("crewlead").textContent = ""; missing($("crewfigs")); return; }
+  const pickOne = (t, f) => C.find(x => x.test === t && x.forecast === f), A = pickOne("CAL01", "physics"), B = pickOne("Synthetic", "trained"), get = (c, n) => c.policies.find(p => p[0] === n)[1];
+  if (!A || !B) { missing($("crewfigs")); return; }
+  $("crewlead").textContent = `Replanning at every checkpoint (Adaptive, the one in the demo) reached ${whole(get(A, "Adaptive"))} burning cells on CAL01, against ${whole(get(A, "Random"))} for random moves and ${whole(get(A, "Greedy"))} for Greedy. On synthetic fires it came last, with ${whole(get(B, "Adaptive"))} against ${whole(get(B, "Greedy"))} for Greedy. We show both.`;
+  const make = (c, title, note) => {
+    const f = el("figure", "fig"), holder = el("div", "", cell("h4", title), Object.assign(cell("p", note), {className: "note"}), f); $("crewfigs").append(holder);
+    const rows = c.policies.filter(p => p[0] !== "No Action"), top = Math.max(...rows.map(p => p[3]));
+    svg(f, rows.length * 38 + 4, title, (s, w) => { const l = 84, X = v => v / top * (w - l - 56);
+      rows.forEach(([n, mean, lo, hi], k) => { const y = k * 38, ours = n === "Adaptive", q = g("g", {});
+        q.append(label(l - 10, y + 23, n, ours ? "val" : "", "end"), bar(l, y + 8, Math.max(2, X(mean)), 21, ours ? CSS.trained : "#9fafa5"));
+        if (hi > lo) q.append(line(l + X(lo), y + 18.5, l + X(hi), y + 18.5, "#14211f", 1.5));
+        q.append(label(l + X(hi) + 9, y + 23, mean % 1 ? mean.toFixed(1) : mean, "val"), g("rect", {x: 0, y, width: w, height: 38, fill: "transparent"}));
+        s.append(tip(q, `${n}: ${mean} cells reached\nLowest ${lo}, highest ${hi}\nof ${whole(c.cells)} cells that caught fire`)); }); });
+  };
+  $("crewfigs").replaceChildren();
+  make(A, "On CAL01, the calibration fire", `Physics forecast. ${whole(A.cells)} cells caught fire. Also used for tuning.`);
+  make(B, "On four synthetic fires", `Trained forecast. ${whole(B.cells)} cells caught fire. Our own simulator.`);
+}
+function renderGantt(v) {
+  const all = mine(), units = D.units ? D.units.map(u => u.unit) : [...new Set(all.flatMap(x => x.crew.map(c => c.unit)))].sort();
+  $("ganttblock").hidden = !units.length; if (!units.length) return;
+  const lo = all[0].step * 10, hi = all[all.length - 1].step * 10 + 90;
+  svg($("ganttfig"), units.length * 44 + 66, `Crew timeline for ${v.scenario}`, (s, w) => {
+    const l = 46, X = m => l + (m - lo) / (hi - lo) * (w - l - 10), base = units.length * 44 + 26;
+    for (const x of all) { const on = x === v; s.append(line(X(x.step * 10), 22, X(x.step * 10), base, on ? "#14211f" : CSS.grid, on ? 2 : 1), label(X(x.step * 10), 14, clockText(x.step * 10), on ? "val" : "ax", "middle")); }
+    units.forEach((u, k) => {
+      const y = k * 44 + 48, rest = D.units && (D.units.find(q => q.unit === u) || {}).rest;
+      s.append(label(0, y + 5, u, "val"), line(l, y + 20, w - 10, y + 20, "#e2e8e1"));
+      for (const x of all) for (const c of x.crew) if (c.unit === u) {
+        const a = X(c.depart === null ? x.step * 10 : c.depart), b = X(c.arrive), q = g("g", {});
+        if (rest) q.append(g("rect", {x: b, y: y - 5, width: Math.max(1, X(Math.min(hi, c.arrive + rest)) - b), height: 10, fill: "#d3dcd2"}));
+        q.append(line(a, y, b, y, CSS.trained, 4), g("circle", {cx: b, cy: y, r: 7, fill: CSS.trained, stroke: "#f6f8f4", "stroke-width": 2}),
+          g("rect", {x: a - 6, y: y - 16, width: Math.max(22, b - a + 14), height: 32, fill: "transparent"}));
+        s.append(tip(q, `${u}: ${cid(c.from)} to ${cid(c.to)}\n${c.depart === null ? "" : `Leaves ${clockText(c.depart)}, `}arrives ${clockText(c.arrive)}\nTreats ${(c.treated || []).length} cells${rest ? `, then rests ${rest} min` : ""}`));
+      }
+    });
+  });
+  const box = $("ganttfig"); box.querySelectorAll(".key, figcaption").forEach(x => x.remove());
+  box.append(el("div", "key", keyed(CSS.trained, "travelling, dot: arrives and treats"), ...(D.units ? [keyed("#d3dcd2", "resting")] : [])),
+    cell("figcaption", `${v.scenario}. ${D.units ? "Speed " + D.units.map(u => `${u.unit} ${u.speed}`).join(", ") + " m/min. " : ""}A crew keeps its position between checkpoints.`));
+}
+
+/* ---------- Forecast against truth ---------- */
+const held = {target: "new_affected_6", step: null};
+function renderHeld() {
+  const H = D.held_out; $("heldout").hidden = !H; if (!H) return;
+  if (held.step === null) held.step = H.checkpoints[Math.floor(H.checkpoints.length / 2)].step;
+  segmented($("heldtarget"), Object.entries(TARGET), held.target, k => { held.target = k; renderHeld(); });
+  segmented($("heldstep"), H.checkpoints.map(c => [c.step, clockText(c.step * 10)]), held.step, k => { held.step = k; renderHeld(); });
+  const c = H.checkpoints.find(x => x.step === held.step), bit = Object.keys(TARGET).indexOf(held.target), truth = bytes(c.truth), p = shares(c.layers[held.target]), can = i => truth[i] >> 4 & 1, hit = i => truth[i] >> bit & 1;
+  const cells = p.map((_, i) => i).filter(can), order = cells.slice().sort((a, b) => p[b] - p[a] || a - b), real = cells.filter(hit).length, chosen = new Set(order.slice(0, real)), found = [...chosen].filter(hit).length, guess = real * real / cells.length;
+  const says = {burning_now: "were burning", affected_now: "were burnt or burning", new_affected_3: "newly caught fire within 30 minutes", new_affected_6: "newly caught fire within 60 minutes"}[held.target], kind = kindOf(held.target);
+  $("heldverdict").textContent = `${whole(real)} cells really ${says}. The model's top ${whole(real)} cells contained ${whole(found)} of them. A random pick would find about ${whole(guess)}.`;
+  const K = {hit: [79, 179, 207], extra: [224, 168, 58], miss: [255, 255, 255], rest: [20, 38, 42]};
+  const state = i => chosen.has(i) ? (hit(i) ? "hit" : "extra") : can(i) && hit(i) ? "miss" : "rest", words = {hit: "found", extra: "false alarm", miss: "missed", rest: "correctly left out"};
+  const last = mini("The two together", "", p, (_, i) => K[state(i)], i => words[state(i)]);
+  last.querySelector("figcaption").append(el("span", "key", keyed(rgb(K.hit), `found, ${whole(found)}`), keyed(rgb(K.extra), `false alarm, ${whole(real - found)}`), (() => { const x = keyed("#fff", `missed, ${whole(real - found)}`); x.firstChild.style.border = "1px solid #7c8580"; return x; })()));
+  $("heldmaps").replaceChildren(mini("What the model said", "before it was allowed to see this checkpoint", p, kind), mini("What really happened", "the organizers' answer file", Array.from(truth, (_, i) => hit(i)), kind, i => hit(i) ? "yes" : "no"), last);
+  $("heldnote").textContent = `CAL01, the only fire with answers. These forecasts come from models retrained without the checkpoint shown, not from the shipped weights. PR-AUC here: ${c.pr_auc[held.target].toFixed(3)}, mean over the five checkpoints: ${H.mean_pr_auc[held.target].toFixed(3)}. These five models were trained again for this figure, so the means can differ from the scores below by up to .01. The fire was also used for tuning, so a new fire would probably score lower.`;
+}
+
+/* ---------- Satellite ---------- */
 function initSatellite(s) {
-  const paint = (id, cells) => {
-    const g = $(id).getContext("2d");
-    cells.forEach((p, i) => { g.fillStyle = color(p); g.fillRect(i % N * S, Math.floor(i / N) * S, S, S); });
-  };
-  const show = () => {
-    const t = s.tiles[+$("sattile").value], all = s.whole_test_pr_auc_new_fire;
-    paint("sattoday", t.today); paint("satprob", t.probability); paint("satnext", t.next_day);
-    table($("satscores"), [["Finding new fire the next day", "PR-AUC"],
-      ["This example, model", t.pr_auc_new_fire.toFixed(2)],
-      ["This example, random guess", t.new_fire_share.toFixed(2)],
-      [`All ${s.test_tiles} test tiles, model`, all.model.toFixed(3)],
-      [`All ${s.test_tiles} test tiles, fire stays where it is`, all.fire_stays_put.toFixed(3)]]);
-  };
-  options($("sattile"), s.tiles.map((t, i) => [i, `Test tile ${t.tile}`]));
-  $("sattile").onchange = show;
-  $("satlabel").textContent = s.label;
-  $("satnote").textContent = `How examples were chosen: ${s.tile_rule} Model: ${s.model}. Data: ${s.dataset}. `
-    + "Saved output, not run live. The test tiles were split at random, so scores may be optimistic.";
   $("satellite").hidden = false;
-  show();
+  const show = k => { const t = s.tiles[k]; paint($("sattoday"), t.today, "fire"); paint($("satprob"), t.probability, "fire"); paint($("satnext"), t.next_day, "fire"); };
+  segmented($("sattile"), s.tiles.map((t, i) => [i, `Test tile ${t.tile}`]), 0, show); show(0);
+  $("satlabel").textContent = s.label;
+  const all = s.whole_test_pr_auc_new_fire;
+  svg($("satfig"), 84, "Satellite model against a simple guess", (g0, w) => { const l = Math.min(190, w * .42), X = v => v / .3 * (w - l - 60);
+    [["Model", all.model, CSS.trained], ["Fire stays where it is", all.fire_stays_put, "#9fafa5"]].forEach(([n, v, c], k) => g0.append(label(l - 10, k * 38 + 23, n, "", "end"), bar(l, k * 38 + 8, Math.max(2, X(v)), 21, c), label(l + Math.max(2, X(v)) + 9, k * 38 + 23, v.toFixed(3), "val"))); });
+  $("satnote").textContent = `PR-AUC over all ${whole(s.test_tiles)} test tiles, higher is better. How the examples were chosen: ${s.tile_rule} Model: ${s.model}. Data: ${s.dataset}. Saved output, not run live. The test tiles were split at random, so scores may be optimistic.`;
+}
+
+/* ---------- Tables, and drawing everything ---------- */
+function renderTables2(v) {
+  const top = v.top_risk || [], p3 = x => num(x);
+  $("toprisknote").textContent = top.length ? "" : (v.top_risk_note || "Top risk list not available.");
+  const trs = table($("toprisk"), [["Rank", "Cell", "Row, col", right("Burning now"), right("Affected now"), right("New 30 min"), right("New 60 min"), "Model", "Assigned unit"],
+    ...top.map(r => [r.rank, r.cell_id, `${r.row}, ${r.col}`, p3(r.burning_now), p3(r.affected_now), p3(r.new_affected_3), p3(r.new_affected_6), r.model, r.assigned_unit || "none"])]);
+  trs.forEach((tr, k) => {
+    const i = top[k].row * N + top[k].col;
+    tr.className = "pick" + (i === now.cell ? " selected" : ""); tr.tabIndex = 0;
+    tr.onclick = () => select(i, true);
+    tr.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(i, true); } };
+  });
+  table($("plan"), [["Unit", "Scenario, checkpoint", "From, to", right("Depart (min)"), right("Arrive (min)"), right("Expected cells"), "Treated cells"],
+    ...(v.crew.length ? v.crew.map(c => [c.unit, `${v.scenario}, step ${v.step}`, `${cid(c.from)}, ${cid(c.to)}`, num(c.depart, 0), num(c.arrive, 0), num(c.cells, 1),
+      {t: (c.treated || []).length ? `${c.treated.length}: ${c.treated.join(" ")}` : "not recorded", cls: "cells"}]) : [["No crew sent", "", "", "", "", "", ""]])]);
+  const s = m => D.scores && D.scores[m] ? Object.entries(D.scores[m]).map(([k, x]) => `${TARGET[k] || k} ${Number(x).toFixed(2)}`).join("; ") : "not supplied";
+  table($("evidence"), [["Item", "This view"], ["Model that ran", v.model], ["Fallback", v.fallback ? `used: ${v.fallback}` : trained(v) ? "not used" : "used"],
+    ["Weights", trained(v) ? D.weights_note : "Physics model only, no learned weights."], ["Trained blend, PR-AUC on synthetic fires", s("trained_blend")], ["Physics only, PR-AUC on synthetic fires", s("physics_baseline")],
+    ["Replay time for this checkpoint", v.seconds === null || v.seconds === undefined ? "not recorded" : `${v.seconds} s`]]);
+}
+function render() {
+  const v = view();
+  renderClock(v); renderStage(v); renderAgents(v); renderFollow(v); renderGantt(v); renderTables2(v);
+}
+function drawEvidence() {
+  for (const k of document.querySelectorAll(".scorekey")) k.replaceChildren(keyed(CSS.trained, "Trained model"), keyed(CSS.physics, "Physics only"),
+    ...(k.nextElementSibling && k.nextElementSibling.id === "scoresyn" ? [keyed("#7c8580", "no skill")] : []));
+  drawJourney(); drawReliability(); drawStress(); drawCrews(); drawGain();
+  if (E.damage) drawPairs($("scorereal"), E.damage.pr_auc.clean.trained, E.damage.pr_auc.clean.physics, null, "CAL01 scores"); else missing($("scorereal"));
+  if (E.synthetic) drawPairs($("scoresyn"), E.synthetic.trained, E.synthetic.physics, E.synthetic.no_skill, "Synthetic scores"); else missing($("scoresyn"));
+  table($("tested"), [["Idea", "What it is", "What we measured", "Decision"], ...(E.tested || []).map(t => [t.name, t.what, {t: t.result, title: t.source}, t.verdict])]);
+}
+function startNav(parts) {
+  $("nav").replaceChildren(...parts.map(([id, text]) => { const a = cell("a", text); a.href = "#" + id; return a; }));
+  if (typeof IntersectionObserver !== "function") return;
+  const seen = new IntersectionObserver(list => { for (const x of list) if (x.isIntersecting) for (const a of $("nav").children) { const on = a.getAttribute("href") === "#" + x.target.id; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); } }, {rootMargin: "-30% 0px -65% 0px"});
+  for (const [id] of parts) seen.observe($(id));
+}
+let redraw = null;
+function onResize() {
+  clearTimeout(redraw);
+  redraw = setTimeout(() => { if (D) { resize(); render(); } drawEvidence(); }, 150);
+}
+const PARTS = [["agents", "Agents"], ["models", "Models"], ["stress", "Stress test"], ["crews", "Crews"]];
+function initMap() {
+  $("clock").hidden = false;
+  $("homelink").hidden = !location.protocol.startsWith("http");
+  now.scenario = D.views[0].scenario; now.step = D.views[0].step;
+  startStage();
+  tabs($("maptabs"));
+  const first = (D.views[0].top_risk || [])[0];
+  if (first) now.cell = first.row * N + first.col;
+  $("play").onclick = togglePlay;
+  render(); renderHeld();
+  if (D.satellite) initSatellite(D.satellite);
+  drawEvidence();
+  startNav([["live", "Live fire"], ...PARTS, ...(D.satellite ? [["satellite", "Satellite"]] : []), ["honest", "Limits"]]);
+  addEventListener("resize", onResize);
 }
 
 /* ---------- Served at GET /: upload, progress, results ---------- */
 function initUpload() {
-  $("mapmain").hidden = true;
   $("uploadpanel").hidden = false;
-  $("revidence").append($("caveats"));
+  // no run is loaded: explain the agents and show the measured evidence, hide what needs a run
+  $("mapmain").hidden = false;
+  for (const id of ["live", "follow", "ganttblock", "tablesblock", "gainblock"]) $(id).hidden = true;
+  renderAgents(null); drawEvidence();
+  startNav([["uploadpanel", "Run"], ...PARTS, ["honest", "Limits"]]);
+  addEventListener("resize", onResize);
+  fetch("/mission", {method: "HEAD", cache: "no-store"}).then(r => { $("lastrun").hidden = !r.ok; }).catch(() => {});
   const MAX_FILE = 10 * 1024 * 1024, MAX_TOTAL = 50 * 1024 * 1024, MAX_COUNT = 20, EXT = /\.(csv|json|jsonl|parquet)$/i;
   const PHASE = {queued: "Waiting for a free worker.", replay: "Replaying checkpoints.", map: "Building the offline map.",
     done: "Finished.", failed: "Stopped with an error."};
@@ -589,7 +1486,6 @@ function initUpload() {
     for (const id of ["resultmodel", "resulttoprisk", "resultplan", "resultcheckpoints"]) $(id).replaceChildren();
     $("resultstats").replaceChildren();
     $("resultfilter").replaceChildren();
-    const frame = $("resultmap"); frame.hidden = true; if (frame.getAttribute("src")) frame.removeAttribute("src");
     results = null;
   }
   function finish() {
@@ -630,9 +1526,9 @@ function initUpload() {
       ...(top.length ? top.map(x => [{t: x.rank, cls: "num"}, x.scenario_id, {t: x.cutoff_step, cls: "num"}, x.cell_id,
         `${x.row}, ${x.col}`, num(x.burning_now), num(x.affected_now), num(x.new_affected_3), num(x.new_affected_6),
         x.model, x.assigned_unit || "none"]) : [["No rows", "", "", "", "", "", "", "", "", "", ""]])]);
-    table($("resultplan"), [["Unit", "Scenario, checkpoint", "From -> to", {t: "Depart (min)", cls: "num"},
+    table($("resultplan"), [["Unit", "Scenario, checkpoint", "From, to", {t: "Depart (min)", cls: "num"},
         {t: "Arrive (min)", cls: "num"}, {t: "Expected cells", cls: "num"}, "Treated cells"],
-      ...(plan.length ? plan.map(x => [x.unit_id, `${x.scenario_id}, step ${x.cutoff_step}`, `${x.from_cell} -> ${x.target_cell}`,
+      ...(plan.length ? plan.map(x => [x.unit_id, `${x.scenario_id}, step ${x.cutoff_step}`, `${x.from_cell}, ${x.target_cell}`,
         num(x.depart_min, 0), num(x.arrive_min, 0), num(x.expected_cells, 1),
         {t: (x.treated_cells || []).length ? `${x.treated_cells.length}: ${x.treated_cells.join(" ")}` : "none", cls: "cells"}])
         : [["No crew sent", "", "", "", "", "", ""]])]);
@@ -672,7 +1568,6 @@ function initUpload() {
       ["Warnings", (r.warnings || []).length ? r.warnings.join("; ") : "none"],
       ["Weights", "Blend 0.5 LightGBM, 0.3 neural net, 0.2 ExtraTrees, then 0.3 CNN; chosen on CAL01, one fire also used for tuning."]]);
     renderTables();
-    const frame = $("resultmap"); frame.src = r.map_url; frame.hidden = false;
     show("results", true);
     $("results").scrollIntoView({behavior: "smooth", block: "start"});
   }

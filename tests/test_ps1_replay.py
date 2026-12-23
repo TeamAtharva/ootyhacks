@@ -297,3 +297,29 @@ def test_top_risk_fallback_labels_and_remapped_cells(tmp_path):
     for r in top.itertuples():
         n = int(grid[r.cell_id][1:])
         assert r.row == n // 64 and r.col == n % 64
+
+
+def test_trace_explains_the_forecast_without_changing_it(tmp_path, weights):
+    """trace.json holds each agent's part of the answer. The votes must add up and the forecast must stay the same."""
+    import base64
+    import clean
+    import forecast
+    tables = ps1_fixtures.make_tables()
+    f, _ = replayed(tables, tmp_path, weights)
+    saved = json.loads((tmp_path / "out" / "trace.json").read_text(encoding="utf-8"))
+    assert [c["cutoff_step"] for c in saved["checkpoints"]] == [6, 12]
+    one, names = saved["checkpoints"][0], {"physics", "lightgbm", "neural_net", "extra_trees"}
+    assert set(one["layers"]["burning_now"]) == names
+    assert set(one["layers"]["new_affected_6"]) == names | {"calibrated", "cnn", "reranked"}
+    assert all(len(base64.b64decode(x)) == 4096 for layer in one["layers"].values() for x in layer.values())
+    assert {c["unit"] for c in one["crew"]} == {"U1", "U2"} and one["guard"]["rock_cells"] == 2
+
+    bundle, snap, trace = train.load(weights), clean.build_snapshot(clean.read_tables(tmp_path / "in"), "TEST_A", 6), {}
+    plain, traced = forecast.predict_snapshot(snap, bundle), forecast.predict_snapshot(snap, bundle, trace=trace)
+    np.testing.assert_allclose(plain[forecast.OUT_COLS], traced[forecast.OUT_COLS], atol=1e-9)
+    b = trace["burning_now"]
+    rock = snap["terrain"].land_cover.eq("rock").to_numpy()
+    np.testing.assert_allclose((.5 * b["lightgbm"] + .3 * b["neural_net"] + .2 * b["extra_trees"])[~rock],
+                               plain.burning_now.to_numpy()[~rock], atol=1e-6)
+    six = trace["new_affected_6"]
+    assert six["reranked"].sum() == pytest.approx(six["calibrated"].sum()) and six["reranked"].max() <= six["calibrated"].max() + 1e-9

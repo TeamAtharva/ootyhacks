@@ -121,3 +121,19 @@ def test_nothing_can_be_changed_or_dispatched(client):
 def test_unbuilt_trust_stage_is_reported(client):
     assert {s["name"]: s["available"] for s in client.get("/v1/stages").json()} == {
         "state": True, "forecast": True, "crew-plan": True, "top-risk": True, "trust": False}
+
+
+def test_mission_page_is_the_default_runs_map_or_an_explanation(run_dir):
+    client = TestClient(create_app(run_dir))
+    r = client.get("/mission")
+    assert r.status_code == 404 and "run_demo.py" in r.json()["detail"] and str(run_dir) not in r.text
+    assert client.head("/mission").status_code == 404
+    (run_dir / "map.html").write_text("<!doctype html>my fire", encoding="utf-8")
+    r = client.get("/mission")
+    assert r.text == "<!doctype html>my fire" and r.headers["cache-control"] == "no-store"
+    assert client.head("/mission").status_code == 200
+
+
+def test_home_page_carries_the_measured_evidence(client):
+    page = client.get("/").text
+    assert "/*EVIDENCE*/null" not in page and "/*DATA*/null" in page and '"journey":[["Naive guess"' in page

@@ -84,12 +84,16 @@ class Blend:
                                        random_state=self.seed).fit(Z, y)
         return self
 
-    def predict(self, X):
+    def predict(self, X, parts=None):
+        """Blended probability. A dict passed as `parts` also receives each member's own answer."""
         if self.const is not None:
             return np.full(len(X), self.const)
         Z = np.nan_to_num(X.to_numpy(np.float32))
         g = np.mean([m.predict_proba(X)[:, 1] for m in self.lgbs], axis=0)
-        return 0.5 * g + 0.3 * self.mlp.predict(Z) + 0.2 * self.et.predict_proba(Z)[:, 1]
+        m, e = self.mlp.predict(Z), self.et.predict_proba(Z)[:, 1]
+        if parts is not None:
+            parts.update(lightgbm=g, neural_net=m, extra_trees=e)
+        return 0.5 * g + 0.3 * m + 0.2 * e
 
 
 def make_unet(cin, w=32, drop=0.2):
