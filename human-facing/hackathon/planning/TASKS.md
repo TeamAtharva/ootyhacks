@@ -48,7 +48,7 @@
 - [x] Build patch-aware six-patch tables: `app/data/dataset.py` (planned name was `app/data/unified.py`) and `tests/test_dataset.py` ([#19](https://github.com/TeamAtharva/ootyhacks/issues/19)) — 22 Dec
 - [x] Build matched held-out patch evaluation and baselines: `app/risk/evaluate.py` and `app/risk/transfer.py` ([#20](https://github.com/TeamAtharva/ootyhacks/issues/20)) — 22 Dec; results mixed
 - [x] MCD64A1 access checked 20 Dec: works with no login through the Planetary Computer (`../../research/fetch_burned_area.py`); 2012-2016 fetched (60 months); 16.1% of FIRMS detections match a burn date within 8 days, 5.9% by chance; older month-shuffle 15.8%/0.4% retired
-- [ ] Assess imagery/CV evidence only after source, latency, license, and coverage checks ([#18](https://github.com/TeamAtharva/ootyhacks/issues/18)) — M5 image readings pass cleaning; not wired into replay; trained version failed its false-fire rule on 23 Dec (18 of 27 no-fire pictures)
+- [ ] Assess imagery/CV evidence only after source, latency, license, and coverage checks ([#18](https://github.com/TeamAtharva/ootyhacks/issues/18)) — M5 image readings pass cleaning; not wired into replay; trained version failed its false-fire rule on 23 Dec (18 of 27 no-fire pictures; second attempt 3 of 27, limit 5%)
 
 ## Next
 - [x] Calibration, uncertainty, conformal and trust code ([#21](https://github.com/TeamAtharva/ootyhacks/issues/21)) — `app/risk/trust.py` implemented and fixture-tested (`tests/test_risk_trust.py`, **16 passed**)

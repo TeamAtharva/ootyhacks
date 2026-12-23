@@ -22,6 +22,7 @@ Plan: [`../COMPUTER_VISION_PLAN.md`](../COMPUTER_VISION_PLAN.md).
 | [`r5_eval.json`](r5_eval.json) | R5 U-Net from `mcybar/ndws-wildfire-spread` (five trained copies and their average) on the full NDWS test split (1,689 tiles) | external dataset, not PS1 evidence |
 | `demo_tiles.json` | Three NDWS test tiles with the R5 U-Net output, shown on the demo map. Chosen by fire counts, not by score | external dataset, not PS1 evidence |
 | [`m5_eval.json`](m5_eval.json) | Thermal fire reader (M5) test on 109 FLAME 3 pictures: two brightness rules, SegFormer-B0 and U-Net. Both trained models failed the false-fire rule | external dataset, not PS1 evidence |
+| [`m5_gate_eval.json`](m5_gate_eval.json) | Second M5 attempt (SegFormer-B0 with a whole-picture fire check), same 109 test pictures. Still fails the false-fire rule | external dataset, not PS1 evidence |
 
 ## Commands (from repository root)
 
@@ -51,6 +52,8 @@ python -m app.vision.modis --modis-dir data/vision/modis13q1/nilgiris `
 python -m app.vision.r5_eval --ndws-dir data/vision/ndws/data --out docs/vision/r5_eval.json
 python -m app.vision.demo_tiles --ndws-dir data/vision/ndws/data --out docs/vision/demo_tiles.json
 python app/vision/m5_train.py
+python app/vision/m5_gate.py
+python app/vision/m5_gate.py --score
 ```
 
 In one line each on POSIX shells:
@@ -64,6 +67,8 @@ python -m app.vision.modis --modis-dir data/vision/modis13q1/nilgiris --series -
 python -m app.vision.r5_eval --ndws-dir data/vision/ndws/data --out docs/vision/r5_eval.json
 python -m app.vision.demo_tiles --ndws-dir data/vision/ndws/data --out docs/vision/demo_tiles.json
 python app/vision/m5_train.py
+python app/vision/m5_gate.py
+python app/vision/m5_gate.py --score
 ```
 
 ## Thermal fire reader (M5): tested, not connected (23 Dec 2026)
@@ -83,6 +88,19 @@ brightness rule, and false fire in at most 5% of the 27 no-fire test pictures (2
 Decision: both trained models pass the F1 rules and fail the false-fire rule, so M5 stays unconnected.
 Most no-fire pictures come from one flight that is also in training, so this check is not fully independent.
 Training used `torch 2.11.0+cu128` and `transformers 5.18.0` in a separate environment. The weights are not in the repo.
+
+### Second attempt (`app/vision/m5_gate.py`)
+
+Changes: every training batch holds one no-fire picture, the loss also asks whether the picture has any
+fire, stronger brightness changes, and the cut and picture check were chosen on practice pictures with no
+false fire there. Same split and same test pictures, scored once. These test pictures had already been
+scored for the first attempt, so this is not a fresh test.
+
+| Method | F1 | IoU | Precision | Recall | No-fire pictures with false fire | Fire pictures missed |
+|---|---|---|---|---|---|---|
+| SegFormer-B0 with picture check | .782 | .642 | .936 | .672 | 3 of 27 (11.1%) | 1 of 82 |
+
+Decision: false fire fell from 18 to 3 pictures, but the limit is 5%, so M5 still stays unconnected.
 
 ## Measured result summary (23 Dec 2026)
 
