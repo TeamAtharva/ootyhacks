@@ -95,7 +95,7 @@ def risk_score(gains, alpha=CVAR_ALPHA, risk_weight=CVAR_RISK_WEIGHT):
 
 
 def plan_checkpoint(forecast, resources, state, now_min, choose="greedy", rng=None,
-                    arrive_within_min=ARRIVE_WITHIN_MIN, urgency=False, stage=False):
+                    arrive_within_min=ARRIVE_WITHIN_MIN, urgency=False, stage=False, trace=None):
     """Return (dispatches, new_state). `choose` is greedy, nearest, random or cvar.
 
     `new_affected_6` already excludes affected cells, so it is used as it is.
@@ -112,6 +112,8 @@ def plan_checkpoint(forecast, resources, state, now_min, choose="greedy", rng=No
       the highest-probability cell (no treatment, no cooldown; travel still counts), so the
       unit can start closer at the next checkpoint. Staging dispatches have `action="stage"`
       and an empty `treated_cells` list.
+
+    A list passed as `trace` receives one record per unit: what it could reach and why it moved or stayed.
     """
     if choose not in ("greedy", "nearest", "random", "cvar"):
         raise ValueError(f"unknown choose: {choose}")
@@ -127,6 +129,11 @@ def plan_checkpoint(forecast, resources, state, now_min, choose="greedy", rng=No
         unit = units[r.unit_id]
         arrive = arrival_times(unit, r.speed_m_per_min, now_min)
         targets = np.flatnonzero((arrive <= now_min + arrive_within_min) & (p > MIN_P))
+        if trace is not None:
+            trace.append({"unit": r.unit_id, "ready_at": float(unit.ready_at_min),
+                          "in_reach": int((arrive <= now_min + arrive_within_min).sum()), "worth_it": len(targets),
+                          "why": "" if len(targets) else "still resting" if unit.ready_at_min > now_min + arrive_within_min
+                          else "no cell above 1% risk within reach"})
         if not len(targets):
             if stage and p.max() > MIN_P:
                 reach = arrive <= now_min + arrive_within_min
@@ -148,6 +155,8 @@ def plan_checkpoint(forecast, resources, state, now_min, choose="greedy", rng=No
             continue
         if choose == "greedy":
             gains = np.array([p[footprint(t, r.capacity_cells)].sum() for t in targets])
+            if trace is not None:
+                trace[-1].update(best=round(float(gains.max()), 3), typical=round(float(np.median(gains)), 3))
             if urgency:
                 wait = np.maximum(arrive[targets] - now_min, 0.0)
                 gains = gains * np.exp(-wait / (arrive_within_min / 2.0))

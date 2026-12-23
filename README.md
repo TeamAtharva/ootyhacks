@@ -22,7 +22,9 @@ Do the [setup](#setup) once, put the organizer files in `data/ps1/` (ignored by 
 python run_demo.py --data data/ps1
 ```
 
-This runs the replay, opens the map (with a top-risk panel) and starts the local API (including the offline upload/run page). If the replay fails, it can show an earlier map, clearly labelled as such.
+On Windows you can double-click `start_ui.bat` instead; it also does the setup the first time.
+
+This runs the replay, starts the local API and opens **one page, `http://127.0.0.1:8000/`**, with three tabs: Fire, Run your files, Satellite. Keep the window open while you use it. If the port is taken, the next free one is used and printed. If the replay fails, it can show an earlier map, clearly labelled as such.
 
 To check that every checkpoint used the trained model, without opening a browser or starting the API:
 
@@ -42,7 +44,7 @@ python -m uvicorn app.api.main:app
 
 **Input:** tables of sensor readings, weather, land and crews as `.csv`, `.tsv` or `.json`. The replay does not read images. For the judges: *"Our system takes drone, satellite and ground sensor readings as CSV. Reading images directly is future work."*
 
-**Output in `out/`:** `forecasts.csv`, `crew_plan.csv`, `top_risk.csv` (top 20 cells per checkpoint), `run_info.json` and `map.html`, one offline page. The result API also serves `GET /v1/top-risk/{scenario}/{cutoff}` and a bounded `POST /v1/runs` upload-and-run flow (`GET /`, `/v1/runs/{run_id}`, `/results`, `/map`), with no dispatch endpoint.
+**Output in `out/`:** `forecasts.csv`, `crew_plan.csv`, `top_risk.csv` (top 20 cells per checkpoint), `run_info.json`, `trace.json` (what each agent decided) and `map.html`, one offline page: the fire in 3D, every agent's decision, how the models were built and scored, and what we do not claim. With the API running, `http://127.0.0.1:8000/` is the whole interface: the fire, uploading your own files, and the satellite model. The result API also serves `GET /v1/top-risk/{scenario}/{cutoff}` and a bounded `POST /v1/runs` upload-and-run flow (`GET /`, `/v1/runs/{run_id}`, `/results`, `/map`), with no dispatch endpoint.
 
 ### How it works
 
@@ -55,9 +57,9 @@ python -m uvicorn app.api.main:app
 
 If the saved weights are missing or fail, M1 takes over and every affected row is labelled `physics_fallback`.
 
-**Not part of the demo:** no unfinished model is required — M1, M2 and M6 run the full demo. The image reader (M5) writes `fraction` but is not connected or tested on real fire images. M7 (ResNet18 U-Net) remains experimental (`skip`), tested only on synthetic fires; its committed expanded run is in `docs/ps1_blackout/neural_spread/RESULTS.md` (blend ranked active burning better), and the committed three-run follow-up (`3be7bc0`, `a8c8c18`) kept M7 experimental. ASUFM (M3), eitanlebras U-Net (M4) and FirePFN were never run. Wildfire-FM was tested and rejected (`skip`: w0 .520/.650, w.1 .444/.608, w.5 .268/.414, w1 .128/.216 on the older CAL01 blend). PS1 does not use satellite images; an isolated `app/vision/` experiment evaluates external NDWS/MODIS evidence (not PS1/CAL01 results, 28 tests; committed GPU U-Net seeds and R5 results in `docs/vision/`) and is not used by the PS1 forecast or crew plan — see [`docs/COMPUTER_VISION_PLAN.md`](docs/COMPUTER_VISION_PLAN.md) and [`docs/vision/README.md`](docs/vision/README.md).
+**Not part of the demo:** no unfinished model is required — M1, M2 and M6 run the full demo. The image reader (M5) writes `fraction` but is not connected. A trained version was tested on 109 real thermal pictures (FLAME 3, not PS1): best F1 .782 on the second attempt, but false fire in 3 of 27 no-fire pictures (limit 5%), so it stays off ([`m5_gate_eval.json`](docs/vision/m5_gate_eval.json)). M7 (ResNet18 U-Net) remains experimental (`skip`), tested only on synthetic fires; its committed expanded run is in `docs/ps1_blackout/neural_spread/RESULTS.md` (blend ranked active burning better), and the committed three-run follow-up (`3be7bc0`, `a8c8c18`) kept M7 experimental. ASUFM (M3), eitanlebras U-Net (M4) and FirePFN were never run. Wildfire-FM was tested and rejected (`skip`: w0 .520/.650, w.1 .444/.608, w.5 .268/.414, w1 .128/.216 on the older CAL01 blend). PS1 does not use satellite images; an isolated `app/vision/` experiment evaluates external NDWS/MODIS evidence (not PS1/CAL01 results) and can be tried on a `.tfrecord` or GeoTIFF file in the Satellite tab at `http://127.0.0.1:8000/` (the old `/satellite` link redirects there); it is not used by the PS1 forecast or crew plan — see [`docs/COMPUTER_VISION_PLAN.md`](docs/COMPUTER_VISION_PLAN.md) and [`docs/vision/README.md`](docs/vision/README.md).
 
-The pinned `.venv` test suite gave **232 passed, 8 warnings in 769.64s (12:49)**, and plain collection gives **232 tests collected in 4.08s** (`pytest.ini`). Full model-status tables and evidence boundaries are in [`AUDIT.md`](AUDIT.md#model-decisions-for-the-submission-team-status-tables-reconciled-with-this-checkout).
+The pinned `.venv` test suite gave **287 passed, 2 skipped, 8 warnings in 142.32s (0:02:22)**, and plain collection gives **289 tests collected in 4.40s** (`pytest.ini`). Full model-status tables and evidence boundaries are in [`AUDIT.md`](AUDIT.md#model-decisions-for-the-submission-team-status-tables-reconciled-with-this-checkout).
 
 ### Results
 

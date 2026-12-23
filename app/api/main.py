@@ -15,15 +15,18 @@ from typing import Literal
 
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Request, Response
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
 from app.api.runs import RunManager, parse_upload
+from app.ui import evidence
+from app.vision.upload import router as satellite_router
 
 SCHEMA_VERSION = "1.0"
 FILES = ("forecasts.csv", "crew_plan.csv", "run_info.json")
 TOP_RISK = "top_risk.csv"
 MAP_TEMPLATE = Path(__file__).resolve().parents[1] / "ui" / "map.html"
+ONE_PAGE = 'id="screens"'  # in every page built from the current template
 NO_STORE = {"Cache-Control": "no-store"}  # a browser must never show an old page or status as current
 
 
@@ -197,9 +200,28 @@ def create_app(run_dir=None, runs_dir=None, runner=None, builder=None, max_concu
         return {"provenance": source, "cells": t.to_dict("records")}
 
     @app.get("/", response_class=HTMLResponse)
-    def upload_page():
-        """The same offline map template; without embedded data it shows the upload/run form."""
-        return HTMLResponse(MAP_TEMPLATE.read_text(encoding="utf-8"), headers=NO_STORE)
+    def one_page(run: str | None = None):
+        """The whole interface: fire, upload and satellite. `?run=` shows an uploaded run instead of the default one."""
+        if run is not None:
+            try:
+                return FileResponse(runs.map_file(run), media_type="text/html", headers=NO_STORE)
+            except HTTPException:  # an old link, or a run that is not finished: the page itself still opens
+                return RedirectResponse("/", headers=NO_STORE)
+        page = folder / "map.html"
+        if page.is_file():
+            text = page.read_text(encoding="utf-8")
+            if ONE_PAGE in text:  # a page built before the screens were joined has no way to the upload form
+                return HTMLResponse(text, headers=NO_STORE)
+        page = MAP_TEMPLATE.read_text(encoding="utf-8").replace("/*EVIDENCE*/null", evidence.as_script_json())
+        return HTMLResponse(page, headers=NO_STORE)
+
+    @app.get("/mission", include_in_schema=False)
+    def old_fire_link():
+        return RedirectResponse("/", headers=NO_STORE)
+
+    @app.get("/satellite", include_in_schema=False)
+    def old_satellite_link():
+        return RedirectResponse("/#satellite", headers=NO_STORE)
 
     @app.post("/v1/runs", status_code=202)
     async def start_run(request: Request, response: Response):
@@ -223,6 +245,7 @@ def create_app(run_dir=None, runs_dir=None, runner=None, builder=None, max_concu
     def run_map(run_id: str):
         return FileResponse(runs.map_file(run_id), media_type="text/html", headers=NO_STORE)
 
+    app.include_router(satellite_router)  # separate next-day satellite evidence, never part of a PS1 run
     return app
 
 

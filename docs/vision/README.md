@@ -3,6 +3,12 @@
 Everything in this folder is **external dataset / synthetic-style demonstration, not PS1 CAL01
 evidence**. Nothing here feeds the PS1 forecast or the crew plan.
 The demo map shows `demo_tiles.json` in its own section, labelled as separate evidence.
+The Satellite tab of the page at `/` runs the R5 model on an uploaded `.tfrecord` or GeoTIFF `.tif` file (`app/vision/upload.py`); the file is not stored.
+A GeoTIFF (`app/vision/geotiff.py`) must hold all 12 layers as bands named after the layers, in the dataset's units,
+on 1 km cells, with width and height in multiples of 64. Nothing is resampled or filled in. It was checked with files we
+made ourselves from dataset tiles, not with a GeoTIFF from another source.
+
+Limit: tiles in this dataset are usually centred on a fire. In the 1,689 test tiles the middle 8x8 cells burn the next day at a rate of .2004, against .0122 overall. Distance to the centre alone scores PR-AUC .1435 on all cells and .1268 on newly burning cells (R5 average: .3736 and .2834), so part of the score comes from the centring, and a tile not centred on a fire can show a false hot spot in the middle.
 
 Plan: [`../COMPUTER_VISION_PLAN.md`](../COMPUTER_VISION_PLAN.md).
 
@@ -15,6 +21,8 @@ Plan: [`../COMPUTER_VISION_PLAN.md`](../COMPUTER_VISION_PLAN.md).
 | [`modis_nilgiris_series.json`](modis_nilgiris_series.json) | Multi-date MODIS MOD13Q1 series at cutoff `2026-05-01T00:00:00Z`: 319/319 manifest items available (acquisition 2011-12-19..2025-12-19, 0 future items rejected), per-item means, per-cell means/std/latest and descriptive z-score anomalies (98x129 EPSG:32643 grid), uncertainty flags and FIRMS/fire-label comparison status `unavailable` (no fire-label files present). | `external_dataset_only: true`, `not_ps1_data: true`, `not_ps1_cal01_evidence: true`, `evidence_type: "vegetation_fuel_context"`, `fire_detection_capable: false`, `supports_10min_fire_state: false` |
 | [`r5_eval.json`](r5_eval.json) | R5 U-Net from `mcybar/ndws-wildfire-spread` (five trained copies and their average) on the full NDWS test split (1,689 tiles) | external dataset, not PS1 evidence |
 | `demo_tiles.json` | Three NDWS test tiles with the R5 U-Net output, shown on the demo map. Chosen by fire counts, not by score | external dataset, not PS1 evidence |
+| [`m5_eval.json`](m5_eval.json) | Thermal fire reader (M5) test on 109 FLAME 3 pictures: two brightness rules, SegFormer-B0 and U-Net. Both trained models failed the false-fire rule | external dataset, not PS1 evidence |
+| [`m5_gate_eval.json`](m5_gate_eval.json) | Second M5 attempt (SegFormer-B0 with a whole-picture fire check), same 109 test pictures. Still fails the false-fire rule | external dataset, not PS1 evidence |
 
 ## Commands (from repository root)
 
@@ -43,6 +51,9 @@ python -m app.vision.modis --modis-dir data/vision/modis13q1/nilgiris `
   --series --cutoff 2026-05-01T00:00:00Z --out docs/vision/modis_nilgiris_series.json
 python -m app.vision.r5_eval --ndws-dir data/vision/ndws/data --out docs/vision/r5_eval.json
 python -m app.vision.demo_tiles --ndws-dir data/vision/ndws/data --out docs/vision/demo_tiles.json
+python app/vision/m5_train.py
+python app/vision/m5_gate.py
+python app/vision/m5_gate.py --score
 ```
 
 In one line each on POSIX shells:
@@ -55,7 +66,41 @@ python -m app.vision.modis --modis-dir data/vision/modis13q1/nilgiris --cutoff 2
 python -m app.vision.modis --modis-dir data/vision/modis13q1/nilgiris --series --cutoff 2026-05-01T00:00:00Z --out docs/vision/modis_nilgiris_series.json
 python -m app.vision.r5_eval --ndws-dir data/vision/ndws/data --out docs/vision/r5_eval.json
 python -m app.vision.demo_tiles --ndws-dir data/vision/ndws/data --out docs/vision/demo_tiles.json
+python app/vision/m5_train.py
+python app/vision/m5_gate.py
+python app/vision/m5_gate.py --score
 ```
+
+## Thermal fire reader (M5): tested, not connected (23 Dec 2026)
+
+Task: mark fire pixels in an ordinary thermal picture. The answer comes from the matching temperature
+file (80 C or hotter). Data: FLAME 3 subset, 738 pictures from one Oregon burn, split by capture time
+(502 train, 110 practice, 109 test). Rules set before training: F1 at least .70, at least .05 above the
+brightness rule, and false fire in at most 5% of the 27 no-fire test pictures (20 or more wrong pixels).
+
+| Method | F1 | IoU | Precision | Recall | No-fire pictures with false fire |
+|---|---|---|---|---|---|
+| Brightness rule | .131 | .070 | .070 | .987 | 27 of 27 |
+| Current M5 rule | .051 | .026 | .031 | .147 | 27 of 27 |
+| SegFormer-B0 | .769 | .625 | .868 | .691 | 18 of 27 (66.7%) |
+| U-Net | .766 | .621 | .762 | .771 | 25 of 27 (92.6%) |
+
+Decision: both trained models pass the F1 rules and fail the false-fire rule, so M5 stays unconnected.
+Most no-fire pictures come from one flight that is also in training, so this check is not fully independent.
+Training used `torch 2.11.0+cu128` and `transformers 5.18.0` in a separate environment. The weights are not in the repo.
+
+### Second attempt (`app/vision/m5_gate.py`)
+
+Changes: every training batch holds one no-fire picture, the loss also asks whether the picture has any
+fire, stronger brightness changes, and the cut and picture check were chosen on practice pictures with no
+false fire there. Same split and same test pictures, scored once. These test pictures had already been
+scored for the first attempt, so this is not a fresh test.
+
+| Method | F1 | IoU | Precision | Recall | No-fire pictures with false fire | Fire pictures missed |
+|---|---|---|---|---|---|---|
+| SegFormer-B0 with picture check | .782 | .642 | .936 | .672 | 3 of 27 (11.1%) | 1 of 82 |
+
+Decision: false fire fell from 18 to 3 pictures, but the limit is 5%, so M5 still stays unconnected.
 
 ## Measured result summary (23 Dec 2026)
 

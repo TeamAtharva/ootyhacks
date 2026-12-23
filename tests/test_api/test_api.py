@@ -109,7 +109,7 @@ def test_nothing_can_be_changed_or_dispatched(client):
     for path, methods in paths.items():
         lowered = path.lower()
         assert "dispatch" not in lowered and "confirm" not in lowered, path
-        if path == "/v1/runs":
+        if path in ("/v1/runs", "/v1/satellite"):  # both only take a file; satellite stores nothing
             assert set(methods) == {"post"}, path
         else:
             assert set(methods) == {"get"}, path
@@ -121,3 +121,29 @@ def test_nothing_can_be_changed_or_dispatched(client):
 def test_unbuilt_trust_stage_is_reported(client):
     assert {s["name"]: s["available"] for s in client.get("/v1/stages").json()} == {
         "state": True, "forecast": True, "crew-plan": True, "top-risk": True, "trust": False}
+
+
+def test_one_link_shows_the_default_fire_and_older_links_lead_to_it(run_dir):
+    client = TestClient(create_app(run_dir))
+    assert "/*DATA*/null" in client.get("/").text  # no page built yet: upload and explanation
+    (run_dir / "map.html").write_text("<!doctype html>a page from before the screens were joined", encoding="utf-8")
+    assert "/*DATA*/null" in client.get("/").text
+    (run_dir / "map.html").write_text('<!doctype html><div id="screens">my fire', encoding="utf-8")
+    r = client.get("/")
+    assert "my fire" in r.text and r.headers["cache-control"] == "no-store"
+    for old, new in (("/mission", "/"), ("/satellite", "/#satellite"), ("/?run=unknown", "/")):
+        r = client.get(old, follow_redirects=False)
+        assert r.status_code == 307 and r.headers["location"] == new, old
+
+
+def test_one_page_holds_all_three_screens(client):
+    page = client.get("/").text
+    for link, box in (("#fire", "mapmain"), ("#run", "uploadpanel"), ("#satellite", "satellite")):
+        assert f'<a href="{link}">' in page and f'id="{box}"' in page
+    assert 'id="uploadform"' in page and 'id="satform"' in page
+    assert "Not used in the PS1 forecast or the crew plan" in page and "not an operational forecast" in page
+
+
+def test_home_page_carries_the_measured_evidence(client):
+    page = client.get("/").text
+    assert "/*EVIDENCE*/null" not in page and "/*DATA*/null" in page and '"journey":[["Naive guess"' in page

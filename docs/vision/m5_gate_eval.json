@@ -1,0 +1,53 @@
+{
+ "evidence": "FLAME 3 subset, one Oregon burn; not PS1 evidence",
+ "warning": "Second attempt. The same test pictures were scored once before, for the first M5 run.",
+ "rules": {
+  "gain_over_brightness_f1": 0.05,
+  "false_fire_share": 0.05,
+  "f1": 0.7
+ },
+ "command": "python app/vision/m5_gate.py --score",
+ "seed": 0,
+ "epoch": 29,
+ "epochs": 40,
+ "chosen_on_practice": {
+  "f1": 0.7955272157761384,
+  "cut": 3.5,
+  "gate": 3.067108154296875,
+  "highest_no_fire_score": -5.91522216796875,
+  "lowest_fire_score": 12.0494384765625
+ },
+ "versions": {
+  "torch": "2.11.0+cu128",
+  "numpy": "2.2.6"
+ },
+ "results": {
+  "practice": {
+   "cut": 3.5,
+   "f1": 0.7955272157761384,
+   "iou": 0.6604775352302877,
+   "precision": 0.7676458640125933,
+   "recall": 0.8255102357416336,
+   "false_fire_pictures": 0,
+   "no_fire_pictures": 21,
+   "false_fire_share": 0.0,
+   "gate": 3.067108154296875,
+   "fire_pictures": 89,
+   "fire_pictures_missed": 0
+  },
+  "test": {
+   "cut": 3.5,
+   "f1": 0.7822299504226171,
+   "iou": 0.6423461889985582,
+   "precision": 0.935878106678917,
+   "recall": 0.671917612171035,
+   "false_fire_pictures": 3,
+   "no_fire_pictures": 27,
+   "false_fire_share": 0.1111111111111111,
+   "gate": 3.067108154296875,
+   "fire_pictures": 82,
+   "fire_pictures_missed": 1
+  }
+ },
+ "passes": false
+}

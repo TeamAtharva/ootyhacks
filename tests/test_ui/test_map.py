@@ -93,7 +93,7 @@ def test_page_has_upload_form_and_offline_status_view(run_dir, tmp_path):
     page = (tmp_path / "map.html").read_text(encoding="utf-8")
     for marker in ('id="uploadform"', 'id="files"', 'id="runstate"', 'id="runprogress"',
                    'id="runwarnings"', 'id="resultmodel"', 'id="resulttoprisk"', 'id="resultplan"',
-                   'id="resultmap"', "/v1/runs", "setTimeout"):
+                   "/v1/runs", "setTimeout"):
         assert marker in page, marker
     assert "if (D) initMap(); else initUpload();" in page
     assert "not an operational forecast" in page and "need a person to approve" in page
@@ -114,7 +114,7 @@ def test_satellite_section_is_labelled_and_separate(run_dir, tmp_path):
     page = (tmp_path / "map.html").read_text(encoding="utf-8")
     sat = json.loads(page.split("const D = ")[1].split(", N = 64")[0])["satellite"]
     assert "Not used in the PS1 forecast or the crew plan" in sat["label"]
-    assert '<section id="satellite" hidden>' in page
+    assert '<section class="part" id="satellite" hidden>' in page
     assert len(sat["tiles"]) == 3
     for t in sat["tiles"]:
         assert len(t["today"]) == len(t["next_day"]) == len(t["probability"]) == 64 * 64
@@ -154,7 +154,7 @@ def built_page(run_dir, tmp_path):
 
 def model_status_rows(page):
     """(model, status) pairs from the static model-status table, tags stripped."""
-    body = page.split('<table id="modelstatustable">', 1)[1].split("</table>", 1)[0]
+    body = page.split('id="modelstatustable">', 1)[1].split("</table>", 1)[0]
     rows = re.findall(r"<tr><td>(.*?)</td><td>(.*?)</td></tr>", body)
     return [(re.sub(r"<[^>]+>", "", a), re.sub(r"<[^>]+>", "", b)) for a, b in rows]
 
@@ -192,7 +192,7 @@ def test_remapped_cell_ids_also_map_treated_cells(run_dir):
 
 def test_home_screen_explains_the_demo_and_keeps_the_labels():
     page = TEMPLATE.read_text(encoding="utf-8")
-    assert '<h1 id="hometitle">PS1 - The Blackout</h1>' in page
+    assert '<h2 id="hometitle">PS1 - The Blackout</h2>' in page
     for text in ("State now", "Forecast 30 and 60 min", "Where to send crews", *LABELS):
         assert text in page, text
     assert_offline(page)
@@ -201,7 +201,7 @@ def test_home_screen_explains_the_demo_and_keeps_the_labels():
 def test_model_status_panel_is_exactly_the_team_table(run_dir, tmp_path):
     for page in (TEMPLATE.read_text(encoding="utf-8"), built_page(run_dir, tmp_path)):
         assert model_status_rows(page) == MODEL_STATUS
-        body = page.split('<table id="modelstatustable">', 1)[1].split("</table>", 1)[0]
+        body = page.split('id="modelstatustable">', 1)[1].split("</table>", 1)[0]
         assert not re.search(r"\d\.\d", body), "no scores in the status table"
 
 
@@ -210,9 +210,9 @@ def test_upload_screen_has_file_list_validation_progress_and_result_tabs():
     for marker in ('id="dropzone"', 'id="filelist"', 'id="filetotals"', 'id="uploaderror"', 'id="clearfiles"',
                    ">Upload and run</button>", 'id="runbar"', 'id="runbarfill"', 'id="runphase"', 'id="runelapsed"',
                    'id="runerror"', 'id="results"', 'id="resultstats"', 'id="resultcheckpoints"', 'id="resultfilter"',
-                   'id="maplink"', 'id="jsonlink"', 'id="resulttabs"', 'id="resultcaveats"'):
+                   'id="maplink"', 'id="jsonlink"', 'id="resulttabs"', 'id="lastrun" hidden'):
         assert marker in page, marker
-    for tab in ("rmap", "rtop", "rplan", "revidence"):
+    for tab in ("rtop", "rplan", "revidence"):
         assert f'data-tab="{tab}" aria-controls="{tab}"' in page and f'<div id="{tab}" role="tabpanel">' in page
     # client-side limits match the server's limits in app/api/runs.py
     pytest.importorskip("fastapi")
@@ -227,28 +227,70 @@ def test_upload_screen_has_file_list_validation_progress_and_result_tabs():
     assert 'cache: "no-store"' in page
 
 
-def test_standalone_map_has_tabs_detail_panel_legend_and_forecast_note(run_dir, tmp_path):
+def test_page_has_every_section_and_keeps_its_labels(run_dir, tmp_path):
     page = built_page(run_dir, tmp_path)
-    for tab, name in (("tabmap", "Map"), ("tabtop", "Top-risk cells"), ("tabplan", "Crew plan"),
-                      ("tabevidence", "Model evidence")):
+    for section in ("live", "agents", "models", "stress", "crews", "satellite", "honest"):
+        assert re.search(rf'<section class="(stage|part)" id="{section}"', page), section
+    for tab, name in (("tabtop", "Top-risk cells"), ("tabplan", "Crew plan"), ("tabevidence", "Model evidence")):
         assert f'data-tab="{tab}" aria-controls="{tab}">{name}</button>' in page
-    for marker in ('id="celldetail"', 'id="topfive"', 'id="layer"', 'id="crew"', 'id="outline"',
-                   'id="prevstep"', 'id="nextstep"', 'id="viewsummary"', 'id="evidence"', 'id="caveats"'):
+    for marker in ('id="celldetail"', 'id="topfive"', 'id="layer"', 'id="crew"', 'id="outline"', 'id="relaylist"',
+                   'id="followfig"', 'id="journeyfig"', 'id="heldmaps"', 'id="ganttfig"', 'id="evidence"', 'id="caveats"'):
         assert marker in page, marker
-    assert '<div class="ticks" id="ticks"><span>0</span><span>0.25</span><span>0.5</span><span>0.75</span><span>1</span></div>' in page
-    assert "Probabilities are forecasts, not observations." in page
+    assert "Forecasts, not observations." in page and "None of them is a chatbot." in page
     assert "one fire that was also used for tuning" in page and "synthetic fires only" in page
     for text in LABELS:
         assert text in page
     assert_offline(page)
     assert page.count("<script>") == 1 and page.count("</script>") == 1
+    assert "/*EVIDENCE*/null" not in page and "/*DATA*/null" not in page
 
 
-def test_canvas_click_and_top_risk_rows_feed_the_detail_panel():
+def test_script_only_uses_elements_that_exist_and_never_writes_html():
     page = TEMPLATE.read_text(encoding="utf-8")
-    assert '$("map").onclick' in page and "tr.onclick = () => select(i, true)" in page
+    body, script = page.split("<script>")
+    ids = re.findall(r'\bid="([^"]+)"', body)
+    assert len(ids) == len(set(ids)), "two elements share an id"
+    assert set(re.findall(r'\$\("([^"]+)"\)', script)) <= set(ids)
+    assert "innerHTML" not in script and "insertAdjacentHTML" not in script
+
+
+def test_top_risk_rows_feed_the_detail_panel():
+    page = TEMPLATE.read_text(encoding="utf-8")
+    assert "tr.onclick = () => select(i, true)" in page
     for label in ("Top-risk rank", "Assigned unit", "Row, col", "Burning now", "Newly affected within 60 min"):
         assert label in page, label
+
+
+def test_older_run_without_trace_or_input_shows_nothing_invented(run_dir):
+    d = build_map.collect(run_dir)
+    assert d["views"][0]["trace"] is None and d["views"][0]["intake"] is None
+    assert all(d[k] is None for k in ("terrain", "units", "ignition", "held_out", "feature_gain"))
+
+
+def test_intake_counts_add_up_on_known_damage(tmp_path):
+    sys.path.insert(0, str(ROOT / "tests"))
+    from ps1_fixtures import make_tables
+    import clean
+    tables = make_tables(cutoffs=(6,))
+    th = tables["thermal_packets"].astype({"thermal_value": float})
+    seen = th.index[th.available_step <= 6]
+    th.loc[seen[:5], "thermal_value"] = float("nan")          # five broken
+    th.loc[seen[5:8], "thermal_unit"] = "pct"                 # three to convert
+    th.loc[seen[5:8], "thermal_value"] *= 100
+    tables["thermal_packets"] = pd.concat([th, th.loc[seen[10:14]]], ignore_index=True)  # four repeated
+    k = build_map.intake(tables, clean.build_snapshot(tables, "TEST_A", 6))
+    assert k["broken"] == 5 and k["repeats"] == 4 and k["converted"] == 3
+    assert k["arrived"] == len(seen) + 4 and k["kept"] == k["arrived"] - 9
+    assert k["waiting"] == int((th.event_step.eq(6) & th.available_step.gt(6)).sum()) > 0
+    assert sum(k["by_step"][0]) == k["arrived"] and sum(k["by_step"][1]) == k["waiting"]
+    assert sum(s["arrived"] for s in k["sources"]) == k["arrived"]
+    assert sum(s["kept"] for s in k["sources"]) == k["kept"]
+
+
+def test_truth_is_shown_only_for_the_exact_organizer_files(tmp_path):
+    for name in ("calibration_truth.csv", "thermal_packets.csv"):
+        (tmp_path / name).write_text("scenario_id\nCAL01\n")
+    assert build_map.held_out(tmp_path) is None
 
 
 def test_run_demo_can_still_label_an_earlier_map(run_dir, tmp_path):

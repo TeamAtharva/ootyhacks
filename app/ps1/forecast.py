@@ -20,17 +20,18 @@ def platt(model, p):
     return model.predict_proba(logit(p))[:, 1]
 
 
-def predict_snapshot(snapshot: dict, bundle: dict, given_unaffected: bool = False):
+def predict_snapshot(snapshot: dict, bundle: dict, given_unaffected: bool = False, trace: dict | None = None):
     """Snapshot from `clean.load_snapshot` -> DataFrame with cell_id, cutoff_step and OUT_COLS.
 
     One row per cell, 4,096 unique cells, every probability finite and in [0, 1].
     new_affected_* is the chance a cell is newly affected, so it already excludes cells affected now.
     With given_unaffected=True it is instead the chance IF the cell is not affected yet. That ranks better
     when only truly unaffected cells are scored, and worse when every cell is. Crew planning needs the default.
+    A dict passed as `trace` receives the steps in between (see explain.py). It never changes the forecast.
     """
     F, P = FT.build(snapshot, bundle["ignition"], bundle.get("use", ()))
     for t, m in bundle["now"].items():
-        F["bel_" + t] = m.predict(F[bundle["f1"]])
+        F["bel_" + t] = m.predict(F[bundle["f1"]], _parts(trace, t))
     F = FT.add_simulation(F, P)
     x = bundle["cnn_scale"].transform(np.nan_to_num(F[bundle["f1"]].to_numpy(np.float32)))
     cnn = MD.predict_cnn(bundle["cnn"], x.reshape(N, N, -1).transpose(2, 0, 1))
@@ -40,12 +41,35 @@ def predict_snapshot(snapshot: dict, bundle: dict, given_unaffected: bool = Fals
         for t, m in bundle["now_cal"].items():
             out[t] = platt(m, out[t])
     for t, m in bundle["later"].items():
-        p = bundle["iso"][t].transform(m.predict(F[bundle["f2"]]))
+        p = bundle["iso"][t].transform(m.predict(F[bundle["f2"]], _parts(trace, t)))
+        if trace is not None:
+            trace[t].update(calibrated=p, cnn=cnn[MD.HEADS.index(t)].ravel())
         rank = np.argsort(np.argsort(cnn[MD.HEADS.index(t)].ravel(), kind="stable"), kind="stable")
         p = (1 - CNN_WEIGHT) * p + CNN_WEIGHT * np.sort(p)[rank]  # CNN re-orders cells, keeps the calibrated scale
         # the model is conditional on "not affected yet"; the factor is applied once, here only
+        if trace is not None:
+            trace[t]["reranked"] = p
         out[t] = p if given_unaffected else p * (1 - out.affected_now)
+    if trace is not None:
+        trace["burning_now"]["physics"] = F.asm_b.to_numpy()
+        trace["new_affected_3"]["physics"], trace["new_affected_6"]["physics"] = F.sim_new3.to_numpy(), F.sim_new6.to_numpy()
+        trace["inputs"] = {"state": len(bundle["f1"]), "forecast": len(bundle["f2"])}
+        trace["guard"] = guard_counts(out, snapshot["terrain"])
     return apply_constraints(out, snapshot["terrain"])
+
+
+def _parts(trace, target):
+    return None if trace is None else trace.setdefault(target, {})
+
+
+def guard_counts(pred, terrain) -> dict:
+    """How many cells each rule in `apply_constraints` is about to correct."""
+    rock = pred.cell_id.isin(terrain.loc[terrain.land_cover == "rock", "cell_id"])
+    p = pred.loc[~rock]
+    return {"rock_cells": int(rock.sum()), "rock_set_to_zero": int((pred.loc[rock, OUT_COLS] > 0).any(axis=1).sum()),
+            "out_of_range": int(((p[OUT_COLS] < 0) | (p[OUT_COLS] > 1)).any(axis=1).sum()),
+            "later_below_sooner": int((p.new_affected_6 < p.new_affected_3).sum()),
+            "burning_above_affected": int((p.burning_now > p.affected_now).sum())}
 
 
 def apply_constraints(pred, terrain):

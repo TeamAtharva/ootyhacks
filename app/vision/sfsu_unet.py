@@ -104,7 +104,7 @@ def read_unet_config(yaml_path) -> dict:
     except ImportError:
         pass
     args = {}
-    for key, raw in re.findall(r"^\s*([a-z_]+):\s*([^\n#]+)", text, flags=re.M):
+    for key, raw in re.findall(r"^\s*([a-z_]+):[ \t]*([^\s#][^\n#]*)", text, flags=re.M):
         raw = raw.strip()
         if raw.startswith("["):
             args[key] = ast.literal_eval(raw)
