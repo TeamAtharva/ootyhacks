@@ -1,6 +1,6 @@
 # Audit: PS1 "The Blackout" repository against the multi-model plan
 
-Team 0TY141. Written 22 December 2026 at commit `24c41a2`, then updated for `1a6f67e` (new crew test on synthetic fires). The checks below ran at `24c41a2`. Deadline: 24 December 2026.
+Team 0TY141. Written 22 December 2026 at commit `24c41a2`, then updated for `1a6f67e` (new crew test on synthetic fires). The checks below ran at `24c41a2`. Forecast, registry and calibration entries were updated on 23 December for the #14 work (`f81752f`); other entries were not checked again. Deadline: 24 December 2026.
 Compared against the team plan `wildfire_pipeline_multimodel.md` (an older copy is in `human-facing/research/attachments/`). The diagram with issue links is in [`docs/ARCHITECTURE_PROGRESS.md`](docs/ARCHITECTURE_PROGRESS.md). The work left to do is in [`TODO.md`](TODO.md).
 The older `WHAT_ALL_YOU_NEED_TO_IMPROVE.md` is a snapshot from before the fixes; this file is the current state.
 
@@ -21,7 +21,7 @@ The older `WHAT_ALL_YOU_NEED_TO_IMPROVE.md` is a snapshot from before the fixes;
 - The core offline path works end to end: raw CSV tables, cleaning, trained model, crew plan, output files.
 - The registry, router and detector exist in `app/ps1/mm/`, but the replay command never calls them. **The running system uses one fixed blend. It does not route between models.**
 - The router's M2 entry reads stored rows from `blind_predictions_v3.csv`. It is a lookup, not a model run. Do not present it as live inference.
-- M3 and M4 have no usable weights. Wildfire-FM and FirePFN weights are on disk, but neither has a scored result.
+- M3 and M4 have no usable weights. Wildfire-FM was scored and made the blend worse, so it is not used. FirePFN weights are on disk but it was never scored.
 - Images, Excel and JSON do not reach the replay command.
 - There is no interactive interface: only a prebuilt map page and a read-only API.
 - The Adaptive crew policy wins on CAL01 but loses to Greedy on held-out synthetic fires (section 5).
@@ -43,14 +43,14 @@ Statuses: **Implemented & Verified**, **Partially Implemented**, **Needs Wiring*
 | Excel and NumPy input | none | Pending (Planned, Not Started) | In the plan's input box; no reader exists |
 | GeoTIFF input | `app/ps1/mm/detector.py` | Partially Implemented | Read as a plain picture; map coordinates ignored |
 | Thermal image reader (M5) | `app/ps1/mm/m5_image.py` | Needs Wiring | Tested on synthetic images only; writes step 0 and no `scenario_id` |
-| Sensor trust weights | `app/ps1/source_trust.py` | Needs Wiring | Measures agreement, not accuracy. Not used by the model |
-| Local wind per cell | `app/ps1/wind.py` | Needs Wiring | Tested, but its effect on scores was never measured |
+| Sensor trust weights | `app/ps1/source_trust.py` | Implemented & Verified, left out | Measured on 23 December: gain below the +.02 bar (section 5). Optional switch, off by default |
+| Local wind per cell | `app/ps1/wind.py` | Implemented & Verified, left out | Measured on 23 December: gain below the +.02 bar, and lower on synthetic fires (section 5). Optional switch, off by default |
 
 ### Metadata and routing
 
 | Component | File | Status | Evidence |
 |---|---|---|---|
-| Model registry | `app/ps1/mm/registry.json` | Needs Wiring | No entries for Wildfire-FM, FirePFN or M7 |
+| Model registry | `app/ps1/mm/registry.json` | Needs Wiring | Wildfire-FM, FirePFN, M3, M4 and M7 are listed as `skip`, each with a reason |
 | Stage 1: filter by data type | `app/ps1/mm/router.py` | Needs Wiring | Checks required tables |
 | Stage 2: feature overlap | none | Pending (Planned, Not Started) | Router has no overlap score |
 | Stage 3: pick the best on held-out cutoffs | `app/ps1/mm/router.py` | Partially Implemented | Uses fixed weights (M1 0.0, M2 1.0); measures nothing at run time |
@@ -63,13 +63,14 @@ Statuses: **Implemented & Verified**, **Partially Implemented**, **Needs Wiring*
 | Fire state and transition features | `app/ps1/stages.py`, `prior.py`, `features.py` | Implemented & Verified | Used by the trained path |
 | Tabular blend: 0.5 LightGBM, 0.3 MLP, 0.2 ExtraTrees | `app/ps1/models.py` | Implemented & Verified | Weights saved and loaded |
 | CNN, mixed in at 30% by rank | `app/ps1/models.py`, `forecast.py` | Implemented & Verified | `weights/cnn.pt` |
-| Isotonic calibration | `app/ps1/train.py`, `forecast.py` | Partially Implemented | New-fire outputs only, not burning or affected |
+| Isotonic calibration | `app/ps1/train.py`, `forecast.py` | Implemented & Verified | New-fire outputs only. Calibrating burning and affected was tested and left out (section 5) |
+| Version check when weights load | `app/ps1/train.py`, `weights/MANIFEST.json` | Partially Implemented | `train.load` warns on a mismatch; replay does not copy the warning into `run_info.json` |
 | Physical limits on probabilities | `app/ps1/forecast.py` | Implemented & Verified | Tests check the orderings |
 | Physics fallback with visible label | `app/ps1/replay.py` | Implemented & Verified | `model` column and `run_info.json` name it |
 | M3 ASUFM, M4 U-Net | none | Pending (Planned, Not Started) | No usable weights; no code in `app/ps1` |
-| M7 ResNet18-style U-Net (#25) | `app/ps1/neural_spread/` | Isolated experiment | [Synthetic comparison](docs/ps1_blackout/neural_spread/RESULTS.md) with size control, calibration and packet damage. No registry entry or replay integration. |
-| Wildfire-FM | `app/ps1/mm/wfm_adapter.py` | Partially Implemented | Hardcoded path, no scored result |
-| FirePFN | none | Pending (Planned, Not Started) | Weights only |
+| M7 ResNet18-style U-Net (#25) | `app/ps1/neural_spread/` | Isolated experiment | [Synthetic comparison](docs/ps1_blackout/neural_spread/RESULTS.md) with size control, calibration and packet damage. Registered as `skip`; no replay integration. |
+| Wildfire-FM | `app/ps1/mm/wfm_adapter.py` | Implemented & Verified, left out | Path now comes from `FIRELINE_SOTA_WEIGHTS`. Every mixing weight lowered new-fire scores |
+| FirePFN | none | Not used | Registered as `skip`: fixed 16 channels and 12-hour steps. Never scored |
 
 ### Risk ranking, simulation and crews
 
@@ -88,7 +89,7 @@ Statuses: **Implemented & Verified**, **Partially Implemented**, **Needs Wiring*
 |---|---|---|---|
 | Leave-one-checkpoint-out check | `app/ps1/train.py --check` | Implemented & Verified | Section 5 |
 | Held-out synthetic fires | `app/ps1/forecast_eval.py` | Implemented & Verified | 879 s run; synthetic only |
-| Damaged-sensor tests | `app/ps1/robust.py`, `docs/ps1_blackout/m2_ml_blend/m2_robust_final.py` | Partially Implemented | Covers the experiment, not the saved weights |
+| Damaged-sensor tests | `docs/ps1_blackout/score_damaged_sensors.py` | Implemented & Verified | Trained pipeline and physics side by side; CAL01 only, one damage seed (section 5) |
 | Official scoring metric | none | Missing (Needed but not in the doc) | Not stated by the organizers: `TODO: confirm` |
 
 ### Interface, API and delivery
@@ -105,7 +106,7 @@ Statuses: **Implemented & Verified**, **Partially Implemented**, **Needs Wiring*
 
 ## 3. Pipeline, coloured by status
 
-Green: works and is used. Yellow: code exists but is incomplete or not connected. Gray: planned, not started. Red: needed, and not in the original plan.
+Green: works and is used. Yellow: code exists but is incomplete, not connected, or tested and left out. Gray: planned, not started. Red: needed, and not in the original plan.
 
 <!-- PIPELINE:START -->
 ```mermaid
@@ -118,8 +119,8 @@ flowchart TD
         GLUE1["Glue: detector output to replay tables<br/>not written"]:::missing
         AD["Aliases, units, missing files, small grids<br/>adapt.py"]:::done
         CL["Cutoff filter, clean, dedupe<br/>clean.py"]:::done
-        TR["Sensor trust scores<br/>source_trust.py"]:::partial
-        WI["Local wind<br/>wind.py"]:::partial
+        TR["Sensor trust scores<br/>source_trust.py, tested, off"]:::partial
+        WI["Local wind<br/>wind.py, tested, off"]:::partial
     end
 
     subgraph RT["2. Metadata routing"]
@@ -136,12 +137,12 @@ flowchart TD
         CNN["M2c CNN, 30 percent<br/>models.py, weights/cnn.pt"]:::done
         FB["Physics fallback, labelled<br/>replay.py"]:::done
         M1["M1 cellular automaton<br/>docs/ps1_blackout/m1_cellular_automaton"]:::partial
-        WFM["Wildfire-FM<br/>mm/wfm_adapter.py, unscored"]:::partial
+        WFM["Wildfire-FM<br/>mm/wfm_adapter.py, scored, not used"]:::partial
         MX["M3 ASUFM, M4 U-Net, FirePFN<br/>no working code"]:::pending
-        M7["M7 ResNet18-style U-Net<br/>neural_spread, experimental only<br/>no registry or replay connection"]:::partial
-        VER["Version and data check when weights load<br/>train.py does not compare"]:::missing
+        M7["M7 ResNet18-style U-Net<br/>neural_spread, experimental only<br/>registry says skip, no replay connection"]:::partial
+        VER["Version and data check when weights load<br/>train.py warns, replay does not show it"]:::partial
         FC["Mix, calibrate, apply limits<br/>forecast.py"]:::done
-        CAL["Calibrate burning and affected<br/>not written"]:::pending
+        CAL["Calibrate burning and affected<br/>tested, left out"]:::partial
     end
 
     subgraph RK["4. Risk ranking"]
@@ -234,8 +235,8 @@ Test laptop: RTX 5060 Laptop GPU with 8 GB of video memory (VRAM), Python 3.12.1
 | M5 image reader | Thermal picture to table. Input stage | PNG or TIFF to `thermal_packets` rows | Written, a rule rather than a trained model; synthetic images only | From `app/ps1`: `python -m mm.test_mm`. CPU |
 | M6 crew planner | Forecast to actions. Mitigation | Forecast, units, state to dispatches | Works; no training needed | Runs inside replay. Compare: `python app/ps1/tactical.py --data data/ps1 --out crew_policies.json`. CPU |
 | M7 (#25) | PS1 synthetic fires, trained from scratch without WildfireSpreadTS | 67 channels to four 64×64 probability grids | Experimental, in-memory weights only | [Results and limitations](docs/ps1_blackout/neural_spread/RESULTS.md) |
-| Wildfire-FM | Rasters. 12-hour occupancy, 5 km cells, California | 16 channels to 64x64 occupancy | Weights on disk (168 MB, 5 seeds); adapter written, no score recorded | From `app/ps1`: `python ../../docs/ps1_blackout/m2_ml_blend/m2_wfm_weights.py`. Needs the external weights; not re-run in this audit |
-| FirePFN | Fire model; input format not checked | Not checked | Weights on disk (442 MB); no adapter | None |
+| Wildfire-FM | Rasters. 12-hour occupancy, 5 km cells, California | 16 channels to 64x64 occupancy | Weights on disk (168 MB, 5 seeds); scored on CAL01 on 23 December and not used | From `app/ps1`: `python ../../docs/ps1_blackout/m2_ml_blend/m2_wfm_weights.py`. Needs the external weights and `FIRELINE_SOTA_WEIGHTS` |
+| FirePFN | Rasters. 12-hour steps | 16 fixed channels; output not checked | Weights on disk (442 MB); no adapter | None |
 <!-- MODELS:END -->
 
 ## 5. Measured results
@@ -257,6 +258,27 @@ All new-fire scores count only cells that are truly not affected yet. That uses 
 | Trained blend | .339 | .695 | .093 | .189 |
 
 These fires come from our own simulator. They do not show how the model does on real fires.
+
+**Damaged sensors and tested additions (#14, 23 December).** All burnable cells are counted here, so new-fire scores are lower than in the first table. One fire, also used for tuning; one damage seed.
+
+| CAL01, checkpoint left out | Burning | Affected | New in 3 steps | New in 6 steps |
+|---|---|---|---|---|
+| No damage, trained | .454 | .957 | .257 | .411 |
+| No damage, physics | .383 | .936 | .279 | .417 |
+| Light damage, trained | .435 | .953 | .267 | .425 |
+| Light damage, physics | .373 | .936 | .270 | .409 |
+| Heavy damage, trained | .402 | .944 | .233 | .409 |
+| Heavy damage, physics | .343 | .937 | .239 | .391 |
+
+The trained model is better at the current state. On new fires it is behind physics at 3 steps and mixed at 6.
+
+| Mean PR-AUC of the four outputs | CAL01 | Synthetic fires | Decision |
+|---|---|---|---|
+| Shipped model recipe | .5195 | .3291 | |
+| With source trust | .5215 | .3344 | Left out: gain below +.02 |
+| With local wind | .5285 | .3183 | Left out: gain below +.02, lower on synthetic fires |
+
+Calibrating burning and affected was left out: the affected Brier error rose on synthetic fires (.02015 to .02018), and all changes were tiny. The shipped model did not change. Full tables and commands: [`docs/ps1_blackout/README.md`](docs/ps1_blackout/README.md#damaged-sensors-and-tested-additions-23-dec-2026).
 
 | Crew policy, of 1,693 newly affected cells | Cells reached in time |
 |---|---|
@@ -286,18 +308,18 @@ Adaptive is best on CAL01 but not here. With the saved model it is worse than Ra
 |---|---|---|---|---|
 | G1 | Plain `python -m pytest` fails on an archived `mm/test_mm.py`: `ImportError: attempted relative import with no known parent package` | A judge's first test command fails | No | Step 1.1 |
 | G2 | Weights were saved with scikit-learn 1.9.1, numpy 2.5.3 and pandas 3.0.6. `requirements.txt` pins 1.10.0, 2.5.5 and 3.1.2 | Weights may fail or behave differently after a clean install. Untested | No | Step 1.2 |
-| G3 | `train.py` stores versions, but loading never compares them. No data hash or commit is stored | A mismatch is silent | No | Step 1.3 |
+| G3 | **Partly closed (#14).** `train.load` warns on a version mismatch, and `MANIFEST.json` holds data hashes. `replay.py` does not copy the warning into `run_info.json` | The mismatch is missing from the run record | No | Step 1.3, rest with #15 |
 | G4 | `mm/plugins.py` M2 entry is a CSV lookup | Router cannot forecast a new fire | No | Step 3.1 |
 | G5 | Replay does not call the detector, registry, router or contract | The plan's routing claim is not true of the running system | Partly | Steps 3.1 to 3.3 |
 | G6 | `predict.py` can return stored rows in `cached` mode, its default | Can be mistaken for a live run | No | Step 1.4 |
 | G7 | M5 rows have step 0 and no `scenario_id` | Image input cannot enter a scenario | No | Step 3.4 |
-| G8 | Burning and affected outputs are not calibrated. Blind totals of the older stored predictions ran 5 to 35% above CAL01 | Probabilities may mislead crews | Partly | Step 2.3 |
-| G9 | Sensor trust and local wind were never measured | Unproven features | Partly | Step 2.2 |
-| G10 | Damaged-sensor scores cover the experiment, not the saved model | Weak evidence for the robustness criterion | No | Step 2.1 |
+| G8 | **Tested, left out (#14).** Burning and affected outputs are not calibrated; calibration did not pass the rule. Blind totals of the older stored predictions ran 5 to 35% above CAL01 | Probabilities may mislead crews | Partly | Step 2.3 |
+| G9 | **Closed (#14).** Sensor trust and local wind were measured; neither passed the bar | Both stay off | Partly | Step 2.2, done |
+| G10 | **Closed (#14).** The trained pipeline is scored under light and heavy damage | One fire and one damage seed only | No | Step 2.1, done |
 | G11 | Fire does not react to crew work | "Mitigation" is a count of cells reached | No | Step 3.6 |
 | G12 | No interactive interface or single launch command | Slower, riskier demo | Partly | Steps 4.1, 4.2 |
 | G13 | No automated checks or container | Breakage can go unnoticed | No | Step 4.3 |
-| G14 | `wfm_adapter.py` has a hardcoded path | Runs on one laptop only | No | Step 2.4 |
+| G14 | **Closed (#14).** `wfm_adapter.py` reads its folder from `FIRELINE_SOTA_WEIGHTS` | None | No | Step 2.4, done |
 | G15 | Scoring metric, cell mask and use of the known ignition cell are unconfirmed | We may be tuning the wrong number | Partly | Step 1.6 |
 | G16 | Grids above 64x64 are rejected | Fails on a larger area | No | Step 3.5 |
 | G17 | Several documents and the workbook are out of date | Contradictions a judge can find | No | Step 1.5 |
@@ -314,7 +336,8 @@ Adaptive is best on CAL01 but not here. With the saved model it is worse than Ra
 ## 7. Claims to avoid
 
 - "Our router picks the best of nine models." It does not run in the main path.
-- "We use foundation models." Wildfire-FM and FirePFN have no scored result.
+- "We use foundation models." Wildfire-FM was scored and left out; FirePFN was never scored.
+- "The trained model beats physics on new fires" on CAL01, all burnable cells. It does not at 3 steps, and is mixed at 6.
 - "We beat published models." No like-for-like comparison exists.
 - Any CAL01 score without saying it is one fire that was also used for tuning.
 - Any synthetic score without the word "synthetic".

@@ -2,6 +2,8 @@
 
 Written 22 December 2026 at commit `24c41a2`, checked against `1a6f67e`. Deadline: 24 December 2026. The evidence behind each step is in [`AUDIT.md`](AUDIT.md); gap numbers (G1 to G18) point to its section 6.
 
+Steps 1.3 and 2.1 to 2.7 were updated on 23 December 2026 after the #14 work (commit `f81752f`).
+
 Steps are in dependency order. Commands run from the repository root unless a step says otherwise.
 
 **If time runs short, do these first:** 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 2.1, 3.7, 4.2, 4.5, 4.6, 4.7. The rest improves the project, but the offline demo works without it.
@@ -36,6 +38,9 @@ Steps are in dependency order. Commands run from the repository root unless a st
 **Done Criteria:** In the new environment, `python app/ps1/replay.py --data data/ps1 --out out_clean` exits 0, all 15 checkpoints say `trained_blend`, and no scikit-learn version warning is printed.
 
 - [ ] **Step 1.3: Check versions when weights load, and record where they came from (G3)**
+
+**Status, 23 Dec (#14): partly done.** `train.save` writes `app/ps1/weights/MANIFEST.json`, `train.load` warns on a version mismatch, and the test passes. The manifest for the current weights was written after training and says so. **Left for #15:** `replay.py` must copy `bundle["warnings"]` into `run_info.json`.
+
 **File(s):** `app/ps1/train.py`, `app/ps1/replay.py`, `tests/test_ps1_forecast.py`
 **Mini-steps:**
 1. In `save`, add a SHA-256 hash of the training tables and the git commit to `bundle["meta"]`.
@@ -87,7 +92,10 @@ Steps are in dependency order. Commands run from the repository root unless a st
 
 ## Phase 2: Model Training & Verification
 
-- [ ] **Step 2.1: Score the saved-model pipeline with damaged sensors (G10)**
+- [x] **Step 2.1: Score the saved-model pipeline with damaged sensors (G10)**
+
+**Done, 23 Dec (#14).** Option A, with `docs/ps1_blackout/score_damaged_sensors.py`. Heavy damage lowers burning-now PR-AUC from .454 to .402. On new fires the trained model does not beat physics overall. [Results](docs/ps1_blackout/README.md#damaged-sensors-and-tested-additions-23-dec-2026).
+
 **File(s):** `app/ps1/robust.py`, `app/ps1/synthetic.py` (`degrade_sensors`), `app/ps1/train.py` (`check`), `docs/ps1_blackout/README.md`
 **Mini-steps:**
 1. Damage the CAL01 packets at two levels, light and heavy, with a fixed seed.
@@ -101,7 +109,10 @@ Steps are in dependency order. Commands run from the repository root unless a st
 **Recommended:** **Option A** — real organizer data is stronger evidence. Run B in the background if there is time.
 **Done Criteria:** A JSON file holds clean, light and heavy scores for the trained pipeline and the physics fallback. The README table matches it and says "one fire, also used for tuning".
 
-- [ ] **Step 2.2: Measure sensor trust and local wind, then keep or drop them (G9)**
+- [x] **Step 2.2: Measure sensor trust and local wind, then keep or drop them (G9)**
+
+**Done, 23 Dec (#14): both left out.** Mean PR-AUC on CAL01 went from .5195 to .5215 (trust) and .5285 (wind), below the +.02 bar. Wind also scored lower on synthetic fires. Both stay as switches, off by default. [Results](docs/ps1_blackout/README.md#damaged-sensors-and-tested-additions-23-dec-2026).
+
 **File(s):** `app/ps1/source_trust.py`, `app/ps1/wind.py`, `app/ps1/features.py`, `app/ps1/forecast_eval.py`
 **Mini-steps:**
 1. Add each one as a switchable feature, off by default.
@@ -111,7 +122,10 @@ Steps are in dependency order. Commands run from the repository root unless a st
 
 **Done Criteria:** The README has one row per feature with scores on and off, and a decision. No unused module is described as part of the live model.
 
-- [ ] **Step 2.3: Calibrate the burning and affected outputs (G8)**
+- [x] **Step 2.3: Calibrate the burning and affected outputs (G8)**
+
+**Done, 23 Dec (#14): left uncalibrated.** Option B was tested. Both Brier scores fell slightly on CAL01, but affected-now rose on synthetic fires (.02015 to .02018). [Results](docs/ps1_blackout/README.md#damaged-sensors-and-tested-additions-23-dec-2026).
+
 **File(s):** `app/ps1/train.py`, `app/ps1/forecast.py`, `app/ps1/forecast_eval.py`
 **Mini-steps:**
 1. Use `reliability_table` to measure how far the four outputs are from observed rates.
@@ -125,7 +139,10 @@ Steps are in dependency order. Commands run from the repository root unless a st
 **Recommended:** **Option B** — only one labelled fire is available, so the simpler curve is safer.
 **Done Criteria:** The left-out Brier score falls for burning and affected, and their PR-AUC does not fall by more than .005. Otherwise leave them uncalibrated and record the result.
 
-- [ ] **Step 2.4: Finish or retire the Wildfire-FM adapter (G14)**
+- [x] **Step 2.4: Finish or retire the Wildfire-FM adapter (G14)**
+
+**Done, 23 Dec (#14): `skip`.** The hardcoded path is gone; the variable is named `FIRELINE_SOTA_WEIGHTS`. Every mixing weight lowered the new-fire scores on the older CAL01 blend. The measured numbers are in `registry.json`.
+
 **File(s):** `app/ps1/mm/wfm_adapter.py`, `docs/ps1_blackout/m2_ml_blend/m2_wfm_weights.py`, `app/ps1/mm/registry.json`
 **Mini-steps:**
 1. Replace the hardcoded path with an environment variable, `WILDFIRE_FM_DIR`.
@@ -139,7 +156,10 @@ Steps are in dependency order. Commands run from the repository root unless a st
 **Recommended:** **Option A** — one run gives a measured reason to keep or drop it.
 **Done Criteria:** No absolute user path remains in the file. A saved result file backs the registry entry. It is `active` only if new3 or new6 improves by at least .02.
 
-- [ ] **Step 2.5: Decide on FirePFN**
+- [x] **Step 2.5: Decide on FirePFN**
+
+**Done, 23 Dec (#14): Option A, `skip`.** The reason and its source are in `registry.json`. It was never scored.
+
 **File(s):** `app/ps1/mm/registry.json`, `app/ps1/mm/firepfn_adapter.py` (new, only for Option B)
 **Mini-steps:**
 1. Read the model card for its input format, time step and licence.
@@ -152,13 +172,16 @@ Steps are in dependency order. Commands run from the repository root unless a st
 **Recommended:** **Option A** — no evidence yet that it fits our scale, and the deadline is close.
 **Done Criteria:** `registry.json` has a FirePFN entry with a status and a sourced reason, and no document calls it part of the system unless it has a score.
 
-- [ ] **Step 2.6: Decide on M3 ASUFM, M4 U-Net and M7 ResNet18-UNet**
+- [x] **Step 2.6: Decide on M3 ASUFM, M4 U-Net and M7 ResNet18-UNet**
 
-**M7 update (#25).** Option B runs from scratch in `app/ps1/neural_spread/`. The [expanded protocol](docs/ps1_blackout/neural_spread/ARCHITECTURE.md) adds a near-equal-size control, simple baselines, validation-only calibration, packet damage and an isolated CAL01 check. [Evidence](docs/ps1_blackout/neural_spread/RESULTS.md) stays experimental. Leave registration to #14. No replay training or shared weight change follows from this experiment.
+**Done, 23 Dec (#14): all three are `skip` in `registry.json`, each with a reason.** M3 and M4 have no usable weights. M7 is experimental and outside the replay.
+
+
+**M7 update (#25).** Option B runs from scratch in `app/ps1/neural_spread/`. The [expanded protocol](docs/ps1_blackout/neural_spread/ARCHITECTURE.md) adds a near-equal-size control, simple baselines, validation-only calibration, packet damage and an isolated CAL01 check. [Evidence](docs/ps1_blackout/neural_spread/RESULTS.md) stays experimental. No replay training or shared weight change follows from this experiment.
 
 **File(s):** `app/ps1/mm/registry.json`, `docs/FINAL_ARCHITECTURE.md`, `docs/ps1_blackout/m2_ml_blend/` (new training script, only for Option B)
 **Mini-steps:**
-1. Defer M7 registration pending independent evidence and #14 review, and check the M3 and M4 reasons in the registry.
+1. Register M7 as `skip` until there is independent evidence, and check the M3 and M4 reasons in the registry.
 2. For Option B, train a small U-Net on 64x64 synthetic fires from `synthetic.py`.
 3. For Option B, score it on held-out synthetic fires, then on CAL01, against the current CNN.
 
@@ -169,7 +192,10 @@ Steps are in dependency order. Commands run from the repository root unless a st
 **M7 recommendation:** Keep Option B experimental. The standard-condition spread gains do not establish robust probability estimates under heavy damage.
 **Done Criteria:** M3 and M4 have registry entries with a reason. For M7 record the [experiment decision](docs/ps1_blackout/neural_spread/RESULTS.md) separately and keep it outside the supported replay.
 
-- [ ] **Step 2.7: Final training run**
+- [x] **Step 2.7: Final training run**
+
+**Not needed so far, 23 Dec (#14).** Steps 2.2 to 2.6 did not change the model. `train.py --check` still gives the documented scores. Reopen this step if Step 1.2 (Option B) or 1.6 changes the model.
+
 **File(s):** `app/ps1/weights/tabular.joblib`, `app/ps1/weights/cnn.pt`, `docs/ps1_blackout/README.md`
 **Mini-steps:**
 1. Do this only if Step 1.2 (Option B), 1.6, 2.2, 2.3, 2.4 or 2.6 changed the model.
