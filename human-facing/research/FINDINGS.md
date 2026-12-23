@@ -1,5 +1,15 @@
 # Findings
 
+## Read-only verification, 23 Dec 2026
+
+Verification at HEAD `8991418` was read-only: the committed JSON result files were read back and match the values reported below. No Mission 01 pipeline command was re-run, and the historical tables in this file are unchanged.
+
+- Six-patch committed files: `results/risk_nilgiris.json` (same-day 4,837,824 rows, 1,391 fire cell-days, 454 days; final step top-5% 0.4629762760603882 = 46.3%, PR-AUC 0.015790331499628545 = 0.01579, ROC-AUC 0.8923444339200569 = 0.8923; lag-1 4,805,856 rows, 1,391 fires, 451 days, 46.2% / 0.01745 / 0.8884) and `results/risk_transfer.json` (six-patch LOBO fractions in the table below).
+- Trust files: `results/trust_report.json` is `partial`, generated `2026-12-22T17:32:59Z`, measured on nilgiris, kutai, simlipal, blue_mountains and kumaon with wood_buffalo `insufficient_data`; `results/trust_nilgiris.json` is `measured`, generated `2026-12-22T17:34:16Z`. Both self-identify as six-patch (`app/data/dataset.py` → `app/risk/evaluate.py`/`tables.py`), not four-region.
+- Retained four-region-era files still match the historical tables: `results/spread_nilgiris.json` (simulator 0.15472606150210627 = 0.155, persistence 0.16676742952052548 = 0.167, 200 m buffer 0.17176858839137715 = 0.172, simulator beats buffer on 0.15 of events); `results/spread_correction_nilgiris.json` (buffer 0.172, learned 0.11299075507053755 = 0.113, learned + physics 0.10600677381910825 = 0.106); `results/crew_nilgiris_300.json` (optimised mean damage 103.89094444444444 = 103.9 vs greedy 93.96033333333334 = 94.0; real fires within reach 0.34195402298850575 = 34% optimised vs 0.47126436781609193 = 47% greedy; 60 days, 5 crews, 300 scenarios per day, 348 real fire cells).
+- Focused Mission 01 tests printed `35 passed, 3 warnings in 1.36s`; the full pinned-`.venv` suite printed `221 passed, 8 warnings in 158.13s (0:02:38)` on the verifying machine (timings vary between machines; counts are stable).
+- Evidence separation is unchanged: CAL01 is one fire also used for tuning; synthetic scores are synthetic-only; saved-model replay scores differ from experiment-script scores; Mission 01 four-region, six-patch and PS1 results stay separate. Blind truth is unavailable; scoring metric and ignition-cell rule remain `TODO: confirm`.
+
 ## PS1 forecast checks (#14), 23 Dec 2026
 
 CAL01 is one fire that was also used for tuning. Synthetic fires come from our own simulator and are not real-fire evidence. [Full tables and commands](../../docs/ps1_blackout/README.md).
