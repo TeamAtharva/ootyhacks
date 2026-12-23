@@ -1,0 +1,82 @@
+"""One command for the PS1 demo: replay, offline map, then the local read-only API.
+
+    python run_demo.py --data data/ps1
+
+Needs no internet and no GPU. If the replay fails, the map from the last good run opens instead,
+clearly labelled as an earlier run, and the exit code is 1.
+"""
+import argparse
+import json
+import os
+import subprocess
+import sys
+import webbrowser
+from collections import Counter
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+TITLE = "<h1>The Blackout: fire map</h1>"
+EARLIER = "EARLIER RUN: the latest replay failed, this map is not from the current input"
+
+
+def replay_and_map(data, out):
+    """Run the replay and build the map. True only if both worked."""
+    steps = ([ROOT / "app/ps1/replay.py", "--data", data, "--out", out],
+             [ROOT / "app/ui/build_map.py", "--run", out, "--html", out / "map.html", "--data", data])
+    return all(subprocess.run([sys.executable, *map(str, s)], cwd=ROOT).returncode == 0 for s in steps)
+
+
+def models_used(out):
+    """One line saying which model made the forecasts, with a loud warning for the fallback."""
+    count = Counter(i["model"] for i in json.loads((out / "run_info.json").read_text(encoding="utf-8")))
+    line = "Model used: " + ", ".join(f"{m} ({n} checkpoints)" for m, n in count.items())
+    return line + ("\nWARNING: physics fallback was used, the trained model did not make every forecast"
+                   if count["physics_fallback"] else "")
+
+
+def earlier_map(out):
+    """Labelled copy of the last good map, or None if there is none."""
+    good = out / "map.html"
+    if not good.exists():
+        return None
+    html = good.read_text(encoding="utf-8")
+    if TITLE not in html:  # never show an old map without its label
+        return None
+    old = out / "map_earlier_run.html"
+    old.write_text(html.replace(TITLE, f'<h1 style="color:#c00">{EARLIER}</h1>'), encoding="utf-8")
+    return old
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--data", required=True, help="folder with the organizer CSVs")
+    ap.add_argument("--out", default="out", help="folder for the results (default: out)")
+    ap.add_argument("--port", type=int, default=8000, help="port of the local API")
+    ap.add_argument("--no-open", action="store_true", help="do not open the map in a browser")
+    ap.add_argument("--no-api", action="store_true", help="stop after the map, do not start the API")
+    a = ap.parse_args()
+    data, out = Path(a.data).resolve(), Path(a.out).resolve()
+
+    ok = replay_and_map(data, out)
+    page = out / "map.html" if ok else earlier_map(out)
+    print(models_used(out) if ok else "REPLAY FAILED, see the error above.", flush=True)
+    if page is None:
+        print("There is no earlier map to show.")
+        return 1
+    print(f"Map: {page}" + ("" if ok else f"\n{EARLIER}"), flush=True)
+    if not a.no_open:
+        webbrowser.open(page.as_uri())
+    if not ok:
+        return 1
+    if not a.no_api:
+        print(f"API: http://127.0.0.1:{a.port}/docs (Ctrl+C stops it)", flush=True)
+        try:
+            return subprocess.run([sys.executable, "-m", "uvicorn", "app.api.main:app", "--port", str(a.port)],
+                                  cwd=ROOT, env={**os.environ, "PS1_RUN_DIR": str(out)}).returncode
+        except KeyboardInterrupt:
+            pass
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

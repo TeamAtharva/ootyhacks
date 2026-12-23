@@ -6,7 +6,13 @@ This private repository combines the runnable submission code with the team's re
 
 ## PS1 "The Blackout" (current focus)
 
-Put the organizer CSVs in `data/ps1/` (ignored by git), then:
+Put the organizer CSVs in `data/ps1/` (ignored by git), then run one command. It runs the replay, builds the map, prints which model ran, opens the map and starts the local API:
+
+```powershell
+python run_demo.py --data data/ps1
+```
+
+If the replay fails, it opens the last good map, labelled as an earlier run, and exits with code 1. The same steps one at a time:
 
 ```powershell
 python app/ps1/replay.py --data data/ps1 --out out
@@ -62,7 +68,7 @@ python -m app.spread.evaluate
 python -m app.spread.correct
 python -m app.risk.transfer
 python -m app.crew.evaluate 300
-python -m pytest tests
+python -m pytest
 ```
 
 Select a region with `FIRELINE_REGION`: `nilgiris` (default), `uttarakhand`, `central`, or `mizoram`. Some commands require their input data to have been downloaded and processed first.
@@ -78,7 +84,7 @@ python -m app.risk.transfer
 ## Repository layout
 
 - `app/`: runnable code (`data/`, `risk/`, `spread/`, `crew/`, `ps1/`, `api/`, `ui/`)
-- `tests/`: pytest suite (Mission 01 and PS1 fixtures; optional dependencies required for some files)
+- `tests/`: pytest suite (Mission 01 and PS1 fixtures; tests that need organizer data or a missing optional package are skipped)
 - `docs/`: submission-facing documentation, figures, PS1 reports and experiments
 - `human-facing/`: internal project, event, research, planning, attachments and experiment materials
 - `ONBOARDING.md`: single cross-verified reference for humans and agents

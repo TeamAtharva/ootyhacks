@@ -1,12 +1,12 @@
 """EXPERIMENT RECORD, not the supported command: use app/ps1/replay.py, which runs the saved weights.
 Earlier entry point for PS1 "The Blackout" (blend v2 + 30% U-Net CNN, isotonic-calibrated).
-Run: cd app/ps1 && python predict.py [--data DIR] [--out FILE] [--crew FILE] [--mode cached|live|fallback]
+Run: cd app/ps1 && python predict.py [--data DIR] [--out FILE] [--crew FILE] --mode cached|live|fallback
 Called by nothing. predict_blind3.py is the training script (no CLI, fixed output name, no fallback);
 this wraps it with a CLI, the detector (any input format), the router (M1 fallback + honest banner) and the crew plan (crew.py).
 Reads from --data (default ../../data/ps1): thermal_packets, weather_packets, scenario_catalog (+ core_reference/terrain, resources).
 Writes --out: scenario_id, cutoff_step, cell_id, bel_burning_now, bel_affected_now, p_new_affected_3, p_new_affected_6
 and --crew: scenario_id, cutoff_step, unit_id, target_cell, treated_cells.
-Modes: cached = look up stored rows in blind_predictions_v3.csv via the router, NOT a model run (seconds); live = retrain on CAL01 then predict (slow), falls back to M1 on error;
+Modes (you must pick one): cached = look up stored rows in blind_predictions_v3.csv via the router, NOT a model run (seconds); live = retrain on CAL01 then predict (slow), falls back to M1 on error;
 fallback = M1 physics only (CAL01 new3 .29 / new6 .42).
 Blind scenarios and fixed cutoffs only. The scoring metric is unknown: `TODO: confirm`.
 """
@@ -18,6 +18,7 @@ HERE = Path(__file__).resolve().parent
 os.chdir(HERE); sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE.parents[1] / "docs" / "ps1_blackout" / "m2_ml_blend"))
 random.seed(0); np.random.seed(0)
 N = 64
+CACHED_LABEL = "stored predictions, not a model run"
 CUTOFFS = [18, 30, 42, 54, 66]  # TODO confirm: taken from calibration_truth.csv and blind_predictions_v3.csv
 
 
@@ -29,6 +30,7 @@ def run_live(out):
 
 
 def run_via_router(out, mode, data):
+    if mode == "cached": print(CACHED_LABEL, flush=True)
     import clean
     from mm import detector, router
     clean.DATA = Path(data)
@@ -51,7 +53,7 @@ def run_via_router(out, mode, data):
                                       "bel_affected_now": o.affected_now, "p_new_affected_3": o.new_affected_3, "p_new_affected_6": o.new_affected_6}))
             print(scn, c, info["used"], banner, flush=True)
     pd.concat(rows).to_csv(out, index=False)
-    return banner
+    return f"{CACHED_LABEL} | {banner}" if mode == "cached" else banner
 
 
 def write_crew(pred_csv, crew_out, data):
@@ -73,7 +75,7 @@ def main():
     a.add_argument("--data", default=str(HERE.parents[1] / "data" / "ps1"))
     a.add_argument("--out", default=str(HERE / "predictions.csv"))
     a.add_argument("--crew", default=str(HERE / "crew_plan.csv"))
-    a.add_argument("--mode", choices=["cached", "live", "fallback"], default="cached")
+    a.add_argument("--mode", choices=["cached", "live", "fallback"], required=True)
     a = a.parse_args()
     banner = ""
     if a.mode == "live":

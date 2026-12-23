@@ -4,9 +4,11 @@
 
 Writes forecasts.csv, crew_plan.csv and run_info.json. If the trained weights are missing or fail,
 a physics-only forecast is used, and every output row says so in its `model` column.
+Add --require-trained to exit with code 2 when that happened (the results are still written).
 """
 import argparse
 import json
+import sys
 from pathlib import Path
 
 import pandas as pd
@@ -48,6 +50,7 @@ def dropped(report):
 
 
 def run(data_dir, out_dir, weights_dir=None):
+    """Write the results to out_dir and return what run_info.json holds."""
     tables = clean.read_tables(data_dir)
     names = tables["cell_names"]
     for w in tables["warnings"]:
@@ -56,6 +59,9 @@ def run(data_dir, out_dir, weights_dir=None):
         bundle, problem = train.load(weights_dir or train.WEIGHTS_DIR), None
     except Exception as e:  # any load problem must still leave a usable, labelled run
         bundle, problem = None, f"{type(e).__name__}: {e}"
+    load_warnings = bundle["warnings"] if bundle else []
+    for w in load_warnings:
+        print("WARNING:", w, flush=True)
     if len(tables["historical_transitions"]):
         ignition = features.fit_ignition(tables["historical_transitions"])
     elif bundle:
@@ -88,7 +94,7 @@ def run(data_dir, out_dir, weights_dir=None):
                   "treated_cells": " ".join(d["treated_cells"])} for d in sent]
         info.append({"scenario_id": scenario, "cutoff_step": cutoff, "model": model,
                      "fallback_reason": reason, "units_sent": len(sent),
-                     "warnings": tables["warnings"] + dropped(snap["report"])})
+                     "warnings": load_warnings + tables["warnings"] + dropped(snap["report"])})
         print(f"{scenario} step {cutoff}: {model}, {len(sent)} units sent"
               + (f" (FALLBACK: {reason})" if reason else ""), flush=True)
 
@@ -102,11 +108,16 @@ def run(data_dir, out_dir, weights_dir=None):
     if names:
         pd.DataFrame({"cell_id": names.values(), "grid_id": names.keys()}).to_csv(cells, index=False)
     (out / "run_info.json").write_text(json.dumps(info, indent=2), encoding="utf-8")
+    return info
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data", required=True, help="folder with the organizer CSVs")
     ap.add_argument("--out", required=True, help="folder for the results")
+    ap.add_argument("--require-trained", action="store_true",
+                    help="exit with code 2 if any checkpoint used the physics fallback")
     a = ap.parse_args()
-    run(a.data, a.out)
+    results = run(a.data, a.out)
+    if a.require_trained and any(i["model"] == FALLBACK for i in results):
+        sys.exit(2)

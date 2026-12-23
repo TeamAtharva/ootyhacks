@@ -1,7 +1,7 @@
-numpy==2.5.5
-pandas==3.1.2
+numpy==2.5.3
+pandas==3.0.6
 scipy==1.18.1
-scikit-learn==1.10.0
+scikit-learn==1.9.1
 lightgbm==4.7.0
 ortools==9.15.6755
 rasterio==1.5.2

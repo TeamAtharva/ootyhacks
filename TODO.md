@@ -11,6 +11,9 @@ Steps are in dependency order. Commands run from the repository root unless a st
 ## Phase 1: Fixes & Missing Glue
 
 - [ ] **Step 1.1: Make plain `python -m pytest` work (G1)**
+
+**Status, 23 Dec (#15): partly done.** Option A. Collection works and `test_crew.py` skips without `ortools`. In a clean install, 124 tests passed with one deselected. **Left:** `tests/test_neural_spread.py::test_cpu_training_repeats_with_seed` hangs on this Windows computer. Switching the `channels_last` memory layout in `app/ps1/neural_spread/fit.py` to the default stopped the hang in a trial copy.
+
 **File(s):** `pytest.ini` (new), `tests/test_crew.py`
 **Mini-steps:**
 1. Add `pytest.ini` with `testpaths = tests`, so archived files under `human-facing/archive/` are not collected.
@@ -23,7 +26,10 @@ Steps are in dependency order. Commands run from the repository root unless a st
 **Recommended:** **Option A** — it fixes the cause without deleting a teammate's snapshot.
 **Done Criteria:** `python -m pytest -q` exits 0 with no collection errors, and `test_crew.py` is reported as skipped when `ortools` is absent.
 
-- [ ] **Step 1.2: Match library versions to the saved weights and test a clean install (G2)**
+- [x] **Step 1.2: Match library versions to the saved weights and test a clean install (G2)**
+
+**Done, 23 Dec (#15).** Option A. In a new environment on the same computer, all 15 checkpoints used `trained_blend`. The network was not deliberately switched off for this run.
+
 **File(s):** `requirements.txt`, `docs/ps1_blackout/requirements.txt`, `app/ps1/weights/`
 **Mini-steps:**
 1. Create a new virtual environment outside the repository.
@@ -37,9 +43,9 @@ Steps are in dependency order. Commands run from the repository root unless a st
 **Recommended:** **Option A** — the current weights and measured scores stay valid this close to the deadline.
 **Done Criteria:** In the new environment, `python app/ps1/replay.py --data data/ps1 --out out_clean` exits 0, all 15 checkpoints say `trained_blend`, and no scikit-learn version warning is printed.
 
-- [ ] **Step 1.3: Check versions when weights load, and record where they came from (G3)**
+- [x] **Step 1.3: Check versions when weights load, and record where they came from (G3)**
 
-**Status, 23 Dec (#14): partly done.** `train.save` writes `app/ps1/weights/MANIFEST.json`, `train.load` warns on a version mismatch, and the test passes. The manifest for the current weights was written after training and says so. **Left for #15:** `replay.py` must copy `bundle["warnings"]` into `run_info.json`.
+**Done, 23 Dec (#14, #15).** `train.save` writes `app/ps1/weights/MANIFEST.json`, `train.load` warns on a version mismatch, and the test passes. The manifest for the current weights was written after training and says so. `replay.py` prints `bundle["warnings"]` and copies them into `run_info.json`.
 
 **File(s):** `app/ps1/train.py`, `app/ps1/replay.py`, `tests/test_ps1_forecast.py`
 **Mini-steps:**
@@ -54,7 +60,10 @@ Steps are in dependency order. Commands run from the repository root unless a st
 **Recommended:** **Option A** — a visible warning is enough, and it cannot silently downgrade the demo.
 **Done Criteria:** The new test passes, and a bundle with an altered version produces a named warning in `run_info.json`. Weights saved before this step load with a "no data hash" note instead of an error.
 
-- [ ] **Step 1.4: Stop stored predictions from looking like a live run (G6)**
+- [x] **Step 1.4: Stop stored predictions from looking like a live run (G6)**
+
+**Done, 23 Dec (#15).** Option B. `--mode` is required, and `cached` prints the label.
+
 **File(s):** `app/ps1/predict.py`, `docs/ps1_blackout/README.md`
 **Mini-steps:**
 1. Change the default mode from `cached` to `live`, or retire the file.
@@ -320,6 +329,9 @@ Steps are in dependency order. Commands run from the repository root unless a st
 **Done Criteria:** With the network off, a user can upload the CSV files in a browser and see a finished map. A test covers a good upload, a bad file type and an oversized file. The prebuilt map still opens alone.
 
 - [ ] **Step 4.2: Add one launch command (G12)**
+
+**Status, 23 Dec (#15): built.** `run_demo.py` ran on the real data in about 48 s, all 15 checkpoints `trained_blend`. The API was started separately and answered. **Left:** one full rehearsal with the network off, including the browser opening.
+
 **File(s):** `run_demo.py` (new), `README.md`
 **Mini-steps:**
 1. Run the replay, build the map, start the API, then open the map.
@@ -329,6 +341,9 @@ Steps are in dependency order. Commands run from the repository root unless a st
 **Done Criteria:** `python run_demo.py --data data/ps1` goes from a clean checkout to an open map with the network off, and prints which model ran.
 
 - [ ] **Step 4.3: Run checks on every push and package the environment (G13)**
+
+**Status, 23 Dec (#15): workflow added.** Option A, `.github/workflows/tests.yml`. Tick this once it passes on `main`.
+
 **File(s):** `.github/workflows/tests.yml` (new), `Dockerfile` (new, optional)
 **Mini-steps:**
 1. Finish Steps 1.1 and 1.2 first.

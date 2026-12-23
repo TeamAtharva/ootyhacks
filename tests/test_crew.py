@@ -1,6 +1,8 @@
 """The optimiser must pick the crews that avoid the most damage."""
 import numpy as np
+import pytest
 
+pytest.importorskip("ortools")
 from app.crew import plan
 
 

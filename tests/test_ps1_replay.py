@@ -1,6 +1,10 @@
 """End-to-end replay on made-up data: moved checkpoints, lost readings, no weights, no network."""
 import json
+import shutil
 import socket
+import subprocess
+import sys
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -11,6 +15,10 @@ import models
 import replay
 import train
 from test_ps1_forecast import make_truth
+
+APP = Path(replay.__file__).resolve().parent
+sys.path.insert(0, str(APP.parents[1]))
+import run_demo
 
 
 def write(tables, folder):
@@ -131,3 +139,46 @@ def test_unknown_unit_is_reported_to_the_user(weights, tmp_path):
     t["thermal_packets"]["thermal_unit"] = "celsius"
     _, info = replayed(t, tmp_path, weights)
     assert warned(info, "unknown unit 'celsius'")
+
+
+def test_version_mismatch_reaches_the_run_record(tmp_path, weights):
+    w = tmp_path / "weights"
+    shutil.copytree(weights, w)
+    m = json.loads((w / train.MANIFEST).read_text())
+    m["versions"]["scikit-learn"] = "0.0.1"
+    (w / train.MANIFEST).write_text(json.dumps(m))
+    with pytest.warns(UserWarning, match="scikit-learn 0.0.1"):
+        _, info = replayed(make_tables(), tmp_path, w)
+    assert warned(info, "scikit-learn 0.0.1")
+
+
+@pytest.mark.parametrize("flag, code", [([], 0), (["--require-trained"], 2)])
+def test_require_trained_sets_the_exit_code(tmp_path, flag, code):
+    folder = write(make_tables(cutoffs=(6,)), tmp_path / "in")
+    # An empty WEIGHTS_DIR forces the physics fallback.
+    start = ("import runpy, sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); import train; "
+             "train.WEIGHTS_DIR = Path(sys.argv[2]); sys.argv = sys.argv[3:]; "
+             "runpy.run_path(sys.argv[0], run_name='__main__')")
+    done = subprocess.run([sys.executable, "-c", start, str(APP), str(tmp_path / "none"), str(APP / "replay.py"),
+                           "--data", str(folder), "--out", str(tmp_path / "out"), *flag])
+    assert done.returncode == code
+    assert (tmp_path / "out/forecasts.csv").exists()
+
+
+def test_failed_replay_shows_only_a_labelled_earlier_map(tmp_path):
+    assert run_demo.earlier_map(tmp_path) is None
+    page = (APP.parent / "ui/map.html").read_text(encoding="utf-8")
+    (tmp_path / "map.html").write_text(page, encoding="utf-8")
+    old = run_demo.earlier_map(tmp_path)
+    assert run_demo.EARLIER in old.read_text(encoding="utf-8")
+
+
+def test_demo_names_the_model_and_flags_the_fallback(tmp_path):
+    (tmp_path / "run_info.json").write_text(json.dumps([{"model": replay.TRAINED}, {"model": replay.FALLBACK}]))
+    line = run_demo.models_used(tmp_path)
+    assert "trained_blend (1" in line and "WARNING: physics fallback" in line
+
+
+def test_old_predict_needs_an_explicit_mode():
+    done = subprocess.run([sys.executable, str(APP / "predict.py")], capture_output=True, text=True)
+    assert done.returncode == 2 and "--mode" in done.stderr

@@ -9,7 +9,7 @@ The older `WHAT_ALL_YOU_NEED_TO_IMPROVE.md` is a snapshot from before the fixes;
 | Check | Result |
 |---|---|
 | `python -m pytest tests -q --ignore=tests/test_crew.py` | 95 passed in 130 s |
-| `python -m pytest` with no path | Fails while collecting tests (see gap G1) |
+| `python -m pytest` with no path | At audit time it failed while collecting tests. Fixed on 23 Dec (#15), but one neural test still hangs on this computer (see gap G1) |
 | `python app/ps1/replay.py --data data/ps1 --out out` | 80 s, 15 checkpoints, all `trained_blend`, no fallback |
 | `python -m mm.test_mm` from `app/ps1` | All OK |
 | M1 evaluation script | Ran on the GPU in under 100 s |
@@ -25,7 +25,7 @@ The older `WHAT_ALL_YOU_NEED_TO_IMPROVE.md` is a snapshot from before the fixes;
 - Images, Excel and JSON do not reach the replay command.
 - There is no interactive interface: only a prebuilt map page and a read-only API.
 - The Adaptive crew policy wins on CAL01 but loses to Greedy on held-out synthetic fires (section 5).
-- The main delivery risk: saved weights and `requirements.txt` use different library versions, and no clean install has been tested.
+- The main delivery risk found by this audit was a version mismatch between saved weights and `requirements.txt`. Fixed on 23 Dec (#15) and tested in a clean install on the same computer. Another computer is not tested.
 
 ## 2. Component audit
 
@@ -306,19 +306,19 @@ Adaptive is best on CAL01 but not here. With the saved model it is worse than Ra
 
 | # | Gap | Effect | In the plan? | Fix |
 |---|---|---|---|---|
-| G1 | Plain `python -m pytest` fails on an archived `mm/test_mm.py`: `ImportError: attempted relative import with no known parent package` | A judge's first test command fails | No | Step 1.1 |
-| G2 | Weights were saved with scikit-learn 1.9.1, numpy 2.5.3 and pandas 3.0.6. `requirements.txt` pins 1.10.0, 2.5.5 and 3.1.2 | Weights may fail or behave differently after a clean install. Untested | No | Step 1.2 |
-| G3 | **Partly closed (#14).** `train.load` warns on a version mismatch, and `MANIFEST.json` holds data hashes. `replay.py` does not copy the warning into `run_info.json` | The mismatch is missing from the run record | No | Step 1.3, rest with #15 |
+| G1 | **Partly closed (#15).** Collection is fixed by `pytest.ini`. `test_cpu_training_repeats_with_seed` still hangs on this Windows computer in CPU training with the `channels_last` memory layout. Before the fix: plain `python -m pytest` failed on an archived `mm/test_mm.py`: `ImportError: attempted relative import with no known parent package` | A judge's first test command fails | No | Step 1.1 |
+| G2 | **Closed (#15).** Pins now match the weights. Before the fix: weights were saved with scikit-learn 1.9.1, numpy 2.5.3 and pandas 3.0.6. `requirements.txt` pinned 1.10.0, 2.5.5 and 3.1.2 | Every checkpoint fell back to physics after a clean install | No | Step 1.2 |
+| G3 | **Closed (#14, #15).** `train.load` warns on a version mismatch, and `MANIFEST.json` holds data hashes. `replay.py` prints the warning and copies it into `run_info.json` | None | No | Step 1.3, done |
 | G4 | `mm/plugins.py` M2 entry is a CSV lookup | Router cannot forecast a new fire | No | Step 3.1 |
 | G5 | Replay does not call the detector, registry, router or contract | The plan's routing claim is not true of the running system | Partly | Steps 3.1 to 3.3 |
-| G6 | `predict.py` can return stored rows in `cached` mode, its default | Can be mistaken for a live run | No | Step 1.4 |
+| G6 | **Closed (#15).** `predict.py` needs an explicit `--mode`, and `cached` prints "stored predictions, not a model run" | None | No | Step 1.4 |
 | G7 | M5 rows have step 0 and no `scenario_id` | Image input cannot enter a scenario | No | Step 3.4 |
 | G8 | **Tested, left out (#14).** Burning and affected outputs are not calibrated; calibration did not pass the rule. Blind totals of the older stored predictions ran 5 to 35% above CAL01 | Probabilities may mislead crews | Partly | Step 2.3 |
 | G9 | **Closed (#14).** Sensor trust and local wind were measured; neither passed the bar | Both stay off | Partly | Step 2.2, done |
 | G10 | **Closed (#14).** The trained pipeline is scored under light and heavy damage | One fire and one damage seed only | No | Step 2.1, done |
 | G11 | Fire does not react to crew work | "Mitigation" is a count of cells reached | No | Step 3.6 |
-| G12 | No interactive interface or single launch command | Slower, riskier demo | Partly | Steps 4.1, 4.2 |
-| G13 | No automated checks or container | Breakage can go unnoticed | No | Step 4.3 |
+| G12 | **Partly closed (#15).** `run_demo.py` is the single launch command. There is still no interactive interface | Slower, riskier demo | Partly | Steps 4.1, 4.2 |
+| G13 | **Partly closed (#15).** `.github/workflows/tests.yml` runs the tests on every push. There is no container | Breakage can go unnoticed | No | Step 4.3 |
 | G14 | **Closed (#14).** `wfm_adapter.py` reads its folder from `FIRELINE_SOTA_WEIGHTS` | None | No | Step 2.4, done |
 | G15 | Scoring metric, cell mask and use of the known ignition cell are unconfirmed | We may be tuning the wrong number | Partly | Step 1.6 |
 | G16 | Grids above 64x64 are rejected | Fails on a larger area | No | Step 3.5 |
