@@ -113,6 +113,7 @@ def write_manifest(meta: dict, out_dir: Path, data_dir: Path | None = None, note
         commit = None
     files = sorted(Path(data_dir).rglob("*.csv")) if data_dir else []
     m = dict(python=meta["python"], versions=meta["versions"], trained_on=meta["trained_on"], seed=meta["seed"],
+             size=meta["size"],
              git_commit=commit, note=note,
              data_sha256={f.relative_to(data_dir).as_posix(): hashlib.sha256(f.read_bytes()).hexdigest()
                           for f in files})

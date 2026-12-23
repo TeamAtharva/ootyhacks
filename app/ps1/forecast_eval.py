@@ -110,6 +110,39 @@ def evaluate_held_out_fires(train_ids: list, test_ids: list, seed: int = 0, tabl
     return result
 
 
+# Shares of thermal readings that go missing, repeat, or turn into an invalid value.
+DAMAGE = {"simulated_normal": (.033, .022, .01), "light": (.30, .15, .10), "heavy": (.50, .30, .25)}
+
+
+def evaluate_damaged_cal01(tables, truth, seed: int = 0, size=None):
+    """Score CAL01 with one checkpoint left out at a time, on real and on simulated damaged readings.
+
+    Models learn from the real packets of the other checkpoints. "real_packets" scores the real packets too. The
+    other levels replace them with synthetic.degrade_sensors output, which only has readings at the steps in
+    `truth`, so those levels are compared with "simulated_normal" and not with "real_packets".
+    """
+    import clean
+    import models
+    import synthetic
+    import train
+    from features import fit_ignition
+    from forecast import predict_snapshot
+    from replay import physics_forecast
+    scenario = truth.scenario_id.iloc[0]
+    ign = fit_ignition(tables["historical_transitions"])
+    levels = {"real_packets": tables} | {
+        n: {**tables, "thermal_packets": synthetic.degrade_sensors(truth, seed, *d)} for n, d in DAMAGE.items()}
+    per = {}
+    for c in sorted(truth.cutoff_step.unique()):
+        bundle = train.fit(tables, truth[truth.cutoff_step != c], [scenario], seed, size or models.FULL)
+        for n, tb in levels.items():
+            snap = clean.build_snapshot(tb, scenario, int(c))
+            for m, p in (("trained_blend", predict_snapshot(snap, bundle)), ("physics", physics_forecast(snap, ign))):
+                per.setdefault(n, {}).setdefault(m, []).append(score(p, truth[truth.cutoff_step == c]))
+    return {k: {n: {m: {t: float(np.mean([s[t][k] for s in ss])) for t in NOW + LATER} for m, ss in v.items()}
+                for n, v in per.items()} for k in ("pr_auc", "brier")}
+
+
 if __name__ == "__main__":
     import clean
     ap = argparse.ArgumentParser()
@@ -119,7 +152,16 @@ if __name__ == "__main__":
     ap.add_argument("--out", type=Path)
     ap.add_argument("--use", nargs="*", default=[], choices=("trust", "wind"), help="optional inputs to turn on")
     ap.add_argument("--calibrated", action="store_true", help="also score rescaled burning_now and affected_now")
+    ap.add_argument("--damaged-cal01", action="store_true", help="score CAL01 with damaged sensor readings instead")
     a = ap.parse_args()
+    if a.damaged_cal01:
+        clean.DATA = a.data
+        cal = clean.load("calibration_truth")
+        r = evaluate_damaged_cal01(clean.read_tables(a.data), cal[cal.scenario_id == "CAL01"])
+        print(json.dumps(r, indent=1))
+        if a.out:
+            a.out.write_text(json.dumps(r, indent=1))
+        raise SystemExit
     r = evaluate_held_out_fires(list(range(a.train)), list(range(a.train, a.train + a.test)),
                                 tables=clean.read_tables(a.data), use=a.use, calibrated=a.calibrated)
     print(json.dumps({k: r[k] for k in ("spread_rule", "mean_pr_auc")}, indent=1))

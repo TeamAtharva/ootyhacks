@@ -15,6 +15,14 @@
   "CAL01:66"
  ],
  "seed": 0,
+ "size": {
+  "bag": 5,
+  "lgb_trees": 300,
+  "et_trees": 300,
+  "mlp_epochs": 40,
+  "cnn_seeds": 5,
+  "cnn_steps": 600
+ },
  "git_commit": "6bf894eb411850831a45e824cbe8ac2206b6cd3c-dirty",
  "note": "Weights were trained and committed in a35f8f0. The data hashes and git_commit here were computed afterwards, from the same local data folder, not at training time.",
  "data_sha256": {
