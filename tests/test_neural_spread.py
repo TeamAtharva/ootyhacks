@@ -169,3 +169,64 @@ def test_paired_metrics_exclude_nulls_and_count_strict_wins():
     assert not calibration_gate(raw, other)["all_targets"]
     assert not calibration_gate(raw, scores([None, .2, .4], [.1, .1, .1]))["all_targets"]
     assert calibration_gate(raw, scores([None, .3, .5], [.1, .1, .1]))["all_targets"]
+
+
+def test_followup_partitions_are_new_and_disjoint():
+    from app.ps1.neural_spread.evaluate import FOLLOWUP
+    assert list(map(len, FOLLOWUP)) == [10, 4, 10]
+    ids = [1000 * s + i for s in range(3) for group in FOLLOWUP for i in group]
+    assert len(ids) == len(set(ids)) and min(ids) > 21
+
+
+def test_bootstrap_resamples_whole_runs_and_masks_only_undefined_scores():
+    from app.ps1.neural_spread.evaluate import bootstrap_weights, interval
+    groups = [["a", "b"], ["a", "b"]]
+    w = bootstrap_weights(groups)
+    assert np.array_equal(w, bootstrap_weights(groups))
+    assert (w.sum(1) == 4).all()
+    assert set(w[:, :2].sum(1)) == {0, 2, 4}
+    assert interval(w, np.full(4, np.nan)) is None
+    assert interval(w, np.array([.5, np.nan, .5, .5])) == [.5, .5]
+    assert interval(w, np.array([0., 0., 1., 1.])) == [0., 1.]
+
+
+def test_followup_keeps_pairs_and_requires_consistent_wins_and_reliability():
+    import copy
+    import json
+    from app.ps1.neural_spread.evaluate import followup_report
+    from app.ps1.neural_spread.metrics import compare
+
+    def predictor(ap, brier=.1, ece=.05):
+        return dict(fires={name: {t: dict(positives=int(value is not None), pr_auc=value,
+                                          brier=brier) for t in TARGETS}
+                           for name, value in zip(("quiet", "active"), (None, ap))},
+                    reliability={t: dict(ece=ece) for t in TARGETS})
+
+    def fixture(seed, ap):
+        rows = dict(m7=predictor(ap), m7_platt=predictor(ap, .09, .06),
+                    trained_blend=predictor(.3), trained_blend_platt=predictor(.3, .09, .04),
+                    unet_w44=predictor(.4))
+        compare(rows)
+        return dict(config=dict(seed=seed, test=["quiet", "active"],
+                                fire_seeds=dict(quiet=seed * 10, active=seed * 10 + 1)),
+                    models=rows, damage=dict(light=copy.deepcopy(rows), heavy=copy.deepcopy(rows)),
+                    standard_calibration_gate={}, caveat="synthetic", command="fixture")
+
+    runs = [fixture(0, .6), fixture(1, .6), fixture(2, .38)]
+    with pytest.raises(ValueError, match="repeated"):
+        followup_report([runs[0], runs[0]])
+    out = followup_report(runs)
+    json.dumps(out, allow_nan=False)
+    for level in (out["models"], *out["damage"].values()):
+        assert len(level["m7"]["fires"]) == 6
+        row = level["unet_w44"]["across_fires"]["new_affected_3"]
+        assert row["pr_auc"]["n"] == 3 and row["brier"]["n"] == 6
+        assert row["pr_auc"]["m7_wins"] == 2
+        assert row["pr_auc"]["m7_margin"]["ci95"][0] < 0
+    gates = out["decisions"]
+    assert gates["spread"]["new_affected_3"]["best"] == "unet_w44"
+    assert gates["spread"]["new_affected_3"]["gain"] > .02
+    assert not gates["review_only"]
+    assert not gates["calibration"]["m7"]["all_targets"]
+    assert gates["calibration"]["trained_blend"]["all_targets"]
+    assert followup_report([fixture(i, .45) for i in range(3)])["decisions"]["review_only"]
