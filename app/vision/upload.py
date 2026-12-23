@@ -150,3 +150,60 @@ async def satellite_predict(request: Request, response: Response) -> dict:
         raise HTTPException(503, "the satellite model is not available on this computer") from error
     response.headers.update(NO_STORE)
     return result
+
+
+def heat_file(data: bytes) -> dict:
+    from app.vision.thermal import find_heat
+
+    with _one_at_a_time:
+        return find_heat(data)
+
+
+@router.post("/v1/thermal")
+async def thermal_heat(request: Request, response: Response) -> dict:
+    """One radiometric thermal TIFF in, where it is hotter than 80 degrees C out."""
+    content_type = request.headers.get("content-type", "")
+    if not content_type.lower().startswith("multipart/form-data"):
+        raise HTTPException(415, "send one temperature .tif file as multipart/form-data")
+    files = _parse_multipart(await _read_body(request), content_type)
+    if len(files) != 1:
+        raise HTTPException(400, "send exactly one file")
+    name, data = files[0]
+    if not _safe_name(name).lower().endswith(GEOTIFF):
+        raise HTTPException(415, "only .tif temperature files are supported")
+    try:
+        result = await run_in_threadpool(heat_file, data)
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+    except (ImportError, OSError) as error:
+        raise HTTPException(503, "thermal reading is not available on this computer") from error
+    response.headers.update(NO_STORE)
+    return result
+
+
+def photo_file(data: bytes) -> dict:
+    from app.vision.photo import find_fire_smoke
+
+    with _one_at_a_time:
+        return find_fire_smoke(data)
+
+
+@router.post("/v1/photo")
+async def photo_check(request: Request, response: Response) -> dict:
+    content_type = request.headers.get("content-type", "")
+    if not content_type.lower().startswith("multipart/form-data"):
+        raise HTTPException(415, "send one .jpg or .png file as multipart/form-data")
+    files = _parse_multipart(await _read_body(request), content_type)
+    if len(files) != 1:
+        raise HTTPException(400, "send exactly one file")
+    name, data = files[0]
+    if not _safe_name(name).lower().endswith((".jpg", ".jpeg", ".png")):
+        raise HTTPException(415, "only .jpg and .png photos are supported")
+    try:
+        result = await run_in_threadpool(photo_file, data)
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+    except (ImportError, OSError) as error:
+        raise HTTPException(503, "the photo model is not available on this computer") from error
+    response.headers.update(NO_STORE)
+    return result

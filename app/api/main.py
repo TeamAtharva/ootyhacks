@@ -219,6 +219,10 @@ def create_app(run_dir=None, runs_dir=None, runner=None, builder=None, max_concu
     def old_fire_link():
         return RedirectResponse("/", headers=NO_STORE)
 
+    @app.get("/photo", include_in_schema=False)
+    def photo_page():
+        return FileResponse(Path(__file__).resolve().parents[1] / "ui" / "photo.html", headers=NO_STORE)
+
     @app.get("/satellite", include_in_schema=False)
     def old_satellite_link():
         return RedirectResponse("/#satellite", headers=NO_STORE)

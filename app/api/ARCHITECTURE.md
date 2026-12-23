@@ -30,6 +30,9 @@ Implemented and tested: a FastAPI service that serves the files written by `app/
 | `GET /v1/runs/{run_id}/map` | The generated standalone offline `map.html` for a succeeded run (409 if not finished/failed; 503 if the map file is missing; 404 unknown id). `Cache-Control: no-store` |
 | `GET /v1/satellite/examples` | Three saved test tiles in the same shape as an upload answer, labelled as saved output |
 | `POST /v1/satellite` | One `.tfrecord` or GeoTIFF `.tif` file, at most 5 MB and 20 tiles; returns the next-day fire probability per tile. Not stored, not used by PS1. Errors 400, 413, 415, 422, 503 |
+| `GET /photo` | Page for the two checks below (`app/ui/photo.html`) |
+| `POST /v1/photo` | One `.jpg` or `.png`, at most 5 MB; fire and smoke found, score and box. Not stored, not used by PS1. Errors 400, 413, 415, 422, 503 |
+| `POST /v1/thermal` | One single-band temperature `.tif`, at most 5 MB; heat found if at least 20 pixels are 80 C or more. Not stored, not used by PS1. Errors 400, 413, 415, 422, 503 |
 
 Unknown scenario/cutoff returns 404 with the available steps or scenarios. Non-integer cutoff returns 422.
 
@@ -65,7 +68,7 @@ python -m pytest tests/test_api/test_api.py tests/test_api/test_uploads.py -q
 
 ## Limitations and decisions
 
-- **No dispatch action:** the only non-GET endpoints are `POST /v1/runs` (bounded file upload and background replay) and `POST /v1/satellite` (bounded file upload, prediction only). The crew plan and top-risk list are explicitly `advisory_only` and `needs_human_confirmation`; top-risk ranks forecast probabilities, not confirmed fire locations. There is no endpoint that dispatches crews, confirms a plan or performs real-world actions.
+- **No dispatch action:** the only non-GET endpoints are `POST /v1/runs` (bounded file upload and background replay) and `POST /v1/satellite`, `/v1/photo`, `/v1/thermal` (bounded file upload, check only). The crew plan and top-risk list are explicitly `advisory_only` and `needs_human_confirmation`; top-risk ranks forecast probabilities, not confirmed fire locations. There is no endpoint that dispatches crews, confirms a plan or performs real-world actions.
 - **Upload format:** `python-multipart` is not in `requirements.txt`, so multipart is parsed with the standard library (and JSON+base64 is also accepted); only `.csv`, `.json`, `.jsonl`, `.parquet` are accepted. `clean.read_tables` currently reads `.csv`/`.tsv`/`.json`, so a JSONL/Parquet-only upload is accepted by the gate but the replay will fail with an error tail.
 - **In-memory run registry:** run state lives in the app process; restarting the server forgets `run_id`s (output folders stay under `PS1_RUNS_DIR`). Outputs are not served after a failure because the folder is cleaned up.
 - **Older runs:** a run made before `top_risk.csv` existed keeps serving its forecasts and crew plan, but `/v1/top-risk/...` returns 503 and `/v1/stages` reports `top-risk` unavailable until `replay.py` is re-run.

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Photo and thermal checks</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;max-width:720px;margin:24px auto;padding:0 16px;color:#1a1a1a}
+section{border:1px solid #ccc;border-radius:8px;padding:16px;margin:16px 0}
+canvas{max-width:100%;margin-top:8px}.note{color:#555;font-size:14px}.result{font-weight:600}
+</style>
+</head>
+<body>
+<p><a href="/">Back to the main page</a></p>
+<h1>Photo and thermal checks</h1>
+<p class="note">Separate evidence only. Neither check changes the PS1 forecast or the crew plan.</p>
+<section>
+<h2>Fire and smoke in a photo</h2>
+<input type="file" id="photo" accept=".jpg,.jpeg,.png">
+<p class="result" id="photoOut" role="status"></p>
+<canvas id="view" hidden></canvas>
+<p class="note">It can miss fire and can raise false alarms. In our small outside test it found smoke in 11 of 14
+ground views and raised a false alarm on 5 of 40 pictures without smoke.
+Model: D-Fire YOLO26n, licence AGPL-3.0.</p>
+</section>
+<section>
+<h2>Heat in a thermal file</h2>
+<input type="file" id="thermal" accept=".tif,.tiff">
+<p class="result" id="thermalOut" role="status"></p>
+<p class="note">A single-band temperature file in degrees Celsius. Heat means at least 20 pixels at 80 &deg;C or more.</p>
+</section>
+<script>
+async function send(url, file) {
+  const form = new FormData();
+  form.append("file", file);
+  const reply = await fetch(url, {method: "POST", body: form});
+  const body = await reply.json().catch(() => ({}));
+  if (!reply.ok) throw new Error(body.detail || "the check failed (" + reply.status + ")");
+  return body;
+}
+function watch(id, run) {
+  const input = document.getElementById(id), out = document.getElementById(id + "Out");
+  input.addEventListener("change", async () => {
+    const file = input.files[0];
+    if (!file) return;
+    out.textContent = "Checking...";
+    try { out.textContent = await run(file); }
+    catch (error) { out.textContent = "Not checked: " + error.message; }
+  });
+}
+watch("photo", async file => {
+  const view = document.getElementById("view");
+  view.hidden = true;
+  const r = await send("/v1/photo", file);
+  const image = await createImageBitmap(file, {imageOrientation: "none"});
+  view.width = image.width; view.height = image.height; view.hidden = false;
+  const g = view.getContext("2d");
+  g.drawImage(image, 0, 0);
+  g.lineWidth = Math.max(3, image.width / 200);
+  g.font = Math.max(16, image.width / 30) + "px system-ui";
+  for (const [name, colour] of [["smoke", "#00b7ff"], ["fire", "#ff2d00"]]) {
+    if (!r[name].box) continue;
+    const [x1, y1, x2, y2] = r[name].box;
+    g.strokeStyle = g.fillStyle = colour;
+    g.strokeRect(x1, y1, x2 - x1, y2 - y1);
+    g.fillText(name, x1 + 4, y1 + Math.max(16, image.width / 30));
+  }
+  return ["fire", "smoke"].map(n => n + (r[n].found ? " found" : " not found") + " (score " + r[n].score + ")").join(", ");
+});
+watch("thermal", async file => {
+  const r = await send("/v1/thermal", file);
+  return (r.heat_found ? "Heat found" : "No heat found") + ": " + r.hot_pixels + " hot pixels, highest " + r.highest_c + " °C";
+});
+</script>
+</body>
+</html>

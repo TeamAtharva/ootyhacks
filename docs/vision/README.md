@@ -102,6 +102,21 @@ scored for the first attempt, so this is not a fresh test.
 
 Decision: false fire fell from 18 to 3 pictures, but the limit is 5%, so M5 still stays unconnected.
 
+## Photo and thermal checks (`http://127.0.0.1:8000/photo`)
+
+Separate evidence only. Neither changes the PS1 forecast or the crew plan.
+
+**Photo (`app/vision/photo.py`).** D-Fire YOLO26n, trained by its author, run with the author's cuts
+(smoke .35, fire .25). Licence AGPL-3.0: anyone who uses it over a network must be offered the source.
+Our outside test used pictures we collected ourselves from Openverse and Wikimedia Commons, not committed:
+smoke or fire found in 11 of 14 distant ground views and 5 of 5 close flame pictures; false alarm on
+5 of 40 pictures without smoke. On Pyronear lookout-camera photos it did badly: smoke found in 46 of 981,
+false alarm on 13 of 148. The set is small; do not quote these as accuracy.
+
+**Thermal (`app/vision/thermal.py`).** A fixed rule, not a model: at least 20 pixels at 80 C or more.
+On the FLAME 3 subset it reports heat in 621 of 622 fire pictures and 0 of 116 no-fire pictures. FLAME 3
+fire masks are themselves made from these temperatures, so this is not an independent test.
+
 ## Measured result summary (23 Dec 2026)
 
 NDWS test split (1,689 tiles; 6,727,699 known cells; 84,331 next-day positives; 60,758 spread

@@ -1,0 +1,9 @@
+dfire.onnx is weights/fire_smoke_yolo26n.onnx from https://github.com/Omair446/fire-smoke-detection, unchanged.
+SHA-256: 03ae7ddba7cb9715f66cd2159a4c02949115a53b525009da04b0de170087d81d
+Model: Ultralytics YOLO26n. Licence: GNU Affero General Public License v3.0 (see LICENSE in this folder),
+as stated in the model file's metadata and in that repository's README. The repository has no licence file.
+Training data: D-Fire (https://github.com/gaiasd/DFireDataset), collection released CC0 1.0; single images
+stay under their original providers' terms. Credit: Center for Wildfire Research (FESB);
+de Venancio, Lisboa and Barbosa (2022).
+The code that uses the model is app/vision/photo.py. Under AGPL-3.0, the source of the whole project must be
+offered to anyone who uses this check over a network.
