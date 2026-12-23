@@ -2,7 +2,7 @@ flowchart TD
     subgraph IN["1. Ingestion and preprocessing"]
         A["Organizer CSV tables<br/>data/ps1/*.csv<br/>IMPLEMENTED"]:::done
         A2["Excel and NumPy files<br/>no reader<br/>NOT IMPLEMENTED, planned"]:::pending
-        A3["Thermal image<br/>mm/m5_image.py<br/>PARTIAL"]:::partial
+        A3["Thermal image (M5)<br/>mm/m5_image.py, fraction, not wired<br/>PARTIAL"]:::partial
         DET["Detector and mapper<br/>mm/detector.py<br/>PARTIAL"]:::partial
         GLUE1["Glue: detector output to replay tables<br/>not written<br/>NOT IMPLEMENTED, gap"]:::missing
         AD["Aliases, units, missing files, small grids<br/>adapt.py<br/>IMPLEMENTED"]:::done
@@ -25,17 +25,17 @@ flowchart TD
         CNN["M2c CNN, 30 percent<br/>models.py, weights/cnn.pt<br/>IMPLEMENTED"]:::done
         FB["Physics fallback, labelled<br/>replay.py<br/>IMPLEMENTED"]:::done
         M1["M1 cellular automaton<br/>docs/ps1_blackout/m1_cellular_automaton<br/>PARTIAL"]:::partial
-        WFM["Wildfire-FM<br/>mm/wfm_adapter.py, unscored<br/>PARTIAL"]:::partial
-        MX["M3 ASUFM, M4 U-Net, FirePFN<br/>no working code<br/>NOT IMPLEMENTED, planned"]:::pending
-        M7["M7 ResNet18-style U-Net<br/>neural_spread, experimental only<br/>no registry or replay connection"]:::partial
-        VER["Version and data check when weights load<br/>train.py does not compare<br/>NOT IMPLEMENTED, gap"]:::missing
+        WFM["Wildfire-FM<br/>mm/wfm_adapter.py, scored, rejected<br/>SKIP"]:::partial
+        MX["M3 ASUFM, M4 U-Net, FirePFN<br/>not in demo; weights unavailable or scale mismatch<br/>SKIP"]:::pending
+        M7["M7 ResNet18-style U-Net<br/>neural_spread, expanded synthetic run<br/>experimental, skip; no replay connection"]:::partial
+        VER["Version and data check when weights load<br/>train.py warns on mismatch<br/>PARTIAL"]:::partial
         FC["Mix, calibrate, apply limits<br/>forecast.py<br/>IMPLEMENTED"]:::done
-        CAL["Calibrate burning and affected<br/>not written<br/>NOT IMPLEMENTED, planned"]:::pending
+        CAL["Calibrate burning and affected<br/>tested, left out<br/>PARTIAL"]:::partial
     end
 
     subgraph RK["4. Risk ranking"]
         T1["State and 30/60 min risk per cell<br/>forecasts.csv<br/>IMPLEMENTED"]:::done
-        TOP["Ranked top-risk list<br/>not written<br/>NOT IMPLEMENTED, gap"]:::missing
+        TOP["Ranked top-risk list<br/>top_risk.csv, 20 per checkpoint<br/>IMPLEMENTED"]:::done
     end
 
     subgraph SM["5. Simulation and mitigation"]
@@ -51,18 +51,18 @@ flowchart TD
     end
 
     subgraph UI["7. Interface and delivery"]
-        RUN["Replay command and run_info.json<br/>replay.py<br/>IMPLEMENTED"]:::done
-        MAP["Offline map<br/>ui/build_map.py<br/>IMPLEMENTED"]:::done
-        API["Read-only API<br/>api/main.py<br/>IMPLEMENTED"]:::done
-        GUI["Upload and run interface<br/>not written<br/>NOT IMPLEMENTED, planned"]:::pending
-        CI["Automated checks, one launch command<br/>not written<br/>NOT IMPLEMENTED, gap"]:::missing
+        RUN["One launch command and replay outputs<br/>run_demo.py, replay.py<br/>IMPLEMENTED"]:::done
+        MAP["Offline map, top-risk panel<br/>ui/build_map.py, ui/map.html<br/>IMPLEMENTED"]:::done
+        API["Result API and upload/run<br/>api/main.py, api/runs.py<br/>IMPLEMENTED"]:::done
+        GUI["Upload and run interface<br/>POST /v1/runs, offline page<br/>IMPLEMENTED"]:::done
+        CI["Automated checks, one launch command<br/>.github/workflows/tests.yml, run_demo.py<br/>IMPLEMENTED"]:::done
     end
 
     subgraph OT["8. Mission 01 and shared work, outside the PS1 run"]
         BIO["Multi-biome data<br/>app/data/dataset.py, patches.py<br/>PARTIAL"]:::partial
         TF["Cross-biome transfer<br/>app/risk/transfer.py<br/>IMPLEMENTED"]:::done
         TRU["Trust across regions, 5 of 6 patches<br/>app/risk/trust.py<br/>IMPLEMENTED"]:::done
-        BR["Grounded briefing checks<br/>no code<br/>NOT IMPLEMENTED, planned"]:::pending
+        BR["Grounded briefing checks<br/>eval/grounded/, reference self-check<br/>PARTIAL"]:::partial
     end
 
     A --> AD --> CL --> FE
@@ -86,7 +86,7 @@ flowchart TD
 
     T1 --> CR --> RUN
     T1 --> RUN
-    T1 -.-> TOP -.-> GUI
+    T1 --> TOP --> GUI
     CR -.-> MIT
     SY --> HO
     M2 --> HO
@@ -95,8 +95,8 @@ flowchart TD
 
     RUN --> MAP
     RUN --> API
-    API -.-> GUI
-    CI -.-> RUN
+    API --> GUI
+    CI --> RUN
 
     BIO --> TF
     BIO --> TRU

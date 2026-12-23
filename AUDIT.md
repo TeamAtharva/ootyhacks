@@ -1,20 +1,19 @@
 # Audit: PS1 "The Blackout" repository against the multi-model plan
 
-Team 0TY141. Written 22 December 2026 at commit `24c41a2`, then updated for `1a6f67e` (new crew test on synthetic fires). The checks below ran at `24c41a2`. Forecast, registry and calibration entries were updated on 23 December for the #14 work (`f81752f`); other entries were not checked again. Deadline: 24 December 2026.
+Team 0TY141. Written 22 December 2026 at commit `24c41a2`, then updated for `1a6f67e` (new crew test on synthetic fires) and reconciled on 23 December 2026 with the current checkout (`b44427b` plus the `1dbf20f` download helper). Deadline: 24 December 2026.
 Compared against the team plan `wildfire_pipeline_multimodel.md` (an older copy is in `human-facing/research/attachments/`). The diagram with issue links is in [`docs/ARCHITECTURE_PROGRESS.md`](docs/ARCHITECTURE_PROGRESS.md). The work left to do is in [`TODO.md`](TODO.md).
 The older `WHAT_ALL_YOU_NEED_TO_IMPROVE.md` is a snapshot from before the fixes; this file is the current state.
 
-**How it was checked.** Code was read, and these commands were run on 22 December:
+**How it was checked.** Code and saved outputs were read, and these commands were run from the repository root in the pinned `.venv`:
 
 | Check | Result |
 |---|---|
-| `python -m pytest tests -q --ignore=tests/test_crew.py` | 95 passed in 130 s |
-| `python -m pytest` with no path | At audit time it failed while collecting tests. Fixed on 23 Dec (#15): 129 passed in a clean install (see gap G1) |
-| `python app/ps1/replay.py --data data/ps1 --out out` | 80 s, 15 checkpoints, all `trained_blend`, no fallback |
-| `python -m mm.test_mm` from `app/ps1` | All OK |
-| M1 evaluation script | Ran on the GPU in under 100 s |
-| `tests/test_crew.py` | Not run at audit time: `ortools` was not installed. Since 23 Dec it runs and passes in a clean install, and skips if `ortools` is missing. It covers Mission 01, not PS1. Niranjan reports 99 passed with it installed, at `1a6f67e` |
-| Install from `requirements.txt` on a clean machine | Not run |
+| `.\.venv\Scripts\python.exe -m pytest tests -q` | **206 passed, 8 warnings in 139.54s (0:02:19)** |
+| `.\.venv\Scripts\python.exe -m pytest --collect-only -q \| Select-Object -Last 3` | **206 tests collected in 3.54s**; `pytest.ini` confines collection to `tests` |
+| `git log --oneline -8` | `1dbf20f` at HEAD; `b44427b` merge immediately below |
+| `git status --short` | Clean before this documentation update |
+
+The original 22 December audit commands (`95 passed` with `--ignore=tests/test_crew.py`, the archived `mm/test_mm.py` collection error, the first replay timing, and the one-laptop GPU run) are historical observations, not the current verification.
 
 ## 1. Summary
 
@@ -23,9 +22,9 @@ The older `WHAT_ALL_YOU_NEED_TO_IMPROVE.md` is a snapshot from before the fixes;
 - The router's M2 entry reads stored rows from `blind_predictions_v3.csv`. It is a lookup, not a model run. Do not present it as live inference.
 - M3 and M4 have no usable weights. Wildfire-FM was scored and made the blend worse, so it is not used. FirePFN weights are on disk but it was never scored.
 - Images, Excel and JSON do not reach the replay command.
-- At audit time there was no interactive interface, only a prebuilt map page and a read-only API. Since then `app/api/runs.py` has added a local upload-and-run page.
+- The demo now has one launch command (`python run_demo.py --data data/ps1`), a ranked `top_risk.csv` (20 cells per checkpoint), a top-risk map panel, and a bounded local upload-and-run interface (`POST /v1/runs`, `GET /v1/runs/{run_id}`, `/results`, `/map`, `GET /`). Results endpoints remain read-only and there is no dispatch endpoint.
 - The Adaptive crew policy wins on CAL01 but loses to Greedy on held-out synthetic fires (section 5).
-- The main delivery risk found by this audit was a version mismatch between saved weights and `requirements.txt`. Fixed on 23 Dec (#15) and tested in a clean install on the same computer. Another computer is not tested.
+- The main delivery risk found by this audit was a version mismatch between saved weights and `requirements.txt`. Fixed on 23 Dec (#15); the pinned `.venv` suite now passes 206 tests. A clean install on another computer is not tested.
 
 ## 2. Component audit
 
@@ -77,7 +76,7 @@ Statuses: **Implemented & Verified**, **Partially Implemented**, **Needs Wiring*
 | Component | File | Status | Evidence |
 |---|---|---|---|
 | Current state, 3-step and 6-step forecast per cell | `app/ps1/forecast.py` | Implemented & Verified | 61,440 rows, no empty values |
-| Ranked list of highest-risk cells | none | Missing (Needed but not in the doc) | Output is a full table; the reader must sort it |
+| Ranked list of highest-risk cells | `app/ps1/replay.py`, `top_risk.csv`, `app/api/main.py`, `app/ui/build_map.py` | Implemented & Verified | 20 cells per checkpoint, sorted by 60-minute new-fire probability; shown in the API and map; implemented in `b2b91ea` |
 | Crew plan with travel, capacity, cooldown, carried position | `app/ps1/tactical.py` | Implemented & Verified | Greedy per checkpoint; replans at each one |
 | Crew policy comparison | `app/ps1/tactical.py` | Implemented & Verified | Tests pass. Also scored on held-out synthetic fires |
 | Effect of crew work on fire spread | none | Missing (Needed but not in the doc) | Counts cells reached in time; the fire does not react |
@@ -96,13 +95,13 @@ Statuses: **Implemented & Verified**, **Partially Implemented**, **Needs Wiring*
 
 | Component | File | Status | Evidence |
 |---|---|---|---|
-| Offline map page | `app/ui/build_map.py`, `app/ui/map.html` | Implemented & Verified | One prebuilt HTML file |
-| Read-only API | `app/api/main.py` | Implemented & Verified | Serves a finished replay folder; no upload |
-| Interactive interface with upload and run | none | Pending (Planned, Not Started) | "GUI later" in the plan |
-| Region trust report | `app/risk/trust.py` | Needs Wiring | Mission 01 code; the API does not serve it |
-| One launch command | none | Missing (Needed but not in the doc) | Replay, map and API are separate commands |
-| Automated checks on push | none | Missing (Needed but not in the doc) | No continuous integration set up |
-| Container or locked environment | none | Missing (Needed but not in the doc) | Only `requirements.txt` |
+| Offline map page | `app/ui/build_map.py`, `app/ui/map.html` | Implemented & Verified | One self-contained HTML file with a top-risk panel and, in served mode, an upload/run panel; no external assets |
+| Result API and bounded upload/run | `app/api/main.py`, `app/api/runs.py` | Implemented & Verified | Read-only result endpoints plus `POST /v1/runs`, `GET /v1/runs/{run_id}`, `/results`, `/map`; `GET /` serves the offline upload page; no dispatch endpoint |
+| Interactive interface with upload and run | `app/api/runs.py`, `app/ui/map.html`, `app/api/main.py` | Implemented & Verified | Bounded upload (type/size/name/concurrency checks), background replay, status/progress/warnings, results and map; implemented in `ac0a593` |
+| Region trust report | `app/risk/trust.py` | Needs Wiring | Mission 01 code; the API reports `trust` unavailable and does not serve it |
+| One launch command | `run_demo.py` | Implemented & Verified | `python run_demo.py --data data/ps1` runs replay, map and API; earlier-map fallback is labelled; `--require-trained` and `--no-api` supported |
+| Automated checks on push | `.github/workflows/tests.yml` | Implemented & Verified | Pinned-requirements pytest workflow; optional container not built |
+| Container or locked environment | `requirements.txt`, `.venv` | Partial | Pinned requirements and local `.venv`; no Docker image |
 
 ## 3. Pipeline, coloured by status
 
@@ -114,7 +113,7 @@ flowchart TD
     subgraph IN["1. Ingestion and preprocessing"]
         A["Organizer CSV tables<br/>data/ps1/*.csv"]:::done
         A2["Excel and NumPy files<br/>no reader"]:::pending
-        A3["Thermal image<br/>mm/m5_image.py"]:::partial
+        A3["Thermal image (M5)<br/>mm/m5_image.py, fraction; not wired"]:::partial
         DET["Detector and mapper<br/>mm/detector.py"]:::partial
         GLUE1["Glue: detector output to replay tables<br/>not written"]:::missing
         AD["Aliases, units, missing files, small grids<br/>adapt.py"]:::done
@@ -137,9 +136,9 @@ flowchart TD
         CNN["M2c CNN, 30 percent<br/>models.py, weights/cnn.pt"]:::done
         FB["Physics fallback, labelled<br/>replay.py"]:::done
         M1["M1 cellular automaton<br/>docs/ps1_blackout/m1_cellular_automaton"]:::partial
-        WFM["Wildfire-FM<br/>mm/wfm_adapter.py, scored, not used"]:::partial
-        MX["M3 ASUFM, M4 U-Net, FirePFN<br/>no working code"]:::pending
-        M7["M7 ResNet18-style U-Net<br/>neural_spread, experimental only<br/>registry says skip, no replay connection"]:::partial
+        WFM["Wildfire-FM<br/>mm/wfm_adapter.py, scored, rejected<br/>registry says skip"]:::partial
+        MX["M3 ASUFM, M4 U-Net, FirePFN<br/>not in demo; weights unavailable or scale mismatch<br/>SKIP"]:::pending
+        M7["M7 ResNet18-style U-Net<br/>neural_spread, expanded synthetic run<br/>experimental, skip; no replay connection"]:::partial
         VER["Version and data check when weights load<br/>train.py warns, replay does not show it"]:::partial
         FC["Mix, calibrate, apply limits<br/>forecast.py"]:::done
         CAL["Calibrate burning and affected<br/>tested, left out"]:::partial
@@ -147,7 +146,7 @@ flowchart TD
 
     subgraph RK["4. Risk ranking"]
         T1["State and 30/60 min risk per cell<br/>forecasts.csv"]:::done
-        TOP["Ranked top-risk list<br/>not written"]:::missing
+        TOP["Ranked top-risk list<br/>top_risk.csv, 20 per checkpoint<br/>b2b91ea"]:::done
     end
 
     subgraph SM["5. Simulation and mitigation"]
@@ -163,11 +162,11 @@ flowchart TD
     end
 
     subgraph UI["7. Interface and delivery"]
-        RUN["Replay command and run_info.json<br/>replay.py"]:::done
-        MAP["Offline map<br/>ui/build_map.py"]:::done
-        API["Read-only API<br/>api/main.py"]:::done
-        GUI["Upload and run interface<br/>not written"]:::pending
-        CI["Automated checks, one launch command<br/>not written"]:::missing
+        RUN["One launch command and replay outputs<br/>run_demo.py, replay.py"]:::done
+        MAP["Offline map, top-risk panel<br/>ui/build_map.py, ui/map.html"]:::done
+        API["Result API and upload/run<br/>api/main.py, api/runs.py"]:::done
+        GUI["Upload and run interface<br/>POST /v1/runs, offline page<br/>ac0a593"]:::done
+        CI["Automated checks, one launch command<br/>.github/workflows/tests.yml, run_demo.py"]:::done
     end
 
     A --> AD --> CL --> FE
@@ -191,7 +190,7 @@ flowchart TD
 
     T1 --> CR --> RUN
     T1 --> RUN
-    T1 -.-> TOP -.-> GUI
+    T1 --> TOP --> GUI
     CR -.-> MIT
     SY --> HO
     M2 --> HO
@@ -200,8 +199,8 @@ flowchart TD
 
     RUN --> MAP
     RUN --> API
-    API -.-> GUI
-    CI -.-> RUN
+    API --> GUI
+    CI --> RUN
 
     subgraph LG["Legend"]
         L1["Implemented"]:::done
@@ -230,14 +229,59 @@ Test laptop: RTX 5060 Laptop GPU with 8 GB of video memory (VRAM), Python 3.12.1
 | M1 cellular automaton | Tables. Rule-based spread | 64x64 fire state, wind, terrain to spread probability | Works, no weights file. CAL01 new-fire scores .291/.423 (3/6 steps); router weight 0 | From `app/ps1` with `PYTHONPATH=.`: `python ../../docs/ps1_blackout/m1_cellular_automaton/eval_m1.py`. Used the GPU, under 100 s |
 | M2 tabular blend (LightGBM, MLP, ExtraTrees) | Tables. State and 3/6-step forecast | Cell features to four probabilities | Trained; `weights/tabular.joblib`, 38 MB | Train: `python app/ps1/train.py --data data/ps1`. Run: `python app/ps1/replay.py --data data/ps1 --out out`. LightGBM uses the CPU |
 | M2c CNN | Gridded tables. Spatial forecast | Channels on 64x64 to per-cell scores | Trained; `weights/cnn.pt`, 9.9 MB | Same commands as M2. GPU optional; replay also ran with the GPU hidden |
-| M3 ASUFM | Satellite rasters. Next-day spread | Image channels to fire mask | Not written here; weights unavailable, folder empty | None. Source: `github.com/bronteee/fire-asufm` |
-| M4 U-Net (eitanlebras) | Rasters. Next-day spread | Image channels to fire mask | Not written here; weight repository not found | None |
-| M5 image reader | Thermal picture to table. Input stage | PNG or TIFF to `thermal_packets` rows | Written, a rule rather than a trained model; synthetic images only | From `app/ps1`: `python -m mm.test_mm`. CPU |
-| M6 crew planner | Forecast to actions. Mitigation | Forecast, units, state to dispatches | Works; no training needed | Runs inside replay. Compare: `python app/ps1/tactical.py --data data/ps1 --out crew_policies.json`. CPU |
-| M7 (#25) | PS1 synthetic fires, trained from scratch without WildfireSpreadTS | 67 channels to four 64×64 probability grids | Experimental, in-memory weights only | [Results and limitations](docs/ps1_blackout/neural_spread/RESULTS.md) |
-| Wildfire-FM | Rasters. 12-hour occupancy, 5 km cells, California | 16 channels to 64x64 occupancy | Weights on disk (168 MB, 5 seeds); scored on CAL01 on 23 December and not used | From `app/ps1`: `python ../../docs/ps1_blackout/m2_ml_blend/m2_wfm_weights.py`. Needs the external weights and `FIRELINE_SOTA_WEIGHTS` |
-| FirePFN | Rasters. 12-hour steps | 16 fixed channels; output not checked | Weights on disk (442 MB); no adapter | None |
+| M3 ASUFM | TFRecord/rasters. Next-day spread | Image channels to fire mask | Skip: no usable weights; predicts one day ahead, not 30/60 minutes. Not in demo. Source: `github.com/bronteee/fire-asufm` | None |
+| M4 U-Net (eitanlebras) | GeoTIFF/rasters. Next-day spread | Image channels to fire mask | Skip: weight repository not found; one-day horizon, not in demo | None |
+| M5 image reader | Image (PNG, JPG, TIF) to table. Input stage | Picture to 64x64 `thermal_packets` rows (`fraction`) | Written, a rule rather than a trained model; synthetic images only; **not connected to replay/demo and no real-image score** | From `app/ps1`: `python -m mm.test_mm`. CPU |
+| M6 crew planner | Forecast to actions. Mitigation | Forecast, units, state to dispatches | Works; no training needed; in demo | Runs inside replay. Compare: `python app/ps1/tactical.py --data data/ps1 --out crew_policies.json`. CPU |
+| M7 (#25) | CSV turned into 64x64 grids, trained from scratch without WildfireSpreadTS | 67 channels to four 64×64 probability grids | **Experimental, not in demo**: expanded synthetic run is the latest committed evidence; blend ranked active burning better (.371450 vs .356437) and heavy damage broke M7's spread Brier. Registry says `skip`. Newer uncommitted follow-up is not claimed | [Results and limitations](docs/ps1_blackout/neural_spread/RESULTS.md) |
+| Wildfire-FM | Rasters. 12-hour occupancy, 5 km cells, California | 16 channels to 64x64 occupancy | **Finished and rejected**: tested zero-shot on the older CAL01 blend; every weight lowered new3/new6 (w0 .520/.650, w.1 .444/.608, w.5 .268/.414, w1 .128/.216). Registry says `skip` | From `app/ps1`: `python ../../docs/ps1_blackout/m2_ml_blend/m2_wfm_weights.py`. Needs external weights and `FIRELINE_SOTA_WEIGHTS` |
+| FirePFN | Rasters. 12-hour steps | 16 fixed channels; output not checked | Skip: weights exist but no adapter, never scored; 12-hour steps do not match 10-minute PS1 steps | None |
 <!-- MODELS:END -->
+
+### Model decisions for the submission (team status tables, reconciled with this checkout)
+
+**Table A — unfinished models**
+
+| Model | What's left | Do it before the 24 December deadline? |
+|---|---|---|
+| M5: Image reader | Fix how it reads brightness, connect it to the demo and test it | Optional. Only a limited version for thermal images is realistic, and we have no real fire images to prove it works. |
+| M7: ResNet18 U-Net | Chaitanya's follow-up comparison (#25), then decide whether to connect it | Don't connect it yet. It has only been tested on made-up fires, and it was worse than M2 at finding cells burning now. |
+| M3: ASUFM | Get the trained files or train it ourselves, then adapt it to our data | No. It predicts one day ahead; we need 30 and 60 minutes. |
+| M4: eitanlebras U-Net | Same as M3 | No, for the same reason. |
+| FirePFN | We have the files, but it has never been run | No. It works in 12-hour steps; our data is every 10 minutes. |
+| Satellite image model (#18) | Everything: labelled images, a model and testing | No. List it as future work. |
+
+> "No model has to be finished before we submit. M1, M2 and M6 already run the full demo. These are the unfinished ones."
+> "Wildfire-FM is finished: we tested it, it made our results worse, and we rejected it."
+> "My advice: stop adding models. Use the time left for the submission documents, three clean demo runs and the backup video."
+
+**Table B — inputs and demo membership**
+
+| Model | File type it takes | In our demo? |
+|---|---|---|
+| M1: Fire spread simulation | CSV | Yes |
+| M2: Main trained model | CSV | Yes |
+| M3: ASUFM | TFRecord (Google's training data format) | No |
+| M4: eitanlebras U-Net | GeoTIFF (satellite map images, .tif) | No |
+| M5: Image reader | Image: PNG, JPG, TIF | Not connected |
+| M6: Crew planner | CSV for the crew list; gets the predictions straight from M2 | Yes |
+| M7: ResNet18 U-Net | CSV, which our code turns into map grids | Not connected |
+
+**Table C — image input status**
+
+| Input | Where it stands |
+|---|---|
+| Images (PNG, JPG, TIF) | Started, not finished. The basic reader (M5) exists, but it isn't connected to the demo or tested on real fire images. |
+| Satellite map images (GeoTIFF) | Planned, not started. This is issue #18. M4 reads this format, but we never got its trained files. |
+
+> "We do already use satellite data, just as numbers. The organizers' CSV has heat readings from one satellite, and M2 uses them."
+> "For the judges: 'Our system takes drone, satellite and ground sensor readings as CSV. Reading images directly is future work.'"
+
+**Reconciliation with repository reality (do not silently change meaning):**
+- **#18:** PS1 replay/API/UI still do not use satellite images. An isolated `app/vision/` experiment evaluates external NDWS (US-only, 1 km, next-day) and MODIS (250 m, 16-day vegetation context) with 28 fixture tests; it is **not wired into replay, API or UI** and must never be presented as PS1 or CAL01 evidence. See [`docs/COMPUTER_VISION_PLAN.md`](docs/COMPUTER_VISION_PLAN.md) and [`docs/vision/README.md`](docs/vision/README.md). PS1 integration remains future work.
+- **M7:** committed expanded synthetic evidence is in [`docs/ps1_blackout/neural_spread/RESULTS.md`](docs/ps1_blackout/neural_spread/RESULTS.md); registry status is `skip` and replay does not use M7. Newer follow-up work is **uncommitted and is not claimed here**.
+- **M5:** writes `fraction`, so readings pass cleaning; no replay connection or real-image score.
+- **Wildfire-FM:** rejected with the registry numbers above (w0 .520/.650, w.1 .444/.608, w.5 .268/.414, w1 .128/.216 on the older CAL01 blend); registry status `skip`.
 
 ## 5. Measured results
 
@@ -317,13 +361,13 @@ Adaptive is best on CAL01 but not here. With the saved model it is worse than Ra
 | G9 | **Closed (#14).** Sensor trust and local wind were measured; neither passed the bar | Both stay off | Partly | Step 2.2, done |
 | G10 | **Closed (#14).** The trained pipeline is scored under light and heavy damage | One fire and one damage seed only | No | Step 2.1, done |
 | G11 | Fire does not react to crew work | "Mitigation" is a count of cells reached | No | Step 3.6 |
-| G12 | **Partly closed (#15).** `run_demo.py` is the single launch command. There is still no interactive interface | Slower, riskier demo | Partly | Steps 4.1, 4.2 |
-| G13 | **Partly closed (#15).** `.github/workflows/tests.yml` runs the tests on every push. There is no container | Breakage can go unnoticed | No | Step 4.3 |
-| G14 | **Closed (#14).** `wfm_adapter.py` reads its folder from `FIRELINE_SOTA_WEIGHTS` | None | No | Step 2.4, done |
+| G12 | **Closed (#15, `ac0a593`).** `run_demo.py` is the single launch command and `POST /v1/runs` + the offline page provide bounded upload-and-run with status/results/map | None for the core demo | Partly | Steps 4.1, 4.2, done |
+| G13 | **Closed (#15).** `.github/workflows/tests.yml` runs pinned pytest on every push (206 tests pass in `.venv`); Docker container was optional and not built | No CI gap; no container | No | Step 4.3, done |
+| G14 | **Closed (#14).** `wfm_adapter.py` reads its folder from `FIRELINE_SOTA_WEIGHTS`; Wildfire-FM was scored and rejected | None | No | Step 2.4, done |
 | G15 | Scoring metric, cell mask and use of the known ignition cell are unconfirmed | We may be tuning the wrong number | Partly | Step 1.6 |
 | G16 | Grids above 64x64 are rejected | Fails on a larger area | No | Step 3.5 |
-| G17 | Several documents and the workbook are out of date | Contradictions a judge can find | No | Step 1.5 |
-| G18 | No ranked list of highest-risk cells | The main answer is buried in 61,440 rows | No | Step 3.7 |
+| G17 | Several older documents and the team workbook still contain historical wording; canonical docs reconciled on 23 Dec | Contradictions a judge can find | No | Step 1.5, partly done |
+| G18 | **Closed (`b2b91ea`, `ac0a593`).** `top_risk.csv` lists 20 cells per checkpoint; `/v1/top-risk/...` and the map top-risk panel show the same rows | None | No | Step 3.7, done |
 
 **Statements in the original plan document that are out of date**
 
@@ -341,4 +385,6 @@ Adaptive is best on CAL01 but not here. With the saved model it is worse than Ra
 - "We beat published models." No like-for-like comparison exists.
 - Any CAL01 score without saying it is one fire that was also used for tuning.
 - Any synthetic score without the word "synthetic".
+- "M7 is in the demo", "M7 beats M2 on every target", or any newer uncommitted M7 follow-up result. It is experimental, `skip`, and synthetic-only; the blend ranked active burning better.
+- "We fuse satellite images in PS1." `app/vision/` is isolated external evidence; PS1 uses numeric satellite heat readings in CSV, not images.
 - "Adaptive is the best crew policy." It wins on CAL01 only.

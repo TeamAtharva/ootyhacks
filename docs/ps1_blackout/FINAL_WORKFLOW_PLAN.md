@@ -1,7 +1,7 @@
 # PS1 "The Blackout" - FINAL WORKFLOW PLAN (Team 0TY141)
 
-Planning record, written 2026-12-22. Longer version of [PS1_PIPELINE_MAP.txt](PS1_PIPELINE_MAP.txt). Section 7 supersedes the statuses in sections 3 and 4.
-The supported command is now `app/ps1/replay.py` (saved weights); current scores are in [README.md](README.md).
+Planning record, written 2026-12-22; status reconciled 2026-12-23 with the current checkout (`b44427b` plus `1dbf20f`). Longer version of [PS1_PIPELINE_MAP.txt](PS1_PIPELINE_MAP.txt). Section 7 supersedes the statuses in sections 3 and 4.
+The one launch command is `python run_demo.py --data data/ps1`; the core command is `python app/ps1/replay.py --data data/ps1 --out out` (saved weights, `top_risk.csv`, physics fallback); current scores are in [README.md](README.md).
 
 ## 0. Rules
 - Organizers answered on 22 December: deadline 24 December, no fixed input or output format, own crew logic allowed. See [ORGANIZER_QUESTIONS.md](ORGANIZER_QUESTIONS.md). Scoring metric: `TODO: confirm`.
@@ -60,22 +60,25 @@ Crew greedy (older pipeline): 157 of 1693 true new-burning cells treated vs 42 r
 - Pretrained or rebuilt models may not help at our scale. If below the bar, they are dropped and stated.
 - Scoring metric unconfirmed.
 
-## 7. Status as of 2026-12-22 (supersedes status in sections 3-4)
-| Run | State | Result (CAL01 LOCO PR new3 / new6) |
+## 7. Status as of 2026-12-23 (supersedes status in sections 3-4)
+| Run | State | Result (scope labelled per row) |
 |---|---|---|
 | 1 blind v3 | DONE | blend v2 + 30% aug CNN; 40,960 rows |
-| 2 detector, registry, router | DONE | `app/ps1/mm/`, tests pass; not yet used by `replay.py` |
-| 3 M5 image reader | PARTIAL, unscored: M5 writes `fraction`, so image readings pass cleaning; `replay.py` takes no image files and no image input is scored | no image data in PS1 |
+| 2 detector, registry, router | DONE | `app/ps1/mm/`, tests pass; experiment only, not used by `replay.py` |
+| 3 M5 image reader | PARTIAL, unscored: M5 writes `fraction`, so image readings pass cleaning; `replay.py` takes no image files and no image input is scored; not connected to the demo, no real-image test | no image data in PS1 |
 | 4 router weights | DONE | M1 mix best +.013/+.014 < +.02 bar, M1 weight 0 |
-| 5 robustness on final | DONE | heavy corruption .394 / .591 (clean .554 / .696) |
+| 5 robustness on final | DONE | heavy corruption .394 / .591 (clean .554 / .696); damaged-sensor scoring also in `outputs/damaged_sensors.json` |
 | 6 seed spread | DONE | 3-seed mean ~.546 / ~.691, noise +-.01 |
-| 7, 8 WSTS | BLOCKED | no data, scale mismatch |
-| M3 ASUFM, M4 eitanlebras | SKIP | weights unavailable; rebuild only on user go |
-| Wildfire-FM, FirePFN plugins | NOT SCORED | weights downloaded; fixed 16 channels and 12 h steps do not match our data |
+| 7, 8 WSTS | SKIP | no data, scale mismatch; committed M7 synthetic follow-up is experimental, not registered or in replay; newer follow-up uncommitted and not claimed |
+| M3 ASUFM, M4 eitanlebras, FirePFN | SKIP | weights unavailable or 12-hour fixed-step mismatch; not in demo |
+| Wildfire-FM plugin | FINISHED, REJECTED (`skip`) | scored on older CAL01 blend: w0 .520/.650, w.1 .444/.608, w.5 .268/.414, w1 .128/.216 (new3/new6); every weight lowered scores |
+| Ranked top-risk list | DONE (`b2b91ea`, `ac0a593`) | `top_risk.csv` (20 cells per checkpoint), `GET /v1/top-risk/...`, top-risk map panel |
+| Upload/run interface and one launch command | DONE (`ac0a593`) | `POST /v1/runs`, status/results/map endpoints, offline upload page, `python run_demo.py --data data/ps1`; CI in `.github/workflows/tests.yml` |
 | Offline command | DONE | `app/ps1/replay.py`; `predict.py` is the older experiment |
+| Tests | VERIFIED | pinned `.venv`: **206 passed, 8 warnings in 139.54s (0:02:19)**; plain collection **206 tests collected in 3.54s** (`pytest.ini`) |
 | Organizer questions | ANSWERED, except metric and ignition cell | [ORGANIZER_QUESTIONS.md](ORGANIZER_QUESTIONS.md) |
 | Final push | WAITING | TeamAtharva only. Organizers answered 22 Dec: deadline 24 December 2026 |
-All scores are from one fire (CAL01) that we also tuned on. No blind truth.
+CAL01 scores are from one fire (CAL01) that we also tuned on. No blind truth. M7 rows are synthetic-only. Full team model decisions: [`AUDIT.md`](../../AUDIT.md#model-decisions-for-the-submission-team-status-tables-reconciled-with-this-checkout).
 
 ## 8. Audit
 See [WHAT_ALL_YOU_NEED_TO_IMPROVE.md](../../WHAT_ALL_YOU_NEED_TO_IMPROVE.md) (22 Dec 2026): test results on unfamiliar input, faults found, and the fix order.

@@ -1,6 +1,6 @@
 # Onboarding: `ootyhacks` Repository
 
-Single reference for humans and agents working in this repository. Cross-checked against the repository code and the issue set in `TeamAtharva/ootyhacks` as of **22 December 2026** (including the #2 crew and #21 trust updates; earlier snapshot HEAD `3f2b558`). Where a claim has not been independently verified, it says so.
+Single reference for humans and agents working in this repository. Cross-checked against the repository code and the issue set in `TeamAtharva/ootyhacks` on **23 December 2026** (current checkout `b44427b` plus `1dbf20f`; reconciled after #15/#17/#22/#23 and the #14/#21 updates). Where a claim has not been independently verified, it says so.
 
 For a plain-language team summary, read [`SUMMARYOFWORK.TXT`](SUMMARYOFWORK.TXT). For current submission-facing docs, see [`docs/README.md`](docs/README.md).
 
@@ -13,14 +13,16 @@ This repository combines **two distinct tracks**. Do not mix their numbers.
 | Track | Scope | Key Directories | Evidence Status |
 |-------|-------|-----------------|-----------------|
 | **Mission 01 Prototype** | Four Indian regions (Nilgiris, Uttarakhand, Central, Mizoram), 1 km daily risk, 100 m spread, crew evaluation; plus a newer six-patch patch-aware evaluation (Nilgiris, Kutai, Simlipal, Blue Mountains, Wood Buffalo, Kumaon), and Stage 2 trust code (`app/risk/trust.py`) | `app/data/`, `app/risk/`, `app/spread/`, `app/crew/`, `human-facing/research/results/` | **Implemented & evaluated** — negative results included (spread loses to buffer, CVaR loses to greedy). Current `risk_nilgiris.json`/`risk_transfer.json` are from the six-patch pipeline. Stage 2 trust code is fixture-tested and measured on 5 of 6 patches (`trust_report.json` `status: partial`: nilgiris, kutai, simlipal, blue_mountains, kumaon measured; wood_buffalo `insufficient_data`; per-patch, not cross-biome validation). |
-| **PS1 "The Blackout"** | 64×64 grid (max), 100 m cells, 10-min steps, cutoff-safe packet ingestion, state reconstruction, 30/60-min forecasts, crew planning, offline replay/API/map | `app/ps1/`, `app/api/`, `app/ui/`, `docs/ps1_blackout/` | **Implemented & evaluated on CAL01 only** (one fire, LOCO, correlated folds; blind truth unavailable). Supported command: `python app/ps1/replay.py --data data/ps1 --out out`. |
+| **PS1 "The Blackout"** | 64×64 grid (max), 100 m cells, 10-min steps, cutoff-safe packet ingestion, state reconstruction, 30/60-min forecasts, crew planning, ranked top-risk cells, one-command demo, bounded upload/run API and offline map | `app/ps1/`, `app/api/`, `app/ui/`, `docs/ps1_blackout/` | **Implemented & evaluated on CAL01 only** (one fire, LOCO, correlated folds; blind truth unavailable). One launch command: `python run_demo.py --data data/ps1`; core command: `python app/ps1/replay.py --data data/ps1 --out out`. |
 
-**Current PS1 state at a glance (22 Dec 2026):**
-- The supported offline path uses saved weights in `app/ps1/weights/` (Blend + 30% CNN) with physics fallback, input adaptation, output constraints, stateful crew planning, local API with an upload page, and offline map.
-- Fresh-clone offline run: a fresh clone ran `run_demo.py` on 23 Dec with no GPU and outside connections blocked for the program, on the same computer: all 15 checkpoints `trained_blend`, API answering after 51 s, map drawn with no internet. A clean install on another computer is not tested. Sai reports a strict CPU run on the presentation laptop with Wi-Fi off on 23 Dec: all 15 checkpoints `trained_blend`, map opened locally; in a clean install of `requirements.txt` on Windows on 23 Dec, plain `python -m pytest` gave **129 passed** (GitHub Actions skips one of these, which needs organizer data). Earlier partial-audit counts remain history.
+**Current PS1 state at a glance (23 Dec 2026):**
+- The supported offline path uses saved weights in `app/ps1/weights/` (Blend + 30% CNN) with physics fallback, input adaptation, output constraints, stateful crew planning, `top_risk.csv` (20 cells per checkpoint), a local API with read-only result endpoints plus bounded upload/run (`POST /v1/runs`), and one self-contained offline map with top-risk and upload/run panels.
+- Fresh-clone offline run: a fresh clone ran `run_demo.py` on 23 Dec with no GPU and outside connections blocked for the program, on the same computer: all 15 checkpoints `trained_blend`, API answering after 51 s, map drawn with no internet. A clean install on another computer is not tested. Sai reports a strict CPU run on the presentation laptop with Wi-Fi off on 23 Dec: all 15 checkpoints `trained_blend`, map opened locally. In the pinned `.venv` on 23 Dec, `.\.venv\Scripts\python.exe -m pytest tests -q` gave **206 passed, 8 warnings in 139.54s (0:02:19)** and plain collection gave **206 tests collected in 3.54s** (`pytest.ini`). Earlier 101/129/194 counts remain history.
 - Crew policies were re-scored on CAL01 (`docs/ps1_blackout/outputs/crew_policies.json`): physics-only Adaptive reaches 125 of 1,693 newly affected cells (~7%); saved-model (in-sample, weights trained/tuned on CAL01) Adaptive reaches 219 (~13%). A new uncertainty-aware CVaR policy (200 sampled Bernoulli futures) reached 120.8 and 210.6 respectively and **did not beat Adaptive** (negative result kept). Outputs now report treated cells, units used, straight-line travel distance and reach; CAL01 burned cells/area/containment are explicitly unavailable (only five checkpoint snapshots, no counterfactual model). Held-out synthetic fires SYN006-009 (`outputs/crew_policies_synthetic.json`, synthetic only, 1,273 truth cells) show Greedy ahead (52 physics / 56 saved model), Adaptive 30/16, CVaR 27.9/16.1, Random 22.6/34.3, Nearest 40/32; controlled-fire synthetic runs feed crew treatment times into `synthetic.simulate_fire` (Option A: treated cells cannot ignite after treatment) to report burned cells/area, saved cells, containment time, units used, reach and travel distance (one-pass best case, synthetic only): baseline No Action 2,468 cells/2,468 ha, CVaR burns 1,937.9 physics / 1,940.7 saved vs Adaptive 1,950/1,989, Adaptive+Stage 1,824/1,834; 3 of 4 fires still burning at 720-min horizon so aggregate containment time is null (only SYN006 contained at 10 min); no second real fire yet.
 - `app/ps1/mm/` router is an experiment, **not used by `replay.py`**. Its M2 plugin looks up stored rows in `app/ps1/blind_predictions_v3.csv`, and M5 writes `fraction`, so image readings pass cleaning; `replay.py` takes no image files and no image input is scored.
 - `source_trust.py` and `wind.py` were measured on 23 Dec and are **left out** of the saved forecast model; see `docs/ps1_blackout/README.md`.
+- **No unfinished model is required before submission.** M1, M2 and M6 run the full demo. M5 (thermal image reader) writes `fraction` but is not connected or tested on real fire images; M7 (#25) stays experimental, registry `skip`, outside replay (expanded synthetic run only, newer uncommitted follow-up not claimed); Wildfire-FM was tested and rejected; M3, M4 and FirePFN were never run. See [`AUDIT.md`](AUDIT.md#model-decisions-for-the-submission-team-status-tables-reconciled-with-this-checkout).
+- **#18:** PS1 still does not use satellite images; CSV sensor readings include one satellite heat source. An isolated `app/vision/` experiment (external NDWS US 1 km next-day and MODIS 250 m 16-day vegetation context, 28 tests) is **not wired into replay/API/UI** and is never PS1/CAL01 evidence. PS1 integration is future work; see [`docs/COMPUTER_VISION_PLAN.md`](docs/COMPUTER_VISION_PLAN.md) and [`docs/vision/README.md`](docs/vision/README.md).
 - Unseen synthetic-fire scores: measured 22 Dec on synthetic fires only; see `docs/ps1_blackout/README.md`.
 - Organizer answers received 22 Dec: deadline **24 December 2026**, no fixed input/output format, use provided datasets, own crew logic allowed, core simulation offline. Still `TODO: confirm`: scoring metric and whether the known ignition cell may be used for blind scenarios. See [`docs/ps1_blackout/ORGANIZER_QUESTIONS.md`](docs/ps1_blackout/ORGANIZER_QUESTIONS.md).
 
@@ -45,10 +47,11 @@ ootyhacks/                          # git repo root
 │   ├── ps1/            → supported replay + saved model + earlier pipeline + mm/ router
 │   │   ├── weights/    → tabular.joblib (38.1 MB), cnn.pt (9.9 MB)
 │   │   └── mm/         → experimental detector/router/M5 image reader (not used by replay)
-│   ├── api/            → FastAPI over replay output, plus upload-and-run page
-│   └── ui/             → offline HTML map generator
+│   ├── api/            → FastAPI result endpoints + app/api/runs.py upload-and-run page
+│   ├── ui/             → offline HTML map generator (top-risk and upload/run panels)
+│   └── vision/         → isolated external NDWS/MODIS evidence (not wired into PS1)
 ├── docs/                           # SUBMISSION-FACING DOCS
-│   ├── README.md, ARCHITECTURE_HISTORY.md
+│   ├── README.md, ARCHITECTURE_HISTORY.md, COMPUTER_VISION_PLAN.md, vision/README.md
 │   ├── DATASET_INFO.md, PROBLEM_STATEMENT_CONCRETE_FINAL.md,
 │   │   SOLUTION_APPROACH_CONCRETE_FINAL.md, PIPELINE_DIAGRAM.md, SUBMISSION_DOSSIER.md
 │   ├── FINAL_ARCHITECTURE.md      # earlier proposed router; historical
@@ -71,18 +74,18 @@ ootyhacks/                          # git repo root
 
 ## 3. Issue Registry (current, cross-checked)
 
-**Source of truth:** GitHub `TeamAtharva/ootyhacks` issues. **Snapshot:** 22 December 2026.
+**Source of truth:** GitHub `TeamAtharva/ootyhacks` issues. **Snapshot:** 23 December 2026.
 `ISSUE_STATUS.md` has the compact status table; this section explains ownership and current state.
 
 ### 3.1 Core PS1 Delivery (minimum offline deliverable)
 
-| Issue | Title | Owned / actual files | Current status (22 Dec) |
+| Issue | Title | Owned / actual files | Current status (23 Dec) |
 |-------|-------|------------------------|--------------------------|
 | [#12](https://github.com/TeamAtharva/ootyhacks/issues/12) | Core & extension roadmap | — | Parent context; no code |
 | [#13](https://github.com/TeamAtharva/ootyhacks/issues/13) | CPU-only packet snapshots | `app/ps1/clean.py`, `app/ps1/adapt.py`, `tests/test_ps1_input.py` | **Implemented & fixture-tested**: `load_snapshot`/`build_snapshot`; `available_step <= cutoff`; renamed columns/units/sensors/missing tables/smaller grids handled with warnings; unknown units dropped and reported. No GPU needed. |
 | [#14](https://github.com/TeamAtharva/ootyhacks/issues/14) | State reconstruction & CAL01 forecasts | `app/ps1/{features,models,train,forecast,synthetic,forecast_eval,wind,source_trust}.py`, `weights/` | **Implemented**: saved weights, `predict_snapshot`, constraints, `train.py --check`; CAL01 and synthetic unseen-fire scores measured separately; `source_trust`/`wind` measured and left out. |
 | [#2](https://github.com/TeamAtharva/ootyhacks/issues/2) | Tactical simulation & crew policies | `app/ps1/tactical.py`, `app/ps1/crew.py`, `app/ps1/synthetic.py`, `tests/test_ps1_tactical.py` | **Implemented & evaluated on CAL01 and held-out synthetic fires (synthetic only)**: position carry-over, cooldown, capacity, 36-min arrival window, policies No Action/Random/Nearest/Greedy/Adaptive plus uncertainty-aware CVaR (200 sampled Bernoulli futures, alpha 0.9, risk 0.5); `evaluate_policies` matched-seed summary, `evaluate_synthetic_fires` + `--synthetic 4`; metrics now include `cells_treated`, `cell_treatments`, `units_used`, `travel_distance_m` (straight-line), reach, and controlled-fire burned cells/area + containment time from `simulate_fire(treated=...)` Option A (G11). CAL01 physics-only Adaptive 125/1,693 (~7%, 268 treated, 57.8 km), CVaR 120.8 (108-129); saved-model (in-sample caveat) Adaptive 219 (~13%), CVaR 210.6 (199-221). CAL01 burned/containment marked unavailable (five snapshots only). Synthetic SYN006-009 (1,273 truth cells): Greedy leads reach 52/56, Adaptive 30/16, CVaR 27.9/16.1; controlled-fire counterfactual baseline No Action burns 2,468 cells (2,468 ha), CVaR lowest burned among standard policies (1,937.9 physics / 1,940.7 saved vs Adaptive 1,950/1,989), 3/4 fires still burning at 720 min so aggregate containment time null (only SYN006 contained at 10 min). Improvements: `Adaptive+Stage` CAL01 physics 132 (+7) / saved 219, synthetic reach 34/19 and burned 1,824/1,834; `Adaptive+Urgency` CAL01 97/165 negative, synthetic reach 23/25. CVaR loses on reach, controlled result mixed; negative results kept. Organizers allow own crew logic; advice only |
-| [#15](https://github.com/TeamAtharva/ootyhacks/issues/15) | Offline replay & packaging | `app/ps1/replay.py`, `tests/test_ps1_replay.py`, `requirements.txt` | **Implemented & fixture-tested**: reads scenarios/cutoffs from input, writes forecasts/crew plan/run info, visible physics fallback. Clean install in a new environment on the same computer: all 15 checkpoints `trained_blend`. Another computer: not verified. One command: `python run_demo.py --data data/ps1`. |
+| [#15](https://github.com/TeamAtharva/ootyhacks/issues/15) | Offline replay & packaging | `app/ps1/replay.py`, `tests/test_ps1_replay.py`, `requirements.txt`, `run_demo.py`, `.github/workflows/tests.yml`, `.venv` | **Implemented & fixture-tested**: reads scenarios/cutoffs from input, writes `forecasts.csv`, `crew_plan.csv`, `top_risk.csv`, `run_info.json` (plus `cells.csv` if remapped), visible physics fallback. Pinned `.venv`: 206 passed, 8 warnings; plain collection 206 (`pytest.ini`). Clean install in a new environment on the same computer: all 15 checkpoints `trained_blend`. Another computer: not verified. One command: `python run_demo.py --data data/ps1`. |
 
 **Dependency order:** `#13 → #14 → #2`; `#15` integrates all three. The plan in section 4 records the original task split.
 
@@ -93,10 +96,10 @@ ootyhacks/                          # git repo root
 | [#19](https://github.com/TeamAtharva/ootyhacks/issues/19) | Multi-biome data foundation | `app/data/dataset.py` (planned name in issue was `app/data/unified.py`) | **Partially implemented**: patch-aware six-patch builder; tests in `tests/test_dataset.py` (need `rasterio`) |
 | [#20](https://github.com/TeamAtharva/ootyhacks/issues/20) | Cross-biome transfer evaluation | `app/risk/evaluate.py`, `app/risk/transfer.py`, `app/risk/tables.py` (planned name was `app/risk/biome_eval.py`) | **Implemented & evaluated** on six patches; mixed results; see `FINDINGS.md` |
 | [#21](https://github.com/TeamAtharva/ootyhacks/issues/21) | Calibrated trust & uncertainty | `app/risk/trust.py`, `tests/test_risk_trust.py`, `human-facing/research/results/trust_report.json` (all patches), `trust_nilgiris.json` (single patch) | **Implemented; measured on 5 of 6 patches, real-data partial**: validation-only prior-shift + Platt calibration, reliability/ECE/Brier vs no-skill, split-conformal sets/intervals at 0.90/0.95, feature-distance OOD and low-support/`untrusted` flags, trusted/untrusted coverage for both calibrators; **16 synthetic tests pass**. FIRMS 2012-2025 files downloaded (2011 HTTP 404) and six-patch tables built under git-ignored `data/`. Real `trust_report.json`: nilgiris, kutai, simlipal, blue_mountains, kumaon measured; wood_buffalo `insufficient_data` (no validation calibration-fit positives). Coverage missed targets on nilgiris/kutai/blue_mountains/kumaon (simlipal met), fire-class inclusion 0.0 at all targets, blue_mountains 100% low-support/untrusted. Per-patch measurements, not cross-biome validation |
-| [#22](https://github.com/TeamAtharva/ootyhacks/issues/22) | Typed offline stage APIs | `app/api/main.py` | **Implemented & tested** (FastAPI; upload-and-run page; 4 result endpoints + `/v1/stages` + `/v1/checkpoints`) |
-| [#23](https://github.com/TeamAtharva/ootyhacks/issues/23) | Grounded explanation evaluation | `eval/grounded/` planned | **Not built** |
-| [#18](https://github.com/TeamAtharva/ootyhacks/issues/18) | Satellite/CV evidence fusion | `app/ps1/mm/m5_image.py` (partial) | Partial: M5 writes `fraction`, so image readings pass cleaning; `replay.py` takes no image files and no image input is scored; no satellite data used |
-| [#17](https://github.com/TeamAtharva/ootyhacks/issues/17) | Transparent 2D map UI | `app/ui/{build_map.py,map.html}` | **Implemented & tested**: one offline HTML page from a replay run |
+| [#22](https://github.com/TeamAtharva/ootyhacks/issues/22) | Typed offline stage APIs | `app/api/{main,runs}.py` | **Implemented & tested**: read-only result endpoints including `/v1/top-risk/...`, `/v1/stages`, `/v1/checkpoints`, plus `POST /v1/runs`, `GET /v1/runs/{run_id}`, `/results`, `/map` and `GET /` upload page; provenance on every answer; no dispatch endpoint; trust stage unavailable |
+| [#23](https://github.com/TeamAtharva/ootyhacks/issues/23) | Grounded explanation evaluation | `eval/grounded/` (`50fd6f4`) | **Partial**: 100 held-out cases, 20 in each of five categories; reference self-check only; no candidate explainer scored |
+| [#18](https://github.com/TeamAtharva/ootyhacks/issues/18) | Satellite/CV evidence fusion | `app/ps1/mm/m5_image.py` (partial), isolated `app/vision/` | **PS1 integration is future work**: M5 writes `fraction`, so image readings pass cleaning, but `replay.py` takes no image files. Isolated `app/vision/` evaluates external NDWS/MODIS (28 tests), not wired into replay/API/UI and not PS1/CAL01 evidence. See `docs/COMPUTER_VISION_PLAN.md` and `docs/vision/README.md` |
+| [#17](https://github.com/TeamAtharva/ootyhacks/issues/17) | Transparent 2D map UI | `app/ui/{build_map.py,map.html}` | **Implemented & tested**: one offline HTML page with a top-risk panel and, in served mode, an upload/run panel; no external assets; no imagery layer |
 
 ### 3.3 Closed Issues & Replacements (traceability)
 
@@ -122,10 +125,10 @@ ootyhacks/                          # git repo root
 python app/ps1/replay.py --data <folder> --out <folder>
 ```
 
-### 4.1 Where we are (22 December 2026)
+### 4.1 Where we are (23 December 2026)
 
-- Commits `126985a` to `c68f4e5` implemented the plan tasks: snapshot adapter/clean (`S1`/`S2`), saved weights (`P2`), snapshot prediction (`P3`), output constraints (`P4`), edge-wrap fix (`P5`), stateful crews (`S4`/`S5`), replay (`N2`/`N3`), and tests (`N4`). Router/detector and M5 reader came in `c96c46e`.
-- Test suite: in a clean install of `requirements.txt` on Windows on 23 Dec, plain `python -m pytest` gave **129 passed** (GitHub Actions skips one of these, which needs organizer data). The team reports a fresh-copy offline run with a renamed scenario, moved cutoffs, no GPU and no internet; that run is reported. Separately, a fresh clone ran `run_demo.py` on 23 Dec with no GPU and outside connections blocked for the program, on the same computer: all 15 checkpoints `trained_blend`, API answering after 51 s, map drawn with no internet.
+- Commits `126985a` to `c68f4e5` implemented the plan tasks: snapshot adapter/clean (`S1`/`S2`), saved weights (`P2`), snapshot prediction (`P3`), output constraints (`P4`), edge-wrap fix (`P5`), stateful crews (`S4`/`S5`), replay (`N2`/`N3`), and tests (`N4`). Router/detector and M5 reader came in `c96c46e`. Top-risk output (`b2b91ea`), one launch command and upload/run UI (`ac0a593`), and grounded briefing cases (#23, `50fd6f4`) are implemented.
+- Test suite: in the pinned `.venv` on 23 Dec, `.\.venv\Scripts\python.exe -m pytest tests -q` gave **206 passed, 8 warnings in 139.54s (0:02:19)**; plain collection gives **206 tests collected in 3.54s** (`pytest.ini` sets `testpaths = tests`, `norecursedirs = archive human-facing docs`). The team reports a fresh-copy offline run with a renamed scenario, moved cutoffs, no GPU and no internet; that run is reported. Separately, a fresh clone ran `run_demo.py` on 23 Dec with no GPU and outside connections blocked for the program, on the same computer: all 15 checkpoints `trained_blend`, API answering after 51 s, map drawn with no internet.
 - Current per-issue state and missing items are in [ISSUE_STATUS.md](ISSUE_STATUS.md). Remaining work is listed in 4.9.
 - Every real-fire score comes from one fire (CAL01) that was also used for tuning. Treat scores as optimistic.
 
@@ -138,7 +141,7 @@ python app/ps1/replay.py --data <folder> --out <folder>
 | 3 | `forecast.predict_snapshot(snapshot, bundle)` | one row per cell: `burning_now`, `affected_now`, `new_affected_3`, `new_affected_6` |
 | 4 | `forecast.apply_constraints(pred, terrain)` | same columns, rock=0, 30 min ≤ 60 min, burning ≤ affected, clipped to [0,1] |
 | 5 | `tactical.plan_checkpoint(forecast, resources, state, now_min)` | crew dispatches and updated unit state |
-| 6 | `replay.run(data_dir, out_dir, weights_dir=None)` | `forecasts.csv`, `crew_plan.csv`, `run_info.json` (plus `cells.csv` if cell IDs were remapped) |
+| 6 | `replay.run(data_dir, out_dir, weights_dir=None)` | `forecasts.csv`, `crew_plan.csv`, `top_risk.csv` (20 per checkpoint), `run_info.json` (plus `cells.csv` if cell IDs were remapped) |
 
 Scenarios, cutoffs and ignition cells come from `scenario_catalog.csv` and `checkpoints.csv`, not constants (in `replay.py`). `predict.py` is an older experiment wrapper and still hardcodes the cutoffs.
 
@@ -210,7 +213,7 @@ Order recorded in `SUMMARYOFWORK.TXT` (22 Dec 2026):
 4. **Crew re-score and improvement** - re-scored on CAL01 (`docs/ps1_blackout/outputs/crew_policies.json`) and on held-out synthetic fires SYN006-009 (`outputs/crew_policies_synthetic.json`, synthetic only, 1,273 truth cells). CAL01 Adaptive reaches 125/1,693 (~7%) physics-only and 219 (~13%) saved-model in-sample; CVaR reaches 120.8/210.6 and loses to Adaptive. On synthetic fires Greedy leads (52 physics / 56 saved model), Adaptive 30/16, CVaR 27.9/16.1; keep these negative results. Outputs include treated cells, units used, straight-line travel distance, and controlled-fire burned cells/area + containment time (Option A, synthetic one-pass best case). Why reach is low: Adaptive treats 268 distinct cells = 15.8% of CAL01 truth with ~47% hit precision, so budget caps reach near 16% before forecast error. `Adaptive+Stage` lifts CAL01 physics to 132 (+7) and ties saved at 219, and synthetic reach/burned to 34/19 and 1,824/1,834; `Adaptive+Urgency` loses on CAL01 (97/165) and is mixed synthetic (reach 23/25; burned 2,017/1,918), both kept. Controlled synthetic baseline burns 2,468 cells; CVaR burns 1,937.9/1,940.7 vs Adaptive 1,950/1,989; containment is null in aggregate because 3/4 fires still burn at 720 min (SYN006 contained at 10 min). CAL01 burned/containment are unavailable without a counterfactual model. Remaining: truth from a second real fire.
 5. **Clean-install test and demo rehearsal**; the clean install works on the same computer; the demo was rehearsed from a fresh clone with connections blocked for the program. Sai reports a strict CPU run on the presentation laptop with Wi-Fi off on 23 Dec: all 15 checkpoints `trained_blend`, map opened locally. A clean install on another computer, three runs in a row and the backup video are still to do.
 6. **Get the bonus mission text** (team summary says it is not held) and confirm scoring metric + ignition-cell rule.
-7. **Mission 01 extensions**: #21 trust/conformal code is implemented and fixture-tested in `app/risk/trust.py`; real per-patch measurement ran on 5 of 6 patches (nilgiris, kutai, simlipal, blue_mountains, kumaon; Wood Buffalo `insufficient_data` due to no validation fit positives). FIRMS 2012-2025 files are downloaded under `data/raw/firms_country` (2011 URLs 404) and processed tables built under `data/processed_patches` (both git-ignored; `app/config.py` uses repo `data/` when present, `FIRELINE_DATA` overrides); re-run `python -m app.risk.trust` if data changes. #18 satellite/CV and #23 grounded explanation evaluation remain not built.
+7. **Mission 01 extensions**: #21 trust/conformal code is implemented and fixture-tested in `app/risk/trust.py`; real per-patch measurement ran on 5 of 6 patches (nilgiris, kutai, simlipal, blue_mountains, kumaon; Wood Buffalo `insufficient_data` due to no validation fit positives), but it is not wired into the PS1 API. FIRMS 2012-2025 files are downloaded under `data/raw/firms_country` (2011 URLs 404) and processed tables built under `data/processed_patches` (both git-ignored; `app/config.py` uses repo `data/` when present, `FIRELINE_DATA` overrides); re-run `python -m app.risk.trust` if data changes. #23 `eval/grounded/` exists (100 cases, reference self-check only). #18 PS1 satellite-image integration remains future work; isolated `app/vision/` external evidence is not wired into PS1.
 8. **Follow `WHAT_ALL_YOU_NEED_TO_IMPROVE.md`** but read its 22 Dec status header first: many items were fixed by `126985a`–`c68f4e5`, others remain.
 
 ---
@@ -226,9 +229,10 @@ Copy-Item .env.example .env
 # Set FIRMS_MAP_KEY, FIRELINE_DATA as needed
 
 # PS1 Blackout (requires organizer CSVs in data/ps1/)
-python app/ps1/replay.py --data data/ps1 --out out                        # supported: forecasts + crew plan + run info
+python run_demo.py --data data/ps1                                        # one launch command: replay + map + API
+python app/ps1/replay.py --data data/ps1 --out out                        # core command: forecasts + crew plan + top risk + run info
 python app/ui/build_map.py --run out --html out/map.html --data data/ps1  # offline HTML map
-python -m uvicorn app.api.main:app                                        # API over out/ and upload page
+python -m uvicorn app.api.main:app                                        # result API + upload/run page
 python app/ps1/train.py --data data/ps1                                   # retrain saved weights (~13 min with GPU)
 python app/ps1/train.py --data data/ps1 --check                           # CAL01 LOCO saved-model scores
 python app/ps1/forecast_eval.py --data data/ps1 --train 6 --test 4 --out scores.json  # synthetic fires
@@ -262,7 +266,7 @@ python -m app.risk.trust                 # all six patches -> human-facing/resea
 python -m app.risk.trust nilgiris        # single patch -> human-facing/research/results/trust_nilgiris.json
 ```
 
-**Tests:** `python -m pytest` (fixtures need no organizer data). Result: in a clean install of `requirements.txt` on Windows on 23 Dec, plain `python -m pytest` gave **129 passed** (GitHub Actions skips one of these, which needs organizer data); `tests/test_ps1_tactical.py` has **17 passed**. Later on 23 Dec, on the development computer with organizer data present, `python -m pytest tests -q` gave **194 passed, 2 skipped**. See each component's `ARCHITECTURE.md`.
+**Tests:** plain `python -m pytest` is fixed by `pytest.ini` (`testpaths = tests`, `norecursedirs = archive human-facing docs`); fixtures need no organizer data. In the pinned `.venv` on 23 Dec, `.\.venv\Scripts\python.exe -m pytest tests -q` gave **206 passed, 8 warnings in 139.54s (0:02:19)** and `.\.venv\Scripts\python.exe -m pytest --collect-only -q | Select-Object -Last 3` gave **206 tests collected in 3.54s**. Earlier 101/129/194 counts are historical. See each component's `ARCHITECTURE.md`.
 
 ---
 
@@ -286,6 +290,7 @@ python -m app.risk.trust nilgiris        # single patch -> human-facing/research
 - All outputs are **decision support / scenarios**, not operational dispatch or guaranteed forecasts.
 - `TODO: confirm` items are unverified: currently mainly the scoring metric, ignition-cell rule for blind scenarios, and many dataset licences. Deadline is **24 December 2026** (organizer answer, 22 Dec).
 - Do not claim tests pass unless they were actually run; report missing optional dependencies.
+- Submission model stance (see `AUDIT.md`): M1, M2 and M6 run the full demo. M5, M7 (#25), M3, M4 and FirePFN are not connected; Wildfire-FM was tested and rejected. Do not claim a newer uncommitted M7 follow-up or satellite-image fusion inside PS1.
 
 ---
 
@@ -321,7 +326,7 @@ When starting work on any issue, verify:
 - [ ] `TODO: confirm` items are not presented as facts; organizer answers (24 Dec deadline etc.) are quoted from `ORGANIZER_QUESTIONS.md`.
 - [ ] Negative results are preserved, not hidden.
 - [ ] Raw data paths use `FIRELINE_DATA` env var, not hardcoded paths.
-- [ ] Supported PS1 entry point is `app/ps1/replay.py`; `predict.py`/`mm` are labelled experiment records.
+- [ ] Supported PS1 one-command demo is `python run_demo.py --data data/ps1`; core replay is `app/ps1/replay.py`; `predict.py`/`mm` are labelled experiment records.
 - [ ] Test claims match what was actually run; missing dependencies are reported.
 
 ---
@@ -334,4 +339,4 @@ It does not need a `.gitignore` entry because it is outside the repository.
 
 ---
 
-*Last updated: 22 December 2026 (including #2 crew policy re-score/CVaR and #21 trust layer updates; earlier snapshot through `3f2b558`).*
+*Last updated: 23 December 2026 (reconciled with `b44427b`/`1dbf20f`, including #15/#17/#22/#23 status, 206-test `.venv`, model-status tables and isolated #18 evidence).*

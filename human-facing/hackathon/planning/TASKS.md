@@ -60,7 +60,9 @@
 - [ ] Decide whether to connect `app/ps1/mm/` router to replay or remove it from the pitch
 - [x] Re-score crew planner on CAL01 and held-out synthetic fires (#2) — `docs/ps1_blackout/outputs/crew_policies.json` and `crew_policies_synthetic.json`: CAL01 Adaptive 125/1,693 (~7%) physics-only, 219 (~13%) saved-model in-sample; CVaR 120.8/210.6 loses to Adaptive; synthetic SYN006-009 (1,273 truth cells) Greedy leads 52/56, Adaptive 30/16, CVaR 27.9/16.1 (negative results kept). Remaining: second real fire
 - [x] Fix M5 image unit handling and test one image through detector and cleaning
-- [ ] Clean-install test on another machine (done on this computer only: in a clean install of `requirements.txt` on Windows on 23 Dec, plain `python -m pytest` gave **129 passed** (GitHub Actions skips one of these, which needs organizer data))
+- [ ] Clean-install test on another machine (done on this computer only in the pinned `.venv`: `.\.venv\Scripts\python.exe -m pytest tests -q` gave **206 passed, 8 warnings in 139.54s (0:02:19)** and plain collection **206 tests collected in 3.54s**; earlier 129 was a historical clean-install count)
+- [x] Ranked top-risk list (`top_risk.csv`, `GET /v1/top-risk/...`, map panel; `b2b91ea`, `ac0a593`) and bounded upload/run interface with one launch command (`POST /v1/runs`, `run_demo.py`, `ac0a593`) — 23 Dec
+- [x] Grounded briefing cases (#23, `50fd6f4`): 100 held-out cases, 20 per category, reference self-check only; no candidate explainer scored
 - [x] Data cards, findings, limitations, disclosure updated through 22 Dec
 - [ ] Demo practice and final offline rehearsal (a fresh clone ran `run_demo.py` on 23 Dec with no GPU and outside connections blocked for the program, on the same computer: all 15 checkpoints `trained_blend`, API answering after 51 s, map drawn with no internet; Sai reports a strict CPU run on the presentation laptop with Wi-Fi off on 23 Dec: all 15 checkpoints `trained_blend`, map opened locally; three runs in a row and the backup video are still to do)
 - [x] Consolidated project and data-pipeline references: `../../PROJECT_OVERVIEW.md` and `../../DATA_AND_PIPELINE.md` (20 Dec)

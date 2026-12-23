@@ -194,17 +194,17 @@ Every planner beats random and no crews by a wide margin. The optimiser's appare
 
 ## 6. Not done yet
 
-Status as of 22 Dec 2026: this list mixes the Mission 01 prototype with newer PS1 and extension work. See `ONBOARDING.md` for the current PS1 status.
+Status as of 23 Dec 2026: this list mixes the Mission 01 prototype with newer PS1 and extension work. See `ONBOARDING.md` for the current PS1 status and [`AUDIT.md`](../AUDIT.md#model-decisions-for-the-submission-team-status-tables-reconciled-with-this-checkout) for the model decisions before submission.
 
 - Trust layer (calibrated probabilities, conformal sets/intervals, untrusted flag) for Mission 01: code implemented and fixture-tested (`app/risk/trust.py`, issue #21, 16 tests); real per-patch measurement on 5 of 6 patches (`human-facing/research/results/trust_report.json` `status: partial`, `real_data_measured: true`; nilgiris, kutai, simlipal, blue_mountains, kumaon measured; wood_buffalo `insufficient_data`). FIRMS 2012-2025 files were downloaded (2011 HTTP 404) and processed tables built outside Git; coverage shortfalls and 0.0 fire-class inclusion at the tested targets are reported.
-- AI agent and Mission 01 map UI: not built. PS1 has a separate read-only API (`app/api/main.py`) and offline map (`app/ui/build_map.py`).
+- AI agent and Mission 01 map UI: not built. PS1 has a separate result API (`app/api/main.py`), bounded upload/run (`app/api/runs.py`), one launch command (`run_demo.py`), and offline map (`app/ui/build_map.py`, `app/ui/map.html`) with top-risk and upload/run panels; replay writes `top_risk.csv`.
 - Six-patch transfer test: **run on 22 Dec** by `app/risk/transfer.py`; results are mixed (see FINDINGS). Figures/tables in sections 5.1-5.2 still show the earlier four-region run.
 - Weather correlation and profile for Nilgiris at the same depth as the other patches.
 - Global Fire Atlas ignition table: 46 Nilgiris events downloaded (`results/atlas_ignitions_nilgiris.json`); per-fire speed comparison not done.
-- NDWS data download and neural spread model on the RTX 5060.
+- NDWS data download and neural spread model on the RTX 5060: external NDWS/MODIS evaluation is isolated in `app/vision/` (28 tests, `docs/COMPUTER_VISION_PLAN.md` and `docs/vision/README.md`); it is **not** wired into PS1 replay/API/UI and is never PS1/CAL01 evidence.
 - Burned-area cross-check on the other five patches.
 - Unseen-fire score on a second real fire for the PS1 saved model (the synthetic-fire score is measured on synthetic fires only (22 Dec), see docs/ps1_blackout/README.md).
-- M5 image input wired into `replay.py` and scored (readings pass cleaning only).
+- M5 image input wired into `replay.py` and scored: optional only; readings pass cleaning (`fraction`), but there is no demo connection, real-image test or score. M7 (#25) remains experimental (`skip`), Wildfire-FM was tested and rejected, and M3/M4/FirePFN are not in the demo.
 
 ## 7. Limits to remember
 

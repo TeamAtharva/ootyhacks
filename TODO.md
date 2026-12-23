@@ -2,9 +2,11 @@
 
 Written 22 December 2026 at commit `24c41a2`, checked against `1a6f67e`. Deadline: 24 December 2026. The evidence behind each step is in [`AUDIT.md`](AUDIT.md); gap numbers (G1 to G18) point to its section 6.
 
-Steps 1.3 and 2.1 to 2.7 were updated on 23 December 2026 after the #14 work (commit `f81752f`).
+Steps 1.3 and 2.1 to 2.7 were updated on 23 December 2026 after the #14 work (commit `f81752f`). Steps 3.7, 4.1 and 4.4 were reconciled on 23 December with the current checkout (`b44427b` plus `1dbf20f`).
 
 Steps are in dependency order. Commands run from the repository root unless a step says otherwise.
+
+**Current `.venv` verification (23 Dec):** `.\.venv\Scripts\python.exe -m pytest tests -q` gave **206 passed, 8 warnings in 139.54s (0:02:19)**; `.\.venv\Scripts\python.exe -m pytest --collect-only -q | Select-Object -Last 3` gave **206 tests collected in 3.54s**. Earlier 125/128/124 counts in the step notes are historical clean-install/CI observations.
 
 **If time runs short, do these first:** 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 2.1, 3.7, 4.2, 4.5, 4.6, 4.7. The rest improves the project, but the offline demo works without it.
 
@@ -302,7 +304,10 @@ Steps are in dependency order. Commands run from the repository root unless a st
 **Recommended:** **Option A** — it needs no invented number. Label the result "best case, synthetic".
 **Done Criteria:** With no treated cells the simulator output is identical to before for the same seed. A saved table shows cells burned for No Action, Random, Nearest and Adaptive over at least 10 seeds.
 
-- [ ] **Step 3.7: Write a ranked list of the highest-risk cells (G18)**
+- [x] **Step 3.7: Write a ranked list of the highest-risk cells (G18)**
+
+**Done, 23 Dec (`b2b91ea`, `ac0a593`).** `replay.py` writes `top_risk.csv` (top 20 by 60-minute new-fire probability per checkpoint, with rank, cell, row/col, four probabilities, model and assigned unit). `GET /v1/top-risk/{scenario}/{cutoff}`, `/v1/stages` (`top-risk`) and the offline map's top-risk panel show the same rows. Older runs without the file return an explicit 503 or "not available" note; nothing is invented. `tests/test_ps1_replay.py` covers sorted rows, assigned units and fallback/remapped labels.
+
 **File(s):** `app/ps1/replay.py`, `app/api/main.py`, `app/ui/build_map.py`, `tests/test_ps1_replay.py`
 **Mini-steps:**
 1. For each checkpoint, sort cells by 60-minute new-fire probability and keep the top 20.
@@ -313,8 +318,11 @@ Steps are in dependency order. Commands run from the repository root unless a st
 
 ## Phase 4: GUI / Polish / Docs
 
-- [ ] **Step 4.1: Build an interactive interface (G12)**
-**File(s):** `app/api/main.py`, `app/ui/map.html`, `app/ui/build_map.py`, `tests/test_api/`, `tests/test_ui/`
+- [x] **Step 4.1: Build an interactive interface (G12)**
+
+**Done, 23 Dec (`ac0a593`).** Option A. `POST /v1/runs` accepts bounded file uploads (`.csv`, `.json`, `.jsonl`, `.parquet`; max 20 files, 10 MB each, 50 MB total, concurrency cap), starts a background replay, and returns a `run_id`; `GET /v1/runs/{run_id}`, `/results` and `/map` expose status, warnings, results and the generated map. `GET /` serves the offline `app/ui/map.html` upload/status/results page with no external assets. `tests/test_api/test_api.py`, `tests/test_api/test_uploads.py` and `tests/test_ui/test_map.py` cover good/bad uploads, path traversal, size/type/concurrency limits and the offline page. Live browser visual rendering is not verified here (TestClient covers the HTTP flow).
+
+**File(s):** `app/api/main.py`, `app/api/runs.py`, `app/ui/map.html`, `app/ui/build_map.py`, `tests/test_api/`, `tests/test_ui/`
 **Mini-steps:**
 1. Add an upload endpoint with limits on file size, type and name. Store uploads in a new temporary folder.
 2. Start a replay in the background and give it a run id. A full replay takes about 80 s.
@@ -357,7 +365,10 @@ Steps are in dependency order. Commands run from the repository root unless a st
 **Done Criteria:** The workflow passes on `main`, and its log shows the same pins as `requirements.txt`.
 
 - [ ] **Step 4.4: Connect the trust report and briefing checks**
-**File(s):** `app/risk/trust.py`, `app/api/main.py`, `eval/grounded/` (new), `ISSUE_STATUS.md`
+
+**Status, 23 Dec (#23, `50fd6f4`): partial.** `eval/grounded/` now provides 100 held-out briefing cases (20 each in five categories) with a reference self-check only; no candidate explainer has been scored. `app/risk/trust.py` (#21) is implemented and measured on five of six Mission 01 patches but is still **not wired into the PS1 API** (`/v1/stages` reports `trust` unavailable). Keeping this step open covers that connection and candidate scoring.
+
+**File(s):** `app/risk/trust.py`, `app/api/main.py`, `eval/grounded/`, `ISSUE_STATUS.md`
 **Mini-steps:**
 1. Decide whether issues #21 (trust across regions) and #23 (briefing checks) are in scope before the deadline.
 2. If #21 is in scope, serve the report from the API and label it Mission 01 evidence.

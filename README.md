@@ -22,7 +22,7 @@ Do the [setup](#setup) once, put the organizer files in `data/ps1/` (ignored by 
 python run_demo.py --data data/ps1
 ```
 
-This runs the replay, opens the map and starts the local API. If the replay fails, it can show an earlier map, clearly labelled as such.
+This runs the replay, opens the map (with a top-risk panel) and starts the local API (including the offline upload/run page). If the replay fails, it can show an earlier map, clearly labelled as such.
 
 To check that every checkpoint used the trained model, without opening a browser or starting the API:
 
@@ -40,9 +40,9 @@ python app/ui/build_map.py --run out --html out/map.html --data data/ps1
 python -m uvicorn app.api.main:app
 ```
 
-**Input:** tables of sensor readings, weather, land and crews as `.csv`, `.tsv` or `.json`. The replay does not read images.
+**Input:** tables of sensor readings, weather, land and crews as `.csv`, `.tsv` or `.json`. The replay does not read images. For the judges: *"Our system takes drone, satellite and ground sensor readings as CSV. Reading images directly is future work."*
 
-**Output in `out/`:** `forecasts.csv`, `crew_plan.csv`, `run_info.json` and `map.html`, one offline page.
+**Output in `out/`:** `forecasts.csv`, `crew_plan.csv`, `top_risk.csv` (top 20 cells per checkpoint), `run_info.json` and `map.html`, one offline page. The result API also serves `GET /v1/top-risk/{scenario}/{cutoff}` and a bounded `POST /v1/runs` upload-and-run flow (`GET /`, `/v1/runs/{run_id}`, `/results`, `/map`), with no dispatch endpoint.
 
 ### How it works
 
@@ -55,7 +55,9 @@ python -m uvicorn app.api.main:app
 
 If the saved weights are missing or fail, M1 takes over and every affected row is labelled `physics_fallback`.
 
-**Not part of the demo:** the image reader (M5) and the ResNet18 U-Net (M7) are not connected. M7 was tested on synthetic fires only. ASUFM (M3), eitanlebras U-Net (M4) and FirePFN were never run. Wildfire-FM was tested and rejected because it lowered our scores.
+**Not part of the demo:** no unfinished model is required — M1, M2 and M6 run the full demo. The image reader (M5) writes `fraction` but is not connected or tested on real fire images. M7 (ResNet18 U-Net) remains experimental (`skip`), tested only on synthetic fires; its committed expanded run is in `docs/ps1_blackout/neural_spread/RESULTS.md` (blend ranked active burning better), and newer uncommitted follow-up work is not claimed. ASUFM (M3), eitanlebras U-Net (M4) and FirePFN were never run. Wildfire-FM was tested and rejected (`skip`: w0 .520/.650, w.1 .444/.608, w.5 .268/.414, w1 .128/.216 on the older CAL01 blend). PS1 does not use satellite images; an isolated `app/vision/` experiment evaluates external NDWS/MODIS evidence (not PS1/CAL01 results, 28 tests) and is not wired into replay/API/UI — see [`docs/COMPUTER_VISION_PLAN.md`](docs/COMPUTER_VISION_PLAN.md) and [`docs/vision/README.md`](docs/vision/README.md).
+
+The pinned `.venv` test suite gave **206 passed, 8 warnings in 139.54s (0:02:19)**, and plain collection gives **206 tests collected in 3.54s** (`pytest.ini`). Full model-status tables and evidence boundaries are in [`AUDIT.md`](AUDIT.md#model-decisions-for-the-submission-team-status-tables-reconciled-with-this-checkout).
 
 ### Results
 

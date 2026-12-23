@@ -1,8 +1,8 @@
 PS1 "THE BLACKOUT" - PIPELINE MAP (what each piece contributes)
 Team 0TY141. Planning record, written 2026-12-22. docs/FINAL_ARCHITECTURE.md stays as the model list.
 Since then: a first version of runs 4 and 5 is in app/ps1/mm (not yet used by app/ps1/replay.py), and runs 6 and 7 are done.
-Status note (22 Dec, HEAD 3f2b558): the supported command is app/ps1/replay.py with saved weights in app/ps1/weights/.
-The M5 image reader writes thermal_unit="fraction" and passes cleaning, but replay.py takes no image files and no image input is scored.
+Status note (23 Dec, checkout b44427b + 1dbf20f): one launch command is python run_demo.py --data data/ps1; the core command is app/ps1/replay.py --data data/ps1 --out out with saved weights in app/ps1/weights/. Replay writes forecasts.csv, crew_plan.csv, top_risk.csv, run_info.json (plus cells.csv if remapped). The API also has bounded upload/run (POST /v1/runs) and the offline map has top-risk and upload/run panels. Pinned .venv suite: 206 passed, 8 warnings; pytest.ini confines collection to tests.
+The M5 image reader writes thermal_unit="fraction" and passes cleaning, but replay.py takes no image files, is not connected to the demo and has no real-image score.
 The mm/ router is an experiment only; mm/plugins.py::m2_blend_cnn reads stored rows from app/ps1/blind_predictions_v3.csv.
 Scores below count only cells that are truly not yet affected.
 
@@ -30,8 +30,9 @@ STAGE D - MODELS
  DONE   M2 LightGBM + boost + MLP + ExtraTrees blend : new3 .522 / new6 .666 (burning .450).
  DONE   U-Net CNN                         : alone new3 .468 / new6 .668. Joins blend at 30%.
  Run 2  DEM + ESA WorldCover + OpenStreetMap : slope, fuel type, roads. Contributes: better spread physics for M1/M2 features; roads for stage F. Bar: new3 +.02.
- Run 1  WildfireSpreadTS slice pretrain (U-Net) : more fires to pretrain on. RISK: scale mismatch (375 m daily vs 100 m / 10 min). Bar: new3 +.02 else drop. Lowest priority.
- SKIPPED M3 ASUFM, M4 eitanlebras: weights unavailable. Wildfire-FM, FirePFN: downloaded, wrong scale, unused.
+ M7 (#25) experimental synthetic comparison : app/ps1/neural_spread, expanded run in neural_spread/RESULTS.md. Registry status skip, no replay connection; newer follow-up is uncommitted and not claimed. Blend ranked active burning better (.371450 vs .356437); heavy damage broke M7 spread Brier.
+ SKIPPED M3 ASUFM, M4 eitanlebras: weights unavailable, next-day scale. FirePFN: 12-hour fixed steps, no adapter, never run. Wildfire-FM: finished, tested and rejected (w0 .520/.650, w.1 .444/.608, w.5 .268/.414, w1 .128/.216 on older CAL01 blend); registry says skip.
+ FUTURE (#18) satellite images: not in PS1 demo. Isolated app/vision/ external NDWS/MODIS evidence (28 tests) is not wired into replay/API/UI and is never PS1/CAL01 evidence; see docs/COMPUTER_VISION_PLAN.md and docs/vision/README.md.
 
 STAGE E - ENSEMBLE + CALIBRATION
  DONE   rank-average blend + isotonic     : calibrated probabilities.
@@ -42,10 +43,15 @@ STAGE F - CREW PLANNER (M6)
  DONE   greedy crew: treats 157 of 1693 true new-burning cells vs 42 random. Older pipeline; current planner scores are in README.md.
  Run 2  roads (OSM) improve travel-time assumptions.
 
+STAGE G - OUTPUT, RANKING AND DEMO (23 Dec)
+ DONE   top_risk.csv (b2b91ea)             : top 20 cells per checkpoint by 60-min new-fire probability; /v1/top-risk and map top-risk panel show the same rows.
+ DONE   upload/run + one command (ac0a593) : python run_demo.py --data data/ps1; POST /v1/runs with bounded upload, background replay, status/results/map; no dispatch endpoint.
+ DONE   CI                                 : .github/workflows/tests.yml runs pinned pytest on push.
+
 HONEST LIMITS (say these to judges before they find them)
 - Every trained number is one fire (CAL01), 5 correlated cutoffs, params tuned on it. No true test set. Blind scenarios have no truth.
 - Published models (ASUFM .39 PR-AUC, WSTS ResNet18-UNet .468 AP) solve a different task (next-day, 375 m, many fires). Do NOT claim "beat the literature".
 - Blind totals biased high; metric unconfirmed.
 
 ORDER OF WORK (user decides go/no-go)
- 6 -> 7 rerun robustness on final blend -> 5 registry/detector -> 2 DEM/land/roads -> 3 ERA5 -> 4 image reader -> 1 pretrain (only if time).
+ Completed for submission: M1/M2/M6 core demo, top-risk list, upload/run UI, one launch command, CI, damaged-sensor scoring. Optional only: M5 real-image connection; M7 promotion after further evidence; #18 satellite-image fusion is future work.

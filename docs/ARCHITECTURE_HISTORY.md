@@ -50,6 +50,10 @@ All dates are commit dates from the local Git history (2026). "Implemented" mean
 | `89aa099` | 2026-12-22 21:20:13 +0530 | Finish trust coverage breakdown, report naming and missing-input report | `TrustLayer.evaluate` reports trusted/untrusted coverage for both `prior_shift` and `platt` (legacy Platt aliases kept); CLI defaults to `trust_report.json` for multi/all patches and `trust_{patch}.json` for one patch; reports include `build_prerequisites` with exact missing FIRMS files; `tests/test_risk_trust.py` 16 passed; real measurement still blocked (`trust_report.json` + single-patch `trust_nilgiris.json` remain `not_run_insufficient_data`) after installing `lightgbm`/`rasterio`/`pyarrow` |
 | `ff2c195` | 2026-12-22 21:20:18 +0530 | Document finalized trust reporting and exact data blockers | Synced docs to the final trust report names, 16 tests, installed dependencies, and exact missing FIRMS file count (60/60 under `FIRELINE_DATA/raw/firms_country`) |
 | later 22 Dec data run | 2026-12-22 | Build real six-patch trust report | Downloaded 56 FIRMS VIIRS-SNPP country files for 2012-2025 (2011 HTTP 404) into git-ignored `data/raw/firms_country`; built all six patch tables under `data/processed_patches`; ran `python -m app.risk.trust` and `nilgiris`: nilgiris, kutai, simlipal, blue_mountains, kumaon measured; wood_buffalo `insufficient_data` (no validation fit positives); `trust_report.json` status `partial`, `trust_nilgiris.json` `measured`; coverage shortfalls and 0.0 fire-class inclusion reported |
+| `50fd6f4` | 2026-12-23 10:20:30 +0530 | Build grounded briefing evaluation for Fireline (#23) | Added `eval/grounded/` with 100 held-out cases (20 each in five categories), reference self-check and `tests/test_grounded_eval.py`; no candidate explainer scored |
+| `ac0a593` | 2026-12-23 11:06:28 +0530 | Add bounded upload and background replay run interface with offline status UI | Added `app/api/runs.py`, `POST /v1/runs`, status/results/map endpoints, offline upload/run panel in `app/ui/map.html`, and API/UI upload tests (TODO step 4.1) |
+| `b2b91ea` | 2026-12-23 11:08:36 +0530 | Write ranked top-risk cells in replay output for issue #17 | `replay.py` now writes `top_risk.csv` (20 cells per checkpoint); `/v1/top-risk` and map top-risk panel added in `ac0a593` (TODO step 3.7) |
+| `b44427b`, `1dbf20f` | 2026-12-23 | Merge remote main; add vision download helper | Current checkout includes pinned vision deps (`zarr`, `numcodecs`, `safetensors`), isolated `app/vision/` external evidence, and `download_vision_data.py`; PS1 replay/API/UI still do not use satellite images |
 
 ## 2. Architecture variants
 
@@ -112,8 +116,8 @@ All dates are commit dates from the local Git history (2026). "Implemented" mean
 
 - **Where:** `app/ps1/{adapt,clean,features,models,train,forecast,replay,tactical}.py`, weights `app/ps1/weights/{tabular.joblib,cnn.pt}`.
 - **Implemented in:** `648cc5b`, `a35f8f0`, `fd4c682`, `c68f4e5` (2026-12-22).
-- **What it does:** `read_tables` → `adapt.adapt` → `build_snapshot` → `features.build` → `forecast.predict_snapshot` (Blend + CNN + isotonic; fallback to physics if weights fail) → `apply_constraints` → `tactical.plan_checkpoint` → `forecasts.csv`, `crew_plan.csv`, `run_info.json`.
-- **Supported command:** `python app/ps1/replay.py --data data/ps1 --out out`.
+- **What it does:** `read_tables` → `adapt.adapt` → `build_snapshot` → `features.build` → `forecast.predict_snapshot` (Blend + CNN + isotonic; fallback to physics if weights fail) → `apply_constraints` → `tactical.plan_checkpoint` → `forecasts.csv`, `crew_plan.csv`, `top_risk.csv` (20 per checkpoint, `b2b91ea`), `run_info.json` (plus `cells.csv` if remapped).
+- **Supported commands:** `python run_demo.py --data data/ps1` (one launch command); `python app/ps1/replay.py --data data/ps1 --out out` (core command).
 - **Standing:** current supported path. `predict.py` and `mm` are experiment records; `source_trust.py` and `wind.py` are not used by the saved model; synthetic unseen-fire scores were measured on 22 Dec (`a49655d`, synthetic only, not the shipped weights).
 - **Architecture record:** [`app/ps1/ARCHITECTURE.md`](../app/ps1/ARCHITECTURE.md), [`app/ps1/mm/ARCHITECTURE.md`](../app/ps1/mm/ARCHITECTURE.md).
 
@@ -126,11 +130,11 @@ All dates are commit dates from the local Git history (2026). "Implemented" mean
 - **Standing:** implemented and evaluated. Mixed transfer results; not a uniform improvement over fire-history baselines.
 - **Architecture record:** [`app/risk/ARCHITECTURE.md`](../app/risk/ARCHITECTURE.md), [`app/data/ARCHITECTURE.md`](../app/data/ARCHITECTURE.md).
 
-### 2.10 Read-only API and offline map
+### 2.10 Result API, upload/run and offline map
 
-- **Where:** `app/api/main.py`, `app/ui/{build_map.py,map.html}`.
-- **Implemented in:** `a35f8f0`, adjusted in `c68f4e5`; tests in `tests/test_api/test_api.py`, `tests/test_ui/test_map.py`.
-- **Standing:** implemented and tested. The API serves replay output only and has no dispatch endpoints; the UI is a single offline HTML file.
+- **Where:** `app/api/{main,runs}.py`, `app/ui/{build_map.py,map.html}`, `run_demo.py`.
+- **Implemented in:** `a35f8f0`, adjusted in `c68f4e5`; top-risk panel (`b2b91ea`), bounded upload/run and offline upload panel (`ac0a593`); tests in `tests/test_api/{test_api,test_uploads}.py`, `tests/test_ui/test_map.py`.
+- **Standing:** implemented and tested. Result endpoints are read-only, including `/v1/top-risk/...`; `POST /v1/runs` starts a bounded background replay with status/results/map endpoints and no dispatch action. `run_demo.py` is the one launch command; `map.html` is a single offline file with top-risk and upload/run panels.
 - **Architecture records:** [`app/api/ARCHITECTURE.md`](../app/api/ARCHITECTURE.md), [`app/ui/ARCHITECTURE.md`](../app/ui/ARCHITECTURE.md).
 
 ### 2.11 Team planning, audit and summary records (22 Dec)
@@ -155,6 +159,6 @@ For the runnable repository:
 
 1. **Mission 01 prototype:** `app/data` builds regional grids/features → `app/risk` trains and transfers risk models → `app/spread` simulates/learns spread → `app/crew` plans and scores crews → results in `human-facing/research/results/`.
 2. **Mission 01 six-patch extension:** `app/data/dataset.py` builds patch-aware tables → `app/risk/evaluate.py` and `app/risk/transfer.py` produce six-patch risk and LOBO results.
-3. **PS1 Blackout:** `app/ps1/replay.py` runs `clean/adapt → features/prior → saved Blend+CNN forecast → constraints → tactical crew planner` and writes forecasts, crew plan and run info; `app/api` serves the run read-only; `app/ui` builds an offline map. Experimental M1/M2 variants and retained outputs are under `docs/ps1_blackout/`.
+3. **PS1 Blackout:** `python run_demo.py --data data/ps1` runs `app/ps1/replay.py` (`clean/adapt → features/prior → saved Blend+CNN forecast → constraints → tactical crew planner → top 20 risk cells`) and writes `forecasts.csv`, `crew_plan.csv`, `top_risk.csv`, `run_info.json`; `app/api` serves read-only results plus bounded upload/run; `app/ui` builds an offline map with top-risk and upload/run panels. Experimental M1/M2 variants and retained outputs are under `docs/ps1_blackout/`.
 
-The live router, image input wired into the replay, and Mission 01 agent/UI are not complete. Synthetic unseen-fire evaluation for the trained recipe is measured (synthetic only); Mission 01 Stage 2 trust code is in `app/risk/trust.py` (fixture-tested; real per-patch measurement on 5 of 6 patches with Wood Buffalo insufficient), separate from PS1 calibration.
+The live router, image input wired into the replay, PS1 satellite-image fusion, and Mission 01 agent/UI are not complete. `eval/grounded/` (#23) provides 100 held-out briefing cases with a reference self-check only; isolated `app/vision/` is external evidence only. Synthetic unseen-fire evaluation for the trained recipe is measured (synthetic only); Mission 01 Stage 2 trust code is in `app/risk/trust.py` (fixture-tested; real per-patch measurement on 5 of 6 patches with Wood Buffalo insufficient), separate from PS1 calibration.

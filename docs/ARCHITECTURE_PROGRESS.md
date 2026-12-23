@@ -1,8 +1,8 @@
 # Architecture and progress
 
-For [issue #24](https://github.com/TeamAtharva/ootyhacks/issues/24). State at commit `1a6f67e`, 22 December 2026. The diagram source is [`ARCHITECTURE_PROGRESS.mmd`](ARCHITECTURE_PROGRESS.mmd). Evidence is in [`AUDIT.md`](../AUDIT.md), and the work left is in [`TODO.md`](../TODO.md).
+For [issue #24](https://github.com/TeamAtharva/ootyhacks/issues/24). Reconciled on 23 December 2026 with the current checkout (`b44427b` plus `1dbf20f`). The diagram source is [`ARCHITECTURE_PROGRESS.mmd`](ARCHITECTURE_PROGRESS.mmd). Evidence is in [`AUDIT.md`](../AUDIT.md), and the work left is in [`TODO.md`](../TODO.md).
 
-The original 41 blocks include 18 implemented, 10 partial and 13 unimplemented. The separate M7 experiment (#25) adds one partial block outside replay.
+Across the 42 status blocks (the original 41 plus M7 #25 outside replay), **21 are implemented, 14 are partial and 7 are not implemented**. TOP, GUI and CI are now implemented (`b2b91ea`, `ac0a593`); VER, CAL and BR are partial; M5, M7 and Wildfire-FM remain disconnected/rejected as described in [`AUDIT.md`](../AUDIT.md).
 
 **How to read it**
 
@@ -16,7 +16,7 @@ flowchart TD
     subgraph IN["1. Ingestion and preprocessing"]
         A["Organizer CSV tables<br/>data/ps1/*.csv<br/>IMPLEMENTED"]:::done
         A2["Excel and NumPy files<br/>no reader<br/>NOT IMPLEMENTED, planned"]:::pending
-        A3["Thermal image<br/>mm/m5_image.py<br/>PARTIAL"]:::partial
+        A3["Thermal image (M5)<br/>mm/m5_image.py, fraction, not wired<br/>PARTIAL"]:::partial
         DET["Detector and mapper<br/>mm/detector.py<br/>PARTIAL"]:::partial
         GLUE1["Glue: detector output to replay tables<br/>not written<br/>NOT IMPLEMENTED, gap"]:::missing
         AD["Aliases, units, missing files, small grids<br/>adapt.py<br/>IMPLEMENTED"]:::done
@@ -39,17 +39,17 @@ flowchart TD
         CNN["M2c CNN, 30 percent<br/>models.py, weights/cnn.pt<br/>IMPLEMENTED"]:::done
         FB["Physics fallback, labelled<br/>replay.py<br/>IMPLEMENTED"]:::done
         M1["M1 cellular automaton<br/>docs/ps1_blackout/m1_cellular_automaton<br/>PARTIAL"]:::partial
-        WFM["Wildfire-FM<br/>mm/wfm_adapter.py, unscored<br/>PARTIAL"]:::partial
-        MX["M3 ASUFM, M4 U-Net, FirePFN<br/>no working code<br/>NOT IMPLEMENTED, planned"]:::pending
-        M7["M7 ResNet18-style U-Net<br/>neural_spread, experimental only<br/>no registry or replay connection"]:::partial
-        VER["Version and data check when weights load<br/>train.py does not compare<br/>NOT IMPLEMENTED, gap"]:::missing
+        WFM["Wildfire-FM<br/>mm/wfm_adapter.py, scored, rejected<br/>SKIP"]:::partial
+        MX["M3 ASUFM, M4 U-Net, FirePFN<br/>not in demo; weights unavailable or scale mismatch<br/>SKIP"]:::pending
+        M7["M7 ResNet18-style U-Net<br/>neural_spread, expanded synthetic run<br/>experimental, skip; no replay connection"]:::partial
+        VER["Version and data check when weights load<br/>train.py warns on mismatch<br/>PARTIAL"]:::partial
         FC["Mix, calibrate, apply limits<br/>forecast.py<br/>IMPLEMENTED"]:::done
-        CAL["Calibrate burning and affected<br/>not written<br/>NOT IMPLEMENTED, planned"]:::pending
+        CAL["Calibrate burning and affected<br/>tested, left out<br/>PARTIAL"]:::partial
     end
 
     subgraph RK["4. Risk ranking"]
         T1["State and 30/60 min risk per cell<br/>forecasts.csv<br/>IMPLEMENTED"]:::done
-        TOP["Ranked top-risk list<br/>not written<br/>NOT IMPLEMENTED, gap"]:::missing
+        TOP["Ranked top-risk list<br/>top_risk.csv, 20 per checkpoint<br/>IMPLEMENTED"]:::done
     end
 
     subgraph SM["5. Simulation and mitigation"]
@@ -65,18 +65,18 @@ flowchart TD
     end
 
     subgraph UI["7. Interface and delivery"]
-        RUN["Replay command and run_info.json<br/>replay.py<br/>IMPLEMENTED"]:::done
-        MAP["Offline map<br/>ui/build_map.py<br/>IMPLEMENTED"]:::done
-        API["Read-only API<br/>api/main.py<br/>IMPLEMENTED"]:::done
-        GUI["Upload and run interface<br/>not written<br/>NOT IMPLEMENTED, planned"]:::pending
-        CI["Automated checks, one launch command<br/>not written<br/>NOT IMPLEMENTED, gap"]:::missing
+        RUN["One launch command and replay outputs<br/>run_demo.py, replay.py<br/>IMPLEMENTED"]:::done
+        MAP["Offline map, top-risk panel<br/>ui/build_map.py, ui/map.html<br/>IMPLEMENTED"]:::done
+        API["Result API and upload/run<br/>api/main.py, api/runs.py<br/>IMPLEMENTED"]:::done
+        GUI["Upload and run interface<br/>POST /v1/runs, offline page<br/>IMPLEMENTED"]:::done
+        CI["Automated checks, one launch command<br/>.github/workflows/tests.yml, run_demo.py<br/>IMPLEMENTED"]:::done
     end
 
     subgraph OT["8. Mission 01 and shared work, outside the PS1 run"]
         BIO["Multi-biome data<br/>app/data/dataset.py, patches.py<br/>PARTIAL"]:::partial
         TF["Cross-biome transfer<br/>app/risk/transfer.py<br/>IMPLEMENTED"]:::done
         TRU["Trust across regions, 5 of 6 patches<br/>app/risk/trust.py<br/>IMPLEMENTED"]:::done
-        BR["Grounded briefing checks<br/>no code<br/>NOT IMPLEMENTED, planned"]:::pending
+        BR["Grounded briefing checks<br/>eval/grounded/, reference self-check<br/>PARTIAL"]:::partial
     end
 
     A --> AD --> CL --> FE
@@ -100,7 +100,7 @@ flowchart TD
 
     T1 --> CR --> RUN
     T1 --> RUN
-    T1 -.-> TOP -.-> GUI
+    T1 --> TOP --> GUI
     CR -.-> MIT
     SY --> HO
     M2 --> HO
@@ -109,8 +109,8 @@ flowchart TD
 
     RUN --> MAP
     RUN --> API
-    API -.-> GUI
-    CI -.-> RUN
+    API --> GUI
+    CI --> RUN
 
     BIO --> TF
     BIO --> TRU
@@ -211,7 +211,7 @@ Paths are relative to `app/ps1/`, except `ui/` and `api/`, which are under `app/
 |---|---|---|---|
 | Organizer CSV tables | data/ps1/*.csv | Implemented | [#13](https://github.com/TeamAtharva/ootyhacks/issues/13) |
 | Excel and NumPy files | no reader | Not implemented, planned | [#13](https://github.com/TeamAtharva/ootyhacks/issues/13) |
-| Thermal image | mm/m5_image.py | Partial | [#18](https://github.com/TeamAtharva/ootyhacks/issues/18) |
+| Thermal image (M5) | mm/m5_image.py, `fraction`, not wired into replay | Partial | [#18](https://github.com/TeamAtharva/ootyhacks/issues/18) |
 | Detector and mapper | mm/detector.py | Partial | [#13](https://github.com/TeamAtharva/ootyhacks/issues/13) |
 | Glue: detector output to replay tables | not written | Not implemented, gap | [#13](https://github.com/TeamAtharva/ootyhacks/issues/13) |
 | Aliases, units, missing files, small grids | adapt.py | Implemented | [#13](https://github.com/TeamAtharva/ootyhacks/issues/13) |
@@ -228,28 +228,28 @@ Paths are relative to `app/ps1/`, except `ui/` and `api/`, which are under `app/
 | M2c CNN, 30 percent | models.py, weights/cnn.pt | Implemented | [#14](https://github.com/TeamAtharva/ootyhacks/issues/14) |
 | Physics fallback, labelled | replay.py | Implemented | [#14](https://github.com/TeamAtharva/ootyhacks/issues/14) |
 | M1 cellular automaton | docs/ps1_blackout/m1_cellular_automaton | Partial | [#16](https://github.com/TeamAtharva/ootyhacks/issues/16) |
-| Wildfire-FM | mm/wfm_adapter.py, unscored | Partial | [#16](https://github.com/TeamAtharva/ootyhacks/issues/16) |
-| M3 ASUFM, M4 U-Net, FirePFN | no working code | Not implemented, planned | [#16](https://github.com/TeamAtharva/ootyhacks/issues/16) |
-| M7 residual U-Net | [Synthetic experiment](ps1_blackout/neural_spread/RESULTS.md) | Evaluated separately, unregistered and outside replay | [#25](https://github.com/TeamAtharva/ootyhacks/issues/25) |
-| Version and data check when weights load | train.py does not compare | Not implemented, gap | [#14](https://github.com/TeamAtharva/ootyhacks/issues/14) |
+| Wildfire-FM | mm/wfm_adapter.py, scored, rejected (`skip`) | Partial, left out | [#16](https://github.com/TeamAtharva/ootyhacks/issues/16) |
+| M3 ASUFM, M4 U-Net, FirePFN | not in demo; weights unavailable or scale mismatch (`skip`) | Not implemented, skipped | [#16](https://github.com/TeamAtharva/ootyhacks/issues/16) |
+| M7 residual U-Net | [Expanded synthetic experiment](ps1_blackout/neural_spread/RESULTS.md); registry `skip` | Evaluated separately, unregistered and outside replay; uncommitted follow-up not claimed | [#25](https://github.com/TeamAtharva/ootyhacks/issues/25) |
+| Version and data check when weights load | train.py warns on mismatch, MANIFEST.json | Partial | [#14](https://github.com/TeamAtharva/ootyhacks/issues/14) |
 | Mix, calibrate, apply limits | forecast.py | Implemented | [#14](https://github.com/TeamAtharva/ootyhacks/issues/14) |
-| Calibrate burning and affected | not written | Not implemented, planned | [#14](https://github.com/TeamAtharva/ootyhacks/issues/14) |
+| Calibrate burning and affected | tested, left out | Partial | [#14](https://github.com/TeamAtharva/ootyhacks/issues/14) |
 | State and 30/60 min risk per cell | forecasts.csv | Implemented | [#14](https://github.com/TeamAtharva/ootyhacks/issues/14) |
-| Ranked top-risk list | not written | Not implemented, gap | [#17](https://github.com/TeamAtharva/ootyhacks/issues/17) |
+| Ranked top-risk list | top_risk.csv, /v1/top-risk, map panel (`b2b91ea`, `ac0a593`) | Implemented | [#17](https://github.com/TeamAtharva/ootyhacks/issues/17) |
 | Crew plan | tactical.py | Implemented | [#2](https://github.com/TeamAtharva/ootyhacks/issues/2) |
 | Synthetic fires | synthetic.py | Implemented | [#2](https://github.com/TeamAtharva/ootyhacks/issues/2) |
 | Fire reacts to crew work | not written | Not implemented, gap | [#2](https://github.com/TeamAtharva/ootyhacks/issues/2) |
 | Leave one checkpoint out | train.py --check | Implemented | [#14](https://github.com/TeamAtharva/ootyhacks/issues/14) |
 | Held-out synthetic fires | forecast_eval.py | Implemented | [#14](https://github.com/TeamAtharva/ootyhacks/issues/14) |
 | Official metric | TODO: confirm | Not implemented, gap | [#14](https://github.com/TeamAtharva/ootyhacks/issues/14) |
-| Replay command and run_info.json | replay.py | Implemented | [#15](https://github.com/TeamAtharva/ootyhacks/issues/15) |
-| Offline map | ui/build_map.py | Implemented | [#17](https://github.com/TeamAtharva/ootyhacks/issues/17) |
-| Read-only API | api/main.py | Implemented | [#22](https://github.com/TeamAtharva/ootyhacks/issues/22) |
-| Upload and run interface | not written | Not implemented, planned | [#17](https://github.com/TeamAtharva/ootyhacks/issues/17), [#22](https://github.com/TeamAtharva/ootyhacks/issues/22) |
-| Automated checks, one launch command | not written | Not implemented, gap | [#15](https://github.com/TeamAtharva/ootyhacks/issues/15) |
+| One launch command and replay outputs | run_demo.py, replay.py | Implemented | [#15](https://github.com/TeamAtharva/ootyhacks/issues/15) |
+| Offline map, top-risk panel | ui/build_map.py, ui/map.html | Implemented | [#17](https://github.com/TeamAtharva/ootyhacks/issues/17) |
+| Result API and upload/run | api/main.py, api/runs.py | Implemented | [#22](https://github.com/TeamAtharva/ootyhacks/issues/22) |
+| Upload and run interface | app/api/runs.py, app/ui/map.html, `POST /v1/runs` (`ac0a593`) | Implemented | [#17](https://github.com/TeamAtharva/ootyhacks/issues/17), [#22](https://github.com/TeamAtharva/ootyhacks/issues/22) |
+| Automated checks, one launch command | .github/workflows/tests.yml, run_demo.py | Implemented | [#15](https://github.com/TeamAtharva/ootyhacks/issues/15) |
 | Multi-biome data | app/data/dataset.py, patches.py | Partial | [#19](https://github.com/TeamAtharva/ootyhacks/issues/19) |
 | Cross-biome transfer | app/risk/transfer.py | Implemented | [#20](https://github.com/TeamAtharva/ootyhacks/issues/20) |
 | Trust across regions, 5 of 6 patches | app/risk/trust.py | Implemented | [#21](https://github.com/TeamAtharva/ootyhacks/issues/21) |
-| Grounded briefing checks | no code | Not implemented, planned | [#23](https://github.com/TeamAtharva/ootyhacks/issues/23) |
+| Grounded briefing checks | eval/grounded/, 100 held-out cases; reference self-check only | Partial | [#23](https://github.com/TeamAtharva/ootyhacks/issues/23) |
 
 When a block changes, update its colour and status text in the `.mmd` file, then copy the diagram and the status into this file.
