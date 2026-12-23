@@ -1,0 +1,260 @@
+{
+ "label": "external dataset / synthetic-style demonstration, not PS1 CAL01 evidence",
+ "external_dataset_only": true,
+ "not_ps1_data": true,
+ "not_ps1_cal01_evidence": true,
+ "dataset": "Next Day Wildfire Spread",
+ "dataset_source": "TheRootOf3/next-day-wildfire-spread (Hugging Face), CC BY 4.0; original Huot et al., arXiv:2112.02447",
+ "resolution_m": 1000,
+ "time_step_hours": 24,
+ "split": "test",
+ "split_is_fixed_unshuffled": true,
+ "tiles_evaluated": 1689,
+ "full_test_split": true,
+ "seeds": {
+  "eval_seed": 0,
+  "model_seeds": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ]
+ },
+ "device": {
+  "requested_device": "cuda",
+  "device": "cuda",
+  "torch_version": "2.11.0+cu128",
+  "cuda_available": true,
+  "cuda_device_name": "NVIDIA GeForce RTX 5060 Laptop GPU"
+ },
+ "environment": {
+  "python": "3.12.10",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "torch": "2.11.0+cu128",
+  "numpy": "1.26.2",
+  "sklearn": "1.9.1",
+  "safetensors": "0.8.0",
+  "zarr": "3.4.2",
+  "numcodecs": "0.17.1",
+  "rasterio": "1.5.2",
+  "pandas": "2.1.4",
+  "scipy": "1.18.1"
+ },
+ "runtime_seconds": 120.8,
+ "dataset_counts": {
+  "tiles": 1689,
+  "split_tiles": 1689,
+  "tile_shape": [
+   64,
+   64
+  ],
+  "total_cells": 6918144,
+  "valid_cells": 6727699,
+  "unknown_label_cells": 190445,
+  "positive_cells": 84331,
+  "prev_positive_cells": 65135,
+  "prev_unknown_cells": 85395,
+  "spread_cells": 6589342,
+  "spread_positive_cells": 60758,
+  "tiles_with_next_positive": 1487,
+  "tiles_with_spread_positive": 1464
+ },
+ "metrics": {
+  "persistence": {
+   "pr_auc_all": 0.10654796377303914,
+   "pr_auc_spread": 0.009220647524441742,
+   "brier_all": 0.015268816277303726,
+   "brier_spread": 0.009220647524441742,
+   "all": {
+    "cells": 6727699,
+    "positive_cells": 84331,
+    "fire_rate": 0.012534894917266661,
+    "pr_auc": 0.10654796377303914,
+    "pr_auc_defined": true,
+    "brier": 0.015268816277303726
+   },
+   "spread": {
+    "cells": 6589342,
+    "positive_cells": 60758,
+    "fire_rate": 0.009220647524441742,
+    "pr_auc": 0.009220647524441742,
+    "pr_auc_defined": true,
+    "brier": 0.009220647524441742
+   },
+   "unknown_label_cells": 190445,
+   "spread_region_cells": 6589342
+  },
+  "seed0": {
+   "pr_auc_all": 0.3671439022963659,
+   "pr_auc_spread": 0.2759491027425026,
+   "brier_all": 0.009530864987181942,
+   "brier_spread": 0.007648364379068327,
+   "all": {
+    "cells": 6727699,
+    "positive_cells": 84331,
+    "fire_rate": 0.012534894917266661,
+    "pr_auc": 0.3671439022963659,
+    "pr_auc_defined": true,
+    "brier": 0.009530864987181942
+   },
+   "spread": {
+    "cells": 6589342,
+    "positive_cells": 60758,
+    "fire_rate": 0.009220647524441742,
+    "pr_auc": 0.2759491027425026,
+    "pr_auc_defined": true,
+    "brier": 0.007648364379068327
+   },
+   "unknown_label_cells": 190445,
+   "spread_region_cells": 6589342
+  },
+  "seed1": {
+   "pr_auc_all": 0.3587419097171114,
+   "pr_auc_spread": 0.2667230824142998,
+   "brier_all": 0.009663301187178806,
+   "brier_spread": 0.007776781470429703,
+   "all": {
+    "cells": 6727699,
+    "positive_cells": 84331,
+    "fire_rate": 0.012534894917266661,
+    "pr_auc": 0.3587419097171114,
+    "pr_auc_defined": true,
+    "brier": 0.009663301187178806
+   },
+   "spread": {
+    "cells": 6589342,
+    "positive_cells": 60758,
+    "fire_rate": 0.009220647524441742,
+    "pr_auc": 0.2667230824142998,
+    "pr_auc_defined": true,
+    "brier": 0.007776781470429703
+   },
+   "unknown_label_cells": 190445,
+   "spread_region_cells": 6589342
+  },
+  "seed2": {
+   "pr_auc_all": 0.36206156748001533,
+   "pr_auc_spread": 0.2706822183984464,
+   "brier_all": 0.009594460733059338,
+   "brier_spread": 0.007706054720822315,
+   "all": {
+    "cells": 6727699,
+    "positive_cells": 84331,
+    "fire_rate": 0.012534894917266661,
+    "pr_auc": 0.36206156748001533,
+    "pr_auc_defined": true,
+    "brier": 0.009594460733059338
+   },
+   "spread": {
+    "cells": 6589342,
+    "positive_cells": 60758,
+    "fire_rate": 0.009220647524441742,
+    "pr_auc": 0.2706822183984464,
+    "pr_auc_defined": true,
+    "brier": 0.007706054720822315
+   },
+   "unknown_label_cells": 190445,
+   "spread_region_cells": 6589342
+  },
+  "seed3": {
+   "pr_auc_all": 0.36685997871818915,
+   "pr_auc_spread": 0.2784494057408771,
+   "brier_all": 0.009535676198961708,
+   "brier_spread": 0.007650851939508428,
+   "all": {
+    "cells": 6727699,
+    "positive_cells": 84331,
+    "fire_rate": 0.012534894917266661,
+    "pr_auc": 0.36685997871818915,
+    "pr_auc_defined": true,
+    "brier": 0.009535676198961708
+   },
+   "spread": {
+    "cells": 6589342,
+    "positive_cells": 60758,
+    "fire_rate": 0.009220647524441742,
+    "pr_auc": 0.2784494057408771,
+    "pr_auc_defined": true,
+    "brier": 0.007650851939508428
+   },
+   "unknown_label_cells": 190445,
+   "spread_region_cells": 6589342
+  },
+  "seed4": {
+   "pr_auc_all": 0.3490270392759181,
+   "pr_auc_spread": 0.25673588635464367,
+   "brier_all": 0.00980753302482015,
+   "brier_spread": 0.007892330928735092,
+   "all": {
+    "cells": 6727699,
+    "positive_cells": 84331,
+    "fire_rate": 0.012534894917266661,
+    "pr_auc": 0.3490270392759181,
+    "pr_auc_defined": true,
+    "brier": 0.00980753302482015
+   },
+   "spread": {
+    "cells": 6589342,
+    "positive_cells": 60758,
+    "fire_rate": 0.009220647524441742,
+    "pr_auc": 0.25673588635464367,
+    "pr_auc_defined": true,
+    "brier": 0.007892330928735092
+   },
+   "unknown_label_cells": 190445,
+   "spread_region_cells": 6589342
+  },
+  "average_of_five": {
+   "pr_auc_all": 0.37356841695293286,
+   "pr_auc_spread": 0.2834386130690914,
+   "brier_all": 0.009488128952434232,
+   "brier_spread": 0.007617857748720052,
+   "all": {
+    "cells": 6727699,
+    "positive_cells": 84331,
+    "fire_rate": 0.012534894917266661,
+    "pr_auc": 0.37356841695293286,
+    "pr_auc_defined": true,
+    "brier": 0.009488128952434232
+   },
+   "spread": {
+    "cells": 6589342,
+    "positive_cells": 60758,
+    "fire_rate": 0.009220647524441742,
+    "pr_auc": 0.2834386130690914,
+    "pr_auc_defined": true,
+    "brier": 0.007617857748720052
+   },
+   "unknown_label_cells": 190445,
+   "spread_region_cells": 6589342
+  }
+ },
+ "model": {
+  "name": "mcybar/ndws-wildfire-spread, run R5, five U-Net copies averaged",
+  "source": "https://github.com/mcybar/ndws-wildfire-spread",
+  "commit": "9dcceadd2d2ca8dc5d2ddfbc422fe49df12f01f7",
+  "licence": "MIT; layer ranges from Google Research, Apache-2.0",
+  "trained_by_us": false
+ },
+ "metric_definitions": {
+  "pr_auc_all": "step-wise average precision over cells whose next-day label is 0 or 1 (label -1 excluded); ties grouped",
+  "pr_auc_spread": "same, restricted to labels known and PrevFireMask == 0 (prev unknown -1 excluded)",
+  "brier_all": "mean((probability - next_day_fire)^2) over known next-day labels",
+  "brier_spread": "same, on the spread region",
+  "persistence_probability": "1 where PrevFireMask == 1 else 0 (unknown previous pixels treated as 0 only on the all-cell region; excluded from spread region)",
+  "positive_cells": "count of next-day FireMask == 1 cells in the scored region"
+ },
+ "provenance": {
+  "script": "app/vision/r5_eval.py",
+  "command": "python -m app.vision.r5_eval --ndws-dir data/vision/ndws/data --out docs/vision/r5_eval.json",
+  "raw_data_committed": false
+ },
+ "limitations": [
+  "External US-only, 1 km, next-day dataset; not PS1 100 m / 10-minute data.",
+  "NDWS splits are random, not temporal or spatial, so scores may be optimistic.",
+  "Every NDWS tile has fire today; models were not trained to detect new far-away ignitions.",
+  "Labels are satellite fire detections that miss fire under cloud/smoke.",
+  "Cannot support a PS1 tactical decision or be mixed with CAL01 scores."
+ ]
+}

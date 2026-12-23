@@ -12,7 +12,8 @@ Plan: [`../COMPUTER_VISION_PLAN.md`](../COMPUTER_VISION_PLAN.md).
 | [`ndws_train_eval.json`](ndws_train_eval.json) | Compact U-Net trained from scratch in `app/vision/unet_train.py` on the NDWS **train** split (14,979 tiles), selected on **eval** (1,877 tiles), scored once on **test** (1,689 tiles); includes epoch history, config, seeds, device, runtime, per-tile aggregates and persistence/SFSU-seed baselines. | `external_dataset_only: true`, `not_ps1_data: true`, `not_ps1_cal01_evidence: true`, `dataset: "Next Day Wildfire Spread"`, `resolution_m: 1000`, `time_step_hours: 24` |
 | [`modis_nilgiris_check.json`](modis_nilgiris_check.json) | MODIS MOD13Q1 NDVI/EVI read on the Nilgiris 1 km grid (EPSG:32643) at cutoff `2025-06-01T00:00:00Z`: 319 manifest items, 312 available, 7 future items rejected; full `vision-evidence-v1` per-cell record with acquisition/available/cutoff times, provenance and uncertainty flags. | `external_dataset_only: true`, `not_ps1_data: true`, `evidence_type: "vegetation_fuel_context"`, `fire_state_capable: false`, `supports_10min_fire_state: false` |
 | [`modis_nilgiris_series.json`](modis_nilgiris_series.json) | Multi-date MODIS MOD13Q1 series at cutoff `2026-05-01T00:00:00Z`: 319/319 manifest items available (acquisition 2011-12-19..2025-12-19, 0 future items rejected), per-item means, per-cell means/std/latest and descriptive z-score anomalies (98x129 EPSG:32643 grid), uncertainty flags and FIRMS/fire-label comparison status `unavailable` (no fire-label files present). | `external_dataset_only: true`, `not_ps1_data: true`, `not_ps1_cal01_evidence: true`, `evidence_type: "vegetation_fuel_context"`, `fire_detection_capable: false`, `supports_10min_fire_state: false` |
-| `demo_tiles.json` | Three NDWS test tiles with the SFSU U-Net output, shown on the demo map. Chosen by fire counts, not by score | external dataset, not PS1 evidence |
+| [`r5_eval.json`](r5_eval.json) | R5 U-Net from `mcybar/ndws-wildfire-spread` (five trained copies and their average) on the full NDWS test split (1,689 tiles) | external dataset, not PS1 evidence |
+| `demo_tiles.json` | Three NDWS test tiles with the R5 U-Net output, shown on the demo map. Chosen by fire counts, not by score | external dataset, not PS1 evidence |
 
 ## Commands (from repository root)
 
@@ -32,7 +33,8 @@ python -m app.vision.modis --modis-dir data/vision/modis13q1/nilgiris `
 
 python -m app.vision.modis --modis-dir data/vision/modis13q1/nilgiris `
   --series --cutoff 2026-05-01T00:00:00Z --out docs/vision/modis_nilgiris_series.json
-python -m app.vision.demo_tiles --ndws-dir data/vision/ndws/data --weights-dir data/vision/sfsu_unet --out docs/vision/demo_tiles.json
+python -m app.vision.r5_eval --ndws-dir data/vision/ndws/data --out docs/vision/r5_eval.json
+python -m app.vision.demo_tiles --ndws-dir data/vision/ndws/data --out docs/vision/demo_tiles.json
 ```
 
 In one line each on POSIX shells:
@@ -42,7 +44,8 @@ python -m app.vision.ndws_eval --ndws-dir data/vision/ndws/data --weights-dir da
 python -m app.vision.unet_train --ndws-dir data/vision/ndws/data --stats data/vision/sfsu_unet/training_statistics.json --baseline-json docs/vision/ndws_eval.json --out docs/vision/ndws_train_eval.json --epochs 4 --device auto
 python -m app.vision.modis --modis-dir data/vision/modis13q1/nilgiris --cutoff 2025-06-01T00:00:00Z --out docs/vision/modis_nilgiris_check.json
 python -m app.vision.modis --modis-dir data/vision/modis13q1/nilgiris --series --cutoff 2026-05-01T00:00:00Z --out docs/vision/modis_nilgiris_series.json
-python -m app.vision.demo_tiles --ndws-dir data/vision/ndws/data --weights-dir data/vision/sfsu_unet --out docs/vision/demo_tiles.json
+python -m app.vision.r5_eval --ndws-dir data/vision/ndws/data --out docs/vision/r5_eval.json
+python -m app.vision.demo_tiles --ndws-dir data/vision/ndws/data --out docs/vision/demo_tiles.json
 ```
 
 ## Measured result summary (23 Dec 2026, CPU: `torch 2.11.0+cpu`, `cuda_available=False`)
@@ -57,6 +60,7 @@ positives), runtime 68.084 s including persistence and 3 U-Net seeds:
 | SFSU U-Net seed1 | 0.3466 | 0.2442 | 0.011387 | 0.009240 |
 | SFSU U-Net seed2 | 0.3509 | 0.2558 | 0.013221 | 0.010731 |
 | Compact U-Net trained from scratch (seed0, best eval epoch 4/4, CPU) | 0.3208 | 0.2284 | 0.011349 | 0.009090 |
+| R5 U-Net, average of five copies (`r5_eval.json`, GPU) | 0.3736 | 0.2834 | 0.009488 | 0.007618 |
 
 All rows above: **external dataset / synthetic-style demonstration, not PS1 CAL01 evidence.**
 They are US-only, 1 km, next-day scores and cannot be used for PS1 100 m / 10-minute claims.

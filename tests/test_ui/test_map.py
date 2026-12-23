@@ -120,9 +120,9 @@ def test_satellite_section_is_labelled_and_separate(run_dir, tmp_path):
         assert len(t["today"]) == len(t["next_day"]) == len(t["probability"]) == 64 * 64
         assert set(t["today"]) | set(t["next_day"]) <= {0, 1}
         assert all(0 <= p <= 1 for p in t["probability"])
-    ev = json.loads((build_map.SATELLITE.parent / "ndws_eval.json").read_text(encoding="utf-8"))["metrics"]
+    ev = json.loads((build_map.SATELLITE.parent / "r5_eval.json").read_text(encoding="utf-8"))["metrics"]
     whole = sat["whole_test_pr_auc_new_fire"]
-    assert whole["model"] == round(ev["seed0"]["pr_auc_spread"], 4)
+    assert whole["model"] == round(ev["average_of_five"]["pr_auc_spread"], 4)
     assert whole["fire_stays_put"] == round(ev["persistence"]["pr_auc_spread"], 4)
 
 
