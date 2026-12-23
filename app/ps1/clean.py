@@ -56,8 +56,12 @@ TABLES = ("scenario_catalog", "checkpoints", "thermal_packets", "weather_packets
 
 def _read(root, name):
     """The table as .csv, .tsv or .json, from the folder or its core_reference; None if there is no such file."""
-    for p in (d / f"{name}{ext}" for ext in (".csv", ".tsv", ".json") for d in (root, root / "core_reference")):
+    for p in (d / f"{name}{ext}" for ext in (".csv", ".tsv", ".json", ".jsonl", ".parquet") for d in (root, root / "core_reference")):
         if p.exists():
+            if p.suffix == ".jsonl":
+                return pd.read_json(p, lines=True)
+            if p.suffix == ".parquet":
+                return pd.read_parquet(p)
             if p.suffix == ".json":
                 return pd.read_json(p)
             with open(p, encoding="utf-8-sig") as f:

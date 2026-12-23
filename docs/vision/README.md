@@ -117,6 +117,12 @@ false alarm on 13 of 148. The set is small; do not quote these as accuracy.
 On the FLAME 3 subset it reports heat in 621 of 622 fire pictures and 0 of 116 no-fire pictures. FLAME 3
 fire masks are themselves made from these temperatures, so this is not an independent test.
 
+**Thermal pictures (`app/vision/m5_read.py`), added 23 Dec, experimental.** The same page also takes an
+ordinary thermal picture (.jpg or .png) and reads it with the second M5 model above. It did **not** pass the
+false-fire limit (3 of 27, limit 5%), and is offered only as a labelled experiment. It is still not part of
+the forecast or crew plan. The weights (`data/vision/flame3/runs_gate/m5.onnx`, from `nvidia/mit-b0`,
+research or evaluation use only) are not in the repository, so other computers answer "not available".
+
 ## Measured result summary (23 Dec 2026)
 
 NDWS test split (1,689 tiles; 6,727,699 known cells; 84,331 next-day positives; 60,758 spread

@@ -148,15 +148,19 @@ def parse_upload(content_type: str, body: bytes) -> list[tuple[str, bytes]]:
 
 def count_checkpoints(input_dir: Path):
     """Best-effort checkpoint count from the uploaded checkpoints table."""
-    for path, reader in ((input_dir / "checkpoints.csv", "csv"), (input_dir / "checkpoints.json", "json")):
+    for suffix in (".csv", ".json", ".jsonl", ".parquet"):
+        path = input_dir / f"checkpoints{suffix}"
         if not path.is_file():
             continue
         try:
-            if reader == "csv":
+            if suffix == ".csv":
                 t = pd.read_csv(path, usecols=["scenario_id", "cutoff_step"], dtype={"scenario_id": str})
+            elif suffix == ".parquet":
+                t = pd.read_parquet(path, columns=["scenario_id", "cutoff_step"])
+            elif suffix == ".jsonl":
+                t = pd.read_json(path, lines=True)[["scenario_id", "cutoff_step"]]
             else:
-                t = pd.DataFrame(json.loads(path.read_text(encoding="utf-8")))
-                t = t[["scenario_id", "cutoff_step"]]
+                t = pd.DataFrame(json.loads(path.read_text(encoding="utf-8")))[["scenario_id", "cutoff_step"]]
             return int(len(t.drop_duplicates()))
         except Exception:
             return None

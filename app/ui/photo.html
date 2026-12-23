@@ -25,9 +25,9 @@ Model: D-Fire YOLO26n, licence AGPL-3.0.
 </section>
 <section>
 <h2>Heat in a thermal file</h2>
-<input type="file" id="thermal" accept=".tif,.tiff">
+<input type="file" id="thermal" accept=".tif,.tiff,.jpg,.jpeg,.png">
 <p class="result" id="thermalOut" role="status"></p>
-<p class="note">A single-band temperature file in degrees Celsius. Heat means at least 20 pixels at 80 &deg;C or more.</p>
+<p class="note">A temperature .tif (&deg;C): heat means at least 20 pixels at 80 &deg;C or more. Or a thermal picture (.jpg, .png): read by an experimental model that can raise false fire.</p>
 </section>
 <script>
 async function send(url, file) {
@@ -69,7 +69,7 @@ watch("photo", async file => {
 });
 watch("thermal", async file => {
   const r = await send("/v1/thermal", file);
-  return (r.heat_found ? "Heat found" : "No heat found") + ": " + r.hot_pixels + " hot pixels, highest " + r.highest_c + " °C";
+  if ("fire_found" in r) return (r.fire_found ? "Likely fire" : "No fire seen") + " (experimental): " + r.fire_pixels + " pixels"; return (r.heat_found ? "Heat found" : "No heat found") + ": " + r.hot_pixels + " hot pixels, highest " + r.highest_c + " °C";
 });
 </script>
 </body>

@@ -50,5 +50,5 @@ def test_upload_route(tmp_path):
     good = client.post("/v1/thermal", files={"file": ("a.tiff", tiff(picture(3)))})
     assert good.status_code == 200 and good.json()["heat_found"]
     assert good.headers["cache-control"] == "no-store"
-    assert client.post("/v1/thermal", files={"file": ("a.jpg", b"x")}).status_code == 415
+    assert client.post("/v1/thermal", files={"file": ("a.gif", b"x")}).status_code == 415
     assert client.post("/v1/thermal", files={"file": ("a.tif", b"x")}).status_code == 422

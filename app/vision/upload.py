@@ -164,21 +164,29 @@ async def thermal_heat(request: Request, response: Response) -> dict:
     """One radiometric thermal TIFF in, where it is hotter than 80 degrees C out."""
     content_type = request.headers.get("content-type", "")
     if not content_type.lower().startswith("multipart/form-data"):
-        raise HTTPException(415, "send one temperature .tif file as multipart/form-data")
+        raise HTTPException(415, "send one thermal file as multipart/form-data")
     files = _parse_multipart(await _read_body(request), content_type)
     if len(files) != 1:
         raise HTTPException(400, "send exactly one file")
     name, data = files[0]
-    if not _safe_name(name).lower().endswith(GEOTIFF):
-        raise HTTPException(415, "only .tif temperature files are supported")
+    suffix = _safe_name(name).lower()
+    if not suffix.endswith(GEOTIFF + (".jpg", ".jpeg", ".png")):
+        raise HTTPException(415, "only .tif temperature files or .jpg/.png thermal pictures are supported")
     try:
-        result = await run_in_threadpool(heat_file, data)
+        result = await run_in_threadpool(heat_file if suffix.endswith(GEOTIFF) else picture_file, data)
     except ValueError as error:
         raise HTTPException(422, str(error)) from error
     except (ImportError, OSError) as error:
         raise HTTPException(503, "thermal reading is not available on this computer") from error
     response.headers.update(NO_STORE)
     return result
+
+
+def picture_file(data: bytes) -> dict:
+    from app.vision.m5_read import read_picture
+
+    with _one_at_a_time:
+        return read_picture(data)
 
 
 def photo_file(data: bytes) -> dict:
