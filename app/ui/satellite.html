@@ -30,11 +30,11 @@ canvas{width:100%;aspect-ratio:1;border:1px solid var(--line);image-rendering:pi
 <p class="alert alert-warn"><strong>Not an operational forecast.</strong> Separate satellite evidence: next day, 1 km cells, model trained on US fires. Not used in the PS1 forecast or the crew plan. The training tiles are usually centred on a fire, so the model can show a false hot spot in the middle of a tile.</p>
 <div class="card">
 <form id="form">
-<p><label for="file">Satellite file (.tfrecord, up to 20 tiles)</label></p>
-<p><input type="file" id="file" accept=".tfrecord,.tfrecords" required></p>
+<p><label for="file">Satellite file (.tfrecord or GeoTIFF .tif, up to 20 tiles)</label></p>
+<p><input type="file" id="file" accept=".tfrecord,.tfrecords,.tif,.tiff" required></p>
 <button class="primary" id="go">Predict tomorrow</button>
 </form>
-<p class="note">Each tile needs all 12 layers of the Next Day Wildfire Spread dataset. A file with a missing layer or an obvious unit mistake is refused. The file is not stored.</p>
+<p class="note">Each tile needs all 12 layers of the Next Day Wildfire Spread dataset. A file with a missing layer or an obvious unit mistake is refused. A GeoTIFF needs 1 km cells, a size in multiples of 64, and each band named after its layer. The file is not stored.</p>
 <p id="status" role="status" aria-live="polite"></p>
 <p id="error" class="alert alert-bad" role="alert" hidden></p>
 </div>

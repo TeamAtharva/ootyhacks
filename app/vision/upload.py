@@ -1,4 +1,4 @@
-"""Live satellite upload: a TFRecord goes in, a next-day fire map comes out.
+"""Live satellite upload: a TFRecord or GeoTIFF goes in, a next-day fire map comes out.
 
 Separate evidence only. Nothing here feeds the PS1 forecast or the crew plan. The file is read
 in memory, never stored, and missing or badly scaled layers are refused, never filled in.
@@ -18,7 +18,8 @@ from fastapi.responses import HTMLResponse
 from app.api.runs import _parse_multipart, _safe_name
 
 PAGE = Path(__file__).resolve().parents[1] / "ui" / "satellite.html"
-EXTENSIONS = (".tfrecord", ".tfrecords")
+GEOTIFF = (".tif", ".tiff")
+EXTENSIONS = (".tfrecord", ".tfrecords") + GEOTIFF
 MAX_TILES = 20
 MAX_BODY_BYTES = 5 * 1024 * 1024
 NO_STORE = {"Cache-Control": "no-store"}
@@ -58,11 +59,16 @@ def _number(value) -> float | None:
     return None if value is None or not math.isfinite(value) else round(float(value), 4)
 
 
-def predict_file(data: bytes) -> dict:
-    """Read, check and score one TFRecord. Raises ValueError with a plain reason."""
+def predict_file(data: bytes, geotiff: bool = False) -> dict:
+    """Read, check and score one file. Raises ValueError with a plain reason."""
     from app.vision.metrics import score_predictions
     from app.vision.r5_unet import predict_batch
-    from app.vision.tfrecord import TARGET, read_tiles
+    from app.vision.tfrecord import TARGET
+
+    if geotiff:
+        from app.vision.geotiff import read_tiles
+    else:
+        from app.vision.tfrecord import read_tiles
 
     raw = read_tiles(data, max_tiles=MAX_TILES)
     truth = raw.pop(TARGET, None)
@@ -70,7 +76,7 @@ def predict_file(data: bytes) -> dict:
         raise ValueError("FireMask may only hold -1 (unknown), 0 or 1")
     check_units(raw)
     with _one_at_a_time:
-        probability = predict_batch(_models(), raw)
+        probability = predict_batch(_models(), raw, south_up=not geotiff)
     today = raw["PrevFireMask"]
     tiles = []
     for t in range(len(today)):
@@ -91,7 +97,8 @@ def predict_file(data: bytes) -> dict:
     return {
         "label": LABEL,
         "model": "R5 U-Net, average of five copies (MIT)",
-        "row_order": "as stored in the file: the original dataset puts south at the top",
+        "row_order": ("north at the top" if geotiff else
+                      "as stored in the file: the original dataset puts south at the top"),
         "tiles": tiles,
     }
 
@@ -114,15 +121,16 @@ def satellite_page() -> HTMLResponse:
 async def satellite_predict(request: Request, response: Response) -> dict:
     content_type = request.headers.get("content-type", "")
     if not content_type.lower().startswith("multipart/form-data"):
-        raise HTTPException(415, "send one .tfrecord file as multipart/form-data")
+        raise HTTPException(415, "send one .tfrecord or .tif file as multipart/form-data")
     files = _parse_multipart(await _read_body(request), content_type)
     if len(files) != 1:
         raise HTTPException(400, "send exactly one file")
     name, data = files[0]
-    if not _safe_name(name).lower().endswith(EXTENSIONS):
-        raise HTTPException(415, "only .tfrecord files are supported")
+    name = _safe_name(name).lower()
+    if not name.endswith(EXTENSIONS):
+        raise HTTPException(415, "only .tfrecord and .tif files are supported")
     try:
-        result = await run_in_threadpool(predict_file, data)
+        result = await run_in_threadpool(predict_file, data, name.endswith(GEOTIFF))
     except ValueError as error:
         raise HTTPException(422, str(error)) from error
     except (ImportError, OSError) as error:
