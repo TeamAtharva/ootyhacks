@@ -1,11 +1,12 @@
-"""Read-only, offline API over a finished PS1 replay run. Issue #22.
+"""Offline API over PS1 replay runs: read-only results plus a bounded upload/run interface. Issues #17, #22.
 
     python app/ps1/replay.py --data data/ps1 --out out
     uvicorn app.api.main:app        (docs at http://127.0.0.1:8000/docs, that page needs the internet)
 
-Results are read from the folder in PS1_RUN_DIR, default `out`. The API serves the files replay.py wrote and
-never runs a model or reads truth. There is no endpoint that dispatches crews: every crew plan is advice for
-a person to accept or reject.
+Default-run results are read from the folder in PS1_RUN_DIR, default `out`. The upload endpoint accepts
+organizer files, stores them under PS1_RUNS_DIR (default: a temp folder), runs replay.py in the background in a
+child process without a shell, builds the offline map, and reports status/results per run_id. There is no
+endpoint that dispatches crews: every crew plan is advice for a person to accept or reject.
 """
 import json
 import os
@@ -13,11 +14,16 @@ from pathlib import Path
 from typing import Literal
 
 import pandas as pd
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, Field
+
+from app.api.runs import RunManager, parse_upload
 
 SCHEMA_VERSION = "1.0"
 FILES = ("forecasts.csv", "crew_plan.csv", "run_info.json")
+TOP_RISK = "top_risk.csv"
+MAP_TEMPLATE = Path(__file__).resolve().parents[1] / "ui" / "map.html"
 
 
 class Provenance(BaseModel):
@@ -67,16 +73,36 @@ class CrewPlanResponse(BaseModel):
     dispatches: list[Dispatch]
 
 
+class TopRiskCell(BaseModel):
+    rank: int
+    cell_id: str
+    row: int
+    col: int
+    burning_now: float = Field(ge=0, le=1)
+    affected_now: float = Field(ge=0, le=1)
+    new_affected_3: float = Field(ge=0, le=1, description="Chance of being newly affected within 30 minutes")
+    new_affected_6: float = Field(ge=0, le=1, description="Chance of being newly affected within 60 minutes")
+    assigned_unit: str
+
+
+class TopRiskResponse(BaseModel):
+    provenance: Provenance
+    advisory_only: Literal[True] = True
+    needs_human_confirmation: Literal[True] = True
+    cells: list[TopRiskCell]
+
+
 class Stage(BaseModel):
     name: str
     available: bool
     note: str
 
 
-def create_app(run_dir=None) -> FastAPI:
+def create_app(run_dir=None, runs_dir=None, runner=None, builder=None, max_concurrent=None) -> FastAPI:
     app = FastAPI(title="The Blackout: replay results", version=SCHEMA_VERSION, description=__doc__)
     folder = Path(run_dir or os.environ.get("PS1_RUN_DIR", "out"))
     cache = {}
+    runs = RunManager(base_dir=runs_dir, runner=runner, builder=builder, max_concurrent=max_concurrent)
 
     def results():
         """Loaded on first use, so the service starts (and explains itself) before a replay exists."""
@@ -90,7 +116,13 @@ def create_app(run_dir=None) -> FastAPI:
                 loaded = dict(forecasts=pd.read_csv(folder / FILES[0], dtype=text),
                               plan=pd.read_csv(folder / FILES[1], dtype=text),
                               info={(i["scenario_id"], i["cutoff_step"]): i
-                                    for i in json.loads((folder / FILES[2]).read_text(encoding="utf-8"))})
+                                    for i in json.loads((folder / FILES[2]).read_text(encoding="utf-8"))},
+                              top_risk=None)
+                if (folder / TOP_RISK).is_file():
+                    top = pd.read_csv(folder / TOP_RISK, dtype={"scenario_id": str, "cell_id": str,
+                                                                 "assigned_unit": str, "model": str})
+                    top["assigned_unit"] = top["assigned_unit"].fillna("")
+                    loaded["top_risk"] = top
             except (ValueError, KeyError, TypeError) as e:
                 raise HTTPException(500, f"Replay results cannot be read ({type(e).__name__})") from e
             cache.update(loaded)
@@ -117,7 +149,11 @@ def create_app(run_dir=None) -> FastAPI:
     def stages():
         ready = all((folder / f).is_file() for f in FILES)
         note = "from the replay run" if ready else "run app/ps1/replay.py first"
+        has_top = (folder / TOP_RISK).is_file()
+        top_note = ("from the replay run" if has_top else
+                    f"{TOP_RISK} missing: re-run app/ps1/replay.py" if ready else "run app/ps1/replay.py first")
         return [Stage(name=n, available=ready, note=note) for n in ("state", "forecast", "crew-plan")] + [
+            Stage(name="top-risk", available=ready and has_top, note=top_note),
             Stage(name="trust", available=False, note="not served: Mission 01 trust layer (#21) is not integrated into this PS1 API")]
 
     @app.get("/v1/checkpoints", response_model=list[Provenance])
@@ -141,6 +177,46 @@ def create_app(run_dir=None) -> FastAPI:
         p = p[(p.scenario_id == scenario_id) & (p.cutoff_step == cutoff_step)]
         return {"provenance": source,
                 "dispatches": [{**d, "treated_cells": str(d["treated_cells"]).split()} for d in p.to_dict("records")]}
+
+    @app.get("/v1/top-risk/{scenario_id}/{cutoff_step}", response_model=TopRiskResponse)
+    def top_risk(scenario_id: str, cutoff_step: int):
+        r, source = checkpoint(scenario_id, cutoff_step)
+        if r.get("top_risk") is None:
+            raise HTTPException(503, f"{TOP_RISK} is missing from this older replay run. "
+                                     "Re-run app/ps1/replay.py to write it.")
+        t = r["top_risk"]
+        t = t[(t.scenario_id == scenario_id) & (t.cutoff_step == cutoff_step)]
+        if t.empty:
+            raise HTTPException(500, f"{TOP_RISK} has no rows for {scenario_id} step {cutoff_step}. "
+                                     "Re-run app/ps1/replay.py.")
+        t = t.sort_values("rank")
+        t = t[["rank", "cell_id", "row", "col", "burning_now", "affected_now",
+               "new_affected_3", "new_affected_6", "assigned_unit"]].copy()
+        t[["rank", "row", "col"]] = t[["rank", "row", "col"]].astype(int)
+        return {"provenance": source, "cells": t.to_dict("records")}
+
+    @app.get("/", response_class=HTMLResponse)
+    def upload_page():
+        """The same offline map template; without embedded data it shows the upload/run form."""
+        return HTMLResponse(MAP_TEMPLATE.read_text(encoding="utf-8"))
+
+    @app.post("/v1/runs", status_code=202)
+    async def start_run(request: Request):
+        body = await request.body()
+        files = parse_upload(request.headers.get("content-type", ""), body)
+        return runs.start(files)
+
+    @app.get("/v1/runs/{run_id}")
+    def run_status(run_id: str):
+        return runs.status(run_id)
+
+    @app.get("/v1/runs/{run_id}/results")
+    def run_results(run_id: str):
+        return runs.results(run_id)
+
+    @app.get("/v1/runs/{run_id}/map")
+    def run_map(run_id: str):
+        return FileResponse(runs.map_file(run_id), media_type="text/html")
 
     return app
 

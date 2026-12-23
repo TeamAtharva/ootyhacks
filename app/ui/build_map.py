@@ -33,6 +33,11 @@ def collect(run_dir, data_dir=None, scores=None) -> dict:
     run = Path(run_dir)
     forecasts, plan = pd.read_csv(run / "forecasts.csv"), pd.read_csv(run / "crew_plan.csv")
     info = json.loads((run / "run_info.json").read_text(encoding="utf-8"))
+    top_path = run / "top_risk.csv"
+    top = None
+    if top_path.exists():
+        top = pd.read_csv(top_path, dtype={"scenario_id": str, "cell_id": str, "assigned_unit": str, "model": str})
+        top["assigned_unit"] = top["assigned_unit"].fillna("")
     if (run / "cells.csv").exists():  # the input used other cell ids: draw on the 64x64 grid
         cells = pd.read_csv(run / "cells.csv", dtype=str)
         grid = dict(zip(cells.cell_id, cells.grid_id))
@@ -45,13 +50,27 @@ def collect(run_dir, data_dir=None, scores=None) -> dict:
         f = forecasts[(forecasts.scenario_id == key[0]) & (forecasts.cutoff_step == key[1])]
         f = f.set_index("cell_id").reindex([f"C{n:04d}" for n in range(4096)], fill_value=0)
         p = plan[(plan.scenario_id == key[0]) & (plan.cutoff_step == key[1])]
+        if top is None:
+            top_rows = []
+            top_note = ("Top risk list not available: top_risk.csv is missing; "
+                        "re-run app/ps1/replay.py to write it.")
+        else:
+            t = top[(top.scenario_id == key[0]) & (top.cutoff_step == key[1])].sort_values("rank").head(20)
+            top_rows = [{"rank": int(x.rank), "cell_id": x.cell_id, "row": int(x.row), "col": int(x.col),
+                         "burning_now": float(x.burning_now), "affected_now": float(x.affected_now),
+                         "new_affected_3": float(x.new_affected_3), "new_affected_6": float(x.new_affected_6),
+                         "model": x.model, "assigned_unit": x.assigned_unit}
+                        for x in t.itertuples()]
+            top_note = "" if top_rows else ("Top risk list not available for this checkpoint; "
+                                            "re-run app/ps1/replay.py.")
         views.append({"scenario": key[0], "step": key[1], "model": i["model"],
                       # first part only: the full message can hold local file paths
                       "fallback": (i.get("fallback_reason") or "").split(":")[0],
                       "layers": {k: f[k].round(3).tolist() for k in LAYERS}, "readings": seen.get(key),
                       "crew": [{"unit": d.unit_id, "from": int(d.from_cell[1:]), "to": int(d.target_cell[1:]),
                                 "arrive": round(d.arrive_min), "cells": round(d.expected_cells, 1)}
-                               for d in p.itertuples()]})
+                               for d in p.itertuples()],
+                      "top_risk": top_rows, "top_risk_note": top_note})
     measured = json.loads(Path(scores).read_text(encoding="utf-8"))["mean_pr_auc"] if scores else None
     return {"views": views, "scores": measured, "weights_note": WEIGHTS_NOTE}
 

@@ -20,6 +20,14 @@ def run_dir(tmp_path):
     (tmp_path / "run_info.json").write_text(json.dumps(
         [dict(scenario_id="</script>T1", cutoff_step=6, model="physics_fallback",
               fallback_reason="FileNotFoundError: C:/Users/someone/weights")]))
+    pd.DataFrame([
+        dict(scenario_id="</script>T1", cutoff_step=6, rank=1, cell_id="C0002", row=0, col=2,
+             burning_now=0.1, affected_now=0.2, new_affected_3=0.3, new_affected_6=0.4,
+             model="physics_fallback", assigned_unit="U1"),
+        dict(scenario_id="</script>T1", cutoff_step=6, rank=2, cell_id="C0130", row=2, col=2,
+             burning_now=0.0, affected_now=0.1, new_affected_3=0.1, new_affected_6=0.2,
+             model="physics_fallback", assigned_unit=""),
+    ]).to_csv(tmp_path / "top_risk.csv", index=False)
     return tmp_path
 
 
@@ -41,3 +49,57 @@ def test_page_is_offline_and_labelled(run_dir, tmp_path):
     assert "not an operational forecast" in page and "need a person to approve" in page
     assert "http://" not in page and "https://" not in page
     assert "/*DATA*/" not in page and page.count("</script>") == 1
+
+
+def test_top_risk_rows_come_from_run(run_dir):
+    v = build_map.collect(run_dir)["views"][0]
+    assert v["top_risk"] == [
+        dict(rank=1, cell_id="C0002", row=0, col=2, burning_now=0.1, affected_now=0.2,
+             new_affected_3=0.3, new_affected_6=0.4, model="physics_fallback", assigned_unit="U1"),
+        dict(rank=2, cell_id="C0130", row=2, col=2, burning_now=0.0, affected_now=0.1,
+             new_affected_3=0.1, new_affected_6=0.2, model="physics_fallback", assigned_unit=""),
+    ]
+    assert v["top_risk_note"] == ""
+
+
+def test_missing_top_risk_is_noted_not_invented(run_dir):
+    (run_dir / "top_risk.csv").unlink()
+    v = build_map.collect(run_dir)["views"][0]
+    assert v["top_risk"] == []
+    assert "not available" in v["top_risk_note"].lower()
+
+
+def test_generated_page_contains_top_risk_table(run_dir, tmp_path):
+    build_map.build(run_dir, tmp_path / "map.html")
+    page = (tmp_path / "map.html").read_text(encoding="utf-8")
+    assert "Top risk cells (next 60 min)" in page and 'id="toprisk"' in page
+    assert "top_risk.csv from replay.py" in page
+    start = page.index("const D = ") + len("const D = ")
+    end = page.index(", N = 64", start)
+    data = json.loads(page[start:end])
+    rows = data["views"][0]["top_risk"]
+    assert [r["rank"] for r in rows] == [1, 2] and rows[0]["cell_id"] == "C0002"
+    assert rows[0]["assigned_unit"] == "U1" and rows[1]["model"] == "physics_fallback"
+    assert "http://" not in page and "https://" not in page
+    assert page.count("</script>") == 1
+
+
+def test_page_has_upload_form_and_offline_status_view(run_dir, tmp_path):
+    build_map.build(run_dir, tmp_path / "map.html")
+    page = (tmp_path / "map.html").read_text(encoding="utf-8")
+    for marker in ('id="uploadform"', 'id="files"', 'id="runstate"', 'id="runprogress"',
+                   'id="runwarnings"', 'id="resultmodel"', 'id="resulttoprisk"', 'id="resultplan"',
+                   'id="resultmap"', "/v1/runs", "setTimeout"):
+        assert marker in page, marker
+    assert "if (D) initMap(); else initUpload();" in page
+    assert "not an operational forecast" in page and "need a person to approve" in page
+    assert "http://" not in page and "https://" not in page and "//cdn" not in page
+    assert "src=\"http" not in page and "href=\"http" not in page
+
+
+def test_template_without_data_shows_upload_mode():
+    page = (Path(__file__).resolve().parents[2] / "app" / "ui" / "map.html").read_text(encoding="utf-8")
+    assert "const D = /*DATA*/null" in page
+    assert 'id="uploadpanel" hidden' in page and 'id="mapmain"' in page
+    assert "accepted" not in page.lower() or ".csv" in page
+    assert "http://" not in page and "https://" not in page

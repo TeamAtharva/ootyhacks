@@ -237,3 +237,63 @@ def test_strict_demo_propagates_fallback_and_does_not_build_map(tmp_path, monkey
     assert run_demo.main(["--data", str(tmp_path), "--out", str(tmp_path), "--require-trained"]) == 2
     assert len(commands) == 1
     assert commands[0][-1] == "--require-trained"
+
+
+def top_risk(tmp_path):
+    t = pd.read_csv(tmp_path / "out/top_risk.csv",
+                    dtype={"scenario_id": str, "cell_id": str, "assigned_unit": str, "model": str})
+    t["assigned_unit"] = t["assigned_unit"].fillna("")
+    return t
+
+
+def test_top_risk_has_20_sorted_rows_per_checkpoint(weights, tmp_path):
+    replayed(make_tables(), tmp_path, weights)
+    f = pd.read_csv(tmp_path / "out/forecasts.csv")
+    t = top_risk(tmp_path)
+    assert list(t.columns) == replay.TOP_RISK_COLS
+    for (s, c), g in t.groupby(["scenario_id", "cutoff_step"]):
+        assert len(g) == 20
+        assert list(g["rank"]) == list(range(1, 21))
+        expected = f[(f.scenario_id == s) & (f.cutoff_step == c)].sort_values(
+            ["new_affected_6", "cell_id"], ascending=[False, True], kind="mergesort").head(20)
+        assert list(g.cell_id) == list(expected.cell_id)
+        vals = list(g.new_affected_6)
+        assert vals == sorted(vals, reverse=True)
+        assert set(g.model) == {replay.TRAINED}
+        nums = g.cell_id.str[1:].astype(int)
+        assert list(g["row"]) == list(nums // 64) and list(g["col"]) == list(nums % 64)
+        # deterministic tie-break: equal probabilities appear in ascending cell_id order
+        for _, pair in g.groupby("new_affected_6", sort=False):
+            assert list(pair.cell_id) == sorted(pair.cell_id)
+
+
+def test_top_risk_assigned_unit_matches_crew_plan(weights, tmp_path):
+    tables = make_tables()
+    tables["resources"].loc[tables["resources"].unit_id == "U1", "start_cell"] = "C2015"
+    replayed(tables, tmp_path, weights)
+    t = top_risk(tmp_path)
+    plan = pd.read_csv(tmp_path / "out/crew_plan.csv", dtype={"scenario_id": str, "unit_id": str,
+                                                              "treated_cells": str}).fillna("")
+    filled = 0
+    for r in t.itertuples():
+        p = plan[(plan.scenario_id == r.scenario_id) & (plan.cutoff_step == r.cutoff_step)]
+        units = [d.unit_id for d in p.itertuples() if r.cell_id in str(d.treated_cells).split()]
+        assert r.assigned_unit == (units[0] if units else "")
+        filled += bool(r.assigned_unit)
+    assert filled > 0
+
+
+def test_top_risk_fallback_labels_and_remapped_cells(tmp_path):
+    replayed(make_tables(), tmp_path, tmp_path / "no_weights")
+    t = top_risk(tmp_path)
+    assert set(t.model) == {replay.FALLBACK}
+
+    t2, cells = small(make_tables())
+    replayed(t2, tmp_path / "small", tmp_path / "no_weights")
+    top = top_risk(tmp_path / "small")
+    mapping = pd.read_csv(tmp_path / "small/out/cells.csv", dtype=str)
+    grid = dict(zip(mapping.cell_id, mapping.grid_id))
+    assert all(g.cell_id.isin(cells).all() and len(g) == 20 for _, g in top.groupby("cutoff_step"))
+    for r in top.itertuples():
+        n = int(grid[r.cell_id][1:])
+        assert r.row == n // 64 and r.col == n % 64

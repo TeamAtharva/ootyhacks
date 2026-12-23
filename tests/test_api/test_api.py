@@ -24,6 +24,13 @@ def run_dir(tmp_path):
     (tmp_path / "run_info.json").write_text(json.dumps(
         [dict(scenario_id="T1", cutoff_step=6, model="physics_fallback", units_sent=1,
               fallback_reason="FileNotFoundError: C:/Users/someone/weights")]))
+    pd.DataFrame([
+        dict(scenario_id="T1", cutoff_step=6, rank=2, cell_id="C0000", row=0, col=0, burning_now=0.0,
+             affected_now=0.0, new_affected_3=0.0, new_affected_6=0.1, model="physics_fallback", assigned_unit=""),
+        dict(scenario_id="T1", cutoff_step=6, rank=1, cell_id="C0002", row=0, col=2, burning_now=0.1,
+             affected_now=0.2, new_affected_3=0.3, new_affected_6=0.4, model="physics_fallback",
+             assigned_unit="U1"),
+    ]).to_csv(tmp_path / "top_risk.csv", index=False)
     return tmp_path
 
 
@@ -33,7 +40,7 @@ def client(run_dir):
 
 
 def test_every_answer_says_which_model_ran(client):
-    for stage in ("state", "forecast", "crew-plan"):
+    for stage in ("state", "forecast", "crew-plan", "top-risk"):
         p = client.get(f"/v1/{stage}/T1/6").json()["provenance"]
         assert p == dict(schema_version=SCHEMA_VERSION, scenario_id="T1", cutoff_step=6, model="physics_fallback",
                          fallback_reason="FileNotFoundError")  # no local path leaks out
@@ -47,11 +54,46 @@ def test_values_come_from_the_run(client):
     assert plan["advisory_only"] and plan["needs_human_confirmation"]
 
 
+def test_top_risk_values_come_from_run(client, run_dir):
+    r = client.get("/v1/top-risk/T1/6")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["provenance"]["model"] == "physics_fallback"
+    assert body["advisory_only"] and body["needs_human_confirmation"]
+    assert body["cells"] == [
+        dict(rank=1, cell_id="C0002", row=0, col=2, burning_now=0.1, affected_now=0.2,
+             new_affected_3=0.3, new_affected_6=0.4, assigned_unit="U1"),
+        dict(rank=2, cell_id="C0000", row=0, col=0, burning_now=0.0, affected_now=0.0,
+             new_affected_3=0.0, new_affected_6=0.1, assigned_unit=""),
+    ]
+    csv_rows = pd.read_csv(run_dir / "top_risk.csv").fillna("").sort_values("rank")
+    assert [c["cell_id"] for c in body["cells"]] == list(csv_rows.cell_id)
+
+
 def test_unknown_ids_are_explained(client):
     assert client.get("/v1/state/NOPE/6").status_code == 404
     r = client.get("/v1/forecast/T1/7")
     assert r.status_code == 404 and "[6]" in r.json()["detail"]
     assert client.get("/v1/forecast/T1/six").status_code == 422
+    assert client.get("/v1/top-risk/NOPE/6").status_code == 404
+    r = client.get("/v1/top-risk/T1/7")
+    assert r.status_code == 404 and "[6]" in r.json()["detail"]
+
+
+def test_missing_top_risk_explains_rerun(run_dir):
+    (run_dir / "top_risk.csv").unlink()
+    c = TestClient(create_app(run_dir))
+    r = c.get("/v1/top-risk/T1/6")
+    assert r.status_code == 503
+    assert "replay.py" in r.json()["detail"] and "re-run" in r.json()["detail"].lower()
+    assert c.get("/v1/state/T1/6").status_code == 200
+    stages = {s["name"]: s["available"] for s in c.get("/v1/stages").json()}
+    assert stages["top-risk"] is False and stages["state"] is True and stages["trust"] is False
+
+
+def test_broken_top_risk_is_an_error(run_dir):
+    (run_dir / "top_risk.csv").write_text("not,a,valid\ntop,risk,row\n")
+    assert TestClient(create_app(run_dir)).get("/v1/top-risk/T1/6").status_code == 500
 
 
 def test_missing_and_broken_runs_are_errors_not_empty_answers(run_dir):
@@ -63,10 +105,19 @@ def test_missing_and_broken_runs_are_errors_not_empty_answers(run_dir):
 
 
 def test_nothing_can_be_changed_or_dispatched(client):
-    for path, methods in client.get("/openapi.json").json()["paths"].items():
-        assert set(methods) == {"get"}, path
+    paths = client.get("/openapi.json").json()["paths"]
+    for path, methods in paths.items():
+        lowered = path.lower()
+        assert "dispatch" not in lowered and "confirm" not in lowered, path
+        if path == "/v1/runs":
+            assert set(methods) == {"post"}, path
+        else:
+            assert set(methods) == {"get"}, path
+    assert "/v1/runs" in paths
+    for path in ("/v1/runs/{run_id}", "/v1/runs/{run_id}/results", "/v1/runs/{run_id}/map"):
+        assert set(paths[path]) == {"get"}, path
 
 
 def test_unbuilt_trust_stage_is_reported(client):
     assert {s["name"]: s["available"] for s in client.get("/v1/stages").json()} == {
-        "state": True, "forecast": True, "crew-plan": True, "trust": False}
+        "state": True, "forecast": True, "crew-plan": True, "top-risk": True, "trust": False}
