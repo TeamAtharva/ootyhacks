@@ -200,7 +200,7 @@ Steps are in dependency order. Commands run from the repository root unless a st
 *Option A:* Keep all three as `skip` and describe them as related work.
 *Option B (M7 tested):* The residual U-Net and two U-Net controls ran on an 8 GB RTX 5060 Laptop GPU at the PS1 scale.
 *Option C:* Download the WildfireSpreadTS data (about 25 GB) to pretrain M7. Real fires, but daily steps at a different scale, plus a long download and training run.
-**M7 recommendation:** Keep Option B experimental. On 25 synthetic fires with spread positives, M7 missed the +0.020 PR-AUC threshold at both horizons and did not win a majority in every run.
+**M7 recommendation:** Keep Option B experimental. On 25 synthetic fires with spread positives, M7 missed the +0.020 PR-AUC threshold at both horizons and did not win a majority in every run. Bounded follow-ups (validation-selected checkpoints, OneCycleLR + EMA over 1,000 steps, prevalence-weighted BCE + soft-Dice, full 64×64 windows) also missed the gate; best was OneCycleLR + EMA at 0.114469 / 0.207577 spread PR-AUC vs blend 0.104449 / 0.200047. Registry remains `skip`, replay unchanged; all synthetic-only.
 **Done Criteria:** M3 and M4 have registry entries with a reason. For M7 record the [experiment decision](docs/ps1_blackout/neural_spread/RESULTS.md) separately and keep it outside the supported replay.
 
 - [x] **Step 2.7: Final training run**

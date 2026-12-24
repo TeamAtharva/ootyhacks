@@ -41,7 +41,7 @@ flowchart TD
         M1["M1 cellular automaton<br/>docs/ps1_blackout/m1_cellular_automaton<br/>PARTIAL"]:::partial
         WFM["Wildfire-FM<br/>mm/wfm_adapter.py, scored, rejected<br/>SKIP"]:::partial
         MX["M3 ASUFM, M4 U-Net, FirePFN<br/>not in demo; weights unavailable or scale mismatch<br/>SKIP"]:::pending
-        M7["M7 ResNet18-style U-Net<br/>3 runs, 30 synthetic test fires<br/>registry skip, outside replay"]:::partial
+        M7["M7 ResNet18-style U-Net<br/>3 runs + bounded follow-ups, best .1145/.2076<br/>gate not met; registry skip, outside replay"]:::partial
         VER["Version and data check when weights load<br/>train.py warns on mismatch<br/>PARTIAL"]:::partial
         FC["Mix, calibrate, apply limits<br/>forecast.py<br/>IMPLEMENTED"]:::done
         CAL["Calibrate burning and affected<br/>tested, left out<br/>PARTIAL"]:::partial
@@ -230,7 +230,7 @@ Paths are relative to `app/ps1/`, except `ui/` and `api/`, which are under `app/
 | M1 cellular automaton | docs/ps1_blackout/m1_cellular_automaton | Partial | [#16](https://github.com/TeamAtharva/ootyhacks/issues/16) |
 | Wildfire-FM | mm/wfm_adapter.py, scored, rejected (`skip`) | Partial, left out | [#16](https://github.com/TeamAtharva/ootyhacks/issues/16) |
 | M3 ASUFM, M4 U-Net, FirePFN | not in demo; weights unavailable or scale mismatch (`skip`) | Not implemented, skipped | [#16](https://github.com/TeamAtharva/ootyhacks/issues/16) |
-| M7 residual U-Net | [Three synthetic runs and paired intervals](ps1_blackout/neural_spread/RESULTS.md) | Experimental, registry `skip`, outside replay | [#25](https://github.com/TeamAtharva/ootyhacks/issues/25) |
+| M7 residual U-Net | [Three synthetic runs, paired intervals and bounded follow-ups (best 0.114469 / 0.207577, gate not met)](ps1_blackout/neural_spread/RESULTS.md) | Experimental, registry `skip`, outside replay | [#25](https://github.com/TeamAtharva/ootyhacks/issues/25) |
 | Version and data check when weights load | train.py warns on mismatch, MANIFEST.json | Partial | [#14](https://github.com/TeamAtharva/ootyhacks/issues/14) |
 | Mix, calibrate, apply limits | forecast.py | Implemented | [#14](https://github.com/TeamAtharva/ootyhacks/issues/14) |
 | Calibrate burning and affected | tested, left out | Partial | [#14](https://github.com/TeamAtharva/ootyhacks/issues/14) |

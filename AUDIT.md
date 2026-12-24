@@ -67,7 +67,7 @@ Statuses: **Implemented & Verified**, **Partially Implemented**, **Needs Wiring*
 | Physical limits on probabilities | `app/ps1/forecast.py` | Implemented & Verified | Tests check the orderings |
 | Physics fallback with visible label | `app/ps1/replay.py` | Implemented & Verified | `model` column and `run_info.json` name it |
 | M3 ASUFM, M4 U-Net | none | Pending (Planned, Not Started) | No usable weights; no code in `app/ps1` |
-| M7 ResNet18-style U-Net (#25) | `app/ps1/neural_spread/` | Isolated experiment | [Three synthetic runs](docs/ps1_blackout/neural_spread/RESULTS.md) with 30 test fires, paired intervals, size control, validation calibration and packet damage. Registry status is `skip`. Replay excludes M7. |
+| M7 ResNet18-style U-Net (#25) | `app/ps1/neural_spread/` | Isolated experiment | [Three synthetic runs](docs/ps1_blackout/neural_spread/RESULTS.md) with 30 test fires, paired intervals, size control, validation calibration and packet damage, plus bounded follow-ups (best OneCycleLR + EMA 0.114469 / 0.207577 spread PR-AUC, still below the +0.020 gate). Registry status is `skip`. Replay excludes M7. |
 | Wildfire-FM | `app/ps1/mm/wfm_adapter.py` | Implemented & Verified, left out | Path now comes from `FIRELINE_SOTA_WEIGHTS`. Every mixing weight lowered new-fire scores |
 | FirePFN | none | Not used | Registered as `skip`: fixed 16 channels and 12-hour steps. Never scored |
 
@@ -138,7 +138,7 @@ flowchart TD
         M1["M1 cellular automaton<br/>docs/ps1_blackout/m1_cellular_automaton"]:::partial
         WFM["Wildfire-FM<br/>mm/wfm_adapter.py, scored, rejected<br/>registry says skip"]:::partial
         MX["M3 ASUFM, M4 U-Net, FirePFN<br/>not in demo; weights unavailable or scale mismatch<br/>SKIP"]:::pending
-        M7["M7 ResNet18-style U-Net<br/>3 runs, 30 synthetic test fires<br/>registry skip, outside replay"]:::partial
+        M7["M7 ResNet18-style U-Net<br/>3 runs + bounded follow-ups, best .1145/.2076<br/>gate not met; registry skip, outside replay"]:::partial
         VER["Version and data check when weights load<br/>train.py warns, replay does not show it"]:::partial
         FC["Mix, calibrate, apply limits<br/>forecast.py"]:::done
         CAL["Calibrate burning and affected<br/>tested, left out"]:::partial
@@ -233,7 +233,7 @@ Test laptop: RTX 5060 Laptop GPU with 8 GB of video memory (VRAM), Python 3.12.1
 | M4 U-Net (eitanlebras) | GeoTIFF/rasters. Next-day spread | Image channels to fire mask | Skip: weight repository not found; one-day horizon, not in demo | None |
 | M5 image reader | Image (PNG, JPG, TIF) to table. Input stage | Picture to 64x64 `thermal_packets` rows (`fraction`) | Written, a rule rather than a trained model; synthetic images only; **not connected to replay/demo and no real-image score**. Its assumptions are unconfirmed (`TODO: confirm`): brighter = hotter, whole image = whole 64x64 grid, `event_step = 0` | From `app/ps1`: `python -m mm.test_mm`. CPU |
 | M6 crew planner | Forecast to actions. Mitigation | Forecast, units, state to dispatches | Works; no training needed; in demo | Runs inside replay. Compare: `python app/ps1/tactical.py --data data/ps1 --out crew_policies.json`. CPU |
-| M7 (#25) | CSV turned into 64x64 grids, trained from scratch without WildfireSpreadTS | 67 channels to four 64×64 probability grids | **Experimental, not in demo**: three synthetic runs on 30 held-out fires. M7 trailed the blend by 0.009555 / 0.021839 spread PR-AUC at 30 / 60 minutes. Registry status stays `skip` | [Results and limitations](docs/ps1_blackout/neural_spread/RESULTS.md) |
+| M7 (#25) | CSV turned into 64x64 grids, trained from scratch without WildfireSpreadTS | 67 channels to four 64×64 probability grids | **Experimental, not in demo**: three synthetic runs on 30 held-out fires plus bounded follow-ups. Best M7 is OneCycleLR + EMA at 0.114469 / 0.207577 spread PR-AUC at 30 / 60 minutes (blend 0.104449 / 0.200047); still below the +0.020 gate. Registry status stays `skip` | [Results and limitations](docs/ps1_blackout/neural_spread/RESULTS.md) |
 | Wildfire-FM | Rasters. 12-hour occupancy, 5 km cells, California | 16 channels to 64x64 occupancy | **Finished and rejected**: tested zero-shot on the older CAL01 blend; every weight lowered new3/new6 (w0 .520/.650, w.1 .444/.608, w.5 .268/.414, w1 .128/.216). Registry says `skip` | From `app/ps1`: `python ../../docs/ps1_blackout/m2_ml_blend/m2_wfm_weights.py`. Needs external weights and `FIRELINE_SOTA_WEIGHTS` |
 | FirePFN | Rasters. 12-hour steps | 16 fixed channels; output not checked | Skip: weights exist but no adapter, never scored; 12-hour steps do not match 10-minute PS1 steps | None |
 <!-- MODELS:END -->
@@ -245,7 +245,7 @@ Test laptop: RTX 5060 Laptop GPU with 8 GB of video memory (VRAM), Python 3.12.1
 | Model | What's left | Do it before the 24 December deadline? |
 |---|---|---|
 | M5: Image reader | Fix how it reads brightness, connect it to the demo and test it | Optional. Only a limited version for thermal images is realistic, and we have no real fire images to prove it works. |
-| M7: ResNet18 U-Net | Chaitanya’s three-run synthetic comparison (#25) | Keep disconnected. M7 beat the blend on 12/25 and 7/25 eligible fires for 30- and 60-minute spread PR-AUC. |
+| M7: ResNet18 U-Net | Chaitanya’s three-run synthetic comparison plus bounded follow-ups (#25) | Keep disconnected. Best follow-up (OneCycleLR + EMA) reached 0.114469 / 0.207577 spread PR-AUC vs blend 0.104449 / 0.200047, still below +0.020 and not a strict majority in every run at 60 min. |
 | M3: ASUFM | Get the trained files or train it ourselves, then adapt it to our data | No. It predicts one day ahead; we need 30 and 60 minutes. |
 | M4: eitanlebras U-Net | Same as M3 | No, for the same reason. |
 | FirePFN | We have the files, but it has never been run | No. It works in 12-hour steps; our data is every 10 minutes. |
@@ -279,7 +279,7 @@ Test laptop: RTX 5060 Laptop GPU with 8 GB of video memory (VRAM), Python 3.12.1
 
 **Reconciliation with repository reality (do not silently change meaning):**
 - **#18:** The PS1 forecast and crew plan do not use satellite images; the demo map shows three saved NDWS test tiles in a separate "Satellite evidence" section. An isolated `app/vision/` experiment evaluates external NDWS (US-only, 1 km, next-day) and MODIS (250 m, 16-day vegetation context) with 28 fixture tests. Committed external results include two 12-epoch GPU compact U-Net runs (`docs/vision/ndws_train_eval.json`, `ndws_train_eval_seed1.json`; test PR-AUC all/spread 0.3601/0.2660 and 0.3505/0.2665) and the R5 U-Net average (`docs/vision/r5_eval.json`, 0.3736/0.2834; `dc053f0`). It is **not wired into replay, API or UI** and must never be presented as PS1 or CAL01 evidence. See [`docs/COMPUTER_VISION_PLAN.md`](docs/COMPUTER_VISION_PLAN.md) and [`docs/vision/README.md`](docs/vision/README.md). PS1 integration remains future work.
-- **M7:** three-run synthetic results are in [`docs/ps1_blackout/neural_spread/RESULTS.md`](docs/ps1_blackout/neural_spread/RESULTS.md) (30 new synthetic test fires; M7 lost to the refitted blend by 0.009555 / 0.021839 PR-AUC at 30 / 60 minutes, wins 12/25 and 7/25); registry status is `skip` and replay does not use M7. Neither spread horizon met the +0.020 PR-AUC and per-run win requirements.
+- **M7:** three-run synthetic results and bounded follow-ups are in [`docs/ps1_blackout/neural_spread/RESULTS.md`](docs/ps1_blackout/neural_spread/RESULTS.md). Raw M7 lost to the refitted blend by 0.009555 / 0.021839 PR-AUC at 30 / 60 minutes (wins 12/25 and 7/25). Follow-ups also failed the gate: validation-selected checkpoints 0.112153 / 0.199201, weighted loss 0.107825 / 0.193875, full-grid 0.111399 / 0.198887, and best OneCycleLR + EMA 0.114469 / 0.207577 vs blend 0.104449 / 0.200047 (gains +0.010020 / +0.007529; wins 20/25 and 15/25). Registry status is `skip` and replay does not use M7. All scores are synthetic-only, never real-fire or CAL01 evidence.
 - **M5:** writes `fraction`, so readings pass cleaning; no replay connection or real-image score. Unconfirmed assumptions: brighter = hotter, whole image = whole 64x64 grid, `event_step = 0`.
 - **Wildfire-FM:** rejected with the registry numbers above (w0 .520/.650, w.1 .444/.608, w.5 .268/.414, w1 .128/.216 on the older CAL01 blend); registry status `skip`.
 - **Registry `active` is not demo membership:** `app/ps1/mm/registry.json` marks M5 and M6 `active`, but `replay.py` does not import `app/ps1/mm/` at all, and `app/ps1/mm/plugins.py` implements only `m1_ca` and `m2_blend_cnn` (no M5/M6 plugin). M5 is a reader that is not called by replay; M6 runs directly through `app/ps1/tactical.py` inside replay. The demo models are M1, M2 and M6; M3, M4, M5, M7, Wildfire-FM and FirePFN are not in the demo.
@@ -386,6 +386,6 @@ Adaptive is best on CAL01 but not here. With the saved model it is worse than Ra
 - "We beat published models." No like-for-like comparison exists.
 - Any CAL01 score without saying it is one fire that was also used for tuning.
 - Any synthetic score without the word "synthetic".
-- "M7 is in the demo", "M7 beats M2 on every target", or any claim that the synthetic comparison establishes real-fire accuracy. It is experimental, `skip`, and synthetic-only; the blend ranked active burning better.
+- "M7 is in the demo", "M7 beats M2 on every target", or any claim that the synthetic comparison establishes real-fire accuracy. It is experimental, `skip`, and synthetic-only; even the best follow-up (0.114469 / 0.207577) missed the +0.020 gate, and the blend ranked active burning better.
 - "We fuse satellite images in PS1." `app/vision/` is isolated external evidence; PS1 uses numeric satellite heat readings in CSV, not images.
 - "Adaptive is the best crew policy." It wins on CAL01 only.

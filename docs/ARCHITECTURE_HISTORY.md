@@ -61,6 +61,7 @@ All dates are commit dates from the local Git history (2026). "Implemented" mean
 | `171b256` | 2026-12-23 | Correct satellite wording | Demo map shows saved NDWS tiles as separate evidence, never a PS1 layer |
 | `3be7bc0` | 2026-12-23 | Repeat M7 on fresh synthetic splits and bootstrap paired fire scores (#25) | Added `docs/ps1_blackout/neural_spread/FOLLOWUP.md` and follow-up tests; M7 stays experimental |
 | `a8c8c18` | 2026-12-23 | Report three-run synthetic evidence and keep M7 experimental (#25) | Added `FOLLOWUP_SCORES.md` and committed `neural_spread_followup.json`; docs updated. M7 trailed the blend and remains registry `skip` |
+| `5a73ec0` | 2026-12-24 | Test three bounded M7 research follow-ups | Added validation-checkpoint, OneCycleLR + EMA, weighted-loss and full-grid synthetic-only follow-ups; best M7 0.114469 / 0.207577 still missed the +0.020 gate; registry `skip` unchanged |
 | `dc053f0` | 2026-12-23 | Use the R5 U-Net for the satellite evidence section | Added `app/vision/r5_unet.py`, `r5_eval.py`, `docs/vision/r5_eval.json`, R5 weights and `demo_tiles.json`; evidence remains external-only |
 | `e65cc03` | 2026-12-23 | Train compact NDWS U-Net on CUDA GPU and record seed 0/1 results (#18) | Current HEAD: `ndws_train_eval.json` / `ndws_train_eval_seed1.json` (12-epoch GPU runs) and seed-1 tests. Pinned `.venv` suite now **232 passed, 8 warnings** (docs sync run 140.17s; CV-agent run 769.64s; 224 passed before R5/GPU commits) |
 
@@ -162,7 +163,7 @@ All dates are commit dates from the local Git history (2026). "Implemented" mean
 
 On 23 December 2026, `47cc73e` added the four-head residual U-Net and the first six-train/four-test evaluation. `0f62c70` documented that run. The [follow-up](ps1_blackout/neural_spread/RESULTS.md) uses ten training fires, four independent calibration fires and eight new test fires. It adds a width-44 capacity control, persistence, distance, packet damage and a separate CAL01 check. The original evaluation remains available. Neither run registers M7 or changes replay.
 
-The [three-run protocol](ps1_blackout/neural_spread/FOLLOWUP.md) then separated ensemble initialization from independent simulation and training runs. It reserved 30 fresh synthetic test fires and added paired bootstrap intervals, per-run majority checks and a reliability requirement for calibration. The registry decision from #14 remains `skip` with no plugin.
+The [three-run protocol](ps1_blackout/neural_spread/FOLLOWUP.md) then separated ensemble initialization from independent simulation and training runs. It reserved 30 fresh synthetic test fires and added paired bootstrap intervals, per-run majority checks and a reliability requirement for calibration. The registry decision from #14 remains `skip` with no plugin. On 24 December 2026, four bounded follow-ups on the same protocol — validation-selected checkpoints, OneCycleLR + EMA over 1,000 steps, prevalence-weighted BCE + soft-Dice loss, and full 64×64 windows — all missed the +0.020 gate; the best was OneCycleLR + EMA at 0.114469 / 0.207577 spread PR-AUC versus blend 0.104449 / 0.200047. All remain synthetic-only and outside replay (`5a73ec0`).
 
 ## 3. Current architecture in one line
 

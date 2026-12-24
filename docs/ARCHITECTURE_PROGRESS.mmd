@@ -27,7 +27,7 @@ flowchart TD
         M1["M1 cellular automaton<br/>docs/ps1_blackout/m1_cellular_automaton<br/>PARTIAL"]:::partial
         WFM["Wildfire-FM<br/>mm/wfm_adapter.py, scored, rejected<br/>SKIP"]:::partial
         MX["M3 ASUFM, M4 U-Net, FirePFN<br/>not in demo; weights unavailable or scale mismatch<br/>SKIP"]:::pending
-        M7["M7 ResNet18-style U-Net<br/>3 runs, 30 synthetic test fires<br/>registry skip, outside replay"]:::partial
+        M7["M7 ResNet18-style U-Net<br/>3 runs + bounded follow-ups, best .1145/.2076<br/>gate not met; registry skip, outside replay"]:::partial
         VER["Version and data check when weights load<br/>train.py warns on mismatch<br/>PARTIAL"]:::partial
         FC["Mix, calibrate, apply limits<br/>forecast.py<br/>IMPLEMENTED"]:::done
         CAL["Calibrate burning and affected<br/>tested, left out<br/>PARTIAL"]:::partial

@@ -17,7 +17,7 @@
 
 ### [#25 — M7 neural spread](https://github.com/TeamAtharva/ootyhacks/issues/25)
 
-Experimental only. The [three-run comparison](docs/ps1_blackout/neural_spread/RESULTS.md) used 30 new synthetic test fires, 25 with spread positives. Raw M7 trailed the refitted blend by 0.009555 / 0.021839 PR-AUC at 30 / 60 minutes. Wins were 12/25 and 7/25. Neither horizon met the [predeclared rule](docs/ps1_blackout/neural_spread/FOLLOWUP.md). Validation-only calibration improved standard M7 reliability but did not justify deployment. CAL01 remains one tuned scenario. Registry status stays `skip` with no change to replay or shared weights.
+Experimental only. The [three-run comparison](docs/ps1_blackout/neural_spread/RESULTS.md) used 30 new synthetic test fires, 25 with spread positives. Raw M7 trailed the refitted blend by 0.009555 / 0.021839 PR-AUC at 30 / 60 minutes, with wins 12/25 and 7/25. Three bounded research follow-ups on the same splits also missed the [predeclared +0.020 gate](docs/ps1_blackout/neural_spread/FOLLOWUP.md): validation-selected checkpoints (0.112153 / 0.199201), weighted BCE + soft-Dice loss (0.107825 / 0.193875, worse calibration) and full 64x64 training windows (0.111399 / 0.198887). The best M7 result is the OneCycleLR + EMA(0.99) 1,000-step run at **0.114469 / 0.207577** (gains +0.010020 / +0.007529 over blend 0.104449 / 0.200047; wins 20/25 at 30 min, 15/25 at 60 min), still below +0.020 and lacking a 60-min majority in run 1. All are synthetic-only simulator evidence, never real-fire or CAL01 evidence. Registry status stays `skip` with no change to replay or shared weights.
 
 ## Beyond-PS1 extensions (optional, not PS1 release gates)
 

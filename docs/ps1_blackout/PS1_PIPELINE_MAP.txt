@@ -30,7 +30,7 @@ STAGE D - MODELS
  DONE   M2 LightGBM + boost + MLP + ExtraTrees blend : new3 .522 / new6 .666 (burning .450).
  DONE   U-Net CNN                         : alone new3 .468 / new6 .668. Joins blend at 30%.
  Run 2  DEM + ESA WorldCover + OpenStreetMap : slope, fuel type, roads. Contributes: better spread physics for M1/M2 features; roads for stage F. Bar: new3 +.02.
- M7 (#25) experimental synthetic comparison : app/ps1/neural_spread, expanded run in neural_spread/RESULTS.md. Registry status skip, no replay connection; the three-run follow-up is committed (`3be7bc0`, `a8c8c18`) and remains experimental. Blend ranked active burning better (.371450 vs .356437); heavy damage broke M7 spread Brier.
+ M7 (#25) experimental synthetic comparison : app/ps1/neural_spread, expanded run and three-run follow-up in neural_spread/RESULTS.md. Registry status skip, no replay connection; bounded follow-ups (validation checkpoints, OneCycleLR + EMA, weighted loss, full-grid) all failed the +0.020 gate. Best M7 OneCycleLR + EMA was 0.114469 / 0.207577 spread PR-AUC at 30 / 60 min vs blend 0.104449 / 0.200047 (synthetic-only). Blend ranked active burning better (.371450 vs .356437); heavy damage broke M7 spread Brier.
  SKIPPED M3 ASUFM, M4 eitanlebras: weights unavailable, next-day scale. FirePFN: 12-hour fixed steps, no adapter, never run. Wildfire-FM: finished, tested and rejected (w0 .520/.650, w.1 .444/.608, w.5 .268/.414, w1 .128/.216 on older CAL01 blend); registry says skip.
  FUTURE (#18) satellite images: not in PS1 demo. Isolated app/vision/ external NDWS/MODIS evidence (28 tests) is not wired into replay/API/UI and is never PS1/CAL01 evidence; see docs/COMPUTER_VISION_PLAN.md and docs/vision/README.md.
 

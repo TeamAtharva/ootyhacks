@@ -73,7 +73,7 @@ Crew greedy (older pipeline): 157 of 1693 true new-burning cells treated vs 42 r
 | 4 router weights | DONE | M1 mix best +.013/+.014 < +.02 bar, M1 weight 0 |
 | 5 robustness on final | DONE | heavy corruption .394 / .591 (clean .554 / .696); damaged-sensor scoring also in `outputs/damaged_sensors.json` |
 | 6 seed spread | DONE | 3-seed mean ~.546 / ~.691, noise +-.01 |
-| 7, 8 WSTS | SKIP | no data, scale mismatch; committed M7 synthetic follow-up is experimental, not registered or in replay; three-run follow-up now committed (`3be7bc0`, `a8c8c18`), still experimental |
+| 7, 8 WSTS | SKIP | no data, scale mismatch; M7 synthetic follow-up is experimental, not registered or in replay; three-run follow-up plus bounded research follow-ups (best OneCycleLR + EMA 0.114469 / 0.207577 spread PR-AUC, gate not met) remain experimental/synthetic-only |
 | M3 ASUFM, M4 eitanlebras, FirePFN | SKIP | weights unavailable or 12-hour fixed-step mismatch; not in demo |
 | Wildfire-FM plugin | FINISHED, REJECTED (`skip`) | scored on older CAL01 blend: w0 .520/.650, w.1 .444/.608, w.5 .268/.414, w1 .128/.216 (new3/new6); every weight lowered scores |
 | Ranked top-risk list | DONE (`b2b91ea`, `ac0a593`) | `top_risk.csv` (20 cells per checkpoint), `GET /v1/top-risk/...`, top-risk map panel |

@@ -24,6 +24,24 @@ The original architectures, standard-packet calibration fits and packet stress t
 * Each of 10,000 bootstrap draws samples three runs with replacement and ten fires with replacement for each chosen run. Every method and condition uses the same draws. Mask null PR-AUC **after** resampling and drop empty draws for that metric. The 2.5th and 97.5th percentiles describe uncertainty under this simulator and split design. Three clusters cannot establish stable coverage across training populations.
 * `decisions` applies the predeclared thresholds to standard packets only. The review flag cannot enable a plugin. Overall time includes data loading, refits, all damage conditions and the bootstrap, excluding interpreter startup and serialization.
 
+### Bounded follow-up attempts (24 Dec 2026)
+
+Four single-change synthetic-only follow-ups were evaluated on the same run/fire
+seeds, validation fires and untouched test fires, all using the existing
+follow-up comparator JSON. They are documented separately with predeclared
+hypotheses and results:
+
+| Attempt | Module | Protocol / result |
+|---|---|---|
+| Validation-selected checkpoints (300/450/600) | `improve.py` | [IMPROVEMENT.md](IMPROVEMENT.md); 0.112153 / 0.199201 PR-AUC, gate missed |
+| OneCycleLR + EMA(0.99), 1,000 steps | `schedule_ema.py` | [SCHEDULE_EMA.md](SCHEDULE_EMA.md); best **0.114469 / 0.207577**, gate missed |
+| Prevalence-weighted BCE + soft-Dice + spread head weights | `loss_weighting.py` | [LOSS_WEIGHTING.md](LOSS_WEIGHTING.md); 0.107825 / 0.193875, worse calibration, rejected |
+| Full 64×64 windows + 8-px reflect-pad shift | `full_grid.py` | [FULL_GRID.md](FULL_GRID.md); 0.111399 / 0.198887, gate missed |
+
+All missed the +0.020 PR-AUC bar (best gains +0.010020 / +0.007529 over blend
+0.104449 / 0.200047); M7 remains `skip` and outside replay. All numbers are
+synthetic simulator evidence only.
+
 ## Expanded protocol for issue #25
 
 The [expanded evaluation](EXPANDED.md) took 3,571.235 seconds on a CUDA RTX 5060 Laptop GPU. Raw M7 scored 0.115689 / 0.215620 spread PR-AUC on standard packets and 0.049480 / 0.091851 under heavy damage. It remains experimental. The original split and scores below are historical.

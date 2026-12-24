@@ -27,7 +27,7 @@ Status snapshot: 23 December 2026 (HEAD `8991418`; includes #15/#17/#22/#23/#26 
 | [`FINAL_ARCHITECTURE.md`](FINAL_ARCHITECTURE.md) | Earlier proposed PS1 multi-model/router architecture (kept for history; not the implemented design) |
 | [`ARCHITECTURE_PROGRESS.md`](ARCHITECTURE_PROGRESS.md) | Current architecture diagram with the status and issues of every block (source: `ARCHITECTURE_PROGRESS.mmd`) |
 | [`ps1_blackout/README.md`](ps1_blackout/README.md) | Current PS1 index, results, caveats and backups |
-| [M7 #25](ps1_blackout/neural_spread/CHAITYANYASOLVING.md) | [Protocol](ps1_blackout/neural_spread/ARCHITECTURE.md), [results](ps1_blackout/neural_spread/RESULTS.md) and [expanded metrics](ps1_blackout/outputs/neural_spread_expanded.json). Isolated neural experiment outside replay. |
+| [M7 #25](ps1_blackout/neural_spread/CHAITYANYASOLVING.md) | [Protocol](ps1_blackout/neural_spread/ARCHITECTURE.md), [results](ps1_blackout/neural_spread/RESULTS.md) and [expanded metrics](ps1_blackout/outputs/neural_spread_expanded.json). Bounded research follow-ups (best OneCycleLR + EMA 0.114469 / 0.207577 spread PR-AUC, still below the +0.020 gate) are in `neural_spread/{IMPROVEMENT,SCHEDULE_EMA,LOSS_WEIGHTING,FULL_GRID}.md` and `outputs/neural_spread_*.json`. Isolated synthetic-only experiment outside replay. |
 | [`ps1_blackout/FINAL_WORKFLOW_PLAN.md`](ps1_blackout/FINAL_WORKFLOW_PLAN.md) | PS1 planning record with run statuses |
 | [`ps1_blackout/ORGANIZER_QUESTIONS.md`](ps1_blackout/ORGANIZER_QUESTIONS.md) | Questions sent and the answers received on 22 Dec |
 | [`ps1_blackout/PS1_PIPELINE_MAP.txt`](ps1_blackout/PS1_PIPELINE_MAP.txt) | Plain-text PS1 pipeline map |
