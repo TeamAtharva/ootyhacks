@@ -37,7 +37,7 @@ Plain summary: we have profiled six fire regions across four continents, built a
 | Global Fire Atlas | Individual fire events: day of burn, spread speed, direction, fire line | Nilgiris clip, 2012-2016, 4 layers x 5 years | open (Zenodo record 17669692) | Built from MODIS, so inherits its resolution. The ignition-point table (`ignitions.csv`) has not downloaded yet |
 | NDWS (Next Day Wildfire Spread) | External next-day benchmark data (isolated `app/vision/` experiment), not a PS1 input | Downloaded locally under git-ignored `data/vision/ndws/data/`: train/eval/test 14,979/1,877/1,689 tiles, 64x64, 12 features + `PrevFireMask` + `FireMask` | CC BY 4.0 | US-only 1 km next-day data; not wired into PS1 replay/API/UI and never PS1/CAL01 evidence |
 
-Regions with results but no raw data on this machine: Uttarakhand, Central India and Mizoram. Their transfer numbers are in `research/results/risk_transfer.json`. Re-running them needs the data re-downloaded.
+> **24 Dec 2026 update:** Raw weather, DEM, WorldCover and OSM inputs for Uttarakhand, Central India and Mizoram were restored, and `app/data` was re-run for all four regions (`data/processed/` is git-ignored; outputs include `risk_uttarakhand/central/mizoram.json`, `spread_*`, `spread_correction_*`, and `crew_*_300.json`). The six-patch `data/processed_patches/` tables were also rebuilt from the restored raw data. See `FINDINGS.md` "Mission 01 full rebuild" and `MISSION01_DATA_FOUNDATION.md` for exact counts, the spread 31-May/1-June boundary fix, crew regeneration drift and the updated `make_dataset_report.py` usage (`python human-facing/research/make_dataset_report.py`; matplotlib is pinned in `requirements.txt`).
 
 ### 2.1 The six study patches
 

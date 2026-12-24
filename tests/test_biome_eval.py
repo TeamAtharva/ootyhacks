@@ -6,6 +6,7 @@ from app.config import TEST_YEARS, TRAIN_YEARS, VAL_YEARS
 from app.data.patches import PATCHES
 from app.risk import biome_eval
 from app.risk import tables
+from app.risk import transfer
 from app.risk.transfer import COLS
 
 
@@ -31,6 +32,13 @@ def test_transfer_features_exclude_untransplantable_and_leaky_columns():
     forbidden = {"recent_near", "place_km", "doy"}
     assert set(COLS).isdisjoint(forbidden)
     assert "hist_rate" not in COLS  # added explicitly only in the "+ own history" rows
+
+
+def test_transfer_fold_rng_is_independent_and_reproducible():
+    for name in PATCHES:
+        assert np.array_equal(transfer.fold_rng(name).random(5), transfer.fold_rng(name).random(5))
+        assert transfer.fold_rng(name, 1).random(5).shape == (5,)
+    assert not np.array_equal(transfer.fold_rng("nilgiris").random(5), transfer.fold_rng("kutai").random(5))
 
 
 def test_lag_weather_uses_previous_day_only_and_drops_first_day():

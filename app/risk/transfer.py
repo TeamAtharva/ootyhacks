@@ -23,6 +23,11 @@ COLS = [c for c in WEATHER if c != "doy"] + TERRAIN + COVER + ["road_km"]
 SHARES = (0.0, 0.1, 0.25, 1.0)
 
 
+def fold_rng(patch, offset=0):
+    """Independent deterministic RNG per fold, so resuming never changes another patch's rows/CIs."""
+    return np.random.default_rng([SEED, list(PATCHES).index(patch), offset])
+
+
 def sampled_days(patch, years, share, rng):
     """1:30-sampled rows from a random share of days, read one season at a time to save memory."""
     parts = []
@@ -36,14 +41,14 @@ def sampled_days(patch, years, share, rng):
 
 
 def run():
-    rng = np.random.default_rng(SEED)
-    train = {p: sampled_days(p, TRAIN_YEARS, 1.0, rng) for p in PATCHES}
+    train = {p: sampled_days(p, TRAIN_YEARS, 1.0, fold_rng(p)) for p in PATCHES}
     val = {p: load(p, VAL_YEARS, lag=1, sampled=True) for p in PATCHES}
     path = RESULTS / "risk_transfer.json"
     out = json.loads(path.read_text()) if path.exists() else {}  # resume after a crash
     for held in PATCHES:
         if held in out:
             continue
+        rng = fold_rng(held, 1)
         others = [p for p in PATCHES if p != held]
         test = load(held, TEST_YEARS, lag=1)
         y, day = test.fire.to_numpy(), test.date.to_numpy()

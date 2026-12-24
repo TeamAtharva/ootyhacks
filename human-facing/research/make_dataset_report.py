@@ -17,8 +17,9 @@ import rasterio
 from rasterio.enums import Resampling
 from rasterio.warp import transform
 
-ROOT = Path(__file__).resolve().parents[1]
-RES = ROOT / "research" / "results"
+RESEARCH = Path(__file__).resolve().parents[0]
+ROOT = RESEARCH.parents[1]
+RES = RESEARCH / "results"
 FIG = RES / "figures"
 FIG.mkdir(parents=True, exist_ok=True)
 RAW = ROOT / "data" / "raw"
@@ -189,32 +190,51 @@ summary["atlas_speed_2012_16"] = {"pixels": len(sp),
                                   "max": round(float(max(sp)), 3) if sp else None}
 
 # 7. Model result charts -------------------------------------------------------
-rk = json.load(open(RES / "risk_nilgiris.json"))["results"]
+risk_doc = json.load(open(RES / "risk_nilgiris.json"))
+if "weather" in risk_doc:  # six-patch result (current canonical file)
+    rk = risk_doc["weather"]["same_day"]["results"]
+    risk_title = "Nilgiris risk model (six-patch, same-day): what each data layer adds"
+else:  # historical four-region result
+    rk = risk_doc["results"]
+    risk_title = "Nilgiris risk model: what each data layer adds"
 names = list(rk)
 caught = [rk[k]["caught_top5"] * 100 for k in names]
 roc = [rk[k]["roc_auc"] for k in names]
-colors = ["#999", "#999"] + ["#c0392b"] * (len(names) - 2)
+colors = ["#999" if k.startswith("baseline") else "#c0392b" for k in names]
 fig, ax = plt.subplots(1, 2, figsize=(13, 4.4))
 ax[0].barh(names[::-1], caught[::-1], color=colors[::-1])
 for i, v in enumerate(caught[::-1]):
     ax[0].text(v + .5, i, f"{v:.0f}%", va="center", fontsize=8)
-ax[0].set_xlabel("% of fire cells inside daily top 5%"); ax[0].set_title("Nilgiris risk model: what each data layer adds")
+ax[0].set_xlabel("% of fire cells inside daily top 5%"); ax[0].set_title(risk_title)
 ax[1].barh(names[::-1], roc[::-1], color=colors[::-1]); ax[1].set_xlim(.6, .92)
 ax[1].set_xlabel("ROC-AUC"); ax[1].set_yticklabels([]); ax[1].set_title("Same models, ROC-AUC")
 fig.tight_layout(); fig.savefig(FIG / "06_risk_ablation.png", dpi=140); plt.close(fig)
 
 tr = json.load(open(RES / "risk_transfer.json"))
-regs = tr["regions"]
-fig, ax = plt.subplots(figsize=(9, 4.2))
-wd = .27
-for i, (k, c) in enumerate([("own region", "#c0392b"), ("other regions only", "#e67e22"), ("fire history only", "#999")]):
-    vals = [tr["results"][r][k]["caught_top5"] * 100 for r in regs]
-    xs_ = np.arange(len(regs)) + (i - 1) * wd
-    ax.bar(xs_, vals, wd, label=k, color=c)
+fig, ax = plt.subplots(figsize=(10, 4.6))
+if "regions" in tr:  # historical four-region result
+    regs = tr["regions"]
+    rows = [("own region", "#c0392b", "Own region"), ("other regions only", "#e67e22", "Other regions only"),
+            ("fire history only", "#999", "Fire history only")]
+    vals_for = lambda r, k: tr["results"][r][k]["caught_top5"] * 100
+    title = "Transfer: a model that never saw the region still beats its fire history"
+else:  # six-patch leave-one-patch-out result
+    regs = list(tr)
+    rows = [("own patch only", "#c0392b", "Own patch only"),
+            ("transfer, 0% of own days", "#e67e22", "Other five, 0% own days"),
+            ("transfer, 0% of own days + own history", "#f1c40f", "Other five + own history"),
+            ("baseline: own fire history only", "#999", "Own fire history only")]
+    vals_for = lambda r, k: tr[r][k]["caught_top5"] * 100
+    title = "Transfer (six-patch leave-one-patch-out): mixed results"
+wd = .8 / len(rows)
+for i, (k, c, label) in enumerate(rows):
+    vals = [vals_for(r, k) for r in regs]
+    xs_ = np.arange(len(regs)) + (i - (len(rows) - 1) / 2) * wd
+    ax.bar(xs_, vals, wd, label=label, color=c)
     for x, v in zip(xs_, vals):
-        ax.text(x, v + .5, f"{v:.0f}", ha="center", fontsize=8)
+        ax.text(x, v + .5, f"{v:.0f}", ha="center", fontsize=7)
 ax.set_xticks(range(len(regs)), regs); ax.set_ylabel("% fire cells in top 5%")
-ax.set_title("Transfer: a model that never saw the region still beats its fire history"); ax.legend(fontsize=8)
+ax.set_title(title); ax.legend(fontsize=7, ncol=2)
 fig.tight_layout(); fig.savefig(FIG / "07_transfer.png", dpi=140); plt.close(fig)
 
 iou = json.load(open(RES / "spread_nilgiris.json"))["iou_at_400m"]

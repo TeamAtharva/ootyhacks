@@ -49,13 +49,14 @@ top-5% 46.2%, PR-AUC 0.01745. Full values: `results/risk_nilgiris.json`,
   training inputs; `hist_rate` is earlier-season wildfire history only, never current-day fire.
   Features excluded above cannot transfer across biomes; the model still needs the held-out
   patch's own history for the "+ own history" rows.
-- **Robustness caveat from re-run:** `transfer.py` seeds one RNG for all patches and supports
-  resume by skipping already-written patches. A fresh end-to-end run reproduces all headline
-  rows and all RNG-independent primary values exactly, but CIs and the 10%/25% few-shot rows for
-  non-nilgiris patches depend on RNG consumption order and differed from the committed file
-  (e.g. kutai 25% top-5% 8.24% committed vs 15.84% fresh; simlipal 25% trees 1130 vs 354).
-  Headline table is RNG-independent; do not over-interpret 10%/25% few-shot rows until seeded
-  per fold.
+- **Robustness caveat from re-run (fixed in code for future runs):** the committed
+  `risk_transfer.json` was generated before per-fold seeding, so CIs and 10%/25% few-shot rows
+  for non-nilgiris patches differed from a fresh end-to-end run (e.g. kutai 25% top-5% 8.24%
+  committed vs 15.84% fresh; simlipal 25% trees 1130 vs 354). `app/risk/transfer.py` now gives
+  each patch its own deterministic RNG (`fold_rng(patch, offset)`), so fresh and resumed runs
+  are reproducible per fold; the headline table is RNG-independent. The committed
+  `risk_transfer.json` was not regenerated (headline values remain exact; non-headline values
+  stay from the earlier run until a full transfer re-run).
 - **Trust layer limits:** per-patch trust reports (`results/trust_report.json`) measured 5 of 6
   patches; wood_buffalo is `insufficient_data`; fire-class inclusion is 0 at 0.90/0.95; these
   are per-patch held-out-year checks, not cross-biome guarantees.
