@@ -69,3 +69,25 @@ def test_adapter_contract_and_score_when_weights_available():
     p = W.score(wx, ter, "CAL01", 10)
     assert p.shape == (64, 64) and np.isfinite(p).all()
     assert 0.0 <= float(p.min()) and float(p.max()) <= 1.0
+
+
+def test_experimental_fire_channel_is_visible_only_when_weights_available():
+    if _weights_root() is None:
+        pytest.skip("Wildfire-FM weights not local; set FIRELINE_SOTA_WEIGHTS to the folder holding RAI-Lab__Wildfire-FM")
+
+    from app.vision.wildfire_fm.features import FIRE_STATE_CHANNEL, fire_state_mask
+
+    assert FIRE_STATE_CHANNEL == 15
+    th = pd.DataFrame({
+        "scenario_id": ["SYN100"] * 3,
+        "cell_id": ["C0000", "C0001", "C0000"],
+        "event_step": [8, 8, 8],
+        "available_step": [9, 9, 20],
+        "thermal_value": [0.4, 0.9, 0.9],
+        "quality_hint": [1.0, 0.5, 1.0],
+    })
+    m = fire_state_mask(th, "SYN100", 10)
+    assert m.shape == (64, 64)
+    assert np.isclose(m[0, 0], 0.4)   # future available_step=20 reading must not leak
+    assert np.isclose(m[0, 1], 0.45)
+    assert float(m.min()) >= 0.0 and float(m.max()) <= 1.0
