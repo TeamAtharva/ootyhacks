@@ -73,3 +73,46 @@ evidence.
   `logits [1, 1, 512, 640] tensor(float)`. `read_picture` smoke test on `fire/jpg/00001.JPG` and a
   PNG conversion returns `fire_found=true`, 8787 fire pixels; `nofire/jpg/00001.JPG` returns
   `fire_found=false`.
+
+## Grouped capture-time-block CV (fresh evaluation, 24 Dec 2026)
+
+Replaced the reused 109-picture test claim with a fresh grouped cross-validation over all 738 FLAME 3
+thermal pictures. The 17 capture-time blocks from `m5_train.blocks` (600 s session gap, 90 s blocks
+for the long no-fire flight) were split into four disjoint folds, balancing fire and no-fire counts.
+Every block stays whole inside one part of a fold; the 15 s `m5_train.guard` is applied across
+train/practice/evaluation so no picture within 15 s of another part is scored. All 738 pictures were
+assigned to blocks/folds; **702 were scored after the guard** (612 fire, 90 no-fire; 36 evaluation
+pictures were left out by the 15 s guard). Evaluation folds have 20-25 no-fire pictures each (the
+original reused split had 27), so the false-fire limit is checked on each fold's actual share.
+
+Within each fold, remaining blocks were split into train and practice (whole blocks; practice near
+18% fire / 20% no-fire). Seed 0 and seed 1 SegFormer-B0 gate models were trained from `nvidia/mit-b0`
+for 15 epochs each; the best epoch, pixel cut and picture gate were chosen on practice pictures only.
+The evaluation blocks were scored once after selection. The brightness baseline cut was also chosen
+on practice only. Predeclared limits remain F1 >= .70, gain over brightness >= .05, false-fire <= 5%.
+Command: `python app/vision/m5_gate.py --cv --epochs 15 --seeds 0 1`.
+
+| Fold | Seed | F1 | IoU | Precision | Recall | False fire / no-fire | Missed fire | Gain vs brightness | Pass |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 (180 pics: 159F/21N; bright F1 .004) | 0 | .782 | .642 | .727 | .846 | 0/21 (0%) | 0/159 | +.777 | yes |
+| 1 | 1 | .763 | .617 | .787 | .741 | 0/21 (0%) | 0/159 | +.759 | yes |
+| 2 (192 pics: 168F/24N; bright F1 .074) | 0 | .844 | .729 | .765 | .939 | 0/24 (0%) | 0/168 | +.769 | yes |
+| 2 | 1 | .828 | .706 | .729 | .958 | 0/24 (0%) | 0/168 | +.754 | yes |
+| 3 (165 pics: 145F/20N; bright F1 .072) | 0 | .799 | .666 | .917 | .708 | 0/20 (0%) | 4/145 | +.728 | yes |
+| 3 | 1 | .809 | .680 | .901 | .734 | 1/20 (5.0%) | 1/145 | +.737 | yes |
+| 4 (165 pics: 140F/25N; bright F1 .180) | 0 | .831 | .711 | .801 | .864 | 0/25 (0%) | 0/140 | +.651 | yes |
+| 4 | 1 | .829 | .708 | .816 | .843 | 0/25 (0%) | 0/140 | +.649 | yes |
+
+Aggregate across folds (mean +/- sample std):
+
+| Seed | F1 | IoU | Precision | Recall | False fire (total) | Missed fire (total) | Folds passing |
+|---|---|---|---|---|---|---|---|
+| 0 | .814 +/- .028 | .687 +/- .040 | .803 +/- .082 | .840 +/- .096 | 0/90 (0.0%) | 4/612 | 4/4 |
+| 1 | .807 +/- .031 | .678 +/- .043 | .808 +/- .072 | .819 +/- .105 | 1/90 (1.1%) | 1/612 | 4/4 |
+| both (8 runs) | .811 +/- .028 | .682 +/- .039 | .805 +/- .072 | .829 +/- .094 | 1/90 (1.1%) | 5/612 | 8/8 |
+
+Seed variation: per-fold seed differences in F1 (seed 1 minus seed 0) ranged from -.019 to +.010;
+both seeds passed all four folds under the unchanged limits. Fold variation (F1 .763-.844) is larger than seed variation,
+reflecting the small number of capture blocks and one Oregon burn. These CV results supersede the
+reused-test claim and are stored in `docs/vision/m5_gate_eval.json`; M5 remains experimental and is
+not wired into PS1 replay, forecast or crew plan.

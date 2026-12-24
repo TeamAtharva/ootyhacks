@@ -1,53 +1,877 @@
 {
  "evidence": "FLAME 3 subset, one Oregon burn; not PS1 evidence",
- "warning": "Second attempt. The same test pictures were scored once before, for the first M5 run.",
+ "evaluation": "grouped capture-time-block cross-validation; no capture block is shared between train, practice and evaluation",
+ "warning": "Epoch, cut and gate are selected on each fold's practice pictures only; evaluation blocks are scored once after selection.",
  "rules": {
   "gain_over_brightness_f1": 0.05,
   "false_fire_share": 0.05,
   "f1": 0.7
  },
- "command": "python app/vision/m5_gate.py --score",
- "seed": 0,
- "epoch": 29,
- "epochs": 40,
- "chosen_on_practice": {
-  "f1": 0.7955272157761384,
-  "cut": 3.5,
-  "gate": 3.067108154296875,
-  "highest_no_fire_score": -5.91522216796875,
-  "lowest_fire_score": 12.0494384765625
- },
- "versions": {
-  "torch": "2.11.0+cu128",
-  "numpy": "2.2.6"
- },
- "results": {
-  "practice": {
-   "cut": 3.5,
-   "f1": 0.7955272157761384,
-   "iou": 0.6604775352302877,
-   "precision": 0.7676458640125933,
-   "recall": 0.8255102357416336,
-   "false_fire_pictures": 0,
-   "no_fire_pictures": 21,
-   "false_fire_share": 0.0,
-   "gate": 3.067108154296875,
-   "fire_pictures": 89,
-   "fire_pictures_missed": 0
-  },
-  "test": {
-   "cut": 3.5,
-   "f1": 0.7822299504226171,
-   "iou": 0.6423461889985582,
-   "precision": 0.935878106678917,
-   "recall": 0.671917612171035,
-   "false_fire_pictures": 3,
-   "no_fire_pictures": 27,
-   "false_fire_share": 0.1111111111111111,
-   "gate": 3.067108154296875,
-   "fire_pictures": 82,
-   "fire_pictures_missed": 1
+ "grouping": {
+  "session_gap_s": 600,
+  "block_s": 90,
+  "guard_s": 15,
+  "folds": 4,
+  "fold_seed": 0,
+  "seeds": [
+   0,
+   1
+  ],
+  "epochs": 15,
+  "practice_targets": {
+   "fire": 0.18,
+   "no_fire": 0.2
   }
  },
- "passes": false
+ "command": "python app/vision/m5_gate.py --cv --epochs 15 --seeds 0 1",
+ "versions": {
+  "torch": "2.11.0+cu130",
+  "numpy": "2.5.3"
+ },
+ "folds": [
+  {
+   "fold": 1,
+   "eval_groups": [
+    3,
+    5,
+    7,
+    8,
+    16
+   ],
+   "train_groups": [
+    0,
+    4,
+    6,
+    10,
+    12,
+    13,
+    14,
+    15
+   ],
+   "practice_groups": [
+    1,
+    2,
+    9,
+    11
+   ],
+   "pictures_before_guard": {
+    "train": 453,
+    "practice": 101,
+    "evaluation": 184
+   },
+   "pictures": {
+    "train": 439,
+    "practice": 92,
+    "evaluation": 180
+   },
+   "guard_left_out": 27,
+   "brightness_rule": {
+    "cut": 222.0,
+    "f1": 0.004496510389130798,
+    "iou": 0.0022533212357386733,
+    "precision": 0.9468531468531468,
+    "recall": 0.0022536062693528855,
+    "false_fire_pictures": 2,
+    "no_fire_pictures": 21,
+    "false_fire_share": 0.09523809523809523
+   },
+   "seeds": {
+    "0": {
+     "cut": 0.5,
+     "f1": 0.7819533473456328,
+     "iou": 0.6419732328327491,
+     "precision": 0.7265799477446299,
+     "recall": 0.8464631696822382,
+     "false_fire_pictures": 0,
+     "no_fire_pictures": 21,
+     "false_fire_share": 0.0,
+     "gate": 0.294403076171875,
+     "fire_pictures": 159,
+     "fire_pictures_missed": 0,
+     "epoch": 14,
+     "epochs": 15,
+     "seed": 0,
+     "chosen_on_practice": {
+      "f1": 0.855686687670317,
+      "cut": 0.5,
+      "gate": 0.294403076171875,
+      "highest_no_fire_score": -4.51318359375,
+      "lowest_fire_score": 5.10198974609375
+     },
+     "gain_over_brightness_f1": 0.777456836956502,
+     "passes": true
+    },
+    "1": {
+     "cut": 1.0,
+     "f1": 0.7630616017201705,
+     "iou": 0.6168953949374809,
+     "precision": 0.7868295480825742,
+     "recall": 0.740687479735852,
+     "false_fire_pictures": 0,
+     "no_fire_pictures": 21,
+     "false_fire_share": 0.0,
+     "gate": -0.8576736450195312,
+     "fire_pictures": 159,
+     "fire_pictures_missed": 0,
+     "epoch": 15,
+     "epochs": 15,
+     "seed": 1,
+     "chosen_on_practice": {
+      "f1": 0.8378874540157456,
+      "cut": 1.0,
+      "gate": -0.8576736450195312,
+      "highest_no_fire_score": -4.7822265625,
+      "lowest_fire_score": 3.0668792724609375
+     },
+     "gain_over_brightness_f1": 0.7585650913310397,
+     "passes": true
+    }
+   }
+  },
+  {
+   "fold": 2,
+   "eval_groups": [
+    1,
+    4,
+    10,
+    11,
+    12
+   ],
+   "train_groups": [
+    0,
+    2,
+    6,
+    8,
+    9,
+    13,
+    15,
+    16
+   ],
+   "practice_groups": [
+    3,
+    5,
+    7,
+    14
+   ],
+   "pictures_before_guard": {
+    "train": 445,
+    "practice": 97,
+    "evaluation": 196
+   },
+   "pictures": {
+    "train": 430,
+    "practice": 89,
+    "evaluation": 192
+   },
+   "guard_left_out": 27,
+   "brightness_rule": {
+    "cut": 31.0,
+    "f1": 0.07411184096651316,
+    "iou": 0.03848190281397567,
+    "precision": 0.038587679905744444,
+    "recall": 0.933502988281408,
+    "false_fire_pictures": 24,
+    "no_fire_pictures": 24,
+    "false_fire_share": 1.0
+   },
+   "seeds": {
+    "0": {
+     "cut": -1.5,
+     "f1": 0.8435370032572501,
+     "iou": 0.7294111490234662,
+     "precision": 0.7654676543470238,
+     "recall": 0.9393393701020895,
+     "false_fire_pictures": 0,
+     "no_fire_pictures": 24,
+     "false_fire_share": 0.0,
+     "gate": 1.121124267578125,
+     "fire_pictures": 168,
+     "fire_pictures_missed": 0,
+     "epoch": 14,
+     "epochs": 15,
+     "seed": 0,
+     "chosen_on_practice": {
+      "f1": 0.8412242000686748,
+      "cut": -1.5,
+      "gate": 1.121124267578125,
+      "highest_no_fire_score": -4.74554443359375,
+      "lowest_fire_score": 6.98779296875
+     },
+     "gain_over_brightness_f1": 0.769425162290737,
+     "passes": true
+    },
+    "1": {
+     "cut": -2.5,
+     "f1": 0.827968401051745,
+     "iou": 0.7064386333907193,
+     "precision": 0.7290361361743334,
+     "recall": 0.9579672677376135,
+     "false_fire_pictures": 0,
+     "no_fire_pictures": 24,
+     "false_fire_share": 0.0,
+     "gate": 0.9421195983886719,
+     "fire_pictures": 168,
+     "fire_pictures_missed": 0,
+     "epoch": 9,
+     "epochs": 15,
+     "seed": 1,
+     "chosen_on_practice": {
+      "f1": 0.835607390821077,
+      "cut": -2.5,
+      "gate": 0.9421195983886719,
+      "highest_no_fire_score": -4.22259521484375,
+      "lowest_fire_score": 6.106834411621094
+     },
+     "gain_over_brightness_f1": 0.7538565600852318,
+     "passes": true
+    }
+   }
+  },
+  {
+   "fold": 3,
+   "eval_groups": [
+    0,
+    13,
+    15
+   ],
+   "train_groups": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    11,
+    12,
+    14,
+    16
+   ],
+   "practice_groups": [
+    1,
+    2,
+    3,
+    9,
+    10
+   ],
+   "pictures_before_guard": {
+    "train": 453,
+    "practice": 100,
+    "evaluation": 185
+   },
+   "pictures": {
+    "train": 432,
+    "practice": 95,
+    "evaluation": 165
+   },
+   "guard_left_out": 46,
+   "brightness_rule": {
+    "cut": 29.0,
+    "f1": 0.07187170777694483,
+    "iou": 0.0372753763672435,
+    "precision": 0.03729276662714746,
+    "recall": 0.9876445068373828,
+    "false_fire_pictures": 20,
+    "no_fire_pictures": 20,
+    "false_fire_share": 1.0
+   },
+   "seeds": {
+    "0": {
+     "cut": 1.0,
+     "f1": 0.7994211881866083,
+     "iou": 0.6658631489415824,
+     "precision": 0.9172801213312491,
+     "recall": 0.7084006359569376,
+     "false_fire_pictures": 0,
+     "no_fire_pictures": 20,
+     "false_fire_share": 0.0,
+     "gate": 2.3141558170318604,
+     "fire_pictures": 145,
+     "fire_pictures_missed": 4,
+     "epoch": 15,
+     "epochs": 15,
+     "seed": 0,
+     "chosen_on_practice": {
+      "f1": 0.8334049158340492,
+      "cut": 1.0,
+      "gate": 2.3141558170318604,
+      "highest_no_fire_score": -1.0357012748718262,
+      "lowest_fire_score": 5.664012908935547
+     },
+     "gain_over_brightness_f1": 0.7275494804096635,
+     "passes": true
+    },
+    "1": {
+     "cut": 0.5,
+     "f1": 0.8091963451379195,
+     "iou": 0.6795380093384422,
+     "precision": 0.901320126873381,
+     "recall": 0.7341581604607305,
+     "false_fire_pictures": 1,
+     "no_fire_pictures": 20,
+     "false_fire_share": 0.05,
+     "gate": 1.1294479370117188,
+     "fire_pictures": 145,
+     "fire_pictures_missed": 1,
+     "epoch": 14,
+     "epochs": 15,
+     "seed": 1,
+     "chosen_on_practice": {
+      "f1": 0.843972538158942,
+      "cut": 0.5,
+      "gate": 1.1294479370117188,
+      "highest_no_fire_score": -3.2161865234375,
+      "lowest_fire_score": 5.4750823974609375
+     },
+     "gain_over_brightness_f1": 0.7373246373609746,
+     "passes": true
+    }
+   }
+  },
+  {
+   "fold": 4,
+   "eval_groups": [
+    2,
+    6,
+    9,
+    14
+   ],
+   "train_groups": [
+    0,
+    3,
+    4,
+    7,
+    8,
+    11,
+    13,
+    15,
+    16
+   ],
+   "practice_groups": [
+    1,
+    5,
+    10,
+    12
+   ],
+   "pictures_before_guard": {
+    "train": 463,
+    "practice": 102,
+    "evaluation": 173
+   },
+   "pictures": {
+    "train": 439,
+    "practice": 89,
+    "evaluation": 165
+   },
+   "guard_left_out": 45,
+   "brightness_rule": {
+    "cut": 49.0,
+    "f1": 0.1803310291490703,
+    "iou": 0.09910100795132112,
+    "precision": 0.11086246593433664,
+    "recall": 0.48296829393849483,
+    "false_fire_pictures": 25,
+    "no_fire_pictures": 25,
+    "false_fire_share": 1.0
+   },
+   "seeds": {
+    "0": {
+     "cut": -2.5,
+     "f1": 0.8312265847344364,
+     "iou": 0.7111956636569876,
+     "precision": 0.8010060593063307,
+     "recall": 0.8638168488693796,
+     "false_fire_pictures": 0,
+     "no_fire_pictures": 25,
+     "false_fire_share": 0.0,
+     "gate": 1.976531982421875,
+     "fire_pictures": 140,
+     "fire_pictures_missed": 0,
+     "epoch": 9,
+     "epochs": 15,
+     "seed": 0,
+     "chosen_on_practice": {
+      "f1": 0.8420315802063052,
+      "cut": -2.5,
+      "gate": 1.976531982421875,
+      "highest_no_fire_score": -4.28424072265625,
+      "lowest_fire_score": 8.2373046875
+     },
+     "gain_over_brightness_f1": 0.6508955555853662,
+     "passes": true
+    },
+    "1": {
+     "cut": -1.5,
+     "f1": 0.829228837444399,
+     "iou": 0.7082757621347017,
+     "precision": 0.8160288371170347,
+     "recall": 0.8428629029190472,
+     "false_fire_pictures": 0,
+     "no_fire_pictures": 25,
+     "false_fire_share": 0.0,
+     "gate": 1.109100341796875,
+     "fire_pictures": 140,
+     "fire_pictures_missed": 0,
+     "epoch": 11,
+     "epochs": 15,
+     "seed": 1,
+     "chosen_on_practice": {
+      "f1": 0.8378290095758764,
+      "cut": -1.5,
+      "gate": 1.109100341796875,
+      "highest_no_fire_score": -3.87615966796875,
+      "lowest_fire_score": 6.0943603515625
+     },
+     "gain_over_brightness_f1": 0.6488978082953287,
+     "passes": true
+    }
+   }
+  }
+ ],
+ "summary": {
+  "by_seed": {
+   "0": {
+    "folds": 4,
+    "folds_passed": 4,
+    "f1": {
+     "mean": 0.8140345308809819,
+     "std": 0.028335576658707715,
+     "min": 0.7819533473456328,
+     "max": 0.8435370032572501,
+     "values": [
+      0.7819533473456328,
+      0.8435370032572501,
+      0.7994211881866083,
+      0.8312265847344364
+     ]
+    },
+    "iou": {
+     "mean": 0.6871107986136963,
+     "std": 0.04024202956346797,
+     "min": 0.6419732328327491,
+     "max": 0.7294111490234662,
+     "values": [
+      0.6419732328327491,
+      0.7294111490234662,
+      0.6658631489415824,
+      0.7111956636569876
+     ]
+    },
+    "precision": {
+     "mean": 0.8025834456823084,
+     "std": 0.08228391746042991,
+     "min": 0.7265799477446299,
+     "max": 0.9172801213312491,
+     "values": [
+      0.7265799477446299,
+      0.7654676543470238,
+      0.9172801213312491,
+      0.8010060593063307
+     ]
+    },
+    "recall": {
+     "mean": 0.8395050061526612,
+     "std": 0.09625441608153369,
+     "min": 0.7084006359569376,
+     "max": 0.9393393701020895,
+     "values": [
+      0.8464631696822382,
+      0.9393393701020895,
+      0.7084006359569376,
+      0.8638168488693796
+     ]
+    },
+    "false_fire_pictures": {
+     "mean": 0.0,
+     "std": 0.0,
+     "min": 0.0,
+     "max": 0.0,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "no_fire_pictures": {
+     "mean": 22.5,
+     "std": 2.3804761428476167,
+     "min": 20.0,
+     "max": 25.0,
+     "values": [
+      21.0,
+      24.0,
+      20.0,
+      25.0
+     ]
+    },
+    "false_fire_share": {
+     "mean": 0.0,
+     "std": 0.0,
+     "min": 0.0,
+     "max": 0.0,
+     "values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "fire_pictures_missed": {
+     "mean": 1.0,
+     "std": 2.0,
+     "min": 0.0,
+     "max": 4.0,
+     "values": [
+      0.0,
+      0.0,
+      4.0,
+      0.0
+     ]
+    },
+    "fire_pictures": {
+     "mean": 153.0,
+     "std": 12.832251036613439,
+     "min": 140.0,
+     "max": 168.0,
+     "values": [
+      159.0,
+      168.0,
+      145.0,
+      140.0
+     ]
+    },
+    "gain_over_brightness_f1": {
+     "mean": 0.7313317588105672,
+     "std": 0.05791637258973606,
+     "min": 0.6508955555853662,
+     "max": 0.777456836956502,
+     "values": [
+      0.777456836956502,
+      0.769425162290737,
+      0.7275494804096635,
+      0.6508955555853662
+     ]
+    }
+   },
+   "1": {
+    "folds": 4,
+    "folds_passed": 4,
+    "f1": {
+     "mean": 0.8073637963385585,
+     "std": 0.03092287417136561,
+     "min": 0.7630616017201705,
+     "max": 0.829228837444399,
+     "values": [
+      0.7630616017201705,
+      0.827968401051745,
+      0.8091963451379195,
+      0.829228837444399
+     ]
+    },
+    "iou": {
+     "mean": 0.677786949950336,
+     "std": 0.04266667049444915,
+     "min": 0.6168953949374809,
+     "max": 0.7082757621347017,
+     "values": [
+      0.6168953949374809,
+      0.7064386333907193,
+      0.6795380093384422,
+      0.7082757621347017
+     ]
+    },
+    "precision": {
+     "mean": 0.8083036620618308,
+     "std": 0.07177794296112394,
+     "min": 0.7290361361743334,
+     "max": 0.901320126873381,
+     "values": [
+      0.7868295480825742,
+      0.7290361361743334,
+      0.901320126873381,
+      0.8160288371170347
+     ]
+    },
+    "recall": {
+     "mean": 0.8189189527133108,
+     "std": 0.10521771386045296,
+     "min": 0.7341581604607305,
+     "max": 0.9579672677376135,
+     "values": [
+      0.740687479735852,
+      0.9579672677376135,
+      0.7341581604607305,
+      0.8428629029190472
+     ]
+    },
+    "false_fire_pictures": {
+     "mean": 0.25,
+     "std": 0.5,
+     "min": 0.0,
+     "max": 1.0,
+     "values": [
+      0.0,
+      0.0,
+      1.0,
+      0.0
+     ]
+    },
+    "no_fire_pictures": {
+     "mean": 22.5,
+     "std": 2.3804761428476167,
+     "min": 20.0,
+     "max": 25.0,
+     "values": [
+      21.0,
+      24.0,
+      20.0,
+      25.0
+     ]
+    },
+    "false_fire_share": {
+     "mean": 0.0125,
+     "std": 0.025,
+     "min": 0.0,
+     "max": 0.05,
+     "values": [
+      0.0,
+      0.0,
+      0.05,
+      0.0
+     ]
+    },
+    "fire_pictures_missed": {
+     "mean": 0.25,
+     "std": 0.5,
+     "min": 0.0,
+     "max": 1.0,
+     "values": [
+      0.0,
+      0.0,
+      1.0,
+      0.0
+     ]
+    },
+    "fire_pictures": {
+     "mean": 153.0,
+     "std": 12.832251036613439,
+     "min": 140.0,
+     "max": 168.0,
+     "values": [
+      159.0,
+      168.0,
+      145.0,
+      140.0
+     ]
+    },
+    "gain_over_brightness_f1": {
+     "mean": 0.7246610242681437,
+     "std": 0.051323474376288244,
+     "min": 0.6488978082953287,
+     "max": 0.7585650913310397,
+     "values": [
+      0.7585650913310397,
+      0.7538565600852318,
+      0.7373246373609746,
+      0.6488978082953287
+     ]
+    }
+   }
+  },
+  "combined": {
+   "runs": 8,
+   "runs_passed": 8,
+   "f1": {
+    "mean": 0.8106991636097702,
+    "std": 0.02768801843363659,
+    "min": 0.7630616017201705,
+    "max": 0.8435370032572501,
+    "values": [
+     0.7819533473456328,
+     0.7630616017201705,
+     0.8435370032572501,
+     0.827968401051745,
+     0.7994211881866083,
+     0.8091963451379195,
+     0.8312265847344364,
+     0.829228837444399
+    ]
+   },
+   "iou": {
+    "mean": 0.6824488742820162,
+    "std": 0.03871778006328299,
+    "min": 0.6168953949374809,
+    "max": 0.7294111490234662,
+    "values": [
+     0.6419732328327491,
+     0.6168953949374809,
+     0.7294111490234662,
+     0.7064386333907193,
+     0.6658631489415824,
+     0.6795380093384422,
+     0.7111956636569876,
+     0.7082757621347017
+    ]
+   },
+   "precision": {
+    "mean": 0.8054435538720696,
+    "std": 0.0715477765012929,
+    "min": 0.7265799477446299,
+    "max": 0.9172801213312491,
+    "values": [
+     0.7265799477446299,
+     0.7868295480825742,
+     0.7654676543470238,
+     0.7290361361743334,
+     0.9172801213312491,
+     0.901320126873381,
+     0.8010060593063307,
+     0.8160288371170347
+    ]
+   },
+   "recall": {
+    "mean": 0.8292119794329861,
+    "std": 0.09400198399735057,
+    "min": 0.7084006359569376,
+    "max": 0.9579672677376135,
+    "values": [
+     0.8464631696822382,
+     0.740687479735852,
+     0.9393393701020895,
+     0.9579672677376135,
+     0.7084006359569376,
+     0.7341581604607305,
+     0.8638168488693796,
+     0.8428629029190472
+    ]
+   },
+   "false_fire_pictures": {
+    "mean": 0.125,
+    "std": 0.3535533905932738,
+    "min": 0.0,
+    "max": 1.0,
+    "values": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "no_fire_pictures": {
+    "mean": 22.5,
+    "std": 2.2038926600773587,
+    "min": 20.0,
+    "max": 25.0,
+    "values": [
+     21.0,
+     21.0,
+     24.0,
+     24.0,
+     20.0,
+     20.0,
+     25.0,
+     25.0
+    ]
+   },
+   "false_fire_share": {
+    "mean": 0.00625,
+    "std": 0.01767766952966369,
+    "min": 0.0,
+    "max": 0.05,
+    "values": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.05,
+     0.0,
+     0.0
+    ]
+   },
+   "fire_pictures_missed": {
+    "mean": 0.625,
+    "std": 1.407885953173359,
+    "min": 0.0,
+    "max": 4.0,
+    "values": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     4.0,
+     1.0,
+     0.0,
+     0.0
+    ]
+   },
+   "fire_pictures": {
+    "mean": 153.0,
+    "std": 11.88035593502388,
+    "min": 140.0,
+    "max": 168.0,
+    "values": [
+     159.0,
+     159.0,
+     168.0,
+     168.0,
+     145.0,
+     145.0,
+     140.0,
+     140.0
+    ]
+   },
+   "gain_over_brightness_f1": {
+    "mean": 0.7279963915393555,
+    "std": 0.05078556193403637,
+    "min": 0.6488978082953287,
+    "max": 0.777456836956502,
+    "values": [
+     0.777456836956502,
+     0.7585650913310397,
+     0.769425162290737,
+     0.7538565600852318,
+     0.7275494804096635,
+     0.7373246373609746,
+     0.6508955555853662,
+     0.6488978082953287
+    ]
+   }
+  }
+ },
+ "previous_reused_test": {
+  "warning": "The 109-picture split was scored by earlier attempts (23 Dec and 24 Dec), so it is not a fresh evaluation.",
+  "latest_reused_score": {
+   "f1": 0.7886675917775414,
+   "iou": 0.6510744585252641,
+   "precision": 0.9615884627442784,
+   "recall": 0.6684596015732496,
+   "false_fire_pictures": 0,
+   "no_fire_pictures": 27,
+   "fire_pictures_missed": 1,
+   "fire_pictures": 82
+  },
+  "earlier_23_dec_score": {
+   "f1": 0.782,
+   "false_fire_pictures": 3,
+   "no_fire_pictures": 27
+  }
+ },
+ "coverage": {
+  "pictures_assigned_to_blocks": 738,
+  "evaluation_pictures_scored_after_guard": 702,
+  "evaluation_fire_scored": 612,
+  "evaluation_no_fire_scored": 90
+ },
+ "deployed_model": {
+  "weights": "data/vision/flame3/runs_gate/m5.onnx",
+  "thresholds": {
+   "cut": 3.0,
+   "gate": 5.065673828125
+  },
+  "threshold_source": "original training/practice split only; evaluation folds were never used for epoch/cut/gate selection"
+ }
 }
