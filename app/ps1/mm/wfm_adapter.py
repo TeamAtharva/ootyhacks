@@ -1,9 +1,16 @@
 """Wildfire-FM zero-shot adapter: our 64x64 grid -> 16-channel input -> 5 seed U-Nets -> per-cell score.
-Channel contract: sota_models/weights/RAI-Lab__Wildfire-FM/models/wildfire_fm/input_channels.json (native units, no normalisation).
-Assumptions (TODO confirm): weather uniform over grid (station mean, last 6 steps); fuel code / canopy are proxies from land_cover / fuel_density;
-housing & population = 0. Model was trained on 5 km California with 12 h lead; we run it unmodified at 100 m / 10 min."""
+
+SCOPE: Wildfire-FM is a California-trained model on a 5 km EPSG:5070 grid predicting 12 h
+active-fire occupancy. It is NOT PS1 100 m / 10 min evidence; any score from this adapter is an
+external, zero-shot comparator only.
+
+Channel contract: RAI-Lab__Wildfire-FM/models/wildfire_fm/input_channels.json (native units, no
+normalisation). Assumptions: weather is uniform over the grid (station means over the last
+6 steps); fuel code / canopy are proxies from land_cover / fuel_density; housing & population = 0.
+"""
 import os, sys, numpy as np, torch
 # FIRELINE_SOTA_WEIGHTS = folder that holds RAI-Lab__Wildfire-FM (https://huggingface.co/RAI-Lab/Wildfire-FM)
+MODEL_SCOPE = "Wildfire-FM: California-trained 5 km / 12 h occupancy; not PS1 100 m / 10 min evidence"
 WD = os.path.join(os.environ.get("FIRELINE_SOTA_WEIGHTS", ""), "RAI-Lab__Wildfire-FM")
 if not os.path.isdir(WD):
     raise ImportError("Wildfire-FM weights not found: set FIRELINE_SOTA_WEIGHTS to the folder holding RAI-Lab__Wildfire-FM")
@@ -37,6 +44,7 @@ def build_input(wx, ter, scn, cutoff):
     return x
 @torch.no_grad()
 def score(wx, ter, scn, cutoff):
+    """Per-cell occupancy prob [N,N] from California-trained 5 km / 12 h Wildfire-FM (not PS1 100 m / 10 min)."""
     x = torch.from_numpy(build_input(wx, ter, scn, cutoff))[None]
     p = np.mean([torch.sigmoid(m(x)).numpy() for m in models()], 0)[0, 0]
     return p  # [N,N] occupancy prob, row=y col=x
