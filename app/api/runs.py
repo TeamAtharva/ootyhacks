@@ -203,7 +203,7 @@ def replay_runner(data_dir, out_dir, progress):
     done = 0
     for line in proc.stdout:
         tail.append(line.rstrip())
-        if re.search(r" step \d+: (trained_blend|physics_fallback),", line):
+        if re.search(r" step \d+: (trained_blend|sensor_tracker|physics_fallback),", line):
             done += 1
             progress(done)
     code = proc.wait()

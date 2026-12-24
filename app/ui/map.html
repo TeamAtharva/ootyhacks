@@ -549,7 +549,7 @@ const num = (x, d = 3) => ({t: x === null || x === undefined || x === "" ? "n/a"
 const right = t => ({t, cls: "num"});
 const cid = i => "C" + String(i).padStart(4, "0");
 const badge = (text, kind) => { const e = cell("span", text); e.className = "badge b-" + kind; return e; };
-const modelKind = m => m === "trained_blend" ? "ok" : m === "physics_fallback" ? "warn" : "idle";
+const modelKind = m => m === "trained_blend" ? "ok" : m === "physics_fallback" || m === "sensor_tracker" ? "warn" : "idle";
 const whole = x => Math.round(x).toLocaleString("en-US");
 const chance = p => p > 0 && p < .01 ? "<1%" : p > .99 && p < 1 ? ">99%" : Math.round(p * 100) + "%";
 const clockText = min => `${Math.floor(min / 60)} h ${String(Math.round(min % 60)).padStart(2, "0")}`;
@@ -1461,7 +1461,7 @@ function renderTables2(v) {
       {t: (c.treated || []).length ? `${c.treated.length}: ${c.treated.join(" ")}` : "not recorded", cls: "cells"}]) : [["No crew sent", "", "", "", "", "", ""]])]);
   const s = m => D.scores && D.scores[m] ? Object.entries(D.scores[m]).map(([k, x]) => `${TARGET[k] || k} ${Number(x).toFixed(2)}`).join("; ") : "not supplied";
   table($("evidence"), [["Item", "This view"], ["Model that ran", v.model], ["Fallback", v.fallback ? `used: ${v.fallback}` : trained(v) ? "not used" : "used"],
-    ["Weights", trained(v) ? D.weights_note : "Physics model only, no learned weights."], ["Trained blend, PR-AUC on synthetic fires", s("trained_blend")], ["Physics only, PR-AUC on synthetic fires", s("physics_baseline")],
+    ["Weights", trained(v) ? D.weights_note : v.model === "sensor_tracker" ? "Sensor tracker: the saved model did not recognise this fire. No trained weights." : "Physics model only, no learned weights."], ["Trained blend, PR-AUC on synthetic fires", s("trained_blend")], ["Physics only, PR-AUC on synthetic fires", s("physics_baseline")],
     ["Replay time for this checkpoint", v.seconds === null || v.seconds === undefined ? "not recorded" : `${v.seconds} s`]]);
 }
 function render() {

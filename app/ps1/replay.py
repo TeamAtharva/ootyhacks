@@ -23,6 +23,7 @@ import tactical
 import train
 
 TRAINED, FALLBACK = "trained_blend", "physics_fallback"
+TRACKER = "sensor_tracker"  # used on a fire the saved model does not recognise
 PLAN_COLS = ["scenario_id", "cutoff_step", "unit_id", "from_cell", "target_cell", "depart_min",
              "arrive_min", "expected_cells", "treated_cells", "model"]
 TOP_RISK_COLS = ["scenario_id", "cutoff_step", "rank", "cell_id", "row", "col", "burning_now", "affected_now",
@@ -85,6 +86,8 @@ def run(data_dir, out_dir, weights_dir=None):
         else:
             try:
                 pred = FC.predict_snapshot(snap, bundle, trace=steps)
+                if steps.get("tracker", {}).get("used"):
+                    model = TRACKER
             except Exception as e:
                 model, reason = FALLBACK, f"{type(e).__name__}: {e}"
         if pred is None:

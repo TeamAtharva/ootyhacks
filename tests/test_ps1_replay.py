@@ -13,6 +13,7 @@ import pytest
 import ps1_fixtures
 from ps1_fixtures import make_tables
 import models
+import forecast
 import replay
 import train
 from test_ps1_forecast import make_truth
@@ -27,6 +28,12 @@ def write(tables, folder):
     for name, t in tables.items():
         t.to_csv(folder / f"{name}.csv", index=False)
     return folder
+
+
+@pytest.fixture(autouse=True)
+def saved_model_path(monkeypatch):
+    """The tiny fixture fire looks unfamiliar; these tests are about the saved model."""
+    monkeypatch.setattr(forecast, "MIN_AGREEMENT", 0.0)
 
 
 @pytest.fixture(scope="module")
@@ -349,3 +356,11 @@ def test_trace_explains_the_forecast_without_changing_it(tmp_path, weights):
                                plain.burning_now.to_numpy()[~rock], atol=1e-6)
     six = trace["new_affected_6"]
     assert six["reranked"].sum() == pytest.approx(six["calibrated"].sum()) and six["reranked"].max() <= six["calibrated"].max() + 1e-9
+
+
+def test_unfamiliar_fire_is_answered_by_the_tracker_and_labelled(tmp_path, weights, monkeypatch):
+    monkeypatch.setattr(forecast, "MIN_AGREEMENT", 1.01)
+    f, info = replayed(ps1_fixtures.make_tables(), tmp_path, weights)
+    assert {i["model"] for i in info} == {replay.TRACKER} and set(f.model) == {replay.TRACKER}
+    assert f[forecast.OUT_COLS].apply(lambda c: c.between(0, 1).all()).all()
+

@@ -34,7 +34,7 @@ class Provenance(BaseModel):
     schema_version: str = SCHEMA_VERSION
     scenario_id: str
     cutoff_step: int
-    model: str = Field(description="The model that really ran: trained_blend or physics_fallback")
+    model: str = Field(description="The model that really ran: trained_blend, sensor_tracker or physics_fallback")
     fallback_reason: str | None = None
 
 

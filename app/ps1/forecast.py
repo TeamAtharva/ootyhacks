@@ -4,10 +4,14 @@ import pandas as pd
 
 import features as FT
 import models as MD
+import tracker as TR
 from baseline import N
 
 OUT_COLS = ["burning_now", "affected_now", "new_affected_3", "new_affected_6"]
 CNN_WEIGHT = 0.3
+# Below this overlap with the sensor tracker the saved model does not recognise the fire.
+# Overlap measured: 0.62-0.63 on CAL01, BLIND01 and BLIND02; 0.07-0.34 on fires with another start point.
+MIN_AGREEMENT = 0.48
 
 
 def logit(p):
@@ -55,7 +59,36 @@ def predict_snapshot(snapshot: dict, bundle: dict, given_unaffected: bool = Fals
         trace["new_affected_3"]["physics"], trace["new_affected_6"]["physics"] = F.sim_new3.to_numpy(), F.sim_new6.to_numpy()
         trace["inputs"] = {"state": len(bundle["f1"]), "forecast": len(bundle["f2"])}
         trace["guard"] = guard_counts(out, snapshot["terrain"])
+    out = _unfamiliar_fire(out, snapshot, bundle["ignition"], given_unaffected, trace)
     return apply_constraints(out, snapshot["terrain"])
+
+
+def agreement(a, b) -> float:
+    """Overlap of two probability maps, 0 (nothing shared) to 1 (identical)."""
+    return float(np.minimum(a, b).sum() / max(np.maximum(a, b).sum(), 1e-9))
+
+
+def _unfamiliar_fire(out, snapshot, ignition, given_unaffected, trace):
+    """Return the tracker's forecast when the saved model and the tracker disagree widely.
+
+    The saved model learned one fire, so on a fire elsewhere it can keep drawing the old one.
+    """
+    start = snapshot.get("ignition_cell")
+    if not isinstance(start, str) or not snapshot["thermal"].thermal_value.notna().any():
+        return out  # the tracker needs a start point and at least one reading
+    tracked = TR.frame(snapshot, ignition).set_index("cell_id").loc[out.cell_id]
+    score = np.mean([agreement(out[t].to_numpy(), tracked[t].to_numpy()) for t in ("burning_now", "affected_now")])
+    if trace is not None:
+        trace["tracker"] = dict(agreement=float(score), used=bool(score < MIN_AGREEMENT))
+    if score >= MIN_AGREEMENT:
+        return out
+    out = out.copy()
+    for t in OUT_COLS:
+        out[t] = tracked[t].to_numpy()
+    if given_unaffected:
+        for t in ("new_affected_3", "new_affected_6"):
+            out[t] = np.clip(out[t] / np.maximum(1 - out.affected_now, 1e-6), 0, 1)
+    return out
 
 
 def _parts(trace, target):
