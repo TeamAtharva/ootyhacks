@@ -266,3 +266,40 @@ Result: **2 failed, 354 passed, 2 skipped, 9 warnings in 296.38s**. Both failure
 `tests/test_vision/test_asufm.py::test_eval_json_is_labelled_and_has_required_metrics` and
 `tests/test_vision/test_model_feasibility.py::test_asufm_eval_records_external_ndws_only_after_from_scratch_training`,
 from another agent's in-progress ASUFM work; no Wildfire-FM test failed.
+
+## 8. Final no-go decision (24 Dec 2026)
+
+**Permanently retire Wildfire-FM for PS1; keep `skip`; no further GPU training or bounded
+experiments.** This follows the latest research brief and the local evidence above.
+
+Reasons, checked against this repository:
+
+1. **Target and input mismatch is structural.** Released checkpoints predict 12-hour 5 km
+   California occupancy from 16 native-unit channels with no current-fire state; PS1 predicts
+   30/60-minute new spread at 100 m. FIRMS labels are the occupancy target, not an input, and the
+   paper's spread tasks freeze the backbone and train a separate task head under a different
+   contract.
+2. **The two credible PS1 attempts are already done and negative.** Zero-shot degraded every
+   blend weight (w0 .520/.653 → w1 .128/.216). The one bounded synthetic transfer (8 training
+   fires SYN100–107, 2 validation fires SYN108–109, channel 15 visible current-fire mask, target
+   `new_affected_6`, five official seeds) improved Wildfire-FM alone to .183/.300 and improved
+   every nonzero weight relative to zero-shot, but every weight stayed below blend-only w0
+   .518458/.652737; best gain over w0 was **0.000** (bar +0.020). No CAL01 data was used for
+   training or selection.
+3. **No remaining bounded idea is credible.** A frozen-backbone head needs the matching 16-channel
+   5 km domain that PS1 lacks; replacing the 16-channel stem turns the model into a PS1-native
+   U-Net, already explored and bounded by M7 (#25) across 30 synthetic fires/3 runs without
+   clearing +0.020. A score stacker has no complementary signal because nonzero Wildfire-FM weights
+   only lower the blend. More fine-tuning on 7.77M parameters with 8–10 synthetic fires cannot
+   constrain the model and has no second real fire for validation.
+
+Labels remain explicit everywhere: external **California-trained, 5 km, 12 h** comparator, **not
+PS1 100 m / 10 min evidence** and **not PS1/CAL01 evidence**; CAL01 is one fire also used for
+tuning elsewhere. `registry.json` remains `skip` (proposed reason update only); `replay.py` is
+untouched; no new weights or raw data were committed. `docs/vision/wildfire_fm_eval_v2.json` was
+not created because no new experiment was run.
+
+Verification on synced `nightly` (24 Dec 2026): `pytest tests/test_vision/test_wildfire_fm.py -q`
+→ **3 passed in 5.93s**; `pytest tests -q` → **2 failed, 356 passed, 2 skipped, 9 warnings in
+228.92s**, both failures in another agent's ASUFM tests (`test_asufm.py` and
+`test_model_feasibility.py`), no Wildfire-FM failure.
