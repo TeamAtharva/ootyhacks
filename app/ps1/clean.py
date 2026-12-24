@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 
 import adapt
-from safe_parquet import read_parquet
+import ingest
 
 DATA = Path(__file__).resolve().parents[2] / "data" / "ps1"
 
@@ -55,22 +55,6 @@ TABLES = ("scenario_catalog", "checkpoints", "thermal_packets", "weather_packets
           "resources", "historical_transitions", "sensor_sources")
 
 
-def _read(root, name):
-    """The table as .csv, .tsv or .json, from the folder or its core_reference; None if there is no such file."""
-    for p in (d / f"{name}{ext}" for ext in (".csv", ".tsv", ".json", ".jsonl", ".parquet") for d in (root, root / "core_reference")):
-        if p.exists():
-            if p.suffix == ".jsonl":
-                return pd.read_json(p, lines=True)
-            if p.suffix == ".parquet":
-                return read_parquet(p)
-            if p.suffix == ".json":
-                return pd.read_json(p)
-            with open(p, encoding="utf-8-sig") as f:
-                head = f.readline()
-            return pd.read_csv(p, sep=max(",;\t", key=head.count), encoding="utf-8-sig")
-    return None
-
-
 def read_tables(data_dir=None) -> dict:
     """Read the input tables and fit them to the expected shape. Truth is deliberately not one of them.
 
@@ -78,11 +62,11 @@ def read_tables(data_dir=None) -> dict:
     input's own cell ids (None when they are the same).
     """
     root = Path(data_dir) if data_dir else DATA
-    found = {name: _read(root, name) for name in TABLES}
-    for name in TABLES:
-        if found[name] is None and name not in adapt.OPTIONAL:
-            raise FileNotFoundError(f"{name}.csv not found in {root} or {root / 'core_reference'}")
-    out, warnings, names = adapt.adapt(found)
+    if not root.is_dir():
+        raise FileNotFoundError(f"{root} is not a folder")
+    found, notes = ingest.collect(root)
+    out, warnings, names = adapt.adapt(ingest.fill_required(found, notes))
+    warnings = notes + warnings
     return {**out, "warnings": warnings, "cell_names": names}
 
 

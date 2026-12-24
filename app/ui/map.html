@@ -275,9 +275,9 @@ three questions on a 64 x 64 grid of 100 m cells. A person decides what to do wi
 <form id="uploadform">
 <label class="drop" id="dropzone" for="files">
 <b>Drop the organizer files here</b>, or choose them:
-<input type="file" id="files" name="files" multiple accept=".csv,.json,.jsonl,.parquet">
+<input type="file" id="files" name="files" multiple accept=".csv,.tsv,.txt,.json,.jsonl,.parquet,.xlsx,.zip">
 </label>
-<p class="note">Accepted: .csv, .json, .jsonl, .parquet. Up to 20 files, 10 MB each, 50 MB total. Choose them all together.
+<p class="note">Accepted: .csv, .tsv, .txt, .json, .jsonl, .parquet, .xlsx, .zip. Any file names. Up to 20 files, 50 MB each, 100 MB total. Choose them all together.
 Files go only to this local server and the run happens on this computer.</p>
 <div id="chosen" hidden>
 <h4>Chosen files</h4>
@@ -1536,7 +1536,7 @@ function initUpload() {
 
 /* ---------- Run your files: upload, progress, results ---------- */
 function initRun() {
-  const MAX_FILE = 10 * 1024 * 1024, MAX_TOTAL = 50 * 1024 * 1024, MAX_COUNT = 20, EXT = /\.(csv|json|jsonl|parquet)$/i;
+  const MAX_FILE = 50 * 1024 * 1024, MAX_TOTAL = 100 * 1024 * 1024, MAX_COUNT = 20, EXT = /\.(csv|tsv|txt|json|jsonl|parquet|xlsx|zip)$/i;
   const PHASE = {queued: "Waiting for a free worker.", replay: "Replaying checkpoints.", map: "Building the offline map.",
     done: "Finished.", failed: "Stopped with an error."};
   let chosen = [], current = null, misses = 0, startedAt = 0, ticker = null, running = false, results = null;
@@ -1544,11 +1544,11 @@ function initRun() {
   const show = (id, on) => { $(id).hidden = !on; };
   function problems(files) {
     const out = [], per = files.map(f => !EXT.test(f.name) ? "not an accepted type"
-      : f.size > MAX_FILE ? `over the 10 MB limit (${size(f.size)})` : "");
+      : f.size > MAX_FILE ? `over the 50 MB limit (${size(f.size)})` : "");
     files.forEach((f, k) => { if (per[k]) out.push(`"${f.name}" is ${per[k]}.`); });
     if (files.length > MAX_COUNT) out.push(`Too many files: ${files.length} chosen, the maximum is ${MAX_COUNT}.`);
     const total = files.reduce((a, f) => a + f.size, 0);
-    if (total > MAX_TOTAL) out.push(`Files total ${size(total)}; the limit is 50 MB.`);
+    if (total > MAX_TOTAL) out.push(`Files total ${size(total)}; the limit is 100 MB.`);
     const names = files.map(f => f.name);
     if (new Set(names).size !== names.length) out.push("Two files have the same name.");
     return {out, per, total};
@@ -1565,7 +1565,7 @@ function initRun() {
     show("chosen", chosen.length > 0); show("clearfiles", chosen.length > 0);
     table($("filelist"), [["File", {t: "Size", cls: "num"}, "Check"],
       ...chosen.map((f, k) => [f.name, {t: size(f.size), cls: "num"}, per[k] ? `Problem: ${per[k]}` : "OK"])]);
-    $("filetotals").textContent = `${chosen.length} of ${MAX_COUNT} files, ${size(total)} of 50 MB.`;
+    $("filetotals").textContent = `${chosen.length} of ${MAX_COUNT} files, ${size(total)} of 100 MB.`;
     listMessages("uploaderror", "Fix these before uploading:", out);
     $("startrun").disabled = running || !chosen.length || out.length > 0;
   }
@@ -1704,7 +1704,7 @@ function initRun() {
   $("uploadform").onsubmit = async event => {
     event.preventDefault();
     const {out} = problems(chosen);
-    if (!chosen.length) { fail("Choose at least one organizer file (.csv, .json, .jsonl or .parquet)."); return; }
+    if (!chosen.length) { fail("Choose at least one organizer file (.csv, .xlsx, .zip and others listed above)."); return; }
     if (out.length) { listMessages("uploaderror", "Fix these before uploading:", out); return; }
     fail("");
     const form = new FormData();

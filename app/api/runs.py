@@ -30,9 +30,9 @@ ROOT = Path(__file__).resolve().parents[2]
 REPLAY = ROOT / "app" / "ps1" / "replay.py"
 BUILD_MAP = ROOT / "app" / "ui" / "build_map.py"
 
-ALLOWED_EXTENSIONS = {".csv", ".json", ".jsonl", ".parquet"}
-MAX_FILE_BYTES = 10 * 1024 * 1024
-MAX_TOTAL_BYTES = 50 * 1024 * 1024
+ALLOWED_EXTENSIONS = {".csv", ".tsv", ".txt", ".json", ".jsonl", ".parquet", ".xlsx", ".zip"}
+MAX_FILE_BYTES = 50 * 1024 * 1024
+MAX_TOTAL_BYTES = 100 * 1024 * 1024
 MAX_FILES = 20
 MAX_CONCURRENT_RUNS = 2
 ERROR_TAIL_CHARS = 2000
@@ -64,7 +64,7 @@ def _safe_name(name) -> str:
 def validate_files(files) -> list[tuple[str, bytes]]:
     """Check count, names, extensions and sizes before anything is written to disk."""
     if not files:
-        raise HTTPException(400, "No files uploaded. Add at least one .csv, .json, .jsonl or .parquet file.")
+        raise HTTPException(400, "No files uploaded. Add at least one .csv, .tsv, .txt, .json, .jsonl, .parquet, .xlsx or .zip file.")
     if len(files) > MAX_FILES:
         raise HTTPException(400, f"Too many files: {len(files)} uploaded, the maximum is {MAX_FILES}.")
     seen, total = set(), 0
@@ -76,13 +76,13 @@ def validate_files(files) -> list[tuple[str, bytes]]:
         ext = Path(safe).suffix.lower()
         if ext not in ALLOWED_EXTENSIONS:
             raise HTTPException(415, f"Unsupported file type for '{safe}'. Accepted formats: "
-                                     ".csv, .json, .jsonl, .parquet.")
+                                     ".csv, .tsv, .txt, .json, .jsonl, .parquet, .xlsx, .zip.")
         if len(data) > MAX_FILE_BYTES:
             raise HTTPException(413, f"'{safe}' is {len(data)} bytes; the per-file limit is "
-                                     f"{MAX_FILE_BYTES} bytes (10 MB).")
+                                     f"{MAX_FILE_BYTES} bytes (50 MB).")
         total += len(data)
         if total > MAX_TOTAL_BYTES:
-            raise HTTPException(413, f"Uploads total more than {MAX_TOTAL_BYTES} bytes (50 MB).")
+            raise HTTPException(413, f"Uploads total more than {MAX_TOTAL_BYTES} bytes (100 MB).")
     return files
 
 
@@ -149,7 +149,7 @@ def parse_upload(content_type: str, body: bytes) -> list[tuple[str, bytes]]:
 
 
 def count_checkpoints(input_dir: Path):
-    """Best-effort checkpoint count from the uploaded checkpoints table."""
+    """Best-effort checkpoint count, for the progress message only. None when it cannot be known early."""
     for suffix in (".csv", ".json", ".jsonl", ".parquet"):
         path = input_dir / f"checkpoints{suffix}"
         if not path.is_file():
