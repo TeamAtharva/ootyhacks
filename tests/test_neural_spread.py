@@ -268,6 +268,96 @@ def test_improvement_comparison_reports_paired_gain_wins_and_decision():
     assert decision["passed"] is True and decision["review_only"] is True
 
 
+def test_schedule_ema_protocol_was_declared_before_fitting():
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[1] / "docs/ps1_blackout/neural_spread/SCHEDULE_EMA.md"
+    text = path.read_text(encoding="utf-8")
+    assert "Declared **before fitting**" in text
+    assert "OneCycleLR" in text and "EMA" in text and "1,000" in text
+    assert "+0.020" in text
+    assert "synthetic-only" in text.lower()
+
+
+def test_schedule_ema_training_is_seeded_and_snapshots_ema_steps():
+    from app.ps1.neural_spread.schedule_ema import train_member_schedule_ema
+    rng = torch.Generator().manual_seed(6)
+    x = torch.rand(2, 3, 64, 64, generator=rng)
+    y = torch.rand(2, 4, 64, 64, generator=rng).round()
+    mask = torch.ones(2, 64, 64)
+    factory = lambda c: ResNet18UNet(c, width=4)
+    kwargs = dict(ema_start=10, factory=factory)
+    first = train_member_schedule_ema(x, y, mask, 11, 20, (10, 20), **kwargs)
+    second = train_member_schedule_ema(x, y, mask, 11, 20, (10, 20), **kwargs)
+    assert set(first) == {10, 20}
+    assert all(torch.equal(first[step][k], second[step][k]) for step in first for k in first[step])
+    assert any(not torch.equal(first[10][k], first[20][k]) for k in first[10])
+    with pytest.raises(ValueError):
+        train_member_schedule_ema(x, y, mask, 11, 20, (5, 20), **kwargs)
+
+
+def test_loss_weighting_protocol_was_declared_before_fitting():
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[1] / "docs/ps1_blackout/neural_spread/LOSS_WEIGHTING.md"
+    text = path.read_text(encoding="utf-8")
+    assert "Declared **before fitting**" in text
+    assert "pos_weight" in text and "Dice" in text and "0.25" in text and "0.5" in text
+    assert "+0.020" in text
+    assert "synthetic-only" in text.lower()
+
+
+def test_weighted_loss_training_is_seeded_and_loss_changes_weights():
+    from app.ps1.neural_spread.loss_weighting import (
+        prevalence_pos_weight, train_member_loss, weighted_loss)
+    rng = torch.Generator().manual_seed(6)
+    x = torch.rand(2, 3, 64, 64, generator=rng)
+    y = torch.rand(2, 4, 64, 64, generator=rng).round()
+    mask = torch.ones(2, 64, 64)
+    pw = prevalence_pos_weight(y, mask)
+    assert pw.shape == (4,) and torch.isfinite(pw).all()
+    assert ((pw >= 1) & (pw <= 20 ** .5 + 1e-5)).all()
+    logits = torch.zeros(2, 4, 64, 64, requires_grad=True)
+    loss = weighted_loss(logits, y, mask, pw, torch.tensor([.5, .5, 1.5, 1.5]), .5)
+    assert torch.isfinite(loss) and loss.item() > 0
+    loss.backward()
+    assert logits.grad is not None and torch.isfinite(logits.grad).all()
+    factory = lambda c: ResNet18UNet(c, width=4)
+    first = train_member_loss(x, y, mask, 11, 2, (1, 2), pw, torch.tensor([.5, .5, 1.5, 1.5]),
+                              .25, factory=factory)
+    second = train_member_loss(x, y, mask, 11, 2, (1, 2), pw, torch.tensor([.5, .5, 1.5, 1.5]),
+                               .25, factory=factory)
+    other = train_member_loss(x, y, mask, 11, 2, (1, 2), pw, torch.tensor([.5, .5, 1.5, 1.5]),
+                              .5, factory=factory)
+    assert set(first) == {1, 2}
+    assert all(torch.equal(first[s][k], second[s][k]) for s in first for k in first[s])
+    assert any(not torch.equal(first[2][k], other[2][k]) for k in first[2])
+
+
+def test_full_grid_protocol_was_declared_before_fitting():
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[1] / "docs/ps1_blackout/neural_spread/FULL_GRID.md"
+    text = path.read_text(encoding="utf-8")
+    assert "Declared **before fitting**" in text
+    assert "64x64" in text and "reflect" in text
+    assert "+0.020" in text
+    assert "synthetic-only" in text.lower()
+
+
+def test_full_grid_training_is_seeded_and_uses_64_windows():
+    from app.ps1.neural_spread.full_grid import train_member_full_grid
+    rng = torch.Generator().manual_seed(6)
+    x = torch.rand(2, 3, 64, 64, generator=rng)
+    y = torch.rand(2, 4, 64, 64, generator=rng).round()
+    mask = torch.ones(2, 64, 64)
+    factory = lambda c: ResNet18UNet(c, width=4)
+    first = train_member_full_grid(x, y, mask, 11, 2, (1, 2), factory=factory)
+    second = train_member_full_grid(x, y, mask, 11, 2, (1, 2), factory=factory)
+    assert set(first) == {1, 2}
+    assert all(torch.equal(first[s][k], second[s][k]) for s in first for k in first[s])
+    assert any(not torch.equal(first[1][k], first[2][k]) for k in first[1])
+    with pytest.raises(ValueError):
+        train_member_full_grid(x, y, mask, 11, 2, (3,), factory=factory)
+
+
 def test_followup_keeps_pairs_and_requires_consistent_wins_and_reliability():
     import copy
     import json

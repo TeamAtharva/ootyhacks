@@ -56,6 +56,24 @@ per-run choices, intervals, leave-one-fire-out margins and reliability are in
 All numbers are synthetic-only simulator evidence, never real-fire or PS1/CAL01
 evidence.
 
+### Ranked research follow-ups (also negative on gate)
+
+- **Rank 1 — OneCycleLR + EMA(0.99) over 1,000 steps**
+  ([protocol](SCHEDULE_EMA.md), [JSON](../outputs/neural_spread_schedule_ema.json)):
+  30/60 min PR-AUC **0.114469 / 0.207577** vs blend 0.104449 / 0.200047
+  (gains +0.010020 / +0.007529; wins 20/25 and 15/25). Below +0.020 and
+  60-min run 1 lacked majority. This is the best M7 result so far, but still
+  fails the gate and remains synthetic-only.
+- **Rank 2 — prevalence-weighted BCE + masked soft-Dice + spread head weights**
+  ([protocol](LOSS_WEIGHTING.md), [JSON](../outputs/neural_spread_loss_weighting.json)):
+  30/60 min **0.107825 / 0.193875** (gains +0.003376 / −0.006172, 14/25 and
+  10/25 wins) with much worse calibration (Brier 0.015013/0.026325, ECE
+  0.027960/0.039312). Rejected.
+- **Rank 3 — full 64×64 training windows with reflect-pad random shift**
+  ([protocol](FULL_GRID.md), [JSON](../outputs/neural_spread_full_grid.json)):
+  30/60 min **0.111399 / 0.198887** (gains +0.006950 / −0.001160, 18/25 and
+  11/25 wins; Brier 0.007942/0.015266, ECE 0.008555/0.012951). Rejected.
+
 ## Historical expanded evaluation · #25
 
 **Keep M7 experimental.** On standard packets, raw M7 ranked spread better than the size control and the refitted blend at both horizons. This time no single positive fire explains the mean advantage. The blend still ranked active burning better (0.371450 versus 0.356437). Under heavy damage, M7's spread Brier was worse than simply predicting no new spread. No registry entry is proposed.
