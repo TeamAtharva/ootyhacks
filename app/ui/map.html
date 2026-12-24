@@ -280,6 +280,7 @@ a.go{display:inline-block;background:var(--trained);color:#fff;text-decoration:n
 #crewfigs>div h4{margin-top:0}
 #crewlead{margin-bottom:20px}
 .callout{background:#fff;border-left:4px solid var(--trained);border-radius:0 8px 8px 0;padding:14px 18px;margin:18px 0 22px;font-weight:500;color:var(--ink);max-width:82ch}
+.hownotice{border-left-color:var(--physics);background:#fffaf0;margin:16px 0 20px}
 .stresslevels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:22px 0 0}
 .stresslevel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px}
 .stresslevel.heavy{border-color:#d8a08e;background:#fff8f4}
@@ -416,7 +417,7 @@ Files go only to this local server and the run happens on this computer.</p>
 <p class="eyebrow">How it works</p>
 <h1 id="howtitle">Inside the Fireline forecast</h1>
 <p class="lead">From noisy sensor readings to a square-by-square fire forecast and suggested crew routes. Follow the six forecast stages, inspect the model evidence, and see what was tested.</p>
-<div class="howstats" aria-label="Forecast at a glance">
+<div class="howstats" aria-label="Method at a glance">
 <div><b>64 × 64</b><span>squares per forecast</span></div>
 <div><b>10 min</b><span>time step between checkpoints</span></div>
 <div><b>30 &amp; 60</b><span>minute new-fire forecasts</span></div>
@@ -436,6 +437,7 @@ Files go only to this local server and the run happens on this computer.</p>
 <h2>How the forecast is made</h2>
 <p class="lead">Files are read into structured tables, analysed for missing values and units, then passed through six stages: intake, state, spread, forecast, guard and crew planning.</p>
 </div>
+<p class="callout hownotice" id="dataNotice" hidden></p>
 <div class="relay">
 <ol class="relaylist" id="relaylist"></ol>
 <div class="relaybody" id="relaybody"></div>
@@ -1190,9 +1192,9 @@ const AGENTS = [
     }},
   {name: "State", job: "Decides what is burning right now, even where no sensor looked.", code: "app/ps1/models.py, forecast.py",
     sum: v => v ? `${whole(sum(v.layers.burning_now))} hectares burning` : "Estimates the fire now",
-    sees: v => v && v.trace && v.trace.inputs ? `${v.trace.inputs.state} facts about each cell: heat, how old it is, who saw it, and what physics expects.` : "67 facts about each cell: heat, how old it is, who saw it, and what physics expects.",
+    sees: v => v && v.trace && v.trace.inputs ? `${v.trace.inputs.state} facts about each cell: heat, how old it is, who saw it, and what physics expects.` : "Feature counts appear when forecast data is loaded: heat, how old it is, who saw it, and what physics expects.",
     does: () => "Three architectures estimate each cell: LightGBM with 50% weight, a multilayer perceptron (MLP) with 30%, and ExtraTrees with 20%.",
-    gives: v => v ? `A chance for all 4,096 cells. Added up: ${whole(sum(v.layers.burning_now))} hectares burning, ${whole(sum(v.layers.affected_now))} burnt or burning.` : "A chance of burning, and of being burnt, for all 4,096 cells.",
+    gives: v => v ? `A chance for all 4,096 cells. Added up: ${whole(sum(v.layers.burning_now))} hectares burning, ${whole(sum(v.layers.affected_now))} burnt or burning.` : "A chance of burning, and of being burnt, for every square.",
     safe: "If the trained models cannot load or fail, the physics agent answers alone and every row says so.",
     draw: (v, box) => {
       if (!v || v.model === "sensor_tracker" || !traced(v, "burning_now", "lightgbm")) { if (v) box.append(cell("p", trained(v) ? none : noVotes(v))); return; }
@@ -1227,7 +1229,7 @@ const AGENTS = [
     }},
   {name: "Forecast", job: "Decides which cells catch fire in the next 30 and 60 minutes.", code: "app/ps1/forecast.py",
     sum: v => v ? `+${whole(sum(v.layers.new_affected_6))} hectares in 60 min` : "Forecasts the next hour",
-    sees: v => v && v.trace && v.trace.inputs ? `${v.trace.inputs.forecast} facts per cell: everything above, plus the state map and the physics forecast.` : "71 facts per cell: everything above, plus the state map and the physics forecast.",
+    sees: v => v && v.trace && v.trace.inputs ? `${v.trace.inputs.forecast} facts per cell: everything above, plus the state map and the physics forecast.` : "Feature counts appear when forecast data is loaded: everything above, plus the state map and the physics forecast.",
     does: () => "The same ensemble runs again. Calibration aligns probabilities with observed outcomes. A U-Net then reorders cells using 30% weight.",
     gives: v => v ? `+${whole(sum(v.layers.new_affected_3))} hectares expected in 30 minutes, +${whole(sum(v.layers.new_affected_6))} in 60.` : "A 30-minute and a 60-minute chance for every cell.",
     safe: "The U-Net changes the order of cells at a fixed 30% weight. It shares out the calibrated probabilities without changing their total.",
@@ -1241,7 +1243,7 @@ const AGENTS = [
     }},
   {name: "Guard", job: "Rejects answers that cannot be true.", code: "app/ps1/forecast.py, replay.py",
     sum: v => v && v.model === "sensor_tracker" ? "Sensor tracker output" : v && v.trace && v.trace.guard ? `${whole(v.trace.guard.rock_set_to_zero + v.trace.guard.later_below_sooner + v.trace.guard.burning_above_affected)} corrections` : "Checks the answers",
-    sees: () => "All four chances for all 4,096 cells, and the land cover.",
+    sees: () => "All four chances for every square, and the land cover.",
     does: () => "Applies rules that no model may break. Every correction is counted.",
     gives: v => `A checked forecast for all four outputs, labelled with the model that made it: ${v ? modelName(v.model) : "the ensemble or the physics spread model"}.`,
     safe: "If the trained models fail at a checkpoint, the guard switches to physics for that checkpoint and labels every row.",
@@ -1687,7 +1689,13 @@ function showScreen() {
   if (how) {
     const v = D && view();
     $("context").textContent = v ? `${$("source").textContent} · ${scenarioName(v.scenario)} · ${v.step * 10} minutes` : "";
-    if (topic === "agents") { renderAgents(v); renderPipeline($("pipeline"), v ? D.analysis : null, uploaded); }
+    if (topic === "agents") {
+      const notice = $("dataNotice");
+      notice.hidden = Boolean(v && v.trace);
+      notice.textContent = !D ? "No forecast data loaded. These steps describe the method only; live counts and charts appear after you open the example or load files."
+        : v && !v.trace ? "This saved preview contains forecasts only. Intake counts and model member estimates are not included." : "";
+      renderAgents(v); renderPipeline($("pipeline"), v ? D.analysis : null, uploaded);
+    }
     if (topic === "satellite" && !satelliteStarted) { satelliteStarted = true; initSatellite(); }
     drawTopic();
   } else if (!upload && D) { resize(); render(); }
