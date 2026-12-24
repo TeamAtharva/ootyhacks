@@ -92,7 +92,7 @@
    "plugin": null,
    "needs": [],
    "status": "skip",
-   "reason": "Run zero-shot through app/ps1/mm/wfm_adapter.py and mixed into the older CAL01 blend. Every weight lowered new3/new6: w0 .520/.650, w.1 .444/.608, w.5 .268/.414, w1 .128/.216. Bar was +.02. Recorded in docs/ps1_blackout/README.md and AUDIT.md; script docs/ps1_blackout/m2_ml_blend/m2_wfm_weights.py. Weights not in repo (HF RAI-Lab/Wildfire-FM MIT, five seeded checkpoints external; adapter needs FIRELINE_SOTA_WEIGHTS). Skip after testing; no retrain."
+   "reason": "Run zero-shot through app/ps1/mm/wfm_adapter.py and mixed into the older CAL01 blend. Every weight lowered new3/new6: w0 .520/.650, w.1 .444/.608, w.5 .268/.414, w1 .128/.216. Bar was +.02. One bounded synthetic transfer fine-tune (8 train fires SYN100-SYN107, 2 validation SYN108-SYN109, channel 15 visible current-fire state, target new_affected_6, five official seeds, no CAL01 training/selection) improved WFM alone on CAL01 LOCO to .183/.300 but every blend weight stayed below blend-only w0 .518458/.652737 (best gain 0.000 vs +.02 bar); gate failed, permanently retired for PS1. Evidence: docs/vision/wildfire_fm_eval.json, docs/vision/WILDFIRE_FM_RESEARCH.md; weights external and not committed (HF RAI-Lab/Wildfire-FM MIT, five seeded checkpoints; adapter needs FIRELINE_SOTA_WEIGHTS). External California-trained 5 km / 12 h comparator, not PS1 100 m / 10 min evidence."
   }
  ],
  "ensemble": {

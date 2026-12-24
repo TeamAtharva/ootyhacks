@@ -24,6 +24,7 @@ Plan: [`../COMPUTER_VISION_PLAN.md`](../COMPUTER_VISION_PLAN.md).
 | [`m5_eval.json`](m5_eval.json) | Thermal fire reader (M5) test on 109 FLAME 3 pictures: two brightness rules, SegFormer-B0 and U-Net. Both trained models failed the false-fire rule | external dataset, not PS1 evidence |
 | [`m5_gate_eval.json`](m5_gate_eval.json) | Second M5 attempt (SegFormer-B0 with a whole-picture fire check), same 109 test pictures. Still fails the false-fire rule | external dataset, not PS1 evidence |
 | [`asufm_eval.json`](asufm_eval.json) | M3 ASUFM feasibility check (24 Dec 2026): not obtainable and not run. GitHub repo is Apache-2.0 code only (no checkpoint files or releases); README's Kaggle model link returns HTTP 404; Kaggle API `/get` returns HTTP 403 and owner/search listing returns 0 results. `metrics: null`. | `external_dataset_only: true`, `not_ps1_data: true`, `not_ps1_cal01_evidence: true`, `obtainable: false`, `metrics: null` |
+| [`wildfire_fm_eval.json`](wildfire_fm_eval.json) | External Wildfire-FM zero-shot vs one bounded synthetic-fire transfer fine-tune (`SYN100`–`SYN107` train, `SYN108`–`SYN109` selection, channel 15 visible current-fire mask, target `new_affected_6`, five official seeds); CAL01 leave-one-cutoff-out before/after table. Fine-tuned alone .183/.300 new3/new6 but every blend weight stayed below blend-only w0 .518458/.652737, best gain 0.000 vs +0.020 bar; retired. | external California-trained 5 km / 12 h comparator, **not PS1 100 m / 10 min evidence**, not PS1/CAL01 evidence, `cal01_used_for_training_or_selection: false` |
 
 ## Commands (from repository root)
 
@@ -178,11 +179,18 @@ No model in this triage was added to the PS1 replay, API, UI or ensemble.
   a tabular in-context classifier on numeric feature rows (up to 200 features; requires
   Linux + CUDA/Triton, no CPU), not a 16-channel/12-hour raster model. NDWS/PS1 inputs are
   64x64 raster stacks, so no adapter was added and it was not run.
-- **Wildfire-FM — rejection verified, stays skipped.** The recorded zero-shot older-CAL01
-  blend rejection matches `docs/ps1_blackout/README.md` and `AUDIT.md`: w0 .520/.650,
-  w.1 .444/.608, w.5 .268/.414, w1 .128/.216 (new3/new6; bar +.02). Weights are not in the
-  repo (`app/ps1/mm/wfm_adapter.py` needs `FIRELINE_SOTA_WEIGHTS`; HF
-  `RAI-Lab/Wildfire-FM` is MIT with five external seeded checkpoints). Not retrained.
+- **Wildfire-FM — rejected zero-shot and after one bounded synthetic transfer; retired, `skip`.**
+  The zero-shot older-CAL01 blend rejection matches `docs/ps1_blackout/README.md` and `AUDIT.md`:
+  w0 .520/.650, w.1 .444/.608, w.5 .268/.414, w1 .128/.216 (new3/new6; bar +.02). One bounded
+  synthetic-fire fine-tune (8 train fires `SYN100`–`SYN107`, 2 validation `SYN108`–`SYN109`,
+  channel 15 visible current-fire mask, target `new_affected_6`, five official seeds; no CAL01
+  training/selection) improved Wildfire-FM alone to .183/.300 but every blend weight stayed below
+  blend-only w0 .518458/.652737 (best gain 0.000 vs +.020 bar); gate failed and it remains retired.
+  Weights are external (`app/ps1/mm/wfm_adapter.py` needs `FIRELINE_SOTA_WEIGHTS`; HF
+  `RAI-Lab/Wildfire-FM` is MIT with five external seeded checkpoints); no new weights committed.
+  Evidence: [`wildfire_fm_eval.json`](wildfire_fm_eval.json) and
+  [`WILDFIRE_FM_RESEARCH.md`](WILDFIRE_FM_RESEARCH.md). External California-trained 5 km / 12 h
+  comparator only, not PS1 100 m / 10 min evidence.
 
 Compact GPU U-Net detail (`app/vision/unet_train.py`; 320,081 parameters, channels 16/32/64,
 bottleneck 64, 12 epochs, batch 64, AdamW lr 1e-3, weighted BCE with unknown -1 ignored and fire
