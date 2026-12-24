@@ -134,3 +134,65 @@ compact U-Net (`-0.0030 / -0.0017`). Brier scores are worse than SFSU on both al
 (ensemble `0.013069 / 0.009971` vs SFSU `0.012040 / 0.009730`), and the pre-registered eval gate
 failed for every seed. Do not wire into PS1 replay/API/UI and do not claim original M4 performance:
 SFSU is only a proxy and M4 weights remain unavailable.
+
+## 6. Predeclared v2 experiments (before scoring test, 24 Dec 2026)
+
+The v1 result is preserved in `docs/vision/m4_proxy_eval.json`. Its checkpoints were not saved and
+are not reused. Before opening the NDWS test split for v2, two bounded experiments were fixed:
+
+1. **Gentle warm-started fine-tune with epoch-0 eval fallback.**
+   Warm-start each SFSU seed, train on the deduplicated NDWS train split with vector-consistent D4
+   augmentation and masked weighted BCE only (`pos_weight=3`, no Dice), AdamW `lr=2e-5`,
+   `min_lr=2e-6`, `warmup_epochs=0`, `weight_decay=0.01`, EMA `0.995`, batch size `64`, max `2`
+   epochs, patience `2`. Per seed on eval, compare end-of-epoch EMA candidates against epoch-0
+   original SFSU weights. Accept a candidate only if **both** eval PR-AUC all and PR-AUC spread are
+   `>=` epoch-0 and mean(all, spread) is higher; otherwise keep epoch-0. Gate passes when no seed
+   regresses on either metric; strict positive gain on all seeds is reported separately.
+2. **Eval-chosen probability blend with R5.**
+   Proxy ensemble = equal mean of selected seed0-seed2 maps. R5 average = equal mean of the local
+   five-copy R5 weights. Blend = `alpha * proxy + (1 - alpha) * R5` with predeclared candidates
+   `alpha in {0.0, 0.1, ..., 1.0}`. Choose `alpha` **only on eval** maximizing
+   `0.5 * (PR-AUC all + PR-AUC spread)`, ties to lower `alpha`. Freeze alpha and checkpoints before
+   opening and scoring test once.
+
+Success rule: promote only if selected `alpha > 0`, blend eval score beats pure R5 eval score, and
+blend test PR-AUC all **and** spread both beat R5 reference `.3736 / .2834` and recomputed R5 test.
+Otherwise record a negative result and do not promote. All outputs remain external NDWS evidence
+only (`external_dataset_only=true`, `not_ps1_data=true`, `not_ps1_cal01_evidence=true`).
+
+### Execution note and result (24 Dec 2026)
+
+Before the test split was opened, Experiment 1 fine-tuning was skipped because concurrent GPU jobs
+from other agents saturated the GPU; its predeclared epoch-0 SFSU fallback was therefore used for
+all three seeds (`seed0`–`seed2` unchanged, so the eval regression from v1 is removed with deltas
+`0.0 / 0.0` on every seed; strict positive gain on all seeds is `false`). Experiment 2 ran on eval,
+froze `alpha_on_proxy = 0.3`, and then scored test once. New JSON:
+`docs/vision/m4_proxy_eval_v2.json`. Device: CUDA `NVIDIA GeForce RTX 4060 Laptop GPU`,
+torch `2.11.0+cu130`, Python `3.13.12`, runtime `327.49s` (test scoring `89.44s`).
+
+**Eval (selection only, 1,877 tiles):**
+
+| Model | PR-AUC all | PR-AUC spread | selection score |
+|---|---:|---:|---:|
+| SFSU baseline ensemble (selected proxy) | 0.3075 | 0.2612 | 0.2843 |
+| R5 five-seed average | 0.3210 | 0.2720 | 0.2965 |
+| **Blend alpha=0.3 proxy / 0.7 R5 (selected)** | **0.3237** | **0.2765** | **0.3001** |
+
+**Test (scored once, 1,689 tiles; 84,331 all positives / 60,758 spread positives):**
+
+| Model | PR-AUC all | PR-AUC spread | Brier all | Brier spread |
+|---|---:|---:|---:|---:|
+| SFSU seed0 (fallback) | 0.3549 | 0.2653 | 0.011511 | 0.009219 |
+| SFSU seed1 (fallback) | 0.3466 | 0.2442 | 0.011387 | 0.009240 |
+| SFSU seed2 (fallback) | 0.3509 | 0.2558 | 0.013221 | 0.010731 |
+| SFSU proxy ensemble | 0.3612 | 0.2659 | 0.011719 | 0.009437 |
+| R5 five-seed average (recomputed) | 0.3736 | 0.2834 | 0.009488 | 0.007618 |
+| **Frozen blend alpha=0.3 proxy / 0.7 R5** | **0.3775** | **0.2870** | 0.009678 | 0.007777 |
+| Persistence | 0.1065 | 0.0092 | 0.015269 | 0.009221 |
+
+**Verdict: promoted under the predeclared external-benchmark rule, with caveats.**
+The frozen blend beats R5 on both test PR-AUC metrics (`+0.0039` all, `+0.0036` spread), SFSU
+(`+0.0267 / +0.0319`), compact U-Net (`+0.0174 / +0.0210`), and persistence; Brier is slightly
+worse than R5 (`+0.000190` all, `+0.000159` spread) but better than SFSU. It is an ensemble of the
+external R5 average and the original SFSU proxy, **not** a new fine-tuned M4/SFSU gain; original M4
+weights remain unavailable and SFSU remains only a proxy. Nothing is wired into PS1 replay/API/UI.

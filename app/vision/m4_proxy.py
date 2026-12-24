@@ -49,6 +49,7 @@ from app.vision.unet_train import (
 
 LABEL = "external dataset / synthetic-style demonstration, not PS1 CAL01 evidence"
 DEFAULT_SEED_NAMES = ("seed0", "seed1", "seed2")
+DEFAULT_BLEND_ALPHAS = tuple(round(i / 10.0, 1) for i in range(11))
 WIND_SIN_CHANNEL = 1
 WIND_COS_CHANNEL = 2
 
@@ -365,6 +366,69 @@ def load_weights_into_model(model, weights_path, device):
     return model.to(device)
 
 
+def read_raw_features(split, start=0, stop=None):
+    """Read all 12 raw NDWS input layers for a split range in stored order."""
+    from app.vision.ndws import FEATURES
+
+    stop = int(split.n_tiles if stop is None else min(int(stop), split.n_tiles))
+    return {name: split.read(name, int(start), stop) for name in FEATURES}
+
+
+def build_sfsu_cache_from_raw(raw, stats, device, batch_size=256):
+    """Clean already-read raw features into an SFSU float16 input cache."""
+    n_tiles = int(raw["PrevFireMask"].shape[0])
+    x_cache = torch.empty((n_tiles, 13, 64, 64), dtype=torch.float16, device=device)
+    for start in range(0, n_tiles, int(batch_size)):
+        stop = min(start + int(batch_size), n_tiles)
+        chunk = {name: raw[name][start:stop] for name in INPUT_FEATURES}
+        inputs = raw_to_inputs(chunk, stats)
+        x_cache[start:stop] = torch.from_numpy(
+            np.asarray(inputs, dtype=np.float32)
+        ).to(device=device, dtype=torch.float16)
+    return x_cache
+
+
+def predict_r5_average(raw_features, device, batch_size=64):
+    """Return the R5 five-seed average probability map for raw NDWS tiles."""
+    from app.vision.r5_unet import load_models, predict_batch
+
+    models = load_models(device=device)
+    n_tiles = int(raw_features["PrevFireMask"].shape[0])
+    probs = np.empty((n_tiles, 64, 64), dtype=np.float32)
+    for start in range(0, n_tiles, int(batch_size)):
+        stop = min(start + int(batch_size), n_tiles)
+        batch = {name: values[start:stop] for name, values in raw_features.items()}
+        probs[start:stop] = predict_batch(models, batch, device=device).astype(np.float32)
+    return probs
+
+
+def blend_probabilities(proxy_probs, r5_probs, alpha_on_proxy):
+    """Linear probability blend: alpha * proxy + (1 - alpha) * R5."""
+    alpha = float(alpha_on_proxy)
+    if not 0.0 <= alpha <= 1.0:
+        raise ValueError("alpha_on_proxy must be in [0, 1]")
+    proxy = np.asarray(proxy_probs, dtype=np.float32)
+    r5 = np.asarray(r5_probs, dtype=np.float32)
+    if proxy.shape != r5.shape:
+        raise ValueError(f"shape mismatch: proxy {proxy.shape} vs R5 {r5.shape}")
+    return (alpha * proxy + (1.0 - alpha) * r5).astype(np.float32)
+
+
+def choose_blend_alpha(rows):
+    """Pick the eval blend row with highest finite selection score; ties -> lower alpha."""
+    valid = [
+        row for row in rows
+        if row.get("selection_score") is not None
+        and np.isfinite(row["selection_score"])
+    ]
+    if not valid:
+        raise ValueError("no blend candidate has a finite selection score")
+    return max(
+        valid,
+        key=lambda row: (float(row["selection_score"]), -float(row["alpha_on_proxy"])),
+    )
+
+
 def metric_summary(metrics):
     """Compact copy of :func:`score_predictions` output for JSON/progress logs."""
     return {
@@ -487,6 +551,23 @@ def eval_gate(fine_tuned_eval, sfsu_eval, seed_names=DEFAULT_SEED_NAMES):
     }
 
 
+def candidate_is_better(candidate_eval, baseline_eval, best_score,
+                        require_both_improve=False):
+    """Return (accepted, score) for an eval candidate under the selection rule."""
+    score = selection_score(candidate_eval)
+    if score is None:
+        return False, None
+    if np.isfinite(best_score) and score <= best_score:
+        return False, score
+    if require_both_improve and baseline_eval is not None:
+        if not (
+            candidate_eval["pr_auc_all"] >= baseline_eval["pr_auc_all"]
+            and candidate_eval["pr_auc_spread"] >= baseline_eval["pr_auc_spread"]
+        ):
+            return False, score
+    return True, score
+
+
 def fine_tune_seed(
     init_weights,
     yaml_path,
@@ -510,6 +591,8 @@ def fine_tune_seed(
     bce_weight=0.7,
     dice_weight=0.3,
     grad_clip=1.0,
+    baseline_eval_metrics=None,
+    require_both_improve=False,
 ):
     """Fine-tune one warm-started seed and select the best EMA checkpoint on eval."""
     random.seed(int(seed))
@@ -520,6 +603,9 @@ def fine_tune_seed(
 
     model = build_unet_from_yaml(yaml_path, device)
     load_weights_into_model(model, init_weights, device)
+    initial_state = {
+        key: value.detach().cpu().clone() for key, value in model.state_dict().items()
+    }
     ema = ModelEMA(model, decay=ema_decay)
     optimizer = torch.optim.AdamW(
         model.parameters(), lr=float(lr), weight_decay=float(weight_decay)
@@ -540,10 +626,19 @@ def fine_tune_seed(
     generator.manual_seed(int(seed) + 1009)
 
     history = []
-    best_score = -np.inf
-    best_state = None
-    best_epoch = None
-    best_eval = None
+    if baseline_eval_metrics is not None:
+        best_score = selection_score(baseline_eval_metrics)
+        if best_score is None:
+            raise ValueError("baseline_eval_metrics has no finite PR-AUC")
+        best_score = float(best_score)
+        best_state = initial_state
+        best_epoch = 0
+        best_eval = copy.deepcopy(baseline_eval_metrics)
+    else:
+        best_score = -np.inf
+        best_state = None
+        best_epoch = None
+        best_eval = None
     stale_epochs = 0
     n_full = (n_train // int(batch_size)) * int(batch_size) if n_train >= int(batch_size) else n_train
 
@@ -582,9 +677,13 @@ def fine_tune_seed(
         lr_used = float(optimizer.param_groups[0]["lr"])
         eval_probs = predict_cached(ema.ema, eval_x, device, batch_size=batch_size)
         eval_metrics = metric_summary(score_predictions(eval_probs, eval_labels, eval_prev))
-        score = selection_score(eval_metrics)
-        selected = False
-        if score is not None and (not np.isfinite(best_score) or score > best_score):
+        selected, score = candidate_is_better(
+            eval_metrics,
+            baseline_eval_metrics,
+            best_score,
+            require_both_improve=require_both_improve,
+        )
+        if selected:
             best_score = float(score)
             best_epoch = epoch
             best_eval = copy.deepcopy(eval_metrics)
@@ -593,7 +692,6 @@ def fine_tune_seed(
                 for key, value in ema.ema.state_dict().items()
             }
             stale_epochs = 0
-            selected = True
         else:
             stale_epochs += 1
         entry = {
@@ -625,6 +723,7 @@ def fine_tune_seed(
         "best_state": best_state,
         "best_epoch": int(best_epoch),
         "best_eval_metrics": best_eval,
+        "baseline_eval_metrics": copy.deepcopy(baseline_eval_metrics),
         "best_selection_score": float(best_score),
         "epoch_history": history,
         "steps_per_epoch": int(steps_per_epoch),
@@ -1099,10 +1198,712 @@ def run_experiment(
     return result
 
 
+def run_experiment_v2(
+    ndws_dir,
+    weights_dir,
+    out=None,
+    stats_path=None,
+    epochs=2,
+    batch_size=64,
+    lr=2e-5,
+    weight_decay=0.01,
+    warmup_epochs=0,
+    min_lr=2e-6,
+    ema_decay=0.995,
+    patience=2,
+    positive_weight=3.0,
+    bce_weight=1.0,
+    dice_weight=0.0,
+    device="auto",
+    seed_names=DEFAULT_SEED_NAMES,
+    command=None,
+    skip_finetune=False,
+):
+    """Run the predeclared v2 experiments and return the evaluation record.
+
+    Experiment 1: gentle warm-started BCE-only fine-tuning with epoch-0 SFSU
+    fallback, accepted per seed only when both eval PR-AUC metrics do not drop.
+    Experiment 2: eval-chosen probability blend of the selected proxy ensemble
+    and the R5 five-seed average, with blend weights frozen on eval before the
+    untouched test split is opened once.
+    """
+    started = time.time()
+    ndws_dir = str(ndws_dir)
+    weights_dir = Path(weights_dir)
+    yaml_path = weights_dir / "unet" / "unet.yaml"
+    stats_path = (
+        Path(stats_path) if stats_path is not None
+        else weights_dir / "training_statistics.json"
+    )
+    if not yaml_path.exists():
+        raise FileNotFoundError(yaml_path)
+    if not stats_path.exists():
+        raise FileNotFoundError(stats_path)
+    for seed_name in seed_names:
+        weights_path = weights_dir / "unet" / f"{seed_name}.safetensors"
+        if not weights_path.exists():
+            raise FileNotFoundError(weights_path)
+
+    stats = json.loads(stats_path.read_text(encoding="utf-8"))
+    args = read_unet_config(yaml_path)
+    resolved = resolve_device(torch, device)
+    architecture = build_unet_from_yaml(yaml_path, "cpu")
+    parameter_count = int(sum(p.numel() for p in architecture.parameters()))
+    del architecture
+    environment = environment_metadata(torch, resolved)
+    versions = _library_versions()
+    if command is None:
+        command = _current_command()
+
+    seed_mapping = {}
+    for index, seed_name in enumerate(seed_names):
+        try:
+            seed_mapping[seed_name] = int(str(seed_name).replace("seed", ""))
+        except ValueError:
+            seed_mapping[seed_name] = index
+
+    predeclared = {
+        "experiment_1_gentle_finetune": {
+            "goal": "fix eval regression with warm-started SFSU seeds and per-seed epoch-0 fallback",
+            "init_weights": {name: f"{name}.safetensors" for name in seed_names},
+            "train_split": "NDWS train, deduplicated/empty-filtered train-only cleaning",
+            "eval_split": "NDWS eval for checkpoint selection and gate only",
+            "loss": "1.0 * masked weighted BCE (pos_weight=3), 0.0 * Dice",
+            "optimizer": "AdamW",
+            "lr": float(lr),
+            "min_lr": float(min_lr),
+            "warmup_epochs": int(warmup_epochs),
+            "weight_decay": float(weight_decay),
+            "ema_decay": float(ema_decay),
+            "batch_size": int(batch_size),
+            "epochs_max": int(epochs),
+            "patience": int(patience),
+            "augmentation": "vector-consistent D4 flips/90-degree rotations",
+            "selection_rule": (
+                "For each seed compare epoch-0 original SFSU metrics against end-of-epoch EMA "
+                "candidates on eval; accept a candidate only if both PR-AUC all and PR-AUC "
+                "spread are >= epoch-0 and mean(all, spread) is higher. Otherwise keep epoch-0."
+            ),
+        },
+        "experiment_2_eval_chosen_blend_with_r5": {
+            "goal": "try to beat R5 by blending the selected proxy ensemble with the R5 five-seed average",
+            "proxy_ensemble": "equal mean of selected seed0-seed2 probability maps",
+            "r5_ensemble": "equal mean of R5 five copies from local app/vision/weights/r5/r5_seeds0-4.safetensors",
+            "blend_grid_alpha_on_proxy": list(DEFAULT_BLEND_ALPHAS),
+            "selection_rule": (
+                "On eval only, choose alpha maximizing 0.5*(PR-AUC all + PR-AUC spread); "
+                "ties go to the lower alpha (more R5). Freeze alpha and checkpoints before test."
+            ),
+            "success_rule": (
+                "Beats R5 only if selected alpha > 0, selected blend eval score > pure R5 eval "
+                "score, and test PR-AUC all and spread both exceed R5 reference and recomputed R5."
+            ),
+        },
+        "frozen_before_test": True,
+        "test_labels_used_for_training_or_selection": False,
+    }
+    predeclared["experiment_1_gentle_finetune"]["executed"] = not bool(skip_finetune)
+    predeclared["experiment_1_gentle_finetune"]["status"] = (
+        "not_executed_before_test_concurrent_gpu_contention_epoch0_fallback_used"
+        if skip_finetune else "executed"
+    )
+    predeclared["experiment_2_eval_chosen_blend_with_r5"]["executed"] = True
+
+    cache_started = time.time()
+    if skip_finetune:
+        train_meta = NDWSSplit.open(ndws_dir, "train")
+        try:
+            total_train = int(train_meta.n_tiles)
+        finally:
+            train_meta.close()
+        eval_split = NDWSSplit.open(ndws_dir, "eval")
+        try:
+            total_eval = int(eval_split.n_tiles)
+            eval_raw = read_raw_features(eval_split, 0, total_eval)
+            eval_labels = eval_split.read(TARGET, 0, total_eval)
+            eval_prev = eval_split.read("PrevFireMask", 0, total_eval)
+        finally:
+            eval_split.close()
+        train_x = train_y = None
+        train_cleaning = {
+            "original_tiles": int(total_train),
+            "tiles_used": 0,
+            "skipped": True,
+            "reason": "Experiment 1 fine-tuning was not executed; epoch-0 SFSU fallback was frozen before test.",
+        }
+    else:
+        train_split = NDWSSplit.open(ndws_dir, "train")
+        eval_split = NDWSSplit.open(ndws_dir, "eval")
+        try:
+            total_train = int(train_split.n_tiles)
+            total_eval = int(eval_split.n_tiles)
+            train_x, train_y, train_cleaning = build_filtered_train_cache(
+                train_split, stats, resolved
+            )
+            eval_raw = read_raw_features(eval_split, 0, total_eval)
+            eval_labels = eval_split.read(TARGET, 0, total_eval)
+            eval_prev = eval_split.read("PrevFireMask", 0, total_eval)
+        finally:
+            train_split.close()
+            eval_split.close()
+    eval_x = build_sfsu_cache_from_raw(eval_raw, stats, resolved)
+    cache_seconds = time.time() - cache_started
+    print(
+        f"train cache: {train_cleaning.get('tiles_used')}/{train_cleaning.get('original_tiles')} tiles "
+        f"(skipped={skip_finetune}), eval tiles={total_eval}, "
+        f"cache={cache_seconds:.1f}s device={resolved}",
+        flush=True,
+    )
+
+    # Eval baseline metrics and probabilities for the original SFSU seeds.
+    from app.vision.sfsu_unet import load_model
+
+    sfsu_eval = {}
+    sfsu_eval_probs = {}
+    for seed_name in seed_names:
+        model, _stats = load_model(
+            weights_dir / "unet" / f"{seed_name}.safetensors",
+            yaml_path,
+            stats_path,
+            device=resolved,
+        )
+        probs = predict_cached(model, eval_x, resolved, batch_size=batch_size)
+        sfsu_eval_probs[seed_name] = probs
+        sfsu_eval[seed_name] = metric_summary(
+            score_predictions(probs, eval_labels, eval_prev)
+        )
+        del model
+    sfsu_eval_ensemble_probs = np.mean(
+        np.stack([sfsu_eval_probs[name] for name in seed_names], axis=0), axis=0
+    ).astype(np.float32)
+    sfsu_eval_ensemble = metric_summary(
+        score_predictions(sfsu_eval_ensemble_probs, eval_labels, eval_prev)
+    )
+
+    seeds_result = {}
+    best_states = {}
+    eval_selected_metrics = {}
+    eval_selected_probs = {}
+    training_started = time.time()
+    for seed_name in seed_names:
+        seed_value = seed_mapping[seed_name]
+        init_weights = weights_dir / "unet" / f"{seed_name}.safetensors"
+        if skip_finetune:
+            best_states[seed_name] = None
+            selected_eval = sfsu_eval[seed_name]
+            selected_eval_probs = sfsu_eval_probs[seed_name]
+            selected_source = "epoch0_sfsu_fallback_finetune_skipped"
+            seed_result = {
+                "best_epoch": 0,
+                "best_eval_metrics": copy.deepcopy(selected_eval),
+                "baseline_eval_metrics": copy.deepcopy(selected_eval),
+                "best_selection_score": selection_score(selected_eval),
+                "epoch_history": [],
+                "steps_per_epoch": 0,
+                "total_steps": 0,
+            }
+        else:
+            seed_result = fine_tune_seed(
+                init_weights,
+                yaml_path,
+                resolved,
+                train_x,
+                train_y,
+                eval_x,
+                eval_labels,
+                eval_prev,
+                seed=seed_value,
+                epochs=epochs,
+                batch_size=batch_size,
+                lr=lr,
+                weight_decay=weight_decay,
+                warmup_epochs=warmup_epochs,
+                min_lr=min_lr,
+                ema_decay=ema_decay,
+                patience=patience,
+                positive_weight=positive_weight,
+                bce_weight=bce_weight,
+                dice_weight=dice_weight,
+                baseline_eval_metrics=sfsu_eval[seed_name],
+                require_both_improve=True,
+            )
+            best_states[seed_name] = seed_result.pop("best_state")
+            selected_eval = seed_result["best_eval_metrics"]
+            if seed_result["best_epoch"] == 0:
+                selected_eval_probs = sfsu_eval_probs[seed_name]
+                selected_source = "epoch0_sfsu_fallback"
+            else:
+                model = build_unet_from_yaml(yaml_path, resolved)
+                model.load_state_dict(best_states[seed_name], strict=True)
+                model.eval()
+                selected_eval_probs = predict_cached(
+                    model, eval_x, resolved, batch_size=batch_size
+                )
+                del model
+                selected_source = "gentle_fine_tune_ema"
+        eval_selected_metrics[seed_name] = selected_eval
+        eval_selected_probs[seed_name] = selected_eval_probs
+        seed_result.update({
+            "seed_name": seed_name,
+            "train_seed": seed_value,
+            "init_weights": str(init_weights),
+            "init_weights_file": init_weights.name,
+            "selected_source": selected_source,
+        })
+        seeds_result[seed_name] = seed_result
+        print(
+            f"seed {seed_name}: selected epoch={seed_result['best_epoch']} "
+            f"source={selected_source} eval all={selected_eval['pr_auc_all']:.4f} "
+            f"spread={selected_eval['pr_auc_spread']:.4f}",
+            flush=True,
+        )
+    training_seconds = time.time() - training_started
+
+    # Eval gate: no per-seed regression on either PR-AUC metric.
+    strict_gate = eval_gate(eval_selected_metrics, sfsu_eval, seed_names=seed_names)
+    no_regression = True
+    for seed_name in seed_names:
+        row = strict_gate["per_seed"][seed_name]
+        selected_eval = eval_selected_metrics[seed_name]
+        baseline_eval = sfsu_eval[seed_name]
+        non_regression = bool(
+            selected_eval["pr_auc_all"] >= baseline_eval["pr_auc_all"]
+            and selected_eval["pr_auc_spread"] >= baseline_eval["pr_auc_spread"]
+        )
+        row["chosen_epoch"] = int(seeds_result[seed_name]["best_epoch"])
+        row["selected_source"] = seeds_result[seed_name]["selected_source"]
+        row["non_regression_both"] = non_regression
+        row["strict_positive_both"] = bool(
+            row["delta_pr_auc_all"] > 0 and row["delta_pr_auc_spread"] > 0
+        )
+        no_regression = no_regression and non_regression
+    eval_gate_v2 = {
+        "passed": bool(no_regression),
+        "rule": (
+            "selected per-seed eval PR-AUC all and spread must be >= original SFSU "
+            "(epoch-0 fallback is allowed); strict_positive_all_seeds is reported separately"
+        ),
+        "strict_positive_all_seeds": bool(strict_gate["passed"]),
+        "per_seed": strict_gate["per_seed"],
+    }
+    print(f"eval no-regression gate passed={eval_gate_v2['passed']} "
+          f"strict_all_seeds={eval_gate_v2['strict_positive_all_seeds']}", flush=True)
+
+    # Selected proxy ensemble on eval.
+    proxy_eval_probs = np.mean(
+        np.stack([eval_selected_probs[name] for name in seed_names], axis=0), axis=0
+    ).astype(np.float32)
+    proxy_eval_metrics = metric_summary(
+        score_predictions(proxy_eval_probs, eval_labels, eval_prev)
+    )
+
+    # R5 average on eval and eval grid for the blend with the proxy ensemble.
+    r5_eval_probs = predict_r5_average(eval_raw, resolved, batch_size=batch_size)
+    r5_eval_metrics = metric_summary(
+        score_predictions(r5_eval_probs, eval_labels, eval_prev)
+    )
+    r5_eval_selection_score = selection_score(r5_eval_metrics)
+    blend_rows = []
+    for alpha in DEFAULT_BLEND_ALPHAS:
+        blend_probs = blend_probabilities(proxy_eval_probs, r5_eval_probs, alpha)
+        metrics_row = metric_summary(
+            score_predictions(blend_probs, eval_labels, eval_prev)
+        )
+        blend_rows.append({
+            "alpha_on_proxy": float(alpha),
+            "alpha_on_r5": float(round(1.0 - float(alpha), 1)),
+            "metrics": metrics_row,
+            "selection_score": selection_score(metrics_row),
+            "selected": False,
+        })
+    selected_blend_row = choose_blend_alpha(blend_rows)
+    selected_alpha = float(selected_blend_row["alpha_on_proxy"])
+    for row in blend_rows:
+        row["selected"] = bool(row["alpha_on_proxy"] == selected_alpha)
+    eval_blend_beats_r5 = bool(
+        selected_alpha > 0.0
+        and selected_blend_row["selection_score"] is not None
+        and r5_eval_selection_score is not None
+        and selected_blend_row["selection_score"] > r5_eval_selection_score
+    )
+    print(
+        f"eval selection frozen: alpha_on_proxy={selected_alpha} "
+        f"blend_score={selected_blend_row['selection_score']:.4f} "
+        f"r5_score={r5_eval_selection_score:.4f} "
+        f"eval_blend_beats_r5={eval_blend_beats_r5}",
+        flush=True,
+    )
+
+    # Freeze everything, drop train/eval tensors, then open test once.
+    del train_x, train_y, eval_x, eval_raw, eval_selected_probs
+    del sfsu_eval_probs, sfsu_eval_ensemble_probs, proxy_eval_probs, r5_eval_probs
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+
+    test_started = time.time()
+    test_split = NDWSSplit.open(ndws_dir, "test")
+    try:
+        total_test = int(test_split.n_tiles)
+        test_raw = read_raw_features(test_split, 0, total_test)
+        test_labels = test_split.read(TARGET, 0, total_test)
+        test_prev = test_split.read("PrevFireMask", 0, total_test)
+    finally:
+        test_split.close()
+    test_x = build_sfsu_cache_from_raw(test_raw, stats, resolved)
+
+    metrics = {}
+    test_selected_probs = {}
+    for seed_name in seed_names:
+        model = build_unet_from_yaml(yaml_path, resolved)
+        if best_states[seed_name] is None:
+            init_weights = weights_dir / "unet" / f"{seed_name}.safetensors"
+            load_weights_into_model(model, init_weights, resolved)
+        else:
+            model.load_state_dict(best_states[seed_name], strict=True)
+        model.eval()
+        probs = predict_cached(model, test_x, resolved, batch_size=batch_size)
+        test_selected_probs[seed_name] = probs
+        metrics[seed_name] = score_block(probs, test_labels, test_prev)
+        del model
+    proxy_test_probs = np.mean(
+        np.stack([test_selected_probs[name] for name in seed_names], axis=0), axis=0
+    ).astype(np.float32)
+    metrics["proxy_ensemble"] = score_block(proxy_test_probs, test_labels, test_prev)
+    r5_test_probs = predict_r5_average(test_raw, resolved, batch_size=batch_size)
+    metrics["r5_average"] = score_block(r5_test_probs, test_labels, test_prev)
+    selected_blend_probs = blend_probabilities(
+        proxy_test_probs, r5_test_probs, selected_alpha
+    )
+    metrics["selected_blend"] = score_block(
+        selected_blend_probs, test_labels, test_prev
+    )
+    persistence_probs = np.where(test_prev == 1, 1.0, 0.0).astype(np.float32)
+    metrics["persistence"] = score_block(persistence_probs, test_labels, test_prev)
+    test_evaluation_seconds = time.time() - test_started
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+
+    tile_rows = per_tile_counts(test_labels, test_prev)
+    valid = valid_mask(test_labels)
+    spread = spread_mask(test_labels, test_prev)
+    counts = {
+        "tiles": int(total_test),
+        "split_tiles": int(total_test),
+        "tile_shape": [64, 64],
+        "total_cells": int(test_labels.size),
+        "valid_cells": int(valid.sum()),
+        "unknown_label_cells": int((test_labels == -1).sum()),
+        "positive_cells": int((test_labels == 1).sum()),
+        "prev_positive_cells": int((test_prev == 1).sum()),
+        "prev_unknown_cells": int((test_prev == -1).sum()),
+        "spread_cells": int(spread.sum()),
+        "spread_positive_cells": int(((test_labels == 1) & spread).sum()),
+    }
+    per_seed_mean = _mean_seed_metrics(metrics, seed_names)
+    previous_v1 = {
+        "per_seed_mean": {
+            "pr_auc_all": 0.3571, "pr_auc_spread": 0.2643,
+            "brier_all": 0.013419, "brier_spread": 0.010268,
+            "source": "docs/vision/m4_proxy_eval.json",
+        },
+        "ensemble": {
+            "pr_auc_all": 0.3643, "pr_auc_spread": 0.2715,
+            "brier_all": 0.013069, "brier_spread": 0.009971,
+            "source": "docs/vision/m4_proxy_eval.json",
+        },
+        "sfsu_recomputed_ensemble": {
+            "pr_auc_all": 0.3612, "pr_auc_spread": 0.2659,
+            "brier_all": 0.011719, "brier_spread": 0.009437,
+            "source": "docs/vision/m4_proxy_eval.json",
+        },
+    }
+    comparisons = {
+        "reference": copy.deepcopy(REFERENCE_METRICS),
+        "previous_v1": previous_v1,
+        "this_experiment": {
+            "per_seed_mean": per_seed_mean,
+            "proxy_ensemble": {
+                "pr_auc_all": float(metrics["proxy_ensemble"]["pr_auc_all"]),
+                "pr_auc_spread": float(metrics["proxy_ensemble"]["pr_auc_spread"]),
+                "brier_all": float(metrics["proxy_ensemble"]["brier_all"]),
+                "brier_spread": float(metrics["proxy_ensemble"]["brier_spread"]),
+            },
+            "r5_recomputed_average": {
+                "pr_auc_all": float(metrics["r5_average"]["pr_auc_all"]),
+                "pr_auc_spread": float(metrics["r5_average"]["pr_auc_spread"]),
+                "brier_all": float(metrics["r5_average"]["brier_all"]),
+                "brier_spread": float(metrics["r5_average"]["brier_spread"]),
+            },
+            "selected_blend": {
+                "alpha_on_proxy": selected_alpha,
+                "alpha_on_r5": float(round(1.0 - selected_alpha, 1)),
+                "pr_auc_all": float(metrics["selected_blend"]["pr_auc_all"]),
+                "pr_auc_spread": float(metrics["selected_blend"]["pr_auc_spread"]),
+                "brier_all": float(metrics["selected_blend"]["brier_all"]),
+                "brier_spread": float(metrics["selected_blend"]["brier_spread"]),
+            },
+        },
+        "deltas": {
+            "selected_blend_minus_reference": {
+                name: _delta(metrics["selected_blend"], ref)
+                for name, ref in REFERENCE_METRICS.items()
+            },
+            "proxy_ensemble_minus_reference": {
+                name: _delta(metrics["proxy_ensemble"], ref)
+                for name, ref in REFERENCE_METRICS.items()
+            },
+            "per_seed_mean_minus_reference": {
+                name: _delta(per_seed_mean, ref)
+                for name, ref in REFERENCE_METRICS.items()
+            },
+            "selected_blend_minus_recomputed_r5": _delta(
+                metrics["selected_blend"], metrics["r5_average"]
+            ),
+        },
+    }
+    r5_ref = REFERENCE_METRICS["r5_unet"]
+    blend_metrics = metrics["selected_blend"]
+    beats_r5_reference = bool(
+        blend_metrics["pr_auc_all"] > r5_ref["pr_auc_all"]
+        and blend_metrics["pr_auc_spread"] > r5_ref["pr_auc_spread"]
+    )
+    beats_r5_recomputed = bool(
+        blend_metrics["pr_auc_all"] > metrics["r5_average"]["pr_auc_all"]
+        and blend_metrics["pr_auc_spread"] > metrics["r5_average"]["pr_auc_spread"]
+    )
+    promoted = bool(
+        beats_r5_reference
+        and beats_r5_recomputed
+        and eval_blend_beats_r5
+        and eval_gate_v2["passed"]
+    )
+    verdict = {
+        "verdict": "promote" if promoted else "negative_result",
+        "promoted": promoted,
+        "eval_blend_beats_r5": eval_blend_beats_r5,
+        "eval_gate_no_regression": eval_gate_v2["passed"],
+        "beats_r5_reference_both_pr_auc": beats_r5_reference,
+        "beats_recomputed_r5_both_pr_auc": beats_r5_recomputed,
+        "statement": (
+            "External NDWS proxy result only; not original M4 and not PS1/CAL01 evidence. "
+            + (
+                "Selected eval-frozen blend beats R5 on both test PR-AUC metrics."
+                if promoted else
+                "Did not meet the predeclared rule to beat R5 on both test PR-AUC metrics; "
+                "recorded as a negative result and not promoted."
+            )
+        ),
+    }
+    print(f"verdict: {verdict['verdict']} promoted={promoted} "
+          f"blend_test_all={blend_metrics['pr_auc_all']:.4f} "
+          f"spread={blend_metrics['pr_auc_spread']:.4f}", flush=True)
+
+    result = {
+        "label": LABEL,
+        "external_dataset_only": True,
+        "not_ps1_data": True,
+        "not_ps1_cal01_evidence": True,
+        "dataset": "Next Day Wildfire Spread",
+        "dataset_source": (
+            "TheRootOf3/next-day-wildfire-spread (Hugging Face), CC BY 4.0; "
+            "original Huot et al., arXiv:2112.02447"
+        ),
+        "resolution_m": 1000,
+        "time_step_hours": 24,
+        "split": "test",
+        "split_is_fixed_unshuffled": True,
+        "tiles_evaluated": int(total_test),
+        "full_test_split": True,
+        "predeclared_experiments": predeclared,
+        "split_usage": {
+            "train": {
+                "tiles_used": int(train_cleaning["tiles_used"]),
+                "split_tiles": int(total_train),
+                "labels_used_for_training": not bool(skip_finetune),
+                "train_only_cleaning": train_cleaning,
+            },
+            "eval": {
+                "tiles_used": int(total_eval),
+                "split_tiles": int(total_eval),
+                "labels_used_for_selection": True,
+            },
+            "test": {
+                "tiles_used": int(total_test),
+                "split_tiles": int(total_test),
+                "labels_used_for_training_or_selection": False,
+                "scored_once_after_freeze": True,
+            },
+        },
+        "seeds": {
+            "model_seeds": list(seed_names),
+            "train_seed_values": dict(seed_mapping),
+            "init_weights": {name: f"{name}.safetensors" for name in seed_names},
+            "selected_epoch": {
+                name: int(seeds_result[name]["best_epoch"]) for name in seed_names
+            },
+            "selected_source": {
+                name: seeds_result[name]["selected_source"] for name in seed_names
+            },
+        },
+        "device": environment,
+        "environment": versions,
+        "config": {
+            "experiment": "v2: gentle warm-started SFSU fine-tuning with epoch-0 eval fallback, then eval-chosen R5 blend",
+            "architecture": "SFSU NDWS U-Net (3 encoder levels, ConvBlock x2 per level, MaxPool, ConvTranspose decoder)",
+            "in_ch": int(args.get("in_ch", 13)),
+            "enc_channels": [int(c) for c in args.get("enc_channels", [32, 64, 128])],
+            "bottleneck_ch": int(args.get("bottleneck_ch", 256)),
+            "dropout": float(args.get("dropout", 0.1)),
+            "parameters": parameter_count,
+            "epochs_max": int(epochs),
+            "patience": int(patience),
+            "batch_size": int(batch_size),
+            "optimizer": "AdamW",
+            "lr": float(lr),
+            "min_lr": float(min_lr),
+            "warmup_epochs": int(warmup_epochs),
+            "scheduler": "linear warmup then cosine decay (upstream LambdaLR schedule)",
+            "weight_decay": float(weight_decay),
+            "grad_clip": 1.0,
+            "loss": {
+                "name": "masked weighted BCE only",
+                "bce_weight": float(bce_weight),
+                "dice_weight": float(dice_weight),
+                "positive_weight": float(positive_weight),
+                "unknown_label_policy": "label -1 ignored in both loss and metrics",
+            },
+            "ema_decay": float(ema_decay),
+            "augmentation": "random D4 flips/90-degree rotations on full 64x64 tiles with wind-direction sin/cos vector correction",
+            "precision": "float32 (device input cache float16, model/loss float32)",
+            "selection_split": "eval",
+            "selection_metric": "mean_pr_auc_all_spread = 0.5 * (PR-AUC all + PR-AUC spread)",
+            "blend_grid_alpha_on_proxy": list(DEFAULT_BLEND_ALPHAS),
+            "selected_alpha_on_proxy": selected_alpha,
+            "test_used_for_training_or_selection": False,
+            "preprocessing_statistics": str(stats_path),
+            "preprocessing_statistics_source": "supplied SFSU training_statistics.json (training split; frozen, never refit on eval/test)",
+            "input_cache": "cuda_float16_device_cache" if resolved.startswith("cuda") else "cpu_float16_device_cache",
+            "r5_weights": "app/vision/weights/r5/r5_seeds0-4.safetensors",
+            "finetune_skipped": bool(skip_finetune),
+        },
+        "runtime_seconds": None,
+        "training_seconds": round(training_seconds, 3),
+        "cache_seconds": round(cache_seconds, 3),
+        "test_evaluation_seconds": round(test_evaluation_seconds, 3),
+        "dataset_counts": counts,
+        "per_tile_counts": {
+            "summary": {
+                "total_preview_rows": len(tile_rows),
+                "next_positive_min": min(r["next_positive_cells"] for r in tile_rows),
+                "next_positive_mean": round(
+                    float(np.mean([r["next_positive_cells"] for r in tile_rows])), 4
+                ),
+                "next_positive_max": max(r["next_positive_cells"] for r in tile_rows),
+                "spread_positive_min": min(r["spread_positive_cells"] for r in tile_rows),
+                "spread_positive_mean": round(
+                    float(np.mean([r["spread_positive_cells"] for r in tile_rows])), 4
+                ),
+                "spread_positive_max": max(r["spread_positive_cells"] for r in tile_rows),
+            },
+            "per_tile": tile_rows,
+        },
+        "eval": {
+            "sfsu_baseline_per_seed": sfsu_eval,
+            "sfsu_baseline_ensemble": sfsu_eval_ensemble,
+            "fine_tune_epoch_history": {
+                name: seeds_result[name]["epoch_history"] for name in seed_names
+            },
+            "selected_per_seed": eval_selected_metrics,
+            "proxy_ensemble": proxy_eval_metrics,
+            "r5_average": r5_eval_metrics,
+            "blend_grid": blend_rows,
+            "selected_blend": selected_blend_row,
+            "eval_blend_beats_r5": eval_blend_beats_r5,
+        },
+        "eval_gate": eval_gate_v2,
+        "seeds_detail": seeds_result,
+        "metrics": metrics,
+        "comparisons": comparisons,
+        "verdict": verdict,
+        "original_m4": {
+            "model": "eitanlebras/fire-spread-forecast-v1-small",
+            "weights_found": False,
+            "evaluated": False,
+            "status": "skip",
+            "blocker": (
+                "Hugging Face API for the original M4 repo returned HTTP 401 Unauthorized; "
+                "research found no publicly obtainable weights, fork, mirror, or archive. "
+                "No original M4 score on the NDWS test split could be computed."
+            ),
+            "sfsu_is_only_proxy": True,
+            "proxy_statement": (
+                "SFSU NDWS U-Net is only a proxy for M4. This experiment is external "
+                "NDWS evidence, not the original M4 model and not PS1/CAL01 evidence."
+            ),
+            "checked_at": "2026-12-24",
+            "evidence": {
+                "huggingface_api_url": "https://huggingface.co/api/models/eitanlebras/fire-spread-forecast-v1-small",
+                "huggingface_api_http_status": 401,
+                "search_note": "No public weights, forks, mirrors, or archive copies were found (see docs/vision/M4_PROXY_RESEARCH.md).",
+            },
+        },
+        "metric_definitions": {
+            "pr_auc_all": "step-wise average precision over cells whose next-day label is 0 or 1 (label -1 excluded); ties grouped",
+            "pr_auc_spread": "same, restricted to labels known and PrevFireMask == 0 (prev unknown -1 excluded)",
+            "brier_all": "mean((probability - next_day_fire)^2) over known next-day labels",
+            "brier_spread": "same, on the spread region",
+            "positive_cells": "count of next-day FireMask == 1 cells in the scored region",
+            "per_seed_mean": "unweighted mean of the three selected seed metric values",
+            "proxy_ensemble": "unweighted mean of selected seed0-seed2 probability maps, scored once",
+            "r5_average": "unweighted mean of R5 five-copy probability maps, scored once",
+            "selected_blend": "alpha * proxy_ensemble + (1-alpha) * r5_average, alpha fixed on eval",
+            "selection_score": "0.5 * (eval PR-AUC all + eval PR-AUC spread), used only on eval",
+        },
+        "provenance": {
+            "script": "app/vision/m4_proxy.py",
+            "experiment": "v2",
+            "ndws_dir": ndws_dir,
+            "weights_dir": str(weights_dir),
+            "stats_path": str(stats_path),
+            "unet_yaml": str(yaml_path),
+            "train_archive": str(split_path(ndws_dir, "train")),
+            "eval_archive": str(split_path(ndws_dir, "eval")),
+            "test_archive": str(split_path(ndws_dir, "test")),
+            "command": command,
+            "python_executable": sys.executable,
+            "weights_saved": False,
+            "weights_note": "Selected states kept in memory only; no model weights written or committed.",
+            "raw_data_committed": False,
+            "artifact_wired_into_ps1_replay_api_ui": False,
+            "previous_run_preserved": "docs/vision/m4_proxy_eval.json",
+        },
+        "limitations": [
+            "External US-only, 1 km, next-day dataset; not PS1 100 m / 10-minute data or CAL01 evidence.",
+            "NDWS splits are random, not temporal or spatial, so scores may be optimistic.",
+            "SFSU U-Net is a proxy only; the original M4 weights are unavailable and were not evaluated.",
+            "The selected blend includes the external R5 U-Net average; it is an ensemble result, not a pure M4/SFSU fine-tune gain.",
+            "Warm-start fine-tuning uses the same NDWS train split the SFSU proxy was trained on; gains may reflect re-fitting rather than new information.",
+            "Every NDWS tile has fire today; models were not trained to detect new far-away ignitions.",
+            "Labels are satellite fire detections that miss fire under cloud/smoke.",
+            "Nothing in this experiment is wired into PS1 replay, the API, or the UI.",
+        ],
+    }
+    result["runtime_seconds"] = round(time.time() - started, 3)
+    if out is not None:
+        out_path = Path(out)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(
+            json.dumps(result, indent=1, allow_nan=False) + "\n", encoding="utf-8"
+        )
+    return result
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Bounded M4 proxy experiment: fine-tune SFSU NDWS U-Net (external dataset, not PS1)"
     )
+    parser.add_argument("--experiment", choices=("v1", "v2"), default="v1")
+    parser.add_argument("--skip-finetune", action="store_true")
     parser.add_argument("--ndws-dir", default="data/vision/ndws/data")
     parser.add_argument("--weights-dir", default="data/vision/sfsu_unet")
     parser.add_argument("--stats", default=None)
@@ -1122,9 +1923,8 @@ def main(argv=None):
     parser.add_argument("--seeds", default=",".join(DEFAULT_SEED_NAMES))
     args = parser.parse_args(argv)
     seed_names = tuple(s.strip() for s in args.seeds.split(",") if s.strip())
-    result = run_experiment(
-        args.ndws_dir,
-        args.weights_dir,
+    runner = run_experiment_v2 if args.experiment == "v2" else run_experiment
+    kwargs = dict(
         out=args.out,
         stats_path=args.stats,
         epochs=args.epochs,
@@ -1142,15 +1942,34 @@ def main(argv=None):
         seed_names=seed_names,
         command=_current_command(),
     )
-    m = result["metrics"]["ensemble"]
-    mean = result["comparisons"]["this_experiment"]["per_seed_mean"]
-    print(
-        f"M4 proxy (SFSU fine-tune) test ensemble: PR-AUC all={m['pr_auc_all']:.4f}, "
-        f"spread={m['pr_auc_spread']:.4f}; per-seed mean all={mean['pr_auc_all']:.4f}, "
-        f"spread={mean['pr_auc_spread']:.4f}; eval gate passed={result['eval_gate']['passed']} "
-        f"device={result['device']['device']} runtime={result['runtime_seconds']}s "
-        f"out={args.out} [{LABEL}]"
-    )
+    if args.experiment == "v2":
+        kwargs["skip_finetune"] = bool(args.skip_finetune)
+    result = runner(args.ndws_dir, args.weights_dir, **kwargs)
+    if args.experiment == "v2":
+        blend = result["metrics"]["selected_blend"]
+        proxy = result["metrics"]["proxy_ensemble"]
+        r5 = result["metrics"]["r5_average"]
+        print(
+            f"M4 proxy v2: alpha={result['config']['selected_alpha_on_proxy']} "
+            f"selected blend PR-AUC all={blend['pr_auc_all']:.4f}, spread={blend['pr_auc_spread']:.4f} "
+            f"(Brier {blend['brier_all']:.6f}/{blend['brier_spread']:.6f}); "
+            f"proxy ensemble {proxy['pr_auc_all']:.4f}/{proxy['pr_auc_spread']:.4f}; "
+            f"R5 {r5['pr_auc_all']:.4f}/{r5['pr_auc_spread']:.4f}; "
+            f"eval gate passed={result['eval_gate']['passed']} "
+            f"verdict={result['verdict']['verdict']} "
+            f"device={result['device']['device']} runtime={result['runtime_seconds']}s "
+            f"out={args.out} [{LABEL}]"
+        )
+    else:
+        m = result["metrics"]["ensemble"]
+        mean = result["comparisons"]["this_experiment"]["per_seed_mean"]
+        print(
+            f"M4 proxy (SFSU fine-tune) test ensemble: PR-AUC all={m['pr_auc_all']:.4f}, "
+            f"spread={m['pr_auc_spread']:.4f}; per-seed mean all={mean['pr_auc_all']:.4f}, "
+            f"spread={mean['pr_auc_spread']:.4f}; eval gate passed={result['eval_gate']['passed']} "
+            f"device={result['device']['device']} runtime={result['runtime_seconds']}s "
+            f"out={args.out} [{LABEL}]"
+        )
     return 0
 
 

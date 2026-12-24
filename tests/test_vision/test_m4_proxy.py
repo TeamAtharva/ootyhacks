@@ -14,9 +14,14 @@ from app.vision.m4_proxy import (  # noqa: E402
     D4_TRANSFORMS,
     ModelEMA,
     apply_d4_batch,
+    blend_probabilities,
     build_filtered_train_cache,
+    build_sfsu_cache_from_raw,
+    candidate_is_better,
+    choose_blend_alpha,
     combined_loss,
     eval_gate,
+    fine_tune_seed,
     masked_bce_loss,
     masked_dice_loss,
     per_tile_probability_aggregates,
@@ -29,6 +34,7 @@ from app.vision.m4_proxy import (  # noqa: E402
 )
 from app.vision.ndws import TARGET  # noqa: E402
 from app.vision.sfsu_preprocessing import NDWS_CHANNELS, clean_features, to_inputs  # noqa: E402
+from app.vision.sfsu_unet import UNet  # noqa: E402
 from app.vision.unet_train import raw_to_inputs  # noqa: E402
 
 STATS = {
@@ -313,3 +319,109 @@ def test_warmup_cosine_schedule_endpoints():
     assert warmup_cosine(9, warmup_steps=10, total_steps=100, min_ratio=0.01) == pytest.approx(1.0)
     assert warmup_cosine(10, warmup_steps=10, total_steps=100, min_ratio=0.01) == pytest.approx(1.0)
     assert warmup_cosine(100, warmup_steps=10, total_steps=100, min_ratio=0.01) == pytest.approx(0.01)
+
+
+def test_candidate_is_better_requires_both_metrics_when_requested():
+    baseline = {"pr_auc_all": 0.30, "pr_auc_spread": 0.20}
+    best_score = 0.25
+    # Higher mean but lower spread: allowed in v1 mode, rejected in Pareto mode.
+    candidate = {"pr_auc_all": 0.34, "pr_auc_spread": 0.19}
+    assert candidate_is_better(candidate, baseline, best_score, False)[0] is True
+    assert candidate_is_better(candidate, baseline, best_score, True)[0] is False
+    better_both = {"pr_auc_all": 0.31, "pr_auc_spread": 0.21}
+    assert candidate_is_better(better_both, baseline, best_score, True)[0] is True
+    equal = {"pr_auc_all": 0.30, "pr_auc_spread": 0.20}
+    assert candidate_is_better(equal, baseline, best_score, True)[0] is False
+    assert candidate_is_better({"pr_auc_all": float("nan")}, baseline, best_score, False)[0] is False
+
+
+def test_blend_probabilities_and_eval_alpha_selection():
+    proxy = np.array([[[0.8, 0.2], [0.4, 0.6]]], dtype=np.float32)
+    r5 = np.array([[[0.2, 0.8], [0.6, 0.4]]], dtype=np.float32)
+    blended = blend_probabilities(proxy, r5, 0.25)
+    np.testing.assert_allclose(blended, [[[0.35, 0.65], [0.55, 0.45]]], atol=1e-6)
+    assert blend_probabilities(proxy, r5, 0.0).dtype == np.float32
+    np.testing.assert_array_equal(blend_probabilities(proxy, r5, 1.0), proxy)
+    with pytest.raises(ValueError):
+        blend_probabilities(proxy, r5, 1.1)
+    with pytest.raises(ValueError):
+        blend_probabilities(proxy, r5[0], 0.5)
+
+    rows = [
+        {"alpha_on_proxy": 0.0, "selection_score": 0.300},
+        {"alpha_on_proxy": 0.2, "selection_score": 0.310},
+        {"alpha_on_proxy": 0.3, "selection_score": 0.310},  # tie -> lower alpha
+        {"alpha_on_proxy": 0.5, "selection_score": None},
+    ]
+    chosen = choose_blend_alpha(rows)
+    assert chosen["alpha_on_proxy"] == 0.2
+    with pytest.raises(ValueError):
+        choose_blend_alpha([{"alpha_on_proxy": 0.0, "selection_score": None}])
+
+
+def test_build_sfsu_cache_from_raw_matches_preprocessing():
+    tile = raw_tile(shape=(64, 64), seed=5)
+    raw = {name: np.stack([array, array]) for name, array in tile.items()}
+    cache = build_sfsu_cache_from_raw(raw, STATS, "cpu", batch_size=1)
+    assert cache.shape == (2, 13, 64, 64)
+    assert cache.dtype == torch.float16
+    assert torch.isfinite(cache.float()).all()
+    expected = raw_to_inputs(raw, STATS).astype(np.float16)
+    np.testing.assert_allclose(cache.float().numpy(), expected.astype(np.float32), atol=1e-4)
+
+
+def test_fine_tune_seed_falls_back_to_epoch0_when_all_candidates_regress(tmp_path):
+    safetensors_torch = pytest.importorskip("safetensors.torch")
+    yaml_path = tmp_path / "tiny.yaml"
+    yaml_path.write_text(
+        "name: tiny\nargs:\n  in_ch: 13\n  enc_channels: [2, 4, 8]\n"
+        "  bottleneck_ch: 8\n  dropout: 0.0\n",
+        encoding="utf-8",
+    )
+    torch.manual_seed(0)
+    init_model = UNet(in_ch=13, enc_channels=[2, 4, 8], bottleneck_ch=8, dropout=0.0)
+    weights_path = tmp_path / "init.safetensors"
+    safetensors_torch.save_file(
+        {key: value.detach().cpu().contiguous() for key, value in init_model.state_dict().items()},
+        str(weights_path),
+    )
+    train_x = torch.randn(4, 13, 64, 64)
+    train_y = torch.zeros(4, 64, 64)
+    train_y[:, 1, 1] = 1.0
+    eval_x = torch.randn(2, 13, 64, 64)
+    eval_labels = np.zeros((2, 64, 64), dtype=np.float32)
+    eval_labels[0, 1, 1] = 1.0
+    eval_prev = np.zeros((2, 64, 64), dtype=np.float32)
+    baseline_eval = {
+        "pr_auc_all": 1.0,
+        "pr_auc_spread": 1.0,
+        "brier_all": 0.0,
+        "brier_spread": 0.0,
+    }
+    result = fine_tune_seed(
+        weights_path,
+        yaml_path,
+        "cpu",
+        train_x,
+        train_y,
+        eval_x,
+        eval_labels,
+        eval_prev,
+        seed=0,
+        epochs=1,
+        batch_size=2,
+        lr=1e-3,
+        warmup_epochs=0,
+        min_lr=1e-4,
+        patience=1,
+        ema_decay=0.995,
+        baseline_eval_metrics=baseline_eval,
+        require_both_improve=True,
+    )
+    assert result["best_epoch"] == 0
+    assert result["best_eval_metrics"] == baseline_eval
+    assert len(result["epoch_history"]) == 1
+    assert result["epoch_history"][0]["selected_best"] is False
+    initial_state = safetensors_torch.load_file(str(weights_path), device="cpu")
+    for key, value in initial_state.items():
+        assert torch.equal(result["best_state"][key], value)
