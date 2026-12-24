@@ -126,7 +126,7 @@ def test_forecast_steps_do_not_show_fake_numbers_without_data():
 def test_how_it_works_is_explanation_only():
     page = TEMPLATE.read_text(encoding="utf-8")
     nav = page.split('<nav id="nav" aria-label="How it works">', 1)[1].split("</nav>", 1)[0]
-    assert "About" in nav and "Forecast steps" in nav
+    assert "About" in nav and "Step by step" in nav
     assert "satellite" not in nav and "photo" not in nav
     how_start = page.index('<main id="how" hidden>')
     how_end = page.index("</main>", how_start)
@@ -269,10 +269,10 @@ def test_page_has_every_section_and_keeps_its_labels(run_dir, tmp_path):
         assert f'data-tab="{tab}" aria-controls="{tab}">{name}</button>' in page
     for marker in ('id="celldetail"', 'id="toprisk"', 'id="plan"', 'id="layer"', 'id="crew"', 'id="outline"',
                    'id="relaylist"', 'id="followfig"', 'id="journeyfig"', 'id="improvedtable"', 'id="heldmaps"',
-                   'id="ganttfig"', 'id="evidence"', 'id="pipeline"', 'id="modelstatustable"',
+                   'id="ganttfig"', 'id="evidence"', 'id="modelstatustable"',
                    'id="howtitle"', 'class="howbar"', 'id="stresslevels"', 'id="stressheadline"'):
         assert marker in page, marker
-    assert "Inside the Fireline forecast" in page and "01 · Forecast steps" in page
+    assert "Inside the Fireline forecast" in page and "Six steps, one at a time" in page
     assert '<h3>Limitations</h3>' in page and 'id="caveats"' not in page
     assert not re.search(r"\b(Approve|Reject)\b", page) and "Practice tool" not in page
     assert "U-Net re-ranker" in page and "Multilayer perceptron (MLP)" in page

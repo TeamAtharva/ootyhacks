@@ -324,6 +324,21 @@ label:has(>input[type=checkbox]){display:inline-flex;align-items:center;gap:.3re
 /* plain reading help */
 .readguide{margin:10px 0 0;padding:12px 16px;border:1px solid #35505a;border-left:4px solid #e0a82e;border-radius:8px;line-height:1.55;font-size:.95rem;max-width:75ch}
 .readguide ul{margin:6px 0 0;padding-left:1.1rem}.readguide li{margin:2px 0}
+/* step-by-step slides */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#empty{text-align:center;padding:12vh 16px}#empty>p{max-width:52ch;margin:10px auto}
+#agents .sectionhead,#agents .sectionhead .lead{margin-bottom:8px}#agents .sectionhead .lead{display:none}
+#agents{padding-top:18px}#agents .callout{margin:0 0 10px;padding:8px 14px}
+.relay{grid-template-columns:minmax(0,1fr)}
+.relaylist{display:flex;overflow-x:auto;padding:6px}
+.relaylist button{grid-template-columns:38px auto;width:auto;align-items:center;padding:8px 14px}
+.relaylist small,.relaylist li button::after{display:none!important}
+.relaylist li{flex:1 0 auto}.relaylist b{white-space:nowrap}
+.relaybody{height:max(340px,calc(100vh - 400px));overflow-y:auto;padding-bottom:0}
+.relaybody .relaybar{position:sticky;bottom:0;justify-content:space-between;background:var(--night);padding:14px 0;margin-bottom:0}
+.relaybody.slide{animation:slidein .28s ease-out}
+@keyframes slidein{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.relaybody.slide{animation:none}}
 </style>
 <header class="top" id="top">
 <div class="wrap row">
@@ -396,6 +411,7 @@ Files go only to this local server and the run happens on this computer.</p>
 </div>
 <section id="empty" hidden>
 <h2>No fire loaded.</h2>
+<p>Nothing is shown until you choose. Load your own files, or open a made-up example fire.</p>
 <button class="light" id="watch" hidden>Watch the example</button>
 <p id="offline" hidden>Open the local Fireline server to load files.</p>
 </section>
@@ -447,28 +463,16 @@ Files go only to this local server and the run happens on this computer.</p>
 </div></main>
 
 <main id="how" hidden>
-<section class="howhero" aria-labelledby="howtitle">
-<div class="wrap">
-<p class="eyebrow">How it works</p>
-<h1 id="howtitle">Inside the Fireline forecast</h1>
-<p class="lead">From noisy sensor readings to a square-by-square fire forecast and suggested crew routes. Follow the six forecast stages, inspect the model evidence, and see what was tested.</p>
-<div class="howstats" aria-label="Method at a glance">
-<div><b>64 × 64</b><span>squares per forecast</span></div>
-<div><b>10 min</b><span>time step between checkpoints</span></div>
-<div><b>30 &amp; 60</b><span>minute new-fire forecasts</span></div>
-<div><b>6</b><span>stages from readings to routes</span></div>
-</div>
-</div>
-</section>
+<h1 class="sr" id="howtitle">Inside the Fireline forecast</h1>
 <div class="howbar"><div class="wrap">
 <nav id="nav" aria-label="How it works">
-<a href="#agents">Forecast steps</a><a href="#models">Models</a><a href="#stress">Sensor tests</a>
+<a href="#agents">Step by step</a><a href="#models">Models</a><a href="#stress">Sensor tests</a>
 <a href="#crews">Crew planning</a><a href="#honest">About</a>
 </nav><p class="note" id="context"></p>
 </div></div>
 <section class="part" id="agents" hidden><div class="wrap">
 <div class="sectionhead">
-<p class="eyebrow">01 · Forecast steps</p>
+<p class="eyebrow">Six steps, one at a time</p>
 <h2>How the forecast is made</h2>
 <p class="lead">Files are read into structured tables, analysed for missing values and units, then passed through six stages: intake, state, spread, forecast, guard and crew planning.</p>
 </div>
@@ -479,7 +483,6 @@ Files go only to this local server and the run happens on this computer.</p>
 </div>
 <p class="loop" id="looptext">The loop repeats at every checkpoint. New readings arrive, all six stages run again, and the crews continue from
 where they really are: a crew that is still resting cannot be sent out early.</p>
-<div class="pipeline" id="pipeline"></div>
 </div></section>
 
 <section class="part" id="models" hidden><div class="wrap">
@@ -1319,27 +1322,33 @@ function renderAgents(v) {
     return el("li", i === now.agent ? "on" : i < now.agent ? "done" : "", b);
   }));
   const a = AGENTS[now.agent], box = $("relaybody"), part = (h, t) => el("div", "", cell("h4", h), cell("p", t)), figure = el("div", "");
-  const next = cell("button", now.agent < last ? `Next: ${AGENTS[now.agent + 1].name}` : "Start again"), auto = cell("button", now.relay ? "Pause" : "Play forecast steps");
-  next.type = auto.type = "button"; next.className = "btn"; auto.className = "light"; auto.id = "relayplay";
+  const next = cell("button", now.agent < last ? `Next: ${AGENTS[now.agent + 1].name} →` : "Start again"), back = cell("button", "← Back");
+  next.type = back.type = "button"; next.className = "btn"; back.className = "light"; back.disabled = now.agent === 0;
   next.onclick = () => { stopRelay(); now.agent = (now.agent + 1) % AGENTS.length; renderAgents(v); };
-  auto.onclick = () => { if (now.relay) { stopRelay(); renderAgents(v); } else { now.agent = now.agent === last ? 0 : now.agent; runRelay(v); } };
+  back.onclick = () => { stopRelay(); now.agent = Math.max(0, now.agent - 1); renderAgents(v); };
   box.replaceChildren(Object.assign(cell("p", `Stage ${now.agent + 1} of ${AGENTS.length}`), {className: "eyebrow stepno"}), cell("h3", a.name), Object.assign(cell("p", a.job), {className: "lead"}),
     el("div", "three", part("It sees", a.sees(v)), part("It decides", a.does(v)), part("It hands over", a.gives(v))), figure);
   a.draw(v, figure);
-  box.append(Object.assign(cell("p", `Rule: ${a.safe}${a.code ? ` Code: ${a.code}` : ""}`), {className: "note", style: "margin-top:20px"}), el("div", "relaybar", auto, next));
+  box.append(Object.assign(cell("p", `Rule: ${a.safe}${a.code ? ` Code: ${a.code}` : ""}`), {className: "note", style: "margin-top:20px"}), el("div", "relaybar", back, next));
+  stageDetail(box, now.agent);
+  if (box.dataset.stage !== String(now.agent)) {
+    box.dataset.stage = String(now.agent);
+    box.scrollTop = 0;
+    box.classList.remove("slide"); void box.offsetWidth; box.classList.add("slide");
+  }
+}
+// The file audit belongs to Intake and the model weighting to Forecast.
+function stageDetail(box, i) {
+  if (i !== 0 && i !== 3) return;
+  const all = el("div", ""), data = D && view() ? D.analysis : null;
+  renderPipeline(all, data, uploaded);
+  const parts = Array.from(all.children), cut = parts.findIndex(n => /weighting/i.test(n.textContent) && n.tagName === "H4");
+  const mine = cut < 0 ? (i === 0 ? parts : []) : i === 0 ? parts.slice(0, cut) : parts.slice(cut);
+  if (!mine.length) return;
+  for (const h of mine) if (h.tagName === "H4") h.textContent = h.textContent.replace(/^\d\. /, "");
+  box.insertBefore(el("div", "pipeline", ...mine), box.lastChild);
 }
 function stopRelay() { clearTimeout(now.relay); now.relay = null; }
-function runRelay(v) {
-  const last = AGENTS.length - 1;
-  now.relay = setTimeout(() => {
-    if (now.agent < last) {
-      now.agent++;
-      if (now.agent < last) runRelay(v); else now.relay = null;
-    } else now.relay = null;
-    renderAgents(D ? view() : null);
-  }, 5200);
-  renderAgents(v);
-}
 
 /* ---------- One square through every model ---------- */
 const FOLLOW = {
@@ -1729,7 +1738,7 @@ function showScreen() {
       notice.hidden = Boolean(v && v.trace);
       notice.textContent = !D ? "No forecast data loaded. These steps describe the method only; live counts and charts appear after you open the example or load files."
         : v && !v.trace ? "This saved preview contains forecasts only. Intake counts and model member estimates are not included." : "";
-      renderAgents(v); renderPipeline($("pipeline"), v ? D.analysis : null, uploaded);
+      renderAgents(v);
     }
     if (topic === "satellite" && !satelliteStarted) { satelliteStarted = true; initSatellite(); }
     drawTopic();
@@ -1783,18 +1792,22 @@ function initMap() {
 }
 function startScreens() {
   $("usefiles").hidden = $("photolink").hidden = !SERVED;
+  // Nothing is shown until the person asks: the baked-in example waits behind "Watch the example".
+  const held = D && !uploaded ? D : null;
+  if (held) D = null;
   $("empty").hidden = Boolean(D);
-  $("watch").hidden = !sample;
+  $("watch").hidden = !(held || sample);
   $("offline").hidden = SERVED;
   $("watch").onclick = () => {
-    D = {preview: true, views: sample.checkpoints.map(c => ({
+    D = held || {preview: true, views: sample.checkpoints.map(c => ({
       scenario: sample.scenario, step: c.cutoff_step, model: "forecast_only", crew: [],
       layers: Object.fromEntries(Object.entries(c.layers).map(([k, text]) => [k, shares(text)]))
     }))};
+    $("empty").hidden = true;
+    for (const id of ["follow", "modeldetails", "ganttblock"]) $(id).hidden = false;
     initMap();
     showScreen();
-    popup(true);
-    togglePlay();
+    if (!held) { popup(true); togglePlay(); }
   };
   for (const id of ["follow", "modeldetails", "ganttblock"]) $(id).hidden = !D;
   if (D) initMap();
