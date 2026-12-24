@@ -1,6 +1,9 @@
+import io
+
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 from rasterio.io import MemoryFile
 
 from app.api.main import create_app
@@ -52,3 +55,26 @@ def test_upload_route(tmp_path):
     assert good.headers["cache-control"] == "no-store"
     assert client.post("/v1/thermal", files={"file": ("a.gif", b"x")}).status_code == 415
     assert client.post("/v1/thermal", files={"file": ("a.tif", b"x")}).status_code == 422
+
+
+@pytest.mark.filterwarnings("ignore")
+@pytest.mark.parametrize("kind", ["JPEG", "PNG"])
+def test_thermal_picture_route(tmp_path, monkeypatch, kind):
+    from app.vision import m5_read
+
+    class Fake:
+        def run(self, _, feed):
+            assert feed["x"].shape == (1, 3, 512, 640)
+            z = np.full((1, 1, 512, 640), -10.0, np.float32)
+            z[0, 0, 10:15, 20:25] = 10.0
+            return [z]
+
+    monkeypatch.setattr(m5_read, "_load", lambda: Fake())
+    buffer = io.BytesIO()
+    Image.new("L", (64, 48), 100).save(buffer, kind)
+    client = TestClient(create_app(tmp_path))
+    response = client.post("/v1/thermal", files={"file": (f"a.{kind.lower()}", buffer.getvalue())})
+    assert response.status_code == 200 and response.json()["fire_found"]
+    assert response.json()["fire_pixels"] == 25
+    assert response.headers["cache-control"] == "no-store"
+    assert client.post("/v1/thermal", files={"file": ("a.jpg", b"junk")}).status_code == 422

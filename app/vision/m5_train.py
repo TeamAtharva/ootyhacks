@@ -19,6 +19,7 @@ from datetime import datetime
 from pathlib import Path
 
 os.environ.setdefault("HF_HUB_OFFLINE", "1")
+os.environ.setdefault("USE_HUB_KERNELS", "NO")  # keep the local backbone offline on recent transformers
 import numpy as np
 import torch
 import torch.nn as nn

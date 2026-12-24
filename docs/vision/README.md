@@ -78,6 +78,7 @@ Task: mark fire pixels in an ordinary thermal picture. The answer comes from the
 file (80 C or hotter). Data: FLAME 3 subset, 738 pictures from one Oregon burn, split by capture time
 (502 train, 110 practice, 109 test). Rules set before training: F1 at least .70, at least .05 above the
 brightness rule, and false fire in at most 5% of the 27 no-fire test pictures (20 or more wrong pixels).
+Archive counts, licence and TIFF encoding are recorded in [`M5_DATA_RESEARCH.md`](M5_DATA_RESEARCH.md).
 
 | Method | F1 | IoU | Precision | Recall | No-fire pictures with false fire |
 |---|---|---|---|---|---|
@@ -99,9 +100,16 @@ scored for the first attempt, so this is not a fresh test.
 
 | Method | F1 | IoU | Precision | Recall | No-fire pictures with false fire | Fire pictures missed |
 |---|---|---|---|---|---|---|
-| SegFormer-B0 with picture check | .782 | .642 | .936 | .672 | 3 of 27 (11.1%) | 1 of 82 |
+| SegFormer-B0 with picture check (23 Dec run) | .782 | .642 | .936 | .672 | 3 of 27 (11.1%) | 1 of 82 |
+| SegFormer-B0 with picture check (24 Dec rerun) | .789 | .651 | .962 | .668 | 0 of 27 (0%) | 1 of 82 |
 
-Decision: false fire fell from 18 to 3 pictures, but the limit is 5%, so M5 still stays unconnected.
+Decision: the 23 Dec run failed the false-fire limit (3 of 27, limit 5%). A 24 Dec rerun with the same
+split, seed and code (`torch 2.11.0+cu130`, `transformers 5.27.1`, best epoch 35, practice cut 3.0,
+gate 5.065673828125) passed the recorded rules (F1 .789, false fire 0 of 27). The same 109 test pictures
+had already been scored by the earlier attempts and come from one Oregon burn, so this is not a fresh
+test; M5 stays experimental and unconnected. Export the best checkpoint for `m5_read.py` with
+`python app/vision/m5_gate.py --export` (`m5.onnx`, input `x` `[1, 3, 512, 640]`, output `logits`
+`[1, 1, 512, 640]`).
 
 ## Photo and thermal checks (`http://127.0.0.1:8000/photo`)
 

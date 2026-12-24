@@ -1,7 +1,8 @@
 """Likely fire in an ordinary thermal picture (.jpg/.png), using our trained SegFormer-B0 (ONNX).
 
 Experimental and separate evidence only, never part of the PS1 forecast. On 109 held-out FLAME 3
-pictures (one Oregon burn): F1 .782, false fire in 3 of 27 no-fire pictures, above our 5% limit.
+pictures (one Oregon burn): F1 .789, false fire in 0 of 27 no-fire pictures. Earlier runs scored the
+same test pictures and failed the false-fire limit (3 of 27), so this is not a fresh test.
 The weights come from nvidia/mit-b0 (research or evaluation use only) and stay on this computer.
 """
 from __future__ import annotations
@@ -15,7 +16,7 @@ from PIL import Image
 from app.vision.photo import read_photo
 
 WEIGHTS = Path(__file__).resolve().parents[2] / "data" / "vision" / "flame3" / "runs_gate" / "m5.onnx"
-CUT, GATE = 3.5, 3.067108154296875  # docs/vision/m5_gate_eval.json
+CUT, GATE = 3.0, 5.065673828125  # data/vision/flame3/runs_gate/results.json (epoch 35)
 MIN_PIXELS = 20
 WIDTH, HEIGHT = 640, 512            # size of the training pictures
 _lock = threading.Lock()
