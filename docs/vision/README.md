@@ -21,8 +21,8 @@ Plan: [`../COMPUTER_VISION_PLAN.md`](../COMPUTER_VISION_PLAN.md).
 | [`modis_nilgiris_series.json`](modis_nilgiris_series.json) | Multi-date MODIS MOD13Q1 series at cutoff `2026-05-01T00:00:00Z`: 319/319 manifest items available (acquisition 2011-12-19..2025-12-19, 0 future items rejected), per-item means, per-cell means/std/latest and descriptive z-score anomalies (98x129 EPSG:32643 grid), uncertainty flags and FIRMS/fire-label comparison status `unavailable` (no fire-label files present). | `external_dataset_only: true`, `not_ps1_data: true`, `not_ps1_cal01_evidence: true`, `evidence_type: "vegetation_fuel_context"`, `fire_detection_capable: false`, `supports_10min_fire_state: false` |
 | [`r5_eval.json`](r5_eval.json) | R5 U-Net from `mcybar/ndws-wildfire-spread` (five trained copies and their average) on the full NDWS test split (1,689 tiles) | external dataset, not PS1 evidence |
 | `demo_tiles.json` | Three NDWS test tiles with the R5 U-Net output, shown on the demo map. Chosen by fire counts, not by score | external dataset, not PS1 evidence |
-| [`m5_eval.json`](m5_eval.json) | Thermal fire reader (M5) test on 109 FLAME 3 pictures: two brightness rules, SegFormer-B0 and U-Net. Both trained models failed the false-fire rule | external dataset, not PS1 evidence |
-| [`m5_gate_eval.json`](m5_gate_eval.json) | Second M5 attempt (SegFormer-B0 with a whole-picture fire check), same 109 test pictures. Still fails the false-fire rule | external dataset, not PS1 evidence |
+| [`m5_eval.json`](m5_eval.json) | Historical M5 first attempt on the reused 109-picture split: two brightness rules, SegFormer-B0 and U-Net; both trained models failed the false-fire rule. Superseded by grouped CV | external dataset, not PS1 evidence |
+| [`m5_gate_eval.json`](m5_gate_eval.json) | Fresh 4-fold grouped capture-time-block CV of SegFormer-B0 with picture check, 738 FLAME 3 pictures, seeds 0/1, 15 epochs/fold: seed F1 .814/.807, false fire 0/90 and 1/90, all 8 fold-seed runs passed unchanged limits. M5 remains experimental | external dataset, not PS1 evidence |
 | [`asufm_eval.json`](asufm_eval.json) | M3 ASUFM feasibility check (24 Dec 2026): not obtainable and not run. GitHub repo is Apache-2.0 code only (no checkpoint files or releases); README's Kaggle model link returns HTTP 404; Kaggle API `/get` returns HTTP 403 and owner/search listing returns 0 results. `metrics: null`. | `external_dataset_only: true`, `not_ps1_data: true`, `not_ps1_cal01_evidence: true`, `obtainable: false`, `metrics: null` |
 
 ## Commands (from repository root)
@@ -55,6 +55,8 @@ python -m app.vision.demo_tiles --ndws-dir data/vision/ndws/data --out docs/visi
 python app/vision/m5_train.py
 python app/vision/m5_gate.py
 python app/vision/m5_gate.py --score
+python app/vision/m5_gate.py --export
+python app/vision/m5_gate.py --cv --epochs 15 --seeds 0 1
 ```
 
 In one line each on POSIX shells:
@@ -70,9 +72,11 @@ python -m app.vision.demo_tiles --ndws-dir data/vision/ndws/data --out docs/visi
 python app/vision/m5_train.py
 python app/vision/m5_gate.py
 python app/vision/m5_gate.py --score
+python app/vision/m5_gate.py --export
+python app/vision/m5_gate.py --cv --epochs 15 --seeds 0 1
 ```
 
-## Thermal fire reader (M5): tested, not connected (23 Dec 2026)
+## Thermal fire reader (M5): tested, not connected (fresh CV 24 Dec 2026)
 
 Task: mark fire pixels in an ordinary thermal picture. The answer comes from the matching temperature
 file (80 C or hotter). Data: FLAME 3 subset, 738 pictures from one Oregon burn, split by capture time
@@ -111,6 +115,27 @@ test; M5 stays experimental and unconnected. Export the best checkpoint for `m5_
 `python app/vision/m5_gate.py --export` (`m5.onnx`, input `x` `[1, 3, 512, 640]`, output `logits`
 `[1, 1, 512, 640]`).
 
+### Fresh grouped time-block CV (24 Dec 2026)
+
+Replaced the reused-test claim with 4-fold grouped capture-time-block CV over all 738 FLAME 3
+pictures (17 whole capture blocks, 15 s guard across train/practice/evaluation; 702 pictures scored
+after guard: 612 fire, 90 no-fire; no-fire per fold 20-25). Seeds 0 and 1 SegFormer-B0 gate models
+were trained 15 epochs/fold; epoch, cut and gate were chosen on practice only, and evaluation blocks
+were scored once after selection. Predeclared limits stayed unchanged (F1 >= .70, gain >= .05,
+false fire <= 5%).
+
+| Seed | Folds | Mean F1 +/- std | IoU | Precision | Recall | False fire (total) | Missed fire (total) | Folds passing |
+|---|---|---|---|---|---|---|---|---|
+| 0 | 4 | .814 +/- .028 | .687 | .803 | .840 | 0/90 | 4/612 | 4/4 |
+| 1 | 4 | .807 +/- .031 | .678 | .808 | .819 | 1/90 | 1/612 | 4/4 |
+| both | 8 | .811 +/- .028 | .682 | .805 | .829 | 1/90 | 5/612 | 8/8 |
+
+Per-fold seed F1 differences ranged from -.019 to +.010; fold variation (.763-.844) was larger than
+seed variation. M5 remains experimental and unconnected (one Oregon burn, no paired PS1 thermal
+images, recorded rules passed on CV only). Full fold table, per-fold brightness baselines and
+provenance are in [`M5_DATA_RESEARCH.md`](M5_DATA_RESEARCH.md) and
+[`m5_gate_eval.json`](m5_gate_eval.json).
+
 ## Photo and thermal checks (`http://127.0.0.1:8000/photo`)
 
 Separate evidence only. Neither changes the PS1 forecast or the crew plan.
@@ -127,10 +152,12 @@ On the FLAME 3 subset it reports heat in 621 of 622 fire pictures and 0 of 116 n
 fire masks are themselves made from these temperatures, so this is not an independent test.
 
 **Thermal pictures (`app/vision/m5_read.py`), added 23 Dec, experimental.** The same page also takes an
-ordinary thermal picture (.jpg or .png) and reads it with the second M5 model above. It did **not** pass the
-false-fire limit (3 of 27, limit 5%), and is offered only as a labelled experiment. It is still not part of
-the forecast or crew plan. The weights (`data/vision/flame3/runs_gate/m5.onnx`, from `nvidia/mit-b0`,
-research or evaluation use only) are not in the repository, so other computers answer "not available".
+ordinary thermal picture (.jpg or .png) and reads it with the second M5 model above. The 23 Dec reused
+split scored false fire in 3 of 27 (limit 5%); the fresh 24 Dec grouped CV scored 1 false fire in 90
+no-fire pictures across 8 fold-seed runs, all passing the unchanged limits. It is still offered only as
+a labelled experiment and is not part of the forecast or crew plan. The weights
+(`data/vision/flame3/runs_gate/m5.onnx`, from `nvidia/mit-b0`, research or evaluation use only) are not
+in the repository, so other computers answer "not available".
 
 ## Measured result summary (23 Dec 2026)
 
