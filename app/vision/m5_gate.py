@@ -10,9 +10,11 @@ The picture check follows the idea in https://arxiv.org/abs/2111.03129 (simplifi
 
   python app/vision/m5_gate.py            train; never predicts on the test pictures
   python app/vision/m5_gate.py --score    score the test pictures, once
+  python app/vision/m5_gate.py --export   write the best checkpoint as m5.onnx for m5_read.py
 """
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -98,20 +100,48 @@ def score(z, pick, mask, fire):
     return {**r, "gate": pick["gate"], "fire_pictures": int(fire.sum()), "fire_pictures_missed": int((~seen).sum())}
 
 
+class Export(nn.Module):
+    """SegFormer-B0 with its 1/4-size logits raised to the picture size, as m5_read.py expects."""
+
+    def __init__(self, model: m.SegFormer):
+        super().__init__()
+        self.model = model
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        logits = self.model.net(x).logits
+        return F.interpolate(logits, size=(512, 640), mode="bilinear", align_corners=False)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", type=Path, default=m.DATA)
     ap.add_argument("--out", type=Path)
     ap.add_argument("--epochs", type=int, default=40)
     ap.add_argument("--score", action="store_true", help="score the test pictures, once")
+    ap.add_argument("--export", action="store_true", help="write the best checkpoint as m5.onnx")
     a = ap.parse_args()
     out = a.out or a.data / "runs_gate"
     out.mkdir(parents=True, exist_ok=True)
     best_path, result_path = out / "segformer_gate_best.pt", out / "results.json"
     device = "cuda" if torch.cuda.is_available() else "cpu"
+    torch.manual_seed(m.SEED)
+
+    if a.export:
+        s = torch.load(best_path, map_location="cpu", weights_only=True)
+        model = m.SegFormer(a.data / "mit-b0")
+        model.load_state_dict(s["model"])
+        wrapper = Export(model).eval()
+        dummy = torch.zeros(1, 3, 512, 640, dtype=torch.float32)
+        target, temp = out / "m5.onnx", out / "m5.exporting.onnx"
+        with torch.no_grad():
+            torch.onnx.export(wrapper, (dummy,), str(temp), input_names=["x"], output_names=["logits"],
+                              opset_version=17, dynamo=False)
+        os.replace(temp, target)
+        print(f"wrote {target} (epoch {s['epoch']}, pick {s['pick']})")
+        return
+
     d = m.prepare(a.data)
     part = m.guard(d["when"], m.split(m.blocks(d["when"], d["fire"]), d["fire"]))
-    torch.manual_seed(m.SEED)
     model = m.SegFormer(a.data / "mit-b0").to(device)
 
     if a.score:
