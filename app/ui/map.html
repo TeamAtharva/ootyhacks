@@ -321,6 +321,9 @@ label:has(>input[type=checkbox]){display:inline-flex;align-items:center;gap:.3re
 #uploadpanel .drop input::file-selector-button{background:var(--night3);color:var(--nink);border:1px solid #6c8c8e;border-radius:6px;padding:8px 16px;margin-right:10px;cursor:pointer;font:inherit}
 #uploadpanel .primary{background:var(--crew);border-color:var(--crew);color:var(--night)}
 #uploadpanel .primary:disabled{background:var(--night3);border-color:var(--night3);color:var(--nmuted);opacity:1;cursor:not-allowed}
+/* plain reading help */
+.readguide{margin:10px 0 0;padding:12px 16px;border:1px solid #35505a;border-left:4px solid #e0a82e;border-radius:8px;line-height:1.55;font-size:.95rem;max-width:75ch}
+.readguide ul{margin:6px 0 0;padding-left:1.1rem}.readguide li{margin:2px 0}
 </style>
 <header class="top" id="top">
 <div class="wrap row">
@@ -415,7 +418,7 @@ Files go only to this local server and the run happens on this computer.</p>
 </div>
 <div class="legend" id="legend"></div>
 </div>
-<p class="note">Each square is about one hectare (100 × 100 m). Select a square to inspect it.</p>
+<div class="readguide" role="note"><b>How to read this</b><ul><li>Every number here is a computer estimate. It can be wrong, so check it on the ground before acting.</li><li>A percentage is a chance. 30% means about 3 in 10, not 30% of the square is on fire.</li><li>“No reading” means no sensor saw that square. It does not mean the square is safe.</li><li>Crew moves are suggestions. A person must approve them.</li><li>One square is one hectare (100 × 100 m). Select a square to inspect it.</li></ul></div>
 </div>
 <aside class="side">
 <div id="maptabs">
@@ -1135,17 +1138,17 @@ function renderStage(v) {
     b.onclick = () => {
       const open = b.getAttribute("aria-expanded") === "false";
       for (const btn of $("readout").querySelectorAll("button")) btn.setAttribute("aria-expanded", String(open && btn === b));
-      note.textContent = description + " One hectare (ha) is one map square. Estimates add up the probabilities for all squares.";
+      note.textContent = description + " One hectare (ha) is one map square. This is an estimate: the chances of all squares added together. It is not a measurement.";
       note.hidden = !open;
     };
-    return el("div", "", b, cell("b", `${whole(n)} ha`), cell("span", label));
+    return el("div", "", b, cell("b", `about ${whole(n)} ha`), cell("span", label));
   };
   $("meaning").hidden = true;
   $("readout").replaceChildren(
-    stat(burn, "Burning now", "Estimated area on fire at this checkpoint."),
-    stat(gone, "Burnt or burning", "Estimated total area affected so far, including active fire."),
-    stat(soon3, "New in 30 min", "Additional area expected to catch fire within 30 minutes."),
-    stat(soon, "New in 60 min", "Additional area expected to catch fire within an hour, including the first 30 minutes."));
+    stat(burn, "Burning now (estimate)", "Estimated area on fire at this checkpoint."),
+    stat(gone, "Burnt or burning (estimate)", "Estimated total area affected so far, including active fire."),
+    stat(soon3, "Could newly catch fire in 30 min", "Additional area expected to catch fire within 30 minutes."),
+    stat(soon, "Could newly catch fire in 60 min", "Additional area expected to catch fire within an hour, including the first 30 minutes."));
   flatMap.width = flatMap.height = N;
   paint(flatMap, L.burning_now, (_, i) => cellColor(v, i, layer));
   sendFire(v);

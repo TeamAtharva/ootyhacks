@@ -139,7 +139,8 @@ def attach_images(tables, images, warn):
         match = [s for s in scenarios if str(s).lower() in name.lower()]
         if df["event_step"].isna().all():
             df["event_step"] = latest
-            warn.append(f"{name}: no time in the file name, placed at step {latest}")
+            warn.append(f"{name}: no time in the file name, placed at step {latest}; "
+                        "forecasts made before that step do not use it")
         df["scenario_id"] = match[0] if match else scenarios[0] if scenarios else "S1"
     frames = [df.assign(available_step=df["event_step"]) for _, df in images]
     th = tables.get("thermal_packets")
