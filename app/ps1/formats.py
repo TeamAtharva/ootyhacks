@@ -13,6 +13,8 @@ import adapt
 
 GRID = 64
 CELL_M = 100.0
+MAX_PIXELS = 25_000_000
+MAX_PDF_PAGES = 200
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp")
 HEAT_WORDS = re.compile(r"thermal|heat|infra|hotspot|(^|[^a-z])ir([^a-z]|$)")
 # unit written inside a column name -> (unit column, spelling)
@@ -73,6 +75,8 @@ def pdf_tables(data):
 
     out = []
     with pdfplumber.open(io.BytesIO(data)) as pdf:
+        if len(pdf.pages) > MAX_PDF_PAGES:
+            raise ValueError(f"PDF has more than {MAX_PDF_PAGES} pages")
         for page in pdf.pages:
             for rows in page.extract_tables():
                 if len(rows) < 2:
@@ -95,7 +99,10 @@ def heat_image(name, data, warn):
     if not HEAT_WORDS.search(stem):
         warn.append(f"{name}: picture not used. Put 'thermal' or 'heat' in its name if it is a heat map of the area")
         return None
-    img = Image.open(io.BytesIO(data)).convert("L").resize((GRID, GRID), Image.BOX)
+    img = Image.open(io.BytesIO(data), formats=("PNG", "JPEG", "BMP"))
+    if img.width * img.height > MAX_PIXELS:
+        raise ValueError(f"picture is larger than {MAX_PIXELS} pixels")
+    img = img.convert("L").resize((GRID, GRID), Image.BOX)
     value = np.flipud(np.asarray(img, float) / 255.0)
     step = re.search(r"(?:step|t)[_\- ]?(\d+)", stem)
     minute = re.search(r"(\d+)[_\- ]?min", stem)

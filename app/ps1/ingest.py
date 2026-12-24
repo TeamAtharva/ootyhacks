@@ -56,6 +56,7 @@ def _parse(name, data):
 
 def _files(root):
     """(name, bytes) for every file under root, including the inside of zip files."""
+    unzipped = 0  # across all zips together
     for path in sorted(root.rglob("*")):
         if not path.is_file():
             continue
@@ -65,7 +66,8 @@ def _files(root):
             continue
         with zipfile.ZipFile(path) as z:
             members = [m for m in z.infolist() if not m.is_dir()]
-            if sum(m.file_size for m in members) > MAX_UNZIPPED_BYTES:
+            unzipped += sum(m.file_size for m in members)
+            if unzipped > MAX_UNZIPPED_BYTES:
                 raise ValueError(f"{name}: unzips to more than {MAX_UNZIPPED_BYTES} bytes")
             for m in members:
                 yield f"{name}/{m.filename}", z.read(m)
