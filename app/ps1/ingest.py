@@ -55,22 +55,45 @@ def _parse(name, data):
 
 
 def _files(root):
-    """(name, bytes) for every file under root, including the inside of zip files."""
-    unzipped = 0  # across all zips together
+    """(name, bytes) for every file under root, including the inside of zip files.
+
+    One limit covers everything that gets unpacked, counted on the bytes actually
+    produced, because the size written inside a zip can be false.
+    """
+    used = 0
+
+    def unpack(z, member, name):
+        nonlocal used
+        if member.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+            raise ValueError(f"{name}: unsupported zip compression")
+        parts = []
+        with z.open(member) as f:
+            while chunk := f.read(65536):
+                used += len(chunk)
+                if used > MAX_UNZIPPED_BYTES:
+                    raise ValueError(f"{name}: unzips to more than {MAX_UNZIPPED_BYTES} bytes")
+                parts.append(chunk)
+        return b"".join(parts)
+
+    def check_workbook(name, data):  # an .xlsx is itself a zip
+        if name.lower().endswith(".xlsx") and zipfile.is_zipfile(io.BytesIO(data)):
+            with zipfile.ZipFile(io.BytesIO(data)) as z:
+                for m in z.infolist():
+                    unpack(z, m, name)
+        return data
+
     for path in sorted(root.rglob("*")):
         if not path.is_file():
             continue
         name = path.relative_to(root).as_posix()
         if path.suffix.lower() != ".zip":
-            yield name, path.read_bytes()
+            yield name, check_workbook(name, path.read_bytes())
             continue
         with zipfile.ZipFile(path) as z:
-            members = [m for m in z.infolist() if not m.is_dir()]
-            unzipped += sum(m.file_size for m in members)
-            if unzipped > MAX_UNZIPPED_BYTES:
-                raise ValueError(f"{name}: unzips to more than {MAX_UNZIPPED_BYTES} bytes")
-            for m in members:
-                yield f"{name}/{m.filename}", z.read(m)
+            for m in z.infolist():
+                if not m.is_dir():
+                    inner = f"{name}/{m.filename}"
+                    yield inner, check_workbook(inner, unpack(z, m, inner))
 
 
 def _recognise(df):
