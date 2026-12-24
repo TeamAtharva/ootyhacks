@@ -1,0 +1,25 @@
+{
+  "region": "central",
+  "events": {
+    "train": 476,
+    "val": 117,
+    "test": 40
+  },
+  "results": {
+    "grown buffer": {
+      "iou": 0.058859975380329485
+    },
+    "learned, no physics": {
+      "iou": 0.05565496626404891,
+      "pr_auc": 0.07049259919930699,
+      "threshold": 0.05,
+      "trees": 227
+    },
+    "learned + physics": {
+      "iou": 0.05196959361043132,
+      "pr_auc": 0.07071523570007836,
+      "threshold": 0.05,
+      "trees": 293
+    }
+  }
+}

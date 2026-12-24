@@ -1,0 +1,14 @@
+{
+  "region": "mizoram",
+  "fit_events": 20,
+  "test_events": 40,
+  "base_rate_m_per_h": 15,
+  "threshold": 0.6,
+  "buffer_cells": 8,
+  "iou_at_400m": {
+    "simulator": 0.028565636370129023,
+    "persistence": 0.018877290038575086,
+    "circle buffer": 0.027815205497196953
+  },
+  "simulator_beats_buffer_share": 0.225
+}

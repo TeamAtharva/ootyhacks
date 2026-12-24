@@ -1,0 +1,1222 @@
+{
+  "manifest_version": 1,
+  "pipeline": "Mission 01 six-patch dataset (app/data/dataset.py); separate from four-region app/config.py and PS1",
+  "schema": {
+    "version": 1,
+    "grid": {
+      "fine_m": 100,
+      "coarse_m": 1000,
+      "block": 10,
+      "crs": "per-patch UTM (EPSG from patches.py)"
+    },
+    "cells_columns": [
+      "row",
+      "col",
+      "elev",
+      "relief",
+      "slope",
+      "south_facing",
+      "west_facing",
+      "road_km",
+      "tree",
+      "shrub",
+      "grass",
+      "crop",
+      "built",
+      "lat",
+      "lon",
+      "wild"
+    ],
+    "days_columns": [
+      "date",
+      "row",
+      "col",
+      "doy",
+      "elev",
+      "relief",
+      "slope",
+      "south_facing",
+      "west_facing",
+      "road_km",
+      "tree",
+      "shrub",
+      "grass",
+      "crop",
+      "built",
+      "tmax",
+      "rhmin",
+      "wind",
+      "rain",
+      "vpd",
+      "et0",
+      "soil",
+      "rain_7",
+      "rain_30",
+      "dry_days",
+      "wind_from",
+      "ffmc",
+      "dmc",
+      "dc",
+      "isi",
+      "bui",
+      "fwi",
+      "hist_rate",
+      "recent_near",
+      "fire"
+    ],
+    "label_definition": "FIRMS VIIRS-SNPP type==0 detection inside the patch box on that local day",
+    "split_years": {
+      "train": [
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020
+      ],
+      "val": [
+        2021,
+        2022
+      ],
+      "test": [
+        2023,
+        2024,
+        2025
+      ]
+    }
+  },
+  "provenance_licensing": {
+    "firms": {
+      "name": "NASA FIRMS VIIRS-SNPP country archive",
+      "url": "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/{y}/viirs-snpp_{y}_{country}.csv",
+      "provenance": "NASA FIRMS open archive; type==0 vegetation-fire detections",
+      "licence": "NASA open data; confirm redistribution terms before release"
+    },
+    "dem": {
+      "name": "Copernicus DEM GLO-30",
+      "url": "https://copernicus-dem-30m.s3.amazonaws.com/",
+      "provenance": "Copernicus DEM 30 m tiles, per-patch clipped COG",
+      "licence": "Copernicus open data; confirm attribution before release"
+    },
+    "worldcover": {
+      "name": "ESA WorldCover 2021 v200",
+      "url": "https://esa-worldcover.s3.eu-central-1.amazonaws.com/",
+      "provenance": "10 m land-cover map, one 2021 snapshot",
+      "licence": "CC BY 4.0 (confirm before release)"
+    },
+    "weather": {
+      "name": "Open-Meteo historical archive",
+      "url": "https://archive-api.open-meteo.com/v1/archive",
+      "provenance": "Daily reanalysis weather, Dec-May season window per patch",
+      "licence": "CC BY 4.0 (confirm before release)"
+    },
+    "osm": {
+      "name": "OpenStreetMap / Geofabrik extracts",
+      "url": "https://download.geofabrik.de/",
+      "provenance": "Roads and places from per-patch Overpass queries",
+      "licence": "ODbL 1.0 (attribution/share-alike; confirm before release)"
+    },
+    "fwi": {
+      "name": "Fire Weather Index",
+      "url": "local app/data/fwi.py",
+      "provenance": "Derived from daily weather inputs using our implementation",
+      "licence": "project code"
+    }
+  },
+  "patches": {
+    "nilgiris": {
+      "biome": "mountainous / tropical moist deciduous",
+      "forest": "Nilgiris, Mudumalai, Bandipur, Wayanad",
+      "role": "primary",
+      "box_south_north_west_east": [
+        11.1,
+        12.0,
+        76.0,
+        77.2
+      ],
+      "epsg": 32643,
+      "firms_country": "India",
+      "raw_files": {
+        "dem.tif": {
+          "present": true,
+          "bytes": 46147546
+        },
+        "worldcover.tif": {
+          "present": true,
+          "bytes": 7484988
+        },
+        "osm_roads.json": {
+          "present": true,
+          "bytes": 29259976
+        }
+      },
+      "weather_years": [
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "expected_years": [
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "firms_files": {
+        "2012": true,
+        "2013": true,
+        "2014": true,
+        "2015": true,
+        "2016": true,
+        "2017": true,
+        "2018": true,
+        "2019": true,
+        "2020": true,
+        "2021": true,
+        "2022": true,
+        "2023": true,
+        "2024": true,
+        "2025": true
+      },
+      "gaps": [],
+      "processed": {
+        "processed": true,
+        "cells_shape": [
+          12642,
+          16
+        ],
+        "cells_columns": [
+          "row",
+          "col",
+          "elev",
+          "relief",
+          "slope",
+          "south_facing",
+          "west_facing",
+          "road_km",
+          "tree",
+          "shrub",
+          "grass",
+          "crop",
+          "built",
+          "lat",
+          "lon",
+          "wild"
+        ],
+        "cells_nan_columns": [],
+        "day_files": 14,
+        "day_years": [
+          2012,
+          2013,
+          2014,
+          2015,
+          2016,
+          2017,
+          2018,
+          2019,
+          2020,
+          2021,
+          2022,
+          2023,
+          2024,
+          2025
+        ],
+        "day_rows_total": 22569408,
+        "fire_cell_days_total": 6398,
+        "fire_by_year": {
+          "2012": {
+            "rows": 1619712,
+            "fire_cell_days": 954
+          },
+          "2013": {
+            "rows": 1609056,
+            "fire_cell_days": 265
+          },
+          "2014": {
+            "rows": 1609056,
+            "fire_cell_days": 466
+          },
+          "2015": {
+            "rows": 1609056,
+            "fire_cell_days": 262
+          },
+          "2016": {
+            "rows": 1619712,
+            "fire_cell_days": 773
+          },
+          "2017": {
+            "rows": 1609056,
+            "fire_cell_days": 574
+          },
+          "2018": {
+            "rows": 1609056,
+            "fire_cell_days": 324
+          },
+          "2019": {
+            "rows": 1609056,
+            "fire_cell_days": 865
+          },
+          "2020": {
+            "rows": 1619712,
+            "fire_cell_days": 218
+          },
+          "2021": {
+            "rows": 1609056,
+            "fire_cell_days": 152
+          },
+          "2022": {
+            "rows": 1609056,
+            "fire_cell_days": 154
+          },
+          "2023": {
+            "rows": 1609056,
+            "fire_cell_days": 486
+          },
+          "2024": {
+            "rows": 1619712,
+            "fire_cell_days": 648
+          },
+          "2025": {
+            "rows": 1609056,
+            "fire_cell_days": 257
+          }
+        },
+        "zero_fire_years": []
+      },
+      "usable_decision": "usable (primary patch; use for primary risk/spread/crew and trust evidence)"
+    },
+    "kutai": {
+      "biome": "tropical evergreen",
+      "forest": "Kutai National Park, Borneo",
+      "role": "transfer",
+      "box_south_north_west_east": [
+        -0.08,
+        0.82,
+        116.82,
+        117.72
+      ],
+      "epsg": 32650,
+      "firms_country": "Indonesia",
+      "raw_files": {
+        "dem.tif": {
+          "present": true,
+          "bytes": 31246823
+        },
+        "worldcover.tif": {
+          "present": true,
+          "bytes": 3116435
+        },
+        "osm_roads.json": {
+          "present": true,
+          "bytes": 8003879
+        }
+      },
+      "weather_years": [
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "expected_years": [
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "firms_files": {
+        "2012": true,
+        "2013": true,
+        "2014": true,
+        "2015": true,
+        "2016": true,
+        "2017": true,
+        "2018": true,
+        "2019": true,
+        "2020": true,
+        "2021": true,
+        "2022": true,
+        "2023": true,
+        "2024": true,
+        "2025": true
+      },
+      "gaps": [],
+      "processed": {
+        "processed": true,
+        "cells_shape": [
+          9800,
+          16
+        ],
+        "cells_columns": [
+          "row",
+          "col",
+          "elev",
+          "relief",
+          "slope",
+          "south_facing",
+          "west_facing",
+          "road_km",
+          "tree",
+          "shrub",
+          "grass",
+          "crop",
+          "built",
+          "lat",
+          "lon",
+          "wild"
+        ],
+        "cells_nan_columns": [],
+        "day_files": 14,
+        "day_years": [
+          2012,
+          2013,
+          2014,
+          2015,
+          2016,
+          2017,
+          2018,
+          2019,
+          2020,
+          2021,
+          2022,
+          2023,
+          2024,
+          2025
+        ],
+        "day_rows_total": 17279514,
+        "fire_cell_days_total": 9664,
+        "fire_by_year": {
+          "2012": {
+            "rows": 1234251,
+            "fire_cell_days": 586
+          },
+          "2013": {
+            "rows": 1234251,
+            "fire_cell_days": 543
+          },
+          "2014": {
+            "rows": 1234251,
+            "fire_cell_days": 1500
+          },
+          "2015": {
+            "rows": 1234251,
+            "fire_cell_days": 3901
+          },
+          "2016": {
+            "rows": 1234251,
+            "fire_cell_days": 75
+          },
+          "2017": {
+            "rows": 1234251,
+            "fire_cell_days": 204
+          },
+          "2018": {
+            "rows": 1234251,
+            "fire_cell_days": 501
+          },
+          "2019": {
+            "rows": 1234251,
+            "fire_cell_days": 584
+          },
+          "2020": {
+            "rows": 1234251,
+            "fire_cell_days": 151
+          },
+          "2021": {
+            "rows": 1234251,
+            "fire_cell_days": 104
+          },
+          "2022": {
+            "rows": 1234251,
+            "fire_cell_days": 127
+          },
+          "2023": {
+            "rows": 1234251,
+            "fire_cell_days": 749
+          },
+          "2024": {
+            "rows": 1234251,
+            "fire_cell_days": 301
+          },
+          "2025": {
+            "rows": 1234251,
+            "fire_cell_days": 338
+          }
+        },
+        "zero_fire_years": []
+      },
+      "usable_decision": "usable for risk/transfer with season gap (weather Jun-Nov covers 68% of fire cell-days)"
+    },
+    "simlipal": {
+      "biome": "tropical deciduous",
+      "forest": "Simlipal National Park, Odisha",
+      "role": "transfer",
+      "box_south_north_west_east": [
+        21.38,
+        22.28,
+        85.85,
+        86.82
+      ],
+      "epsg": 32645,
+      "firms_country": "India",
+      "raw_files": {
+        "dem.tif": {
+          "present": true,
+          "bytes": 38015209
+        },
+        "worldcover.tif": {
+          "present": true,
+          "bytes": 6431207
+        },
+        "osm_roads.json": {
+          "present": true,
+          "bytes": 3153282
+        }
+      },
+      "weather_years": [
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "expected_years": [
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "firms_files": {
+        "2012": true,
+        "2013": true,
+        "2014": true,
+        "2015": true,
+        "2016": true,
+        "2017": true,
+        "2018": true,
+        "2019": true,
+        "2020": true,
+        "2021": true,
+        "2022": true,
+        "2023": true,
+        "2024": true,
+        "2025": true
+      },
+      "gaps": [],
+      "processed": {
+        "processed": true,
+        "cells_shape": [
+          9702,
+          16
+        ],
+        "cells_columns": [
+          "row",
+          "col",
+          "elev",
+          "relief",
+          "slope",
+          "south_facing",
+          "west_facing",
+          "road_km",
+          "tree",
+          "shrub",
+          "grass",
+          "crop",
+          "built",
+          "lat",
+          "lon",
+          "wild"
+        ],
+        "cells_nan_columns": [],
+        "day_files": 14,
+        "day_years": [
+          2012,
+          2013,
+          2014,
+          2015,
+          2016,
+          2017,
+          2018,
+          2019,
+          2020,
+          2021,
+          2022,
+          2023,
+          2024,
+          2025
+        ],
+        "day_rows_total": 10947684,
+        "fire_cell_days_total": 17350,
+        "fire_by_year": {
+          "2012": {
+            "rows": 786621,
+            "fire_cell_days": 1399
+          },
+          "2013": {
+            "rows": 780120,
+            "fire_cell_days": 1938
+          },
+          "2014": {
+            "rows": 780120,
+            "fire_cell_days": 1112
+          },
+          "2015": {
+            "rows": 780120,
+            "fire_cell_days": 977
+          },
+          "2016": {
+            "rows": 786621,
+            "fire_cell_days": 1377
+          },
+          "2017": {
+            "rows": 780120,
+            "fire_cell_days": 943
+          },
+          "2018": {
+            "rows": 780120,
+            "fire_cell_days": 2305
+          },
+          "2019": {
+            "rows": 780120,
+            "fire_cell_days": 183
+          },
+          "2020": {
+            "rows": 786621,
+            "fire_cell_days": 536
+          },
+          "2021": {
+            "rows": 780120,
+            "fire_cell_days": 3506
+          },
+          "2022": {
+            "rows": 780120,
+            "fire_cell_days": 455
+          },
+          "2023": {
+            "rows": 780120,
+            "fire_cell_days": 1737
+          },
+          "2024": {
+            "rows": 786621,
+            "fire_cell_days": 540
+          },
+          "2025": {
+            "rows": 780120,
+            "fire_cell_days": 342
+          }
+        },
+        "zero_fire_years": []
+      },
+      "usable_decision": "usable for risk/transfer and trust coverage evidence"
+    },
+    "blue_mountains": {
+      "biome": "temperate",
+      "forest": "Blue Mountains National Park, NSW",
+      "role": "transfer",
+      "box_south_north_west_east": [
+        -34.07,
+        -33.17,
+        149.92,
+        151.0
+      ],
+      "epsg": 32756,
+      "firms_country": "Australia",
+      "raw_files": {
+        "dem.tif": {
+          "present": true,
+          "bytes": 42813170
+        },
+        "worldcover.tif": {
+          "present": true,
+          "bytes": 4323549
+        },
+        "osm_roads.json": {
+          "present": true,
+          "bytes": 38773734
+        }
+      },
+      "weather_years": [
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "expected_years": [
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "firms_files": {
+        "2012": true,
+        "2013": true,
+        "2014": true,
+        "2015": true,
+        "2016": true,
+        "2017": true,
+        "2018": true,
+        "2019": true,
+        "2020": true,
+        "2021": true,
+        "2022": true,
+        "2023": true,
+        "2024": true,
+        "2025": true
+      },
+      "gaps": [],
+      "processed": {
+        "processed": true,
+        "cells_shape": [
+          9312,
+          16
+        ],
+        "cells_columns": [
+          "row",
+          "col",
+          "elev",
+          "relief",
+          "slope",
+          "south_facing",
+          "west_facing",
+          "road_km",
+          "tree",
+          "shrub",
+          "grass",
+          "crop",
+          "built",
+          "lat",
+          "lon",
+          "wild"
+        ],
+        "cells_nan_columns": [],
+        "day_files": 14,
+        "day_years": [
+          2012,
+          2013,
+          2014,
+          2015,
+          2016,
+          2017,
+          2018,
+          2019,
+          2020,
+          2021,
+          2022,
+          2023,
+          2024,
+          2025
+        ],
+        "day_rows_total": 26111992,
+        "fire_cell_days_total": 13755,
+        "fire_by_year": {
+          "2012": {
+            "rows": 1871418,
+            "fire_cell_days": 2
+          },
+          "2013": {
+            "rows": 1862632,
+            "fire_cell_days": 228
+          },
+          "2014": {
+            "rows": 1862632,
+            "fire_cell_days": 1863
+          },
+          "2015": {
+            "rows": 1862632,
+            "fire_cell_days": 101
+          },
+          "2016": {
+            "rows": 1871418,
+            "fire_cell_days": 185
+          },
+          "2017": {
+            "rows": 1862632,
+            "fire_cell_days": 54
+          },
+          "2018": {
+            "rows": 1862632,
+            "fire_cell_days": 76
+          },
+          "2019": {
+            "rows": 1862632,
+            "fire_cell_days": 31
+          },
+          "2020": {
+            "rows": 1871418,
+            "fire_cell_days": 10929
+          },
+          "2021": {
+            "rows": 1862632,
+            "fire_cell_days": 39
+          },
+          "2022": {
+            "rows": 1862632,
+            "fire_cell_days": 29
+          },
+          "2023": {
+            "rows": 1862632,
+            "fire_cell_days": 33
+          },
+          "2024": {
+            "rows": 1871418,
+            "fire_cell_days": 111
+          },
+          "2025": {
+            "rows": 1862632,
+            "fire_cell_days": 74
+          }
+        },
+        "zero_fire_years": []
+      },
+      "usable_decision": "usable for risk/transfer only with low-power caveat (215 test fire cell-days; 100% low-support/untrusted trust split)"
+    },
+    "wood_buffalo": {
+      "biome": "boreal / conifer",
+      "forest": "Wood Buffalo National Park, Alberta / NWT",
+      "role": "transfer",
+      "box_south_north_west_east": [
+        58.93,
+        59.83,
+        -113.87,
+        -112.1
+      ],
+      "epsg": 32612,
+      "firms_country": "Canada",
+      "raw_files": {
+        "dem.tif": {
+          "present": true,
+          "bytes": 41072066
+        },
+        "worldcover.tif": {
+          "present": true,
+          "bytes": 10843868
+        },
+        "osm_roads.json": {
+          "present": true,
+          "bytes": 27413
+        }
+      },
+      "weather_years": [
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "expected_years": [
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "firms_files": {
+        "2012": true,
+        "2013": true,
+        "2014": true,
+        "2015": true,
+        "2016": true,
+        "2017": true,
+        "2018": true,
+        "2019": true,
+        "2020": true,
+        "2021": true,
+        "2022": true,
+        "2023": true,
+        "2024": true,
+        "2025": true
+      },
+      "gaps": [
+        "zero fire cell-days in years: [2020, 2021]"
+      ],
+      "processed": {
+        "processed": true,
+        "cells_shape": [
+          9216,
+          16
+        ],
+        "cells_columns": [
+          "row",
+          "col",
+          "elev",
+          "relief",
+          "slope",
+          "south_facing",
+          "west_facing",
+          "road_km",
+          "tree",
+          "shrub",
+          "grass",
+          "crop",
+          "built",
+          "lat",
+          "lon",
+          "wild"
+        ],
+        "cells_nan_columns": [],
+        "day_files": 14,
+        "day_years": [
+          2012,
+          2013,
+          2014,
+          2015,
+          2016,
+          2017,
+          2018,
+          2019,
+          2020,
+          2021,
+          2022,
+          2023,
+          2024,
+          2025
+        ],
+        "day_rows_total": 19031670,
+        "fire_cell_days_total": 17984,
+        "fire_by_year": {
+          "2012": {
+            "rows": 1359405,
+            "fire_cell_days": 1667
+          },
+          "2013": {
+            "rows": 1359405,
+            "fire_cell_days": 246
+          },
+          "2014": {
+            "rows": 1359405,
+            "fire_cell_days": 548
+          },
+          "2015": {
+            "rows": 1359405,
+            "fire_cell_days": 1484
+          },
+          "2016": {
+            "rows": 1359405,
+            "fire_cell_days": 8
+          },
+          "2017": {
+            "rows": 1359405,
+            "fire_cell_days": 211
+          },
+          "2018": {
+            "rows": 1359405,
+            "fire_cell_days": 24
+          },
+          "2019": {
+            "rows": 1359405,
+            "fire_cell_days": 1231
+          },
+          "2020": {
+            "rows": 1359405,
+            "fire_cell_days": 0
+          },
+          "2021": {
+            "rows": 1359405,
+            "fire_cell_days": 0
+          },
+          "2022": {
+            "rows": 1359405,
+            "fire_cell_days": 1
+          },
+          "2023": {
+            "rows": 1359405,
+            "fire_cell_days": 12119
+          },
+          "2024": {
+            "rows": 1359405,
+            "fire_cell_days": 442
+          },
+          "2025": {
+            "rows": 1359405,
+            "fire_cell_days": 3
+          }
+        },
+        "zero_fire_years": [
+          2020,
+          2021
+        ]
+      },
+      "usable_decision": "usable for risk/transfer with episodic-year caveat; insufficient for trust Platt calibration (no validation cut positives)"
+    },
+    "kumaon": {
+      "biome": "mountainous / Himalayan foothills",
+      "forest": "Kumaon, Uttarakhand",
+      "role": "transfer",
+      "box_south_north_west_east": [
+        29.15,
+        30.05,
+        79.18,
+        80.22
+      ],
+      "epsg": 32644,
+      "firms_country": "India",
+      "raw_files": {
+        "dem.tif": {
+          "present": true,
+          "bytes": 41085380
+        },
+        "worldcover.tif": {
+          "present": true,
+          "bytes": 6531011
+        },
+        "osm_roads.json": {
+          "present": true,
+          "bytes": 16418523
+        }
+      },
+      "weather_years": [
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "expected_years": [
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "firms_files": {
+        "2012": true,
+        "2013": true,
+        "2014": true,
+        "2015": true,
+        "2016": true,
+        "2017": true,
+        "2018": true,
+        "2019": true,
+        "2020": true,
+        "2021": true,
+        "2022": true,
+        "2023": true,
+        "2024": true,
+        "2025": true
+      },
+      "gaps": [],
+      "processed": {
+        "processed": true,
+        "cells_shape": [
+          9702,
+          16
+        ],
+        "cells_columns": [
+          "row",
+          "col",
+          "elev",
+          "relief",
+          "slope",
+          "south_facing",
+          "west_facing",
+          "road_km",
+          "tree",
+          "shrub",
+          "grass",
+          "crop",
+          "built",
+          "lat",
+          "lon",
+          "wild"
+        ],
+        "cells_nan_columns": [],
+        "day_files": 14,
+        "day_years": [
+          2012,
+          2013,
+          2014,
+          2015,
+          2016,
+          2017,
+          2018,
+          2019,
+          2020,
+          2021,
+          2022,
+          2023,
+          2024,
+          2025
+        ],
+        "day_rows_total": 19929088,
+        "fire_cell_days_total": 38325,
+        "fire_by_year": {
+          "2012": {
+            "rows": 1430272,
+            "fire_cell_days": 5016
+          },
+          "2013": {
+            "rows": 1420800,
+            "fire_cell_days": 695
+          },
+          "2014": {
+            "rows": 1420800,
+            "fire_cell_days": 2782
+          },
+          "2015": {
+            "rows": 1420800,
+            "fire_cell_days": 1359
+          },
+          "2016": {
+            "rows": 1430272,
+            "fire_cell_days": 5320
+          },
+          "2017": {
+            "rows": 1420800,
+            "fire_cell_days": 1246
+          },
+          "2018": {
+            "rows": 1420800,
+            "fire_cell_days": 2626
+          },
+          "2019": {
+            "rows": 1420800,
+            "fire_cell_days": 3699
+          },
+          "2020": {
+            "rows": 1430272,
+            "fire_cell_days": 142
+          },
+          "2021": {
+            "rows": 1420800,
+            "fire_cell_days": 5006
+          },
+          "2022": {
+            "rows": 1420800,
+            "fire_cell_days": 3117
+          },
+          "2023": {
+            "rows": 1420800,
+            "fire_cell_days": 1355
+          },
+          "2024": {
+            "rows": 1430272,
+            "fire_cell_days": 5212
+          },
+          "2025": {
+            "rows": 1420800,
+            "fire_cell_days": 750
+          }
+        },
+        "zero_fire_years": []
+      },
+      "usable_decision": "usable for risk/transfer; high fire counts, transfer weak in some rows"
+    }
+  }
+}

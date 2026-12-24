@@ -32,8 +32,10 @@ def find_events(years, fires, shape, x0, y1, limit):
     found = []
     for d in np.unique(day):
         year, month = int(str(d)[:4]), int(str(d)[5:7])
-        today, tomorrow = day == d, day == d + np.timedelta64(1, "D")
-        if year not in years or month > 5 or today.sum() < MIN_POINTS or tomorrow.sum() < MIN_POINTS:
+        next_d = d + np.timedelta64(1, "D")
+        next_month = int(str(next_d)[5:7])
+        today, tomorrow = day == d, day == next_d
+        if year not in years or month > 5 or next_month > 5 or today.sum() < MIN_POINTS or tomorrow.sum() < MIN_POINTS:
             continue
         seeds = np.zeros(shape, bool)
         inside = today & (r >= 0) & (r < shape[0]) & (c >= 0) & (c < shape[1])
@@ -57,7 +59,7 @@ def find_events(years, fires, shape, x0, y1, limit):
                 continue
             days, w, pts = weather_of(year)
             p = np.argmin((pts[:, 0] - lat[member].mean()) ** 2 + (pts[:, 1] - lon[member].mean()) ** 2)
-            i = days.get_loc(d + np.timedelta64(1, "D"))
+            i = days.get_loc(next_d)
             found.append({"box": (slice(top, top + 2 * HALF), slice(left, left + 2 * HALF)),
                           "today": masks[0], "tomorrow": masks[1], "date": str(d),
                           "wind": float(w["wind"][i, p]), "wind_from": float(w["wind_from"][i, p]),

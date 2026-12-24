@@ -1,0 +1,172 @@
+{
+  "manifest_version": 1,
+  "scope": "Mission 01 six-patch leave-one-patch-out transfer; separate from four-region app/config.py and PS1",
+  "fold_definition": "held-out patch is excluded from all training and validation rows for its fold",
+  "train_years": [
+    2012,
+    2013,
+    2014,
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020
+  ],
+  "val_years": [
+    2021,
+    2022
+  ],
+  "test_years": [
+    2023,
+    2024,
+    2025
+  ],
+  "seed": 7,
+  "neg_per_pos": 30,
+  "weather_lag": 1,
+  "features": [
+    "tmax",
+    "rhmin",
+    "wind",
+    "rain",
+    "vpd",
+    "et0",
+    "soil",
+    "rain_7",
+    "rain_30",
+    "dry_days",
+    "ffmc",
+    "dmc",
+    "dc",
+    "isi",
+    "bui",
+    "fwi",
+    "elev",
+    "relief",
+    "slope",
+    "south_facing",
+    "west_facing",
+    "tree",
+    "shrub",
+    "grass",
+    "crop",
+    "built",
+    "road_km"
+  ],
+  "forbidden_transfer_features": [
+    "recent_near",
+    "place_km",
+    "doy"
+  ],
+  "folds": [
+    {
+      "held_out": "nilgiris",
+      "train_patches": [
+        "kutai",
+        "simlipal",
+        "blue_mountains",
+        "wood_buffalo",
+        "kumaon"
+      ],
+      "test_patch": "nilgiris",
+      "few_shot_shares": [
+        0.0,
+        0.1,
+        0.25,
+        1.0
+      ],
+      "own_history_rows": true
+    },
+    {
+      "held_out": "kutai",
+      "train_patches": [
+        "nilgiris",
+        "simlipal",
+        "blue_mountains",
+        "wood_buffalo",
+        "kumaon"
+      ],
+      "test_patch": "kutai",
+      "few_shot_shares": [
+        0.0,
+        0.1,
+        0.25,
+        1.0
+      ],
+      "own_history_rows": true
+    },
+    {
+      "held_out": "simlipal",
+      "train_patches": [
+        "nilgiris",
+        "kutai",
+        "blue_mountains",
+        "wood_buffalo",
+        "kumaon"
+      ],
+      "test_patch": "simlipal",
+      "few_shot_shares": [
+        0.0,
+        0.1,
+        0.25,
+        1.0
+      ],
+      "own_history_rows": true
+    },
+    {
+      "held_out": "blue_mountains",
+      "train_patches": [
+        "nilgiris",
+        "kutai",
+        "simlipal",
+        "wood_buffalo",
+        "kumaon"
+      ],
+      "test_patch": "blue_mountains",
+      "few_shot_shares": [
+        0.0,
+        0.1,
+        0.25,
+        1.0
+      ],
+      "own_history_rows": true
+    },
+    {
+      "held_out": "wood_buffalo",
+      "train_patches": [
+        "nilgiris",
+        "kutai",
+        "simlipal",
+        "blue_mountains",
+        "kumaon"
+      ],
+      "test_patch": "wood_buffalo",
+      "few_shot_shares": [
+        0.0,
+        0.1,
+        0.25,
+        1.0
+      ],
+      "own_history_rows": true
+    },
+    {
+      "held_out": "kumaon",
+      "train_patches": [
+        "nilgiris",
+        "kutai",
+        "simlipal",
+        "blue_mountains",
+        "wood_buffalo"
+      ],
+      "test_patch": "kumaon",
+      "few_shot_shares": [
+        0.0,
+        0.1,
+        0.25,
+        1.0
+      ],
+      "own_history_rows": true
+    }
+  ]
+}

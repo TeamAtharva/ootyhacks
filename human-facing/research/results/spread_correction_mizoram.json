@@ -1,0 +1,25 @@
+{
+  "region": "mizoram",
+  "events": {
+    "train": 1452,
+    "val": 348,
+    "test": 40
+  },
+  "results": {
+    "grown buffer": {
+      "iou": 0.027815205497196953
+    },
+    "learned, no physics": {
+      "iou": 0.0,
+      "pr_auc": 0.04016302777834171,
+      "threshold": 0.05,
+      "trees": 36
+    },
+    "learned + physics": {
+      "iou": 0.0,
+      "pr_auc": 0.040697214344215776,
+      "threshold": 0.05,
+      "trees": 25
+    }
+  }
+}

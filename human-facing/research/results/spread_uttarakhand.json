@@ -1,0 +1,14 @@
+{
+  "region": "uttarakhand",
+  "fit_events": 20,
+  "test_events": 40,
+  "base_rate_m_per_h": 5,
+  "threshold": 0.2,
+  "buffer_cells": 8,
+  "iou_at_400m": {
+    "simulator": 0.04142185398223499,
+    "persistence": 0.03150496887513167,
+    "circle buffer": 0.05537366373674355
+  },
+  "simulator_beats_buffer_share": 0.15
+}

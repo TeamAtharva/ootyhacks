@@ -1,0 +1,14 @@
+{
+  "region": "central",
+  "fit_events": 20,
+  "test_events": 40,
+  "base_rate_m_per_h": 5,
+  "threshold": 0.2,
+  "buffer_cells": 4,
+  "iou_at_400m": {
+    "simulator": 0.055236540134100245,
+    "persistence": 0.04201751222458318,
+    "circle buffer": 0.058859975380329485
+  },
+  "simulator_beats_buffer_share": 0.175
+}
