@@ -92,13 +92,9 @@ def pdf_tables(data):
 
 
 def _check_tiff_storage(img):
-    """A tiny TIFF can declare huge tiles, which are allocated in full while decoding."""
-    tags = img.tag_v2
-    bits = tags.get(258, (1,))  # BitsPerSample
-    if tags.get(322, 0) * tags.get(323, 0) > 1024 * 1024:  # TileWidth * TileLength
-        raise ValueError("internal tiles are too large, save the file with 256 x 256 tiles")
-    if tags.get(277, 1) > 4 or max(bits if isinstance(bits, tuple) else (bits,)) > 32:
-        raise ValueError("needs an 8-bit picture or 0-1 values; this TIFF has too many or too deep channels")
+    """Compressed TIFFs can expand far past their file size, whatever the headers claim. Refuse them all."""
+    if img.info.get("compression") != "raw":  # the value Pillow itself decodes with
+        raise ValueError("compressed TIFF is not accepted, save the file without compression")
 
 
 def heat_image(name, data, warn):
