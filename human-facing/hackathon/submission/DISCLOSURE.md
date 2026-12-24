@@ -24,6 +24,7 @@ Submit this with the project. Add a row when you start using anything. Times are
 | Library | lightgbm 4.7.0 | PyPI | MIT | Data and model pipeline | Sai Reddy | 19-20 Dec |
 | Library | rasterio 1.5.2 | PyPI | BSD-3-Clause | Data and model pipeline | Sai Reddy | 19-20 Dec |
 | Library | openpyxl 3.1.5 | PyPI | MIT | Reads Excel input files (`app/ps1/ingest.py`) | Assistant | 24 Dec |
+| Library | pdfplumber 0.11.11 (with pdfminer.six 20260107, pypdfium2 5.16.0) | PyPI | MIT; pypdfium2 BSD-3-Clause or Apache-2.0 | Reads tables in PDF input files (`app/ps1/formats.py`) | Assistant | 24 Dec |
 | Library | osmium 4.4.0 | PyPI | BSD-2-Clause | Data and model pipeline | Sai Reddy | 19-20 Dec |
 | Library | pyarrow 26.0.1 | PyPI | Apache-2.0 | Data and model pipeline | Sai Reddy | 19-20 Dec |
 | Library | httpx 0.29.0 | PyPI | BSD-3-Clause | Data and model pipeline | Sai Reddy | 19-20 Dec |

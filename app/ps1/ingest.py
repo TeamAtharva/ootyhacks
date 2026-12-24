@@ -1,9 +1,12 @@
 """Find the PS1 tables in whatever was supplied: any file name, zip, Excel or delimited text.
 
 A file named after a table is used as that table. Every other file is recognised by its columns.
+Tables in PDFs and pictures of heat are read too (formats.py). `mapping.json` ({their column: our column})
+names columns that cannot be recognised.
 Files with "truth" in the name are never read: answers must not reach the forecast.
 """
 import io
+import json
 import re
 import zipfile
 from pathlib import Path, PurePosixPath
@@ -12,19 +15,20 @@ import numpy as np
 import pandas as pd
 
 import adapt
+import formats
 from safe_parquet import read_parquet
 
 # order = which one wins when the same table is supplied twice
-EXTENSIONS = (".csv", ".tsv", ".txt", ".json", ".jsonl", ".parquet", ".xlsx")
+EXTENSIONS = (".csv", ".tsv", ".txt", ".json", ".jsonl", ".parquet", ".xlsx", ".pdf")
 MAX_UNZIPPED_BYTES = 200 * 1024 * 1024
 # table: (column groups that must all be there, columns that rule it out). First match wins.
 SIGNATURES = {
     "historical_transitions": (("ignited_next_step",), ()),
     "checkpoints": (("cutoff_step|cutoff_minute",), ("thermal_value", "wind_speed")),
     "weather_packets": (("wind_speed", "wind_from_deg", "event_step|event_minute"), ()),
-    "thermal_packets": (("thermal_value", "cell_id", "event_step|event_minute"), ()),
+    "thermal_packets": (("thermal_value", "cell_id|latitude|lat", "event_step|event_minute"), ()),
     "resources": (("unit_id|start_cell", "speed_m_per_min|capacity_cells"), ()),
-    "terrain": (("cell_id", "elevation|fuel_density|fuel_moisture|land_cover"), ("event_step", "event_minute")),
+    "terrain": (("cell_id|row|latitude|lat", "elevation|fuel_density|fuel_moisture|land_cover"), ("event_step", "event_minute")),
     "sensor_sources": (("source_id", "sensor_type"), ("cell_id",)),
     "scenario_catalog": (("scenario_id", "initial_ignition_cell"), ()),
     "weather": (("wind_speed", "wind_from_deg"), ()),  # known, not used
@@ -37,6 +41,8 @@ def _parse(name, data):
     ext, stem, buf = pure.suffix.lower(), pure.stem.lower(), io.BytesIO(data)
     if ext == ".xlsx":
         return [(str(s).lower(), f"{name}[{s}]", df) for s, df in pd.read_excel(buf, sheet_name=None).items()]
+    if ext == ".pdf":
+        return [(stem, f"{name}[table {i + 1}]", df) for i, df in enumerate(formats.pdf_tables(data))]
     if ext == ".parquet":
         df = read_parquet(buf)
     elif ext in (".json", ".jsonl"):
@@ -49,20 +55,45 @@ def _parse(name, data):
 
 
 def _files(root):
-    """(name, bytes) for every file under root, including the inside of zip files."""
+    """(name, bytes) for every file under root, including the inside of zip files.
+
+    One limit covers everything that gets unpacked, counted on the bytes actually
+    produced, because the size written inside a zip can be false.
+    """
+    used = 0
+
+    def unpack(z, member, name):
+        nonlocal used
+        if member.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+            raise ValueError(f"{name}: unsupported zip compression")
+        parts = []
+        with z.open(member) as f:
+            while chunk := f.read(65536):
+                used += len(chunk)
+                if used > MAX_UNZIPPED_BYTES:
+                    raise ValueError(f"{name}: unzips to more than {MAX_UNZIPPED_BYTES} bytes")
+                parts.append(chunk)
+        return b"".join(parts)
+
+    def check_workbook(name, data):  # an .xlsx is itself a zip
+        if PurePosixPath(name).suffix.lower() == ".xlsx" and zipfile.is_zipfile(io.BytesIO(data)):
+            with zipfile.ZipFile(io.BytesIO(data)) as z:
+                for m in z.infolist():
+                    unpack(z, m, name)
+        return data
+
     for path in sorted(root.rglob("*")):
         if not path.is_file():
             continue
         name = path.relative_to(root).as_posix()
         if path.suffix.lower() != ".zip":
-            yield name, path.read_bytes()
+            yield name, check_workbook(name, path.read_bytes())
             continue
         with zipfile.ZipFile(path) as z:
-            members = [m for m in z.infolist() if not m.is_dir()]
-            if sum(m.file_size for m in members) > MAX_UNZIPPED_BYTES:
-                raise ValueError(f"{name}: unzips to more than {MAX_UNZIPPED_BYTES} bytes")
-            for m in members:
-                yield f"{name}/{m.filename}", z.read(m)
+            for m in z.infolist():
+                if not m.is_dir():
+                    inner = f"{name}/{m.filename}"
+                    yield inner, check_workbook(inner, unpack(z, m, inner))
 
 
 def _recognise(df):
@@ -76,12 +107,30 @@ def _recognise(df):
 
 def collect(root):
     """-> ({table: DataFrame or None}, warnings)."""
-    named, guessed, warn = {}, {}, []
-    for name, data in _files(Path(root)):
+    named, guessed, images, mapping, warn = {}, {}, [], {}, []
+    files = list(_files(Path(root)))
+    for name, data in files:
+        if PurePosixPath(name).name.lower() == "mapping.json":
+            try:
+                mapping.update(json.loads(data.decode("utf-8-sig")))
+            except (ValueError, TypeError) as e:
+                warn.append(f"{name}: ignored, not a JSON object of column names ({str(e)[:80]})")
+    for name, data in files:
         pure = PurePosixPath(name)
         ext = pure.suffix.lower()
         if "truth" in pure.name.lower():
             warn.append(f"{name}: not read, it holds answers")
+            continue
+        if pure.name.lower() == "mapping.json":
+            continue
+        if ext in formats.IMAGE_EXTENSIONS:
+            try:
+                df = formats.heat_image(name, data, warn)
+            except Exception as e:
+                warn.append(f"{name}: could not be read ({type(e).__name__}: {str(e)[:100]})")
+                continue
+            if df is not None:
+                images.append((name, df))
             continue
         if ext not in EXTENSIONS:
             warn.append(f"{name}: not read, unsupported type")
@@ -91,7 +140,10 @@ def collect(root):
         except Exception as e:  # one bad file must not stop the run
             warn.append(f"{name}: could not be read ({type(e).__name__}: {str(e)[:100]})")
             continue
+        if not frames:
+            warn.append(f"{name}: no table found (a scanned page is a picture, not a table)")
         for stem, label, df in frames:
+            df = formats.clean_columns(df, label, mapping, warn)
             if stem in SIGNATURES:
                 # core_reference never overrides a file the user put at the top level
                 named.setdefault(stem, []).append(("core_reference" in pure.parts, EXTENSIONS.index(ext), label, df))
@@ -101,7 +153,8 @@ def collect(root):
                 guessed.setdefault(table, []).append(df)
                 warn.append(f"{label}: read as {table} (recognised from its columns)")
             else:
-                warn.append(f"{label}: not used, columns not recognised: {', '.join(map(str, df.columns))[:150]}")
+                warn.append(f"{label}: not used, columns not recognised: {', '.join(map(str, df.columns))[:150]}. "
+                            "Name them in a mapping.json file")
     tables = {}
     for table in SIGNATURES:
         if table == "weather":
@@ -110,6 +163,8 @@ def collect(root):
             tables[table] = min(named[table], key=lambda x: x[:3])[3]
         else:
             tables[table] = pd.concat(guessed[table], ignore_index=True) if table in guessed else None
+    formats.attach_images(tables, images, warn)
+    formats.positions(tables, warn)
     return tables, warn
 
 
