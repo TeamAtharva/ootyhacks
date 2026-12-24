@@ -187,7 +187,7 @@ def collect(run_dir, data_dir=None, scores=None) -> dict:
     for i in info:
         key = i["scenario_id"], i["cutoff_step"]
         f = forecasts[(forecasts.scenario_id == key[0]) & (forecasts.cutoff_step == key[1])]
-        f = f.set_index("cell_id").reindex([f"C{n:04d}" for n in range(4096)], fill_value=0)
+        f = f.set_index("cell_id")[list(LAYERS)].reindex([f"C{n:04d}" for n in range(4096)], fill_value=0)
         p = plan[(plan.scenario_id == key[0]) & (plan.cutoff_step == key[1])]
         if top is None:
             top_rows = []

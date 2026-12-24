@@ -275,9 +275,9 @@ three questions on a 64 x 64 grid of 100 m cells. A person decides what to do wi
 <form id="uploadform">
 <label class="drop" id="dropzone" for="files">
 <b>Drop the organizer files here</b>, or choose them:
-<input type="file" id="files" name="files" multiple accept=".csv,.tsv,.txt,.json,.jsonl,.parquet,.xlsx,.zip">
+<input type="file" id="files" name="files" multiple accept=".csv,.tsv,.txt,.json,.jsonl,.parquet,.xlsx,.pdf,.png,.jpg,.jpeg,.bmp,.zip">
 </label>
-<p class="note">Accepted: .csv, .tsv, .txt, .json, .jsonl, .parquet, .xlsx, .zip. Any file names. Up to 20 files, 50 MB each, 100 MB total. Choose them all together.
+<p class="note">Accepted: .csv, .tsv, .txt, .json, .jsonl, .parquet, .xlsx, .pdf, .png, .jpg, .jpeg, .bmp, .zip. PDFs must hold real tables; a picture is used only when its name says thermal or heat. Any file names. Up to 20 files, 50 MB each, 100 MB total. Choose them all together.
 Files go only to this local server and the run happens on this computer.</p>
 <div id="chosen" hidden>
 <h4>Chosen files</h4>
@@ -1536,7 +1536,7 @@ function initUpload() {
 
 /* ---------- Run your files: upload, progress, results ---------- */
 function initRun() {
-  const MAX_FILE = 50 * 1024 * 1024, MAX_TOTAL = 100 * 1024 * 1024, MAX_COUNT = 20, EXT = /\.(csv|tsv|txt|json|jsonl|parquet|xlsx|zip)$/i;
+  const MAX_FILE = 50 * 1024 * 1024, MAX_TOTAL = 100 * 1024 * 1024, MAX_COUNT = 20, EXT = /\.(csv|tsv|txt|json|jsonl|parquet|xlsx|pdf|png|jpg|jpeg|bmp|zip)$/i;
   const PHASE = {queued: "Waiting for a free worker.", replay: "Replaying checkpoints.", map: "Building the offline map.",
     done: "Finished.", failed: "Stopped with an error."};
   let chosen = [], current = null, misses = 0, startedAt = 0, ticker = null, running = false, results = null;
