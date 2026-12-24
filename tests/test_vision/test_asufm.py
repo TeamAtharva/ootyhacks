@@ -31,7 +31,13 @@ from app.vision.asufm.data import (  # noqa: E402
     valid_mask,
 )
 from app.vision.asufm.model import ASUFM, FocalModulation  # noqa: E402
-from app.vision.asufm.train import weighted_bce_loss  # noqa: E402
+from app.vision.asufm.train import (  # noqa: E402
+    D4_ANGLE_PARAMS,
+    _multi_seed_summary,
+    _per_tile_aggregates,
+    apply_d4_augmentation,
+    weighted_bce_loss,
+)
 from app.vision.ndws import FEATURES as NDWS_FEATURES  # noqa: E402
 
 
@@ -353,6 +359,86 @@ def test_licence_notice_and_citations_ship_with_code():
     assert "Apache" in model_src
 
 
+def test_d4_augmentation_transforms_target_marker_and_wind_direction():
+    B, H, W = 8, 8, 8
+    x = torch.zeros(B, 12, H, W)
+    y = torch.zeros(B, H, W)
+    mean, std = DATA_STATS["th"][2], DATA_STATS["th"][3]
+    raw_angles = [0.0, 30.0, 90.0, 135.0, 225.0, 300.0, 45.0, 315.0]
+    for t in range(B):
+        x[t, 1] = (raw_angles[t] - mean) / std
+        x[t, 0, 1, 2] = 1.0  # marker in row 1, col 2
+        y[t, 1, 2] = 1.0
+    ids = torch.arange(B, dtype=torch.long)
+    x_out, y_out = apply_d4_augmentation(x, y, ids)
+    assert x_out.shape == x.shape and y_out.shape == y.shape
+
+    # D4 marker positions for old (r=1, c=2) in an 8x8 grid.
+    expected_pos = {
+        0: (1, 2), 1: (H - 1 - 2, 1), 2: (H - 1 - 1, W - 1 - 2),
+        3: (2, H - 1 - 1), 4: (1, W - 1 - 2), 5: (H - 1 - 1, 2),
+        6: (2, 1), 7: (H - 1 - 2, W - 1 - 1),
+    }
+    for t in range(B):
+        r, c = expected_pos[t]
+        assert float(x_out[t, 0, r, c]) == 1.0
+        assert float(x_out[t, 0].sum()) == 1.0
+        assert float(y_out[t, r, c]) == 1.0
+        assert float(y_out[t].sum()) == 1.0
+        a, b = D4_ANGLE_PARAMS[t]
+        expected_angle = (a * raw_angles[t] + b) % 360.0
+        decoded = float(x_out[t, 1, 0, 0]) * std + mean
+        circular_diff = (decoded - expected_angle + 180.0) % 360.0 - 180.0
+        assert abs(circular_diff) < 1e-2, (t, decoded, expected_angle)
+    # Only transform ids present in the batch are required to be valid.
+    with pytest.raises(ValueError, match="unknown D4"):
+        apply_d4_augmentation(x[:1], y[:1], torch.tensor([8]))
+
+
+def test_per_tile_aggregates_include_prediction_scores():
+    rng = np.random.default_rng(0)
+    probs = rng.random((3, 64, 64), dtype=np.float32)
+    labels = np.zeros((3, 64, 64), dtype=np.int8)
+    labels[0, 1:4, 1:4] = 1
+    labels[1, 5:7, 5:7] = 1
+    labels[1, 0, 0] = -1
+    prev = np.zeros((3, 64, 64), dtype=np.float32)
+    prev[0, 1, 1] = 1.0
+    agg = _per_tile_aggregates(probs, labels, prev)
+    s = agg["summary"]
+    assert s["total_tiles"] == 3
+    assert s["score_aggregates_available"] is True
+    assert s["tile_brier_mean"] is not None and 0.0 <= s["tile_brier_mean"] <= 1.0
+    assert s["tiles_with_pr_auc_defined"] == 2
+    assert s["tile_pr_auc_mean"] is not None
+    rows = agg["per_tile"]
+    assert len(rows) == 3
+    assert all("brier" in r and "pr_auc" in r for r in rows)
+    assert rows[0]["pr_auc"] is not None
+    assert rows[2]["pr_auc"] is None  # no positive labels on this tile
+    assert rows[0]["next_positive_cells"] == 9
+
+
+def test_multi_seed_summary_groups_same_experiment_only():
+    primary = {
+        "tag": "asufm_12ch_seed0", "experiment": "asufm_12ch", "seed": 0,
+        "augmentation": "none",
+        "metrics": {"pr_auc_all": 0.30, "pr_auc_spread": 0.20, "brier_all": 0.012, "brier_spread": 0.009},
+    }
+    companions = [
+        {"tag": "asufm_12ch_seed1", "experiment": "asufm_12ch", "seed": 1, "augmentation": "none",
+         "metrics": {"pr_auc_all": 0.34, "pr_auc_spread": 0.24, "brier_all": 0.010, "brier_spread": 0.008}},
+        {"tag": "asufm_6ch_seed0", "experiment": "asufm_6ch", "seed": 0, "augmentation": "none",
+         "metrics": {"pr_auc_all": 0.99, "pr_auc_spread": 0.99, "brier_all": 0.001, "brier_spread": 0.001}},
+    ]
+    summary = _multi_seed_summary(primary, companions)
+    assert summary["seeds"] == [0, 1] and summary["n_seeds"] == 2
+    assert np.isclose(summary["aggregates"]["pr_auc_all"]["mean"], 0.32)
+    assert np.isclose(summary["aggregates"]["pr_auc_all"]["std_population"], 0.02)
+    assert np.isclose(summary["aggregates"]["pr_auc_all"]["std_sample"], 0.02 * np.sqrt(2))
+    assert summary["aggregates"]["brier_all"]["mean"] == pytest.approx(0.011)
+
+
 def test_eval_json_is_labelled_and_has_required_metrics():
     d = json.loads((ROOT / "docs/vision/asufm_eval.json").read_text(encoding="utf-8"))
     assert d["external_dataset_only"] is True
@@ -376,3 +462,30 @@ def test_eval_json_is_labelled_and_has_required_metrics():
         assert f"asufm_minus_{name}_pr_auc_all" in d["comparison"]
     assert d["config"]["in_ch"] == 12
     assert d["config"]["parameters"] == 35_057_056
+    # Clean end-to-end provenance: JSON written directly by the training run.
+    prov = d["provenance"]
+    assert prov["completed_in_one_run"] is True
+    assert prov["results_source"].startswith("written directly")
+    assert "result_serialization_note" not in prov
+    assert prov["weights_committed"] is False
+    assert prov["weights_saved"] is True
+    assert prov["weights_reloaded_from_disk_for_test"] is True
+    assert "Temp" in prov["weights_path"] or "tmp" in prov["weights_path"].lower()
+    assert d["tag"] == "asufm_12ch_seed0" and d["experiment"] == "asufm_12ch"
+    # Real per-tile prediction aggregates, not label counts only.
+    agg = d["per_tile_aggregates"]
+    assert agg["score_aggregates_available"] is True
+    assert agg["tile_brier_mean"] is not None
+    assert agg["tile_pr_auc_mean"] is not None
+    assert agg["tiles_with_pr_auc_defined"] > 1000
+    first_tile = d["per_tile_counts"]["per_tile"][0]
+    assert "brier" in first_tile and first_tile["brier"] is not None
+    assert "pr_auc" in first_tile
+    # Clean seed 0 + seed 1 mean/spread plus 6-feature and D4 companions.
+    ms = d["multi_seed_summary"]
+    assert ms["experiment"] == "asufm_12ch" and ms["seeds"] == [0, 1] and ms["n_seeds"] == 2
+    assert ms["aggregates"]["pr_auc_all"]["std_population"] >= 0.0
+    assert ms["aggregates"]["pr_auc_spread"]["mean"] > 0.0
+    assert {"asufm_12ch", "asufm_6ch", "asufm_12ch_d4"}.issubset({r["experiment"] for r in d["all_runs"]})
+    assert len(d["companion_runs"]) == 3
+    assert all(r["completed_in_one_run"] is True for r in d["companion_runs"])

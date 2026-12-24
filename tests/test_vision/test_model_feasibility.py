@@ -26,7 +26,8 @@ def test_asufm_eval_records_external_ndws_only_after_from_scratch_training():
     assert isinstance(doc["pr_auc_all"], float)
     assert isinstance(doc["pr_auc_spread"], float)
     assert doc["config"]["in_ch"] == 12
-    assert doc["provenance"]["weights_saved"] is False
+    assert doc["provenance"]["weights_committed"] is False
+    assert doc["provenance"]["completed_in_one_run"] is True
     assert "did not touch PS1" in doc["limitations"][-1].lower() or "not wired" in doc["limitations"][-1].lower()
 
 

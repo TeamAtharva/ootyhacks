@@ -131,13 +131,47 @@ Training (`app/vision/asufm/train.py`), following verified upstream
   reference uses `CosineAnnealingLR` + `pytorch_warmup.UntunedLinearWarmup`.
 - loss: masked weighted BCE with logits, fire weight ×3.0, mean over valid
   pixels; `FireMask == -1` excluded (correction vs upstream).
-- mixed precision: `torch.autocast("cuda", dtype=torch.bfloat16)` on CUDA
-  (reference enables default fp16 autocast without a GradScaler; bf16 avoids
-  fp16 underflow and needs no scaler).
-- no spatial augmentation (`sampling='original'`, as upstream `main.py`).
+- precision: the clean rerun suite uses `--no-amp` (float32 on CUDA), which
+  was faster than bf16 autocast here and avoids scaler/underflow issues.
+  The earlier bf16 run (0.3476 / 0.2534) is superseded by the clean runs
+  below; the code still supports bf16 autocast when `--no-amp` is omitted.
+- baseline protocol: no spatial augmentation (`sampling='original'`, as
+  upstream `main.py`).
 - selection: best **eval** `pr_auc_all`; test split is opened only after the
   best checkpoint is selected and is scored once.
 - runtime device/versions/command are recorded in `docs/vision/asufm_eval.json`.
+  The best checkpoint may be saved to a git-ignored temp path outside the
+  repository and reloaded for the single test scoring pass; no weights are
+  committed.
+
+### Predeclared comparison and improvement protocol (recorded before fitting)
+
+1. **Clean baseline (12-channel):** rerun `--features 12 --epochs 10
+   --batch-size 16 --seed 0` and `--seed 1` on CUDA so both seeds have complete
+   end-to-end JSON written in one run (no reconstruction), with per-tile
+   prediction score aggregates and temp-checkpoint reload before test scoring.
+2. **Feature-subset comparison:** run the upstream `main.py` 6-feature subset
+   (`elevation, th, sph, pr, NDVI, PrevFireMask`) with `--features 6 --epochs
+   10 --batch-size 16 --seed 0`, identical split, loss, schedule and selection.
+3. **Predeclared single improvement candidate — D4 dihedral augmentation with
+   consistent wind-direction rotation:** train the canonical 12-channel config
+   with `--augment-d4 --epochs 10 --batch-size 16 --seed 0`, training only
+   (eval/test unchanged). Rationale: 64x64 NDWS tiles have no canonical
+   orientation and spread positives are sparse; random D4 transforms (identity,
+   90/180/270° rotations, horizontal/vertical flips, and two diagonal
+   reflections) multiply the effective training set and may improve
+   generalisation/eval PR-AUC. The `th` channel is rotated consistently under
+   the stored south-up convention (row 0 = southern edge, column 0 = western
+   edge; wind azimuth clockwise from north): `th' = a*th + b (mod 360)` with
+   (a,b) = (1,0), (1,90), (1,180), (1,270), (-1,0), (-1,180), (-1,90),
+   (-1,270) for the eight transforms respectively. No other architecture,
+   loss, schedule or augmentation change is tried; selection remains eval
+   `pr_auc_all` and test is scored once after selection.
+4. **Comparison rule:** report seed0/seed1 mean and spread (std min/max) on the
+   same 1,689-tile test split; choose the improvement only if its eval-selected
+   test score beats the clean 12-channel seed0 baseline on both PR-AUC all and
+   PR-AUC spread (no test-based selection of hyperparameters; only the one
+   predeclared candidate is run).
 
 ## 5. Dependencies and environment
 
@@ -155,21 +189,71 @@ data (`../ootyhacks/data/vision/ndws/data`).
 
 ```powershell
 # tests (from ootyhacks-nightly worktree; sibling shared venv)
-..\ootyhacks\.venv\Scripts\python.exe -m pytest tests/test_vision -q
+..\ootyhacks\.venv\Scripts\python.exe -m pytest tests/test_vision/test_asufm.py tests/test_vision/test_model_feasibility.py -q
 ..\ootyhacks\.venv\Scripts\python.exe -m pytest tests -q
 
-# full training + eval-selected test scoring (GPU temp env)
-C:\Users\User\AppData\Local\Temp\opencode\venv_cuda\Scripts\python.exe -m app.vision.asufm.train `
-  --ndws-dir ..\ootyhacks\data\vision\ndws\data `
-  --out docs/vision/asufm_eval.json --epochs 10 --batch-size 16 --seed 0
+# primary clean run (GPU temp env); written directly to docs/vision/asufm_eval.json
+C:\Users\User\AppData\Local\Temp\opencode\venv_cuda\Scripts\python.exe -u -m app.vision.asufm.train `
+  --ndws-dir ..\ootyhacks\data\vision\ndws\data --out docs/vision/asufm_eval.json `
+  --weights-out C:\Users\User\AppData\Local\Temp\opencode\asufm_seed0_best.pt `
+  --epochs 10 --batch-size 16 --seed 0 --no-amp --eval-batch-size 64 --test-batch-size 64 `
+  --companions C:\Users\User\AppData\Local\Temp\opencode\asufm_eval_seed1.json `
+               C:\Users\User\AppData\Local\Temp\opencode\asufm_eval_6ch_seed0.json `
+               C:\Users\User\AppData\Local\Temp\opencode\asufm_eval_d4_seed0.json
+
+# companion runs (same flags; out/weights paths changed)
+#   seed 1:   --seed 1
+#   6-feat:   --features 6 --seed 0
+#   D4:       --augment-d4 --seed 0
 ```
 
 ## 7. Results and honesty note
 
-Run: 10 epochs, batch 16, seed 0, 12 channels, CUDA (`NVIDIA GeForce RTX 4060
-Laptop GPU`, torch `2.11.0+cu130`), best eval epoch **8** (`eval pr_auc_all
-0.294673`, `eval pr_auc_spread 0.246857`, `eval brier_all 0.012162`). Test
-scored once after selection:
+All four clean runs used 10 epochs, batch 16, seed 0/1 as listed, CUDA
+(`NVIDIA GeForce RTX 4060 Laptop GPU`, torch `2.11.0+cu130`), float32
+(`--no-amp`), eval-selected best checkpoint, temp checkpoint reload, and one
+test scoring pass. Every run exited 0 and wrote its JSON directly.
+
+**Clean 12-channel seed table (test split, 1,689 tiles):**
+
+| Run | Best eval epoch | PR-AUC all | PR-AUC spread | Brier all | Brier spread | Runtime s |
+|---|---:|---:|---:|---:|---:|---:|
+| ASUFM 12-ch seed 0 | 10 | 0.346784 | 0.255767 | 0.011430 | 0.009162 | 992.3 |
+| ASUFM 12-ch seed 1 | 6 | 0.349314 | 0.257371 | 0.011502 | 0.009232 | 1326.9 |
+| **Mean ± std (population)** | — | **0.348049 ± 0.001265** | **0.256569 ± 0.000802** | **0.011466 ± 0.000036** | **0.009197 ± 0.000035** | — |
+| Min / max | — | 0.346784 / 0.349314 | 0.255767 / 0.257371 | 0.011430 / 0.011502 | 0.009162 / 0.009232 | — |
+
+Per-tile prediction aggregates are in `docs/vision/asufm_eval.json`:
+`tile_brier_mean 0.01122538`, `tile_pr_auc_mean 0.49454` over 1,487 tiles with
+defined tile PR-AUC; each `per_tile` row now carries `brier` and `pr_auc`.
+Best eval metrics: seed 0 `pr_auc_all 0.290362`, `pr_auc_spread 0.239483`,
+`brier_all 0.012745`; seed 1 `pr_auc_all 0.287296`, `pr_auc_spread 0.238714`,
+`brier_all 0.012668`.
+
+**12-channel vs upstream 6-feature subset (seed 0, same split/protocol):**
+
+| Features | Best eval epoch | PR-AUC all | PR-AUC spread | Brier all | Brier spread | Runtime s |
+|---|---:|---:|---:|---:|---:|---:|
+| 12-ch canonical (`get_asufm_12_configs`) | 10 | 0.346784 | 0.255767 | 0.011430 | 0.009162 | 992.3 |
+| 6-ch upstream `main.py` subset | 7 | 0.342181 | 0.254757 | 0.011150 | 0.008959 | 1201.0 |
+| 12-ch − 6-ch | — | +0.004603 | +0.001010 | +0.000280 | +0.000203 | — |
+
+The canonical 12-channel config beats the 6-feature subset on both PR-AUCs
+(and the 12-ch seed-1 run also beats it on both); the 6-feature run has
+slightly lower Brier.
+
+**Predeclared improvement candidate — D4 augmentation (rejected):**
+
+| Run | Best eval epoch | PR-AUC all | PR-AUC spread | Brier all | Brier spread | Runtime s |
+|---|---:|---:|---:|---:|---:|---:|
+| 12-ch seed 0 baseline | 10 | 0.346784 | 0.255767 | 0.011430 | 0.009162 | 992.3 |
+| 12-ch seed 0 + D4 (`th` rotated) | 9 | 0.332166 | 0.239940 | 0.012052 | 0.009654 | 952.2 |
+
+D4 augmentation reduced both test PR-AUCs (−0.0146 all, −0.0158 spread) and
+raised Brier; best eval PR-AUC fell from 0.290362 to 0.271346. Per the
+predeclared rule the candidate is **rejected** and the baseline stays.
+
+**Comparison with project baselines (test split):**
 
 | Model | PR-AUC all | PR-AUC spread | Brier all | Brier spread |
 |---|---:|---:|---:|---:|
@@ -177,24 +261,27 @@ scored once after selection:
 | SFSU U-Net mean (3 seeds) | 0.3508 | 0.2551 | — | — |
 | Compact U-Net seed0 | 0.3601 | 0.2660 | 0.010814 | 0.008579 |
 | R5 U-Net (5-copy average) | 0.3736 | 0.2834 | 0.009488 | 0.007618 |
-| **ASUFM 12-ch from scratch (this run)** | **0.3476** | **0.2534** | **0.010979** | **0.008820** |
+| ASUFM 12-ch seed 0 | 0.346784 | 0.255767 | 0.011430 | 0.009162 |
+| ASUFM 12-ch seed 1 | 0.349314 | 0.257371 | 0.011502 | 0.009232 |
+| **ASUFM 12-ch 2-seed mean** | **0.348049** | **0.256569** | **0.011466** | **0.009197** |
 
-**Verdict:** ASUFM beats persistence by a large margin on both PR-AUCs, but
-does **not** beat SFSU U-Net mean, compact U-Net seed0 or R5 U-Net on either
-PR-AUC (it is close to SFSU: −0.0032 all, −0.0017 spread). These are external
-NDWS test metrics only, not PS1/CAL01 evidence. ASUFM was trained from scratch
-on the original US 2012–2020 NDWS splits, **not** the paper's extended
-2012–2023 North America dataset and **not** with official weights; this is not
-an official reproduction of the paper's reported scores.
+**Verdict:** The clean 2-seed ASUFM mean beats the previous reconstructed
+0.3476 / 0.2534 PR-AUC record on both metrics (seed 1 alone beats it on both;
+clean seed 0 is −0.0008 all but +0.0024 spread, with worse Brier than the
+earlier bf16 run; that earlier record is superseded). Against project
+baselines, ASUFM beats persistence by a large margin, is **below SFSU U-Net
+mean on PR-AUC all (−0.0028) but slightly above it on PR-AUC spread (+0.0015)**,
+and remains below compact U-Net seed0 and R5 U-Net on both PR-AUCs. All
+results are external NDWS (US-only, 1 km, next-day) evidence, **not PS1/CAL01
+evidence**; ASUFM is not wired into replay, registry, API or UI.
 
-**Run provenance caveat:** the training process completed all 10 epochs,
-selected epoch 8 on eval, and scored the test split once, then crashed while
-serializing `split_usage` because the train/eval cache tensors had been freed
-too early (fixed in `app/vision/asufm/train.py`). No weights or predictions
-were saved, so `docs/vision/asufm_eval.json` was reconstructed from the
-preserved run log plus deterministic test-split label counts, without
-re-scoring the model. Test metrics are the 6-decimal values printed by the
-run; per-tile aggregates are label counts from `FireMask`/`PrevFireMask`
-(same summary fields as `docs/vision/ndws_eval.json`), not prediction-score
-aggregates. Total wall time was 1,694 s (log creation to last write: cache
-48.0 s, training+per-epoch eval 1,627.7 s, ~18.5 s startup/test/serialization).
+**Clean provenance:** `docs/vision/asufm_eval.json` was written directly by
+the primary seed-0 run at the end of its single test scoring pass (exit 0),
+with `provenance.completed_in_one_run: true`, no post-hoc reconstruction, and
+the three companion JSONs (seed 1, 6-ch, D4) embedded as `companion_runs` /
+`all_runs` plus `multi_seed_summary`. Best checkpoints were saved to git-
+ignored temp paths (`C:\Users\User\AppData\Local\Temp\opencode\...`), reloaded
+from disk, and used for test scoring; no weights are committed. The JSON now
+contains real per-tile prediction aggregates (`score_aggregates_available:
+true`, per-tile `brier` and `pr_auc`), not only label counts. The earlier
+post-hoc reconstruction caveat no longer applies.

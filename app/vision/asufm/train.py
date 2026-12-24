@@ -57,6 +57,78 @@ def weighted_bce_loss(
     return (bce * weights).sum() / valid.sum().clamp_min(1)
 
 
+D4_ANGLE_PARAMS = {
+    # Local NDWS arrays are stored south-up (row 0 = southern edge, column 0
+    # = western edge): east = +col, north = +row.  Wind direction th is degrees
+    # clockwise from north, so vector (east, north) = (sin th, cos th).
+    # Each transform maps th' = a * th + b (mod 360).
+    0: (1.0, 0.0),      # identity
+    1: (1.0, 90.0),     # rot90 k=1 (numpy CCW in array layout)
+    2: (1.0, 180.0),    # rot180
+    3: (1.0, 270.0),    # rot90 k=3
+    4: (-1.0, 0.0),     # horizontal flip (reverse columns, mirror E-W)
+    5: (-1.0, 180.0),   # vertical flip (reverse rows, mirror N-S)
+    6: (-1.0, 90.0),    # transpose (swap rows/columns)
+    7: (-1.0, 270.0),   # transpose then flip both axes
+}
+
+
+def _spatial_d4(tensor: torch.Tensor, transform_id: int) -> torch.Tensor:
+    """Apply one D4 transform to the last two spatial dimensions."""
+    if transform_id == 0:
+        return tensor
+    if transform_id in (1, 2, 3):
+        return torch.rot90(tensor, transform_id, dims=(-2, -1))
+    if transform_id == 4:
+        return torch.flip(tensor, dims=(-1,))
+    if transform_id == 5:
+        return torch.flip(tensor, dims=(-2,))
+    if transform_id == 6:
+        return tensor.transpose(-2, -1)
+    if transform_id == 7:
+        return tensor.transpose(-2, -1).flip(-2, -1)
+    raise ValueError(f"unknown D4 transform id {transform_id}")
+
+
+def apply_d4_augmentation(
+    x: torch.Tensor,
+    y: torch.Tensor,
+    transform_ids: torch.Tensor,
+    th_channel: int = 1,
+    th_stats: tuple[float, float, float, float] = DATA_STATS["th"],
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Apply per-tile D4 dihedral augmentation to inputs (B,C,H,W) and target (B,H,W).
+
+    The wind-direction channel ``th`` is stored normalized (clip + z-score);
+    it is mapped back to degrees, transformed consistently with the spatial
+    transform, wrapped modulo 360, and re-normalized with the same DATA_STATS.
+    """
+    if x.shape[0] != y.shape[0] or transform_ids.shape[0] != x.shape[0]:
+        raise ValueError("batch size mismatch in D4 augmentation")
+    if bool(((transform_ids < 0) | (transform_ids > 7)).any()):
+        raise ValueError("unknown D4 transform id (expected 0..7)")
+    mean, std = float(th_stats[2]), float(th_stats[3])
+    x_out = torch.empty_like(x)
+    y_out = torch.empty_like(y)
+    for transform_id in range(8):
+        idx = (transform_ids == transform_id).nonzero(as_tuple=False).squeeze(1)
+        if idx.numel() == 0:
+            continue
+        xb = _spatial_d4(x.index_select(0, idx), transform_id)
+        yb = _spatial_d4(y.index_select(0, idx), transform_id)
+        if transform_id != 0:
+            a, b = D4_ANGLE_PARAMS[transform_id]
+            theta = xb[:, th_channel] * std + mean
+            theta_new = torch.remainder(a * theta + b, 360.0)
+            # Clip + z-score exactly as the data adapter did for raw th.
+            theta_new = theta_new.clamp(0.0, 360.0)
+            xb = xb.clone()
+            xb[:, th_channel] = (theta_new - mean) / std
+        x_out.index_copy_(0, idx, xb)
+        y_out.index_copy_(0, idx, yb)
+    return x_out, y_out
+
+
 def seed_everything(seed: int) -> None:
     random.seed(seed)
     np.random.seed(seed)
@@ -132,6 +204,7 @@ def train_epoch(
     amp_dtype: torch.dtype = torch.bfloat16,
     grad_clip: float = 1.0,
     max_steps: int | None = None,
+    augment_d4: bool = False,
 ) -> dict:
     model.train()
     n = int(x_cache.shape[0])
@@ -149,6 +222,11 @@ def train_epoch(
         y = torch.from_numpy(np.ascontiguousarray(y_cache[idx])).to(
             device=device, dtype=torch.float32
         )
+        if augment_d4:
+            transform_ids = torch.from_numpy(
+                rng.integers(0, 8, size=len(idx)).astype(np.int64)
+            ).to(device)
+            x, y = apply_d4_augmentation(x, y, transform_ids)
         optimizer.zero_grad(set_to_none=True)
         if amp and device.type == "cuda":
             with torch.autocast(device_type="cuda", dtype=amp_dtype, enabled=True):
@@ -249,16 +327,27 @@ def _per_tile_aggregates(
     spread_counts = np.array([r["spread_positive_cells"] for r in counts])
     tile_brier = []
     tile_pr_auc = []
+    rows = []
     for i in range(labels.shape[0]):
         y = labels[i]
         p = probs[i]
         valid = (y == 0) | (y == 1)
+        brier_i = None
+        auc_i = None
         if valid.any():
-            tile_brier.append(float(np.mean((p[valid].astype(np.float64) - y[valid]) ** 2)))
+            brier_i = float(
+                np.mean((p[valid].astype(np.float64) - y[valid]) ** 2)
+            )
+            tile_brier.append(brier_i)
         else:
             tile_brier.append(None)
         if valid.any() and int((y[valid] == 1).sum()) > 0:
-            tile_pr_auc.append(float(pr_auc(y[valid], p[valid])))
+            auc_i = float(pr_auc(y[valid], p[valid]))
+            tile_pr_auc.append(auc_i)
+        row = dict(counts[i])
+        row["brier"] = brier_i
+        row["pr_auc"] = auc_i
+        rows.append(row)
     brier_vals = np.array([v for v in tile_brier if v is not None], dtype=np.float64)
     ap_vals = np.array(tile_pr_auc, dtype=np.float64)
     summary = {
@@ -271,6 +360,8 @@ def _per_tile_aggregates(
         "spread_positive_max": int(spread_counts.max()),
         "tiles_with_next_positive": int((next_counts > 0).sum()),
         "tiles_with_spread_positive": int((spread_counts > 0).sum()),
+        "score_aggregates_available": True,
+        "score_aggregates_source": "test predictions computed in this run",
         "tile_brier_mean": round(float(brier_vals.mean()), 8) if brier_vals.size else None,
         "tile_brier_min": round(float(brier_vals.min()), 8) if brier_vals.size else None,
         "tile_brier_max": round(float(brier_vals.max()), 8) if brier_vals.size else None,
@@ -279,7 +370,78 @@ def _per_tile_aggregates(
         "tile_pr_auc_min": round(float(ap_vals.min()), 6) if ap_vals.size else None,
         "tile_pr_auc_max": round(float(ap_vals.max()), 6) if ap_vals.size else None,
     }
-    return {"summary": summary, "per_tile": counts}
+    return {"summary": summary, "per_tile": rows}
+
+
+def _load_companion_runs(paths: list[str]) -> list[dict]:
+    runs = []
+    for path in paths:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        if not (
+            data.get("external_dataset_only") is True
+            and data.get("not_ps1_data") is True
+            and data.get("not_ps1_cal01_evidence") is True
+        ):
+            raise ValueError(f"companion {path} lacks required external-evidence labels")
+        if int(data.get("tiles_evaluated", -1)) != 1689:
+            raise ValueError(f"companion {path} is not the full 1689-tile test split")
+        runs.append({
+            "source_json": str(path),
+            "tag": data.get("tag"),
+            "experiment": data.get("experiment"),
+            "seed": data.get("seeds", {}).get("train_seed"),
+            "features": data.get("config", {}).get("in_ch"),
+            "augmentation": data.get("config", {}).get("augmentation"),
+            "best_epoch": data.get("best_epoch"),
+            "metrics": {
+                "pr_auc_all": data["pr_auc_all"],
+                "pr_auc_spread": data["pr_auc_spread"],
+                "brier_all": data["brier_all"],
+                "brier_spread": data["brier_spread"],
+            },
+            "completed_in_one_run": data.get("provenance", {}).get("completed_in_one_run"),
+            "command": data.get("provenance", {}).get("command"),
+        })
+    return runs
+
+
+def _multi_seed_summary(primary: dict, companions: list[dict]) -> dict:
+    """Group 12-ch baseline seed runs and report mean/std/min/max across seeds."""
+    runs = [
+        {
+            "tag": primary["tag"],
+            "seed": primary["seed"],
+            "metrics": primary["metrics"],
+        }
+    ]
+    for run in companions:
+        if run.get("experiment") != primary["experiment"]:
+            continue
+        if str(run.get("augmentation")) != str(primary["augmentation"]):
+            continue
+        runs.append({
+            "tag": run.get("tag"),
+            "seed": run.get("seed"),
+            "metrics": run["metrics"],
+        })
+    runs.sort(key=lambda r: (-1 if r["seed"] is None else r["seed"]))
+    out = {
+        "experiment": primary["experiment"],
+        "seeds": [r["seed"] for r in runs],
+        "n_seeds": len(runs),
+        "runs": runs,
+        "aggregates": {},
+    }
+    for metric in ("pr_auc_all", "pr_auc_spread", "brier_all", "brier_spread"):
+        vals = np.array([float(r["metrics"][metric]) for r in runs], dtype=np.float64)
+        out["aggregates"][metric] = {
+            "mean": float(vals.mean()),
+            "std_population": float(vals.std(ddof=0)),
+            "std_sample": float(vals.std(ddof=1)) if len(vals) > 1 else None,
+            "min": float(vals.min()),
+            "max": float(vals.max()),
+        }
+    return out
 
 
 def _dataset_counts(
@@ -387,6 +549,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--device", type=str, default="auto")
     parser.add_argument("--features", choices=("12", "6"), default="12")
+    parser.add_argument("--augment-d4", action="store_true", help="D4 dihedral augmentation with consistent wind-direction rotation (train only)")
+    parser.add_argument("--weights-out", type=str, default=None, help="optional git-ignored temp path to save best checkpoint")
+    parser.add_argument("--tag", type=str, default=None)
+    parser.add_argument("--experiment", type=str, default=None)
+    parser.add_argument("--companions", nargs="*", default=[], help="optional completed run JSONs to aggregate (e.g. seed 1 / 6-ch / D4)")
     parser.add_argument("--no-amp", action="store_true")
     parser.add_argument("--use-checkpoint", action="store_true")
     parser.add_argument("--max-train-tiles", type=int, default=None)
@@ -403,6 +570,10 @@ def main(argv: list[str] | None = None) -> int:
     print(f"[ASUFM] device={device} torch={torch.__version__} cuda={torch.version.cuda}", flush=True)
 
     features = INPUT_FEATURES if args.features == "12" else SIX_FEATURES
+    experiment = args.experiment or (
+        f"asufm_{len(features)}ch" + ("_d4" if args.augment_d4 else "")
+    )
+    tag = args.tag or f"{experiment}_seed{args.seed}"
     config = get_asufm_12_configs() if args.features == "12" else get_asfum_6_configs()
     config = type(config)(**{**config.__dict__, "in_chans": len(features), "drop_path_rate": args.drop_path_rate, "use_checkpoint": args.use_checkpoint})
     model = ASUFM(config=config, num_classes=1).to(device)
@@ -467,6 +638,7 @@ def main(argv: list[str] | None = None) -> int:
             amp_dtype=amp_dtype,
             grad_clip=args.grad_clip,
             max_steps=args.max_steps_per_epoch,
+            augment_d4=args.augment_d4,
         )
         train_sec = time.perf_counter() - ep_t0
         ev_t0 = time.perf_counter()
@@ -511,6 +683,39 @@ def main(argv: list[str] | None = None) -> int:
         f"training_seconds={training_seconds:.3f}",
         flush=True,
     )
+    weights_info = {
+        "weights_saved": False,
+        "weights_path": None,
+        "weights_committed": False,
+        "weights_reloaded_from_disk_for_test": False,
+        "weights_note": "No weights committed; test is scored once after selecting the best eval epoch.",
+    }
+    if args.weights_out:
+        weights_path = Path(args.weights_out)
+        weights_path.parent.mkdir(parents=True, exist_ok=True)
+        torch.save(
+            {
+                "model_state_dict": best_state,
+                "config": config.to_dict(),
+                "tag": tag,
+                "experiment": experiment,
+                "seed": args.seed,
+                "features": list(features),
+                "best_epoch": best_epoch,
+                "best_eval_metrics": _compact_metrics(best_eval_metrics),
+            },
+            weights_path,
+        )
+        saved = torch.load(weights_path, map_location="cpu", weights_only=False)
+        model.load_state_dict(saved["model_state_dict"])
+        weights_info = {
+            "weights_saved": True,
+            "weights_path": str(weights_path),
+            "weights_committed": False,
+            "weights_reloaded_from_disk_for_test": True,
+            "weights_note": "Best checkpoint saved to a git-ignored temp path outside the repository, reloaded from disk, then used for the single test scoring pass; no weights are committed.",
+        }
+        print(f"[ASUFM] saved and reloaded temp checkpoint {weights_path}", flush=True)
     n_train_used = int(y_train.shape[0])
     n_eval_used = int(y_eval.shape[0])
     # Release train/eval caches before reading test labels.
@@ -559,6 +764,33 @@ def main(argv: list[str] | None = None) -> int:
     comparison = _comparison(test_metrics, baselines)
     runtime_seconds = time.perf_counter() - t_start
     command = " ".join([sys.executable, "-m", "app.vision.asufm.train", *(sys.argv[1:] if argv is None else argv)])
+    augmentation = "d4_with_th_rotation" if args.augment_d4 else "none"
+    self_metrics = {
+        "pr_auc_all": _round_metric(test_metrics["pr_auc_all"]),
+        "pr_auc_spread": _round_metric(test_metrics["pr_auc_spread"]),
+        "brier_all": _round_metric(test_metrics["brier_all"]),
+        "brier_spread": _round_metric(test_metrics["brier_spread"]),
+    }
+    self_run = {
+        "tag": tag,
+        "experiment": experiment,
+        "seed": args.seed,
+        "features": len(features),
+        "augmentation": augmentation,
+        "best_epoch": best_epoch,
+        "metrics": self_metrics,
+        "source_json": str(args.out),
+    }
+    companions = _load_companion_runs(args.companions)
+    all_runs = [self_run] + companions
+    primary_for_summary = {
+        "tag": tag,
+        "experiment": experiment,
+        "seed": args.seed,
+        "augmentation": augmentation,
+        "metrics": self_metrics,
+    }
+    multi_seed_summary = _multi_seed_summary(primary_for_summary, companions)
 
     result = {
         "label": LABEL,
@@ -575,6 +807,9 @@ def main(argv: list[str] | None = None) -> int:
         "full_test_split": bool(n_test_tiles == test_split.n_tiles),
         "evaluated": True,
         "run": True,
+        "tag": tag,
+        "experiment": experiment,
+        "augmentation": augmentation,
         "model": "ASUFM (pure-PyTorch port of bronteee/fire-asufm, trained from scratch, no official weights)",
         "paper": {
             "citation": "B. Li and R. Rad, 'Wildfire Spread Prediction in North America Using Satellite Imagery and Vision Transformer,' 2024 IEEE Conference on Artificial Intelligence (CAI), 2024, pp. 1536-1541.",
@@ -620,6 +855,16 @@ def main(argv: list[str] | None = None) -> int:
             "positive_weight": args.positive_weight,
             "amp": bool(amp),
             "amp_dtype": "bfloat16" if amp else None,
+            "augmentation": augmentation,
+            "augmentation_details": (
+                "Per-tile random D4 dihedral transform (8 elements) in training only; "
+                "wind direction th transformed as th' = a*th + b (mod 360) under the "
+                "stored south-up convention (row 0 = south, col 0 = west): "
+                "id (th), rot90 (+90), rot180 (+180), rot270 (+270), "
+                "hflip (-th), vflip (180-th), transpose (90-th), anti-transpose (270-th)."
+                if args.augment_d4
+                else "none"
+            ),
             "use_checkpoint": bool(args.use_checkpoint),
             "selection_split": "eval",
             "selection_metric": "pr_auc_all",
@@ -664,6 +909,9 @@ def main(argv: list[str] | None = None) -> int:
             "brier_all": "mean((probability - next_day_fire)^2) over known next-day labels",
             "brier_spread": "same, on the spread region",
         },
+        "companion_runs": companions,
+        "all_runs": all_runs,
+        "multi_seed_summary": multi_seed_summary,
         "provenance": {
             "script": "app/vision/asufm/train.py",
             "keys": ["pr_auc_all", "pr_auc_spread", "brier_all", "brier_spread"],
@@ -672,17 +920,21 @@ def main(argv: list[str] | None = None) -> int:
             "eval_archive": str(ndws_dir / "eval.zarr.zip"),
             "test_archive": str(ndws_dir / "test.zarr.zip"),
             "command": command,
-            "weights_saved": False,
-            "weights_note": "No weights committed; test was scored once in the same process after selecting the best eval epoch.",
+            "completed_in_one_run": True,
+            "results_source": "written directly by app/vision/asufm/train.py at the end of this run after the single test scoring pass; no post-hoc reconstruction",
+            "tag": tag,
+            "experiment": experiment,
+            "augmentation": augmentation,
+            **weights_info,
+            "companion_json_count": len(companions),
             "license_files": ["app/vision/asufm/LICENSE", "app/vision/asufm/NOTICE"],
         },
         "limitations": [
             "External US-only, 1 km, next-day dataset; not PS1 100 m / 10-minute data or CAL01 evidence.",
             "ASUFM was trained from scratch on the original NDWS train split (not the extended 2012-2023 North America dataset and not the paper's official weights, which are unavailable).",
-            "Model trained for a bounded number of epochs with one seed; not a tuned benchmark or an official reproduction of the paper's Table I/IV scores.",
+            f"This run uses {len(features)} input features ({'canonical 12-channel' if len(features) == 12 else 'upstream main.py 6-feature subset'}) and augmentation={augmentation}; one training seed per run, not a tuned benchmark or an official reproduction of the paper's Table I/IV scores.",
             "NDWS splits are random, not temporal or spatial, so scores may be optimistic.",
-            "Reference repo trains a 6-feature variant in main.py; this run uses the canonical 12-channel config from configs/asufm.py (get_asufm_12_configs).",
-            "No calibration step; eval was used for epoch selection.",
+            "No calibration step; eval was used for epoch selection and best-checkpoint selection.",
             "Not wired into PS1 replay, API, UI, registry or ensemble; no +0.02 improvement decision exists.",
         ],
     }
