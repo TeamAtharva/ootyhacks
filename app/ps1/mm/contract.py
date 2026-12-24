@@ -1,5 +1,5 @@
 """Model contract: every pool model returns the same 4 per-cell probabilities. One job: validate that shape.
-Linked from wildfire_pipeline_multimodel.md PROGRESS LOG (integration rule). No duplicate."""
+Linked from docs/team/wildfire_pipeline_multimodel.md PROGRESS LOG (integration rule). No duplicate."""
 import numpy as np, pandas as pd
 
 OUT_COLS = ["burning_now", "affected_now", "new_affected_3", "new_affected_6"]

@@ -107,4 +107,4 @@ flowchart LR
 
 The team discussion asks whether the data should focus only on South India and suggests representative patches across biomes and locations. Use it as context for #19; verify each patch's ecoregion and data coverage rather than assuming labels.
 
-![Team discussion on dataset geography and biome diversity](docs/figures/biome-data-scope.png)
+![Team discussion on dataset geography and biome diversity](../figures/biome-data-scope.png)

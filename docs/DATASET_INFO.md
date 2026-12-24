@@ -194,7 +194,7 @@ Every planner beats random and no crews by a wide margin. The optimiser's appare
 
 ## 6. Not done yet
 
-Status as of 23 Dec 2026: this list mixes the Mission 01 prototype with newer PS1 and extension work. See `ONBOARDING.md` for the current PS1 status and [`AUDIT.md`](../AUDIT.md#model-decisions-for-the-submission-team-status-tables-reconciled-with-this-checkout) for the model decisions before submission.
+Status as of 23 Dec 2026: this list mixes the Mission 01 prototype with newer PS1 and extension work. See `ONBOARDING.md` for the current PS1 status and [`AUDIT.md`](team/AUDIT.md#model-decisions-for-the-submission-team-status-tables-reconciled-with-this-checkout) for the model decisions before submission.
 
 - Trust layer (calibrated probabilities, conformal sets/intervals, untrusted flag) for Mission 01: code implemented and fixture-tested (`app/risk/trust.py`, issue #21, 16 tests); real per-patch measurement on 5 of 6 patches (`human-facing/research/results/trust_report.json` `status: partial`, `real_data_measured: true`; nilgiris, kutai, simlipal, blue_mountains, kumaon measured; wood_buffalo `insufficient_data`). FIRMS 2012-2025 files were downloaded (2011 HTTP 404) and processed tables built outside Git; coverage shortfalls and 0.0 fire-class inclusion at the tested targets are reported.
 - AI agent and Mission 01 map UI: not built. PS1 has a separate result API (`app/api/main.py`), bounded upload/run (`app/api/runs.py`), one launch command (`run_demo.py`), and offline map (`app/ui/build_map.py`, `app/ui/map.html`) with top-risk and upload/run panels; replay writes `top_risk.csv`.

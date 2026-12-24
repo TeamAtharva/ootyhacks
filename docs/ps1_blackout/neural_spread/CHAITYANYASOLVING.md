@@ -147,7 +147,7 @@ PS1 The Blackout · [Issue #25](https://github.com/TeamAtharva/ootyhacks/issues/
 
 ## Question and boundaries
 
-Can a small residual encoder improve cell-level forecasts at the actual PS1 scale? The experiment follows [TODO step 2.6](../../../TODO.md) and the evidence rules in [ONBOARDING](../../../ONBOARDING.md). It is separate from the regional risk experiments, crew simulation, image adapter and model router.
+Can a small residual encoder improve cell-level forecasts at the actual PS1 scale? The experiment follows [TODO step 2.6](../../team/TODO.md) and the evidence rules in [ONBOARDING](../../team/ONBOARDING.md). It is separate from the regional risk experiments, crew simulation, image adapter and model router.
 
 Each 64 × 64 grid represents 4,096 cells at 100 m resolution. Ten-minute steps turn horizons of three and six steps into 30 and 60 minutes. The model estimates active burning, cumulative affected state and new spread at both horizons. A newly affected cell was unaffected at the checkpoint and becomes affected by the horizon.
 

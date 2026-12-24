@@ -16,7 +16,7 @@ from rasterio.warp import transform_bounds
 from rasterio.windows import from_bounds
 from huggingface_hub import snapshot_download
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[2]
 VISION = ROOT / "data" / "vision"
 HF_TOKEN = os.environ.get("HF_TOKEN")
 

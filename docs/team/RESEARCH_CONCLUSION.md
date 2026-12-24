@@ -2,7 +2,7 @@
 
 > **22 Dec 2026 note:** A newer six-patch evaluation now exists in `human-facing/research/results/risk_nilgiris.json` and `risk_transfer.json` (`app/data/dataset.py` → `app/risk/evaluate.py` / `transfer.py`); see `human-facing/research/FINDINGS.md` "22 Dec 2026 update". Current PS1 status is in `ONBOARDING.md`, `ISSUE_STATUS.md` and `SUMMARYOFWORK.TXT`.
 
-Historical snapshot: 20 December 2026. This page condenses measured local results and CPU-pilot evidence reported in a separate, pre-migration issue thread. That external issue #4 is not current TeamAtharva issue #4 (the earlier leave-one-biome-out task, now replaced by #20). Current ownership and issue status are in [ISSUE_STATUS.md](ISSUE_STATUS.md) and [ISSUE_WORKFLOW.md](ISSUE_WORKFLOW.md). Detailed methods, tables, caveats, data provenance, and result files remain in [research/FINDINGS.md](human-facing/research/FINDINGS.md), [research/LIMITATIONS.md](human-facing/research/LIMITATIONS.md), and [research/DATA_CARDS.md](human-facing/research/DATA_CARDS.md).
+Historical snapshot: 20 December 2026. This page condenses measured local results and CPU-pilot evidence reported in a separate, pre-migration issue thread. That external issue #4 is not current TeamAtharva issue #4 (the earlier leave-one-biome-out task, now replaced by #20). Current ownership and issue status are in [ISSUE_STATUS.md](ISSUE_STATUS.md) and [ISSUE_WORKFLOW.md](ISSUE_WORKFLOW.md). Detailed methods, tables, caveats, data provenance, and result files remain in [research/FINDINGS.md](../../human-facing/research/FINDINGS.md), [research/LIMITATIONS.md](../../human-facing/research/LIMITATIONS.md), and [research/DATA_CARDS.md](../../human-facing/research/DATA_CARDS.md).
 
 ## What the evidence supports
 
@@ -27,7 +27,7 @@ The system should chain stages, pool regional training only with care, and avoid
 - **Do not ship an ensemble by default.** Tested LightGBM/XGBoost blends improved average precision in a pilot but did not improve patrol recall enough to justify doubling inference cost.
 - **Do not promote a physics/ML spread hybrid until measured fairly.** The automaton-plus-LightGBM correction scored 0.106 IoU and was below persistence and the 200 m buffer.
 
-The full comparison and decision table are in [research/MODEL_COMBINATION.md](human-facing/research/MODEL_COMBINATION.md).
+The full comparison and decision table are in [research/MODEL_COMBINATION.md](../../human-facing/research/MODEL_COMBINATION.md).
 
 ## Confidence boundaries
 

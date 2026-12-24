@@ -82,7 +82,7 @@ Crew greedy (older pipeline): 157 of 1693 true new-burning cells treated vs 42 r
 | Tests | VERIFIED | pinned `.venv`: **232 passed, 8 warnings in 769.64s (12:49)**; plain collection **232 tests collected in 4.08s** (`pytest.ini`) |
 | Organizer questions | ANSWERED, except metric and ignition cell | [ORGANIZER_QUESTIONS.md](ORGANIZER_QUESTIONS.md) |
 | Final push | WAITING | TeamAtharva only. Organizers answered 22 Dec: deadline 24 December 2026 |
-CAL01 scores are from one fire (CAL01) that we also tuned on. No blind truth. M7 rows are synthetic-only. Full team model decisions: [`AUDIT.md`](../../AUDIT.md#model-decisions-for-the-submission-team-status-tables-reconciled-with-this-checkout).
+CAL01 scores are from one fire (CAL01) that we also tuned on. No blind truth. M7 rows are synthetic-only. Full team model decisions: [`AUDIT.md`](../team/AUDIT.md#model-decisions-for-the-submission-team-status-tables-reconciled-with-this-checkout).
 
 ## 8. Audit
-See [WHAT_ALL_YOU_NEED_TO_IMPROVE.md](../../WHAT_ALL_YOU_NEED_TO_IMPROVE.md) (22 Dec 2026): test results on unfamiliar input, faults found, and the fix order.
+See [WHAT_ALL_YOU_NEED_TO_IMPROVE.md](../team/WHAT_ALL_YOU_NEED_TO_IMPROVE.md) (22 Dec 2026): test results on unfamiliar input, faults found, and the fix order.
