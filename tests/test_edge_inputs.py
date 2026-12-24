@@ -302,3 +302,13 @@ def test_tiff_heat_picture_is_read(name, mode, value, expected):
 def test_tiff_with_unknown_scale_is_refused(mode, value):
     with pytest.raises(ValueError):
         formats.heat_image("thermal.tif", tiff(mode, value), [])
+
+
+def test_tiff_with_huge_declared_tiles_is_refused():
+    from PIL import Image
+    out = io.BytesIO()
+    Image.new("L", (64, 64)).save(out, "TIFF", tiffinfo={322: 65536, 323: 65536})
+    img = Image.open(io.BytesIO(out.getvalue()))
+    img.tag_v2[322], img.tag_v2[323] = 65536, 65536
+    with pytest.raises(ValueError, match="tiles are too large"):
+        formats._check_tiff_storage(img)

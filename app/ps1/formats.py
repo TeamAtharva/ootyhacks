@@ -91,6 +91,16 @@ def pdf_tables(data):
     return [df.apply(_numbers) for df in out]
 
 
+def _check_tiff_storage(img):
+    """A tiny TIFF can declare huge tiles, which are allocated in full while decoding."""
+    tags = img.tag_v2
+    bits = tags.get(258, (1,))  # BitsPerSample
+    if tags.get(322, 0) * tags.get(323, 0) > 1024 * 1024:  # TileWidth * TileLength
+        raise ValueError("internal tiles are too large, save the file with 256 x 256 tiles")
+    if tags.get(277, 1) > 4 or max(bits if isinstance(bits, tuple) else (bits,)) > 32:
+        raise ValueError("needs an 8-bit picture or 0-1 values; this TIFF has too many or too deep channels")
+
+
 def heat_image(name, data, warn):
     """A picture of the area's heat -> one reading per cell. Brighter = hotter, top of picture = north."""
     from PIL import Image
@@ -102,6 +112,8 @@ def heat_image(name, data, warn):
     img = Image.open(io.BytesIO(data), formats=("PNG", "JPEG", "BMP", "TIFF"))
     if img.width * img.height > MAX_PIXELS:
         raise ValueError(f"picture is larger than {MAX_PIXELS} pixels")
+    if img.format == "TIFF":
+        _check_tiff_storage(img)
     if img.mode in ("1", "L", "LA", "P", "RGB", "RGBA", "CMYK"):
         img, top = img.convert("L"), 255.0
     elif img.mode == "F" and 0 <= img.getextrema()[0] and img.getextrema()[1] <= 1:
