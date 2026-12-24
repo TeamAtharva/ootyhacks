@@ -35,6 +35,12 @@ def write_outputs(data_dir, out_dir):
     pd.DataFrame([dict(scenario_id="T1", cutoff_step=6, rank=1, cell_id="C0002", row=0, col=2,
                        burning_now=0.1, affected_now=0.2, new_affected_3=0.3, new_affected_6=0.4,
                        model="physics_fallback", assigned_unit="U1")]).to_csv(out_dir / "top_risk.csv", index=False)
+    (out_dir / "analysis.json").write_text(json.dumps({
+        "files": [{"file": "checkpoints.csv", "role": "Forecast times", "method": "File name", "reason": ""}],
+        "dataset": [{"label": "Checkpoints", "value": "1"}],
+        "routing": {"selection": "Fixed weighting", "rows": [], "fallback": "Physics",
+                    "used": "Physics spread model (fallback)"},
+    }), encoding="utf-8")
 
 
 def fake_runner(data_dir, out_dir, progress):
@@ -102,10 +108,13 @@ def test_good_upload_runs_in_background_and_reports_status_and_results(tmp_path)
     assert body["crew_plan"][0]["treated_cells"] == ["C0002", "C0003"]
     assert body["checkpoints"][0]["fallback_reason"] == "FileNotFoundError"
     assert body["checkpoints"][0]["elapsed_seconds"] == 4.26 and body["checkpoints"][0]["units_sent"] == 1
+    assert body["analysis"]["files"][0]["role"] == "Forecast times"
+    assert body["analysis"]["routing"]["selection"] == "Fixed weighting"
 
     page = client.get(f"/v1/runs/{run_id}/map")
     assert page.status_code == 200 and "text/html" in page.headers["content-type"]
-    assert "not an operational forecast" in page.text and "need a person to approve" in page.text
+    assert "Fireline" in page.text and 'id="runanalysis"' in page.text
+    assert 'id="movecount"' not in page.text and "decisionButtons" not in page.text
     assert "http://" not in page.text and "https://" not in page.text
 
 
@@ -243,8 +252,9 @@ def test_upload_page_is_served_locally(tmp_path):
     client = make_client(tmp_path)
     r = client.get("/")
     assert r.status_code == 200
-    assert 'id="uploadform"' in r.text and 'id="runstate"' in r.text
-    assert "not an operational forecast" in r.text and "need a person to approve" in r.text
+    assert 'id="uploadform"' in r.text and 'id="runstate"' in r.text and 'id="runanalysis"' in r.text
+    assert "No fire loaded." in r.text and "How it works" in r.text
+    assert "Practice tool" not in r.text
     assert "http://" not in r.text and "https://" not in r.text
 
 
@@ -324,14 +334,14 @@ def test_page_status_results_and_map_are_never_cached(tmp_path):
 def test_served_page_and_run_map_stay_offline_with_the_new_ui(tmp_path):
     client = make_client(tmp_path)
     home = client.get("/").text
-    for marker in ("PS1 - The Blackout", 'id="modelstatus"', 'id="filelist"', 'id="runbar"', 'id="resulttabs"',
-                   "Simulated scenario, not an operational forecast.",
-                   "Crew moves are advice only and need a person to approve."):
+    for marker in ("Fireline", 'id="modelstatus"', 'id="filelist"', 'id="runbar"', 'id="runanalysis"',
+                   "Fixed weighting", "How the forecast is made"):
         assert marker in home, marker
+    assert "Practice tool" not in home
     run_id = upload(client).json()["run_id"]
     wait_status(client, run_id)
     page = client.get(f"/v1/runs/{run_id}/map").text
-    assert 'id="celldetail"' in page and 'id="relaylist"' in page and "const D = {" in page
+    assert 'id="celldetail"' in page and 'id="relaylist"' in page and "let D = {" in page
     for text in (home, page):
         assert "http://" not in text and "https://" not in text and "<link" not in text
 

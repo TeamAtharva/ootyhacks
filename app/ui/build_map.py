@@ -19,11 +19,14 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import evidence  # noqa: E402
 
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "app" / "ps1"))
+import analysis  # noqa: E402
+
 LAYERS = ["burning_now", "affected_now", "new_affected_3", "new_affected_6"]
-WEIGHTS_NOTE = ("Blend 0.5 LightGBM, 0.3 neural net, 0.2 ExtraTrees, then 0.3 CNN. Chosen on CAL01, one fire that was "
+WEIGHTS_NOTE = ("0.5 LightGBM + 0.3 MLP + 0.2 ExtraTrees, then a U-Net re-ranker at 0.3. Chosen on CAL01, one fire that was "
                 "also used for tuning. No independently validated weight exists.")
 
-ROOT = Path(__file__).resolve().parents[2]
 LEFT_OUT = ROOT / "docs" / "ps1_blackout" / "outputs" / "cal01_left_out.json"
 MANIFEST = ROOT / "app" / "ps1" / "weights" / "MANIFEST.json"
 COVERS = ["unknown", "grass", "shrub", "forest", "rock"]
@@ -129,7 +132,8 @@ def from_input(data_dir, checkpoints):
     """Everything the page shows that comes from the input tables instead of the replay output."""
     sys.path.insert(0, str(ROOT / "app" / "ps1"))
     import clean
-    tables, views, ground = clean.read_tables(Path(data_dir)), {}, None
+    audit = {}
+    tables, views, ground = clean.read_tables(Path(data_dir), audit=audit), {}, None
     for s, c in checkpoints:
         snap = clean.build_snapshot(tables, s, c)
         views[s, c] = {"readings": readings(snap["thermal"], c), "intake": intake(tables, snap)}
@@ -138,7 +142,8 @@ def from_input(data_dir, checkpoints):
               "capacity": int(r.capacity_cells), "rest": _number(r.cooldown_min, 0)} for r in tables["resources"].itertuples()]
     ignition = {str(r.scenario_id): int(r.initial_ignition_cell[1:]) for r in tables["scenario_catalog"].itertuples()
                 if isinstance(r.initial_ignition_cell, str)}
-    return {"views": views, "terrain": ground, "units": units, "ignition": ignition, "held_out": held_out(data_dir)}
+    return {"views": views, "terrain": ground, "units": units, "ignition": ignition, "held_out": held_out(data_dir),
+            "analysis": analysis.build(tables, audit)}
 
 
 def _number(value, digits):
@@ -211,15 +216,24 @@ def collect(run_dir, data_dir=None, scores=None) -> dict:
                       "crew": [_dispatch(d, grid) for d in p.itertuples()],
                       "top_risk": top_rows, "top_risk_note": top_note})
     measured = json.loads(Path(scores).read_text(encoding="utf-8"))["mean_pr_auc"] if scores else None
+    analysis_file = run / "analysis.json"
+    processing = (json.loads(analysis_file.read_text(encoding="utf-8")) if analysis_file.is_file()
+                  else given.get("analysis"))
+    if processing:
+        processing = {**processing, "routing": analysis.routing(info)}
     return {"views": views, "scores": measured, "weights_note": WEIGHTS_NOTE, "satellite": satellite(),
-            "feature_gain": traced.get("feature_gain") or None,
+            "feature_gain": traced.get("feature_gain") or None, "analysis": processing,
             **{k: given.get(k) for k in ("terrain", "units", "ignition", "held_out")}}
 
 
-def build(run_dir, html, data_dir=None, scores=None):
-    data = json.dumps(collect(run_dir, data_dir, scores), separators=(",", ":")).replace("<", "\\u003c")
+def build(run_dir, html, data_dir=None, scores=None, *, uploaded=False):
+    payload = collect(run_dir, data_dir, scores)
+    payload["uploaded"] = uploaded
+    data = json.dumps(payload, separators=(",", ":")).replace("<", "\\u003c")
+    routing = json.dumps(analysis.routing(), separators=(",", ":")).replace("<", "\\u003c")
     page = (Path(__file__).parent / "map.html").read_text(encoding="utf-8")
     page = page.replace("/*EVIDENCE*/null", evidence.as_script_json()).replace("/*DATA*/null", data)
+    page = page.replace("/*ROUTING*/null", routing)
     Path(html).write_text(page, encoding="utf-8")
 
 
@@ -229,6 +243,7 @@ if __name__ == "__main__":
     ap.add_argument("--html", required=True)
     ap.add_argument("--data", help="folder with the organizer CSVs")
     ap.add_argument("--scores", help="JSON written by forecast_eval.py --out")
+    ap.add_argument("--uploaded", action="store_true", help="identify this recording as user-supplied even when opened offline")
     a = ap.parse_args()
-    build(a.run, a.html, a.data, a.scores)
+    build(a.run, a.html, a.data, a.scores, uploaded=a.uploaded)
     print("wrote", a.html)

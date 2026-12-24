@@ -15,6 +15,7 @@ from time import perf_counter
 
 import pandas as pd
 
+import analysis
 import clean
 import explain
 import features
@@ -58,7 +59,8 @@ def dropped(report):
 
 def run(data_dir, out_dir, weights_dir=None):
     """Write the results to out_dir and return what run_info.json holds."""
-    tables = clean.read_tables(data_dir)
+    audit = {}
+    tables = clean.read_tables(data_dir, audit=audit)
     names = tables["cell_names"]
     for w in tables["warnings"]:
         print("WARNING:", w, flush=True)
@@ -138,6 +140,7 @@ def run(data_dir, out_dir, weights_dir=None):
     (out / "trace.json").write_text(json.dumps({"feature_gain": explain.feature_gain(bundle), "checkpoints": traces},
                                                separators=(",", ":")), encoding="utf-8")
     (out / "run_info.json").write_text(json.dumps(info, indent=2), encoding="utf-8")
+    (out / "analysis.json").write_text(json.dumps(analysis.build(tables, audit, info), indent=2), encoding="utf-8")
     return info
 
 

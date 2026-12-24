@@ -1,5 +1,6 @@
 """Contract, error and no-dispatch tests for the read-only API. Made-up replay output only. Issue #22."""
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -128,7 +129,9 @@ def test_one_link_shows_the_default_fire_and_older_links_lead_to_it(run_dir):
     assert "/*DATA*/null" in client.get("/").text  # no page built yet: upload and explanation
     (run_dir / "map.html").write_text("<!doctype html>a page from before the screens were joined", encoding="utf-8")
     assert "/*DATA*/null" in client.get("/").text
-    (run_dir / "map.html").write_text('<!doctype html><div id="screens">my fire', encoding="utf-8")
+    (run_dir / "map.html").write_text('<!doctype html><div id="screens">old page', encoding="utf-8")
+    assert "/*DATA*/null" in client.get("/").text
+    (run_dir / "map.html").write_text('<!doctype html><div id="runanalysis">my fire', encoding="utf-8")
     r = client.get("/")
     assert "my fire" in r.text and r.headers["cache-control"] == "no-store"
     for old, new in (("/mission", "/"), ("/satellite", "/#satellite"), ("/?run=unknown", "/")):
@@ -136,12 +139,15 @@ def test_one_link_shows_the_default_fire_and_older_links_lead_to_it(run_dir):
         assert r.status_code == 307 and r.headers["location"] == new, old
 
 
-def test_one_page_holds_all_three_screens(client):
+def test_one_page_holds_dashboard_and_reference(client):
     page = client.get("/").text
-    for link, box in (("#fire", "mapmain"), ("#run", "uploadpanel"), ("#satellite", "satellite")):
-        assert f'<a href="{link}">' in page and f'id="{box}"' in page
-    assert 'id="uploadform"' in page and 'id="satform"' in page
-    assert "Not used in the PS1 forecast or the crew plan" in page and "not an operational forecast" in page
+    for link in ("#fire", "#how", "#run"):
+        assert f'href="{link}"' in page
+    for box in ('id="mapmain"', 'id="how"', 'id="uploadpanel"', 'id="satellite"', 'id="satform"'):
+        assert box in page
+    assert "Not used in the PS1 forecast or the crew plan" in page
+    assert "Practice tool" not in page and not re.search(r"\b(Approve|Reject)\b", page)
+    assert "Fixed weighting" in page and "/*ROUTING*/null" not in page
 
 
 def test_home_page_carries_the_measured_evidence(client):

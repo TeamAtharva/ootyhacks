@@ -1,99 +1,86 @@
-# `app/ui` architecture: offline PS1 page
+# `app/ui` architecture: offline Fireline UI
 
 ## Scope and status
 
-One HTML template, `app/ui/map.html`, is the whole interface (issues #17, #22, #26). `GET /` serves it at one address, with three screens behind the tabs in the header:
+One HTML template, `app/ui/map.html`, provides the Fireline interface. `GET /` serves one address with two main destinations plus a file-processing view:
 
-- **Fire** (`#fire`): one replay run embedded by `build_map.py`. Without a run the tab is called "How it works" and shows only the agents and the measured evidence.
-- **Run your files** (`#run`): the three questions, file upload, run progress and results. A finished run opens as `/?run=<id>`, marked "From your files".
-- **Satellite** (`#satellite`): the separate satellite model. Saved examples first; one uploaded file runs live.
+- **Fire map** (`#fire`): a replay embedded by `build_map.py`, or an honest empty state when no fire is loaded. Starts paused; the round `i` button opens example/recording playback. A finished upload opens at `/?run=<id>` and is labelled "From your files". The side panel holds the selected square, top risk and crew plan; crew suggestions have no approve/reject controls.
+- **How it works** (`#how`): explanation and evidence only, with a hero overview (`Inside the Fireline forecast` and four at-a-glance facts), a sticky section switcher, and section cards driven by the hash: `#agents` (forecast steps, six-stage playback and fixed model weighting), `#models` (per-target member estimates, evaluation charts, excluded variants, external benchmarks), `#stress` (three damage-level summary cards, measured headline and sensor-damage charts), `#crews` (crew timeline and policy comparison) and `#honest` (About, model-coverage Limitations, data sources and back-to-top). It has no upload controls. Switching sections scrolls to the section below the sticky bar; direct hash links land on their section after first paint.
+- **Use my own files** (`#run`): the upload form, background run progress and a processing summary. Hidden when the file is opened from disk, where it needs no server.
 
-The same file also opens from disk with no server. Then "Run your files" and the satellite upload are hidden, because they need the server. `/mission` and `/satellite` were separate pages before; they now redirect. `GET /` ignores a `map.html` built before the screens were joined, so build it again after an update.
-
-No external assets in either mode: no URLs to other hosts, CDN, web fonts, external images or extra scripts. There is exactly one `<script>` element.
-
-An "agent" on this page is a program with one job: it reads the result of the agent before it, decides, and hands the result on. It is our own code and trained models, not an LLM. The page says so.
+The same file opens offline. "Use my own files" and the satellite/photo file uploads are hidden offline. The separate satellite section and the `/photo` link are currently parked as a hidden, unlinked block outside `<main id="how">`, pending the upload/navigation update; their endpoints remain available. No external assets are loaded: one inline `<script>`, no network URLs, fonts or images.
 
 ## Files
 
 | File | Job |
 |---|---|
-| `map.html` | Layout, styles and all drawing code |
-| `build_map.py` | Reads one run (and the input tables with `--data`) and embeds it |
-| `evidence.py` | Measured results from the committed reports in `docs/`. Missing file: `None`, and the page says the result is not there |
+| `app/ui/map.html` | Layout, styles, interaction and all drawing code |
+| `app/ui/build_map.py` | Reads one run (and optional input tables) and embeds data, evidence and routing |
+| `app/ui/evidence.py` | Measured results from committed reports; missing files become `None` |
+| `app/ps1/analysis.py` | Builds the file audit, dataset profile and fixed weighting explanation |
+| `app/ps1/ingest.py` | Recognises tables by file name, sheet name and column signatures; optional audit |
+| `app/api/runs.py` | Upload limits, background replay/build, status and results including optional `analysis.json` |
 
-## Sections of the fire page
+## Pipeline and model names
 
-One clock (scenario and checkpoint, with Play) sits at the top. Every figure that depends on the run follows it.
+The processing summary appears on `#run` after a successful upload and at the top of `#agents` for uploaded runs. For the built-in example, only the weighting section is shown.
+
+1. **Files read** — filename/sheet rules and column signatures, plus exclusions and heat-image handling. This is rule-based recognition, not a learned classifier. `ingest.collect(root, audit=audit)` records each role; `replay.py` writes `out/analysis.json`.
+2. **Dataset profile** — counts from the adapted tables: scenarios, checkpoints, thermal/weather observations, sources, crew resources and grid size.
+3. **Model weighting** — fixed across datasets: physics spread model (input feature and fallback); LightGBM 50% + MLP 30% + ExtraTrees 20%; isotonic calibration for 30/60-minute outputs; U-Net re-ranker at 30% of cell order; rule guard. There is no dataset-adaptive model router. If the ensemble cannot load or fails at a checkpoint, the physics spread model produces all four outputs for that checkpoint.
+4. **Unified forecast** — the four final outputs in the fire map; member estimates can be inspected per target on `#models`.
+
+Model status uses architecture names, not internal M-codes. It lists models in use, separate experiments, synthetic-only work and variants not used.
+
+## Fire map sections
 
 | Section | What it shows | Data |
 |---|---|---|
-| `#live` | 3D ground from the organizer terrain (heights drawn 2x), fire, forecast, crew moves, treated cells, wind; a flat map; six layers; values of the selected cell; top five risks. Without WebGL 2 only the flat map is offered | `forecasts.csv`, `crew_plan.csv`, `top_risk.csv`, input tables |
-| `#agents` | Intake, State, Spread, Forecast, Guard, Crew, then a person. For each: what it sees, decides and hands over, its safety rule, its code file and its real numbers at this checkpoint. "Watch one decision" plays all seven. Approve/Reject stays in the page and is not sent or saved | `trace.json`, input tables |
-| `#models` | One cell through every model; score after each step of the recipe; CAL01 forecast against truth; trained against physics; most used inputs; reliability; ideas we rejected; external model improvements (first vs best result, from `evidence.py` and `docs/vision/*.json`) | `trace.json`, `evidence.py`, `cal01_left_out.json` |
-| `#stress` | Scores with damaged sensors | `damaged_sensors.json` |
-| `#crews` | Timeline of every crew; crew policies compared on CAL01 and on synthetic fires, including where ours came last | `crew_plan.csv`, `crew_policies*.json` |
-| `#satellite` (its own screen) | Separate satellite evidence (#18), never an input to the forecast: saved test tiles, a live run on one file, and the score over all test tiles | `demo_tiles.json`, `evidence.py`, `POST /v1/satellite` |
-| `#honest` | What we do not claim, the model status table, the source of every number, and the raw tables | all of the above |
+| `#fire` map | 3D ground and fire, flat fallback, layers, top-risk outline, crew routes, selected square by keyboard/pointer/hover | `forecasts.csv`, `crew_plan.csv`, `top_risk.csv`, terrain |
+| `#agents` | Intake, State, Spread, Forecast, Guard, Crew. Each shows what it sees, decides, hands over and its rule. Playback of the six steps is opt-in | `trace.json`, input tables |
+| `#models` | Per-square member outputs for burning now, burnt or burning, new in 30 min and new in 60 min; score by component; held-out CAL01 truth when organizer hashes match; trained vs physics; input gains; reliability; excluded variants; external benchmarks | `trace.json`, `evidence.py`, `cal01_left_out.json` |
+| `#stress` | Scores with damaged sensor readings | `damaged_sensors.json` |
+| `#crews` | Crew timeline; crew policies compared on CAL01 and synthetic fires | `crew_plan.csv`, `crew_policies*.json` |
+| parked `#satellite` | Not part of `#how` or its navigation; separate next-day U-Net and a link to `/photo` are kept hidden for the later upload/navigation update | `demo_tiles.json`, `evidence.py`, `POST /v1/satellite` |
+| `#honest` | About, Limitations (model coverage), data sources | static and evidence |
 
-Rules kept by the page:
+## Rules kept by the page
 
-- Only fire is fire-coloured. Purple is the forecast, cyan is crews, blue is the trained model, ochre is physics.
-- "Hectares burning" is the sum of the cell probabilities. One cell is one hectare. The page says it is a forecast.
-- CAL01 shows a warning, because the shipped weights were trained on it. **Forecast against truth** uses other models, each trained without the checkpoint shown.
-- That figure appears only if the SHA-256 of `calibration_truth.csv` and `thermal_packets.csv` equals the value in `app/ps1/weights/MANIFEST.json`, so uploaded data never gets a wrong truth map.
-- `<h1>The Blackout: fire map</h1>` must stay exactly like this: `run_demo.py` uses it to label a map from an earlier run.
+- Only fire is fire-coloured. Purple is forecast, cyan crews, blue trained ensemble, ochre physics.
+- One square is about one hectare (100 × 100 m). Display labels use "Square row-column" and "Crew 1", not internal `C####` / `U#` forms. Internal IDs remain for data joins and lookups only.
+- Playback and wind/crew motion only run after explicit Play; the landing map is still. Reduced-motion preference disables motion.
+- CAL01 evaluation notes disclose that it was used for tuning; **Forecast against truth** appears only when uploaded files match the organizer SHA-256 in `app/ps1/weights/MANIFEST.json`.
+- `<h1>Fire map</h1>` is the exact title used by `run_demo.py` when labelling an earlier-run map.
+- No crew approval workflow or dispatch endpoint exists.
 
 ## Run your files
 
-`#uploadform` checks the files in the browser with the server's limits (20 files, 10 MB each, 50 MB total, `.csv/.json/.jsonl/.parquet`, no duplicate names). After `POST /v1/runs` the page asks `GET /v1/runs/{run_id}` once per second and stops on `succeeded` or `failed`; three failed status calls in a row also stop it. Every answer is checked against the current `run_id` and old results are cleared first, so a failed run never shows results from an earlier one. "Back to the demo fire" appears only while an uploaded run is open.
+`#uploadform` checks the browser limits that match `app/api/runs.py`: 20 files, 50 MB each, 100 MB total, listed extensions, no duplicate names. `POST /v1/runs` returns a run id. The page polls `GET /v1/runs/{run_id}` once per second and stops on `succeeded` or `failed`; three status failures also stop it. Every async response is checked against the current run id, and old summaries are cleared first. On success the page loads `GET /v1/runs/{run_id}/results` for `analysis` and renders the processing summary. `analysis.json` is optional for older/fake runs; the UI then says no summary was recorded.
 
-## Model status table (both modes, exactly)
-
-| Model | Status |
-|---|---|
-| M1 physics | in the demo |
-| M2 trained blend + 30% CNN | in the demo |
-| M6 crew planner | in the demo |
-| M5 image reader | not connected |
-| M7 ResNet18 U-Net | not connected, synthetic-only experiment |
-| M3 ASUFM, M4 eitanlebras U-Net, FirePFN | not used (weights/scale mismatch) |
-| Satellite/CV (#18) | future work for PS1; app/vision external evidence only |
+Failures delete the run directory and show captured error text. No uploaded bytes are sent anywhere except the local server.
 
 ## Flow
 
-1. `replay.py` writes `forecasts.csv`, `crew_plan.csv`, `run_info.json`, `top_risk.csv`, `trace.json` (and `cells.csv` when input cell IDs were remapped).
-2. `build_map.collect(run_dir, data_dir=None, scores=None)` builds one view per checkpoint. Optional parts stay `None` or empty when a file or `--data` is missing. Nothing is filled in.
-3. `build_map.build(...)` replaces `/*DATA*/null` and `/*EVIDENCE*/null`, escaping `<` so data cannot close the script.
-4. The page runs `if (D) initMap(); else initUpload();`. Text is written with `textContent`, never `innerHTML`.
+1. `replay.py` writes `forecasts.csv`, `crew_plan.csv`, `run_info.json`, `top_risk.csv`, `trace.json`, `analysis.json` (and `cells.csv` when IDs were remapped).
+2. `explain.py` packs member outputs for all four targets when available: burning now (`physics`, members), affected now (members), new in 30/60 min (`physics`, members, calibrated, U-Net ordering, re-ranked).
+3. `build_map.collect(...)` embeds one view per checkpoint plus optional terrain, intake, traces, analysis and evidence. Missing parts stay absent.
+4. `build_map.build(...)` replaces `/*DATA*/null`, `/*EVIDENCE*/null` and `/*ROUTING*/null`, escaping `<` so data cannot close the script.
+5. On load, `startScreens()` attaches navigation, the optional example and upload UI. `GET /` only serves a generated `out/map.html` that contains the current `id="runanalysis"` sentinel; older pages fall back to the template.
 
 ## Commands
 
 ```powershell
-python run_demo.py --data data/ps1 --require-trained          # replay + page + API in one command
+python run_demo.py --data data/ps1 --require-trained
 python app/ps1/replay.py --data data/ps1 --out out
 python app/ui/build_map.py --run out --html out/map.html --data data/ps1 --scores docs/ps1_blackout/synthetic_scores.json
-python docs/ps1_blackout/export_left_out.py --data data/ps1 --out docs/ps1_blackout/outputs/cal01_left_out.json   # trains five models, slow on a CPU
 python -m pytest tests/test_ui tests/test_api -q
 ```
 
-The page is about 2.6 MB for the 15 PS1 checkpoints.
+## Verification
 
-## Evidence and verification
-
-- `tests/test_ui/test_map.py`: values come from the run; older runs without new files show nothing invented; intake counts add up on known damage; truth needs the exact organizer files; every id used by the script exists; both modes are offline with one `<script>`.
-- `tests/test_ui/test_page_evidence.py`: the numbers typed in or read by `evidence.py` equal the reports they come from, including the external model improvement table (`improved`).
-- `tests/test_ps1_replay.py`: the trace does not change the forecast, and the three votes add up to the answer.
-- `tests/test_api/`: upload to map flow, one address with three screens, redirects from the old links, `no-store`, no dispatch endpoint.
-- Checked by hand on 23 Dec 2026 (scratch scripts, not committed): every control of both modes in jsdom, and headless Edge screenshots at 1920 px, 1440 px and in a 375 px frame.
-
-## Limitations
-
-- 3D needs WebGL 2. The flat map shows the same data.
-- Top-risk lists hold 20 cells per checkpoint. Other cells show "not in the top 20".
-- The figures show our own measurements: CAL01 is one fire that was also used for tuning, and all other fires are synthetic.
-- Fallback reasons are cut to their first part to avoid exposing local paths.
-
-## History
-
-Added in `a35f8f0` (2026-12-22). Remapped cell IDs in `c68f4e5`. Top-risk panel (AUDIT G18), upload form and satellite evidence (#18, `5e194e7`) on 23 Dec 2026. Home screen and tabs for #26 on 23 Dec 2026, then redesigned the same day into the page described here. See `docs/ARCHITECTURE_HISTORY.md`.
+- `tests/test_ui/test_map.py`: replay values, offline single-script page, empty dashboard, architecture names, Limitations without holistic caveat list, upload/processing markup, IDs used by the script, component values.
+- `tests/test_ui/test_page_evidence.py`: evidence values equal source reports and JSON escaping.
+- `tests/test_api/test_api.py`, `tests/test_api/test_uploads.py`: page routing, stale-page replacement, upload lifecycle, processing summary result, no-store and offline output.
+- `tests/test_ps1_ingest.py`: column recognition and audit records.
+- `tests/test_ps1_replay.py`: trace member layers for all targets, analysis.json and unchanged forecast values.
+- Browser walkthrough on 24 Dec 2026: default example, empty cold start, Upload dashboard using `data/ps1`, uploaded map, and every `#how` section checked for errors and layout.

@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PS1 - The Blackout</title>
+<title>Fireline — Fire map</title>
 <style>
 /* Rule for the whole page: only fire is fire-coloured. Night panels show the simulated ground, paper shows evidence. */
 :root{--paper:#f6f8f4;--ink:#14211f;--muted:#51605b;--line:#cbd5cc;--wash:#e8eee6;
@@ -13,7 +13,7 @@
   --body:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html{scroll-behavior:smooth;scroll-padding-top:118px}
+html{scroll-padding-top:84px}
 body{font:17px/1.55 var(--body);margin:0;background:var(--paper);color:var(--ink)}
 @media (min-width:1700px){body{font-size:18px}}
 :focus-visible{outline:3px solid #1a8fbd;outline-offset:2px}
@@ -33,83 +33,100 @@ button{cursor:pointer}
 a{color:var(--trained)}
 code{font-family:Consolas,ui-monospace,monospace;font-size:.92em}
 
-/* top bar: brand, sections, labels, and one clock that every figure follows */
-.top{position:sticky;top:0;z-index:20;background:var(--night);color:var(--nink)}
-.top .row{display:flex;align-items:center;gap:8px 22px;flex-wrap:wrap;padding-top:9px;padding-bottom:9px}
-.brand{font:600 1.12rem/1 var(--head);white-space:nowrap}
-.top nav{display:flex;gap:2px;flex-wrap:wrap}
-.top nav a{color:var(--nmuted);text-decoration:none;padding:5px 10px;border-radius:5px;font-size:.95rem;white-space:nowrap}
-.top nav a:hover{color:var(--nink)}
-.top nav a.on{color:var(--night);background:var(--nink)}
-.screens{display:inline-flex;border:1px solid #45676b;border-radius:7px;overflow:hidden}
-.top .screens a{color:var(--nink);text-decoration:none;padding:7px 16px;font-weight:600;font-size:.98rem;white-space:nowrap;border-left:1px solid #45676b}
-.top .screens a:first-child{border-left:0}
-.top .screens a:hover{background:var(--night3)}
-.top .screens a[aria-current]{background:var(--crew);color:var(--night)}
-.top .screens a:focus-visible{outline-offset:-3px}
-#whichrun{background:var(--crew);color:var(--night);border-radius:4px;padding:2px 9px;font-size:.88rem;font-weight:600}
-.labels{margin:0 0 0 auto;font-size:.82rem;line-height:1.35;color:#ffe9b0;display:flex;flex-direction:column;text-align:right}
-#satellite{padding:64px 0 56px;scroll-margin-top:400px}/* the tab opens at the top of the screen, not at the heading */
-.clock{border-top:1px solid var(--night3);background:var(--night2);color:var(--nink)}
-#ranwith{color:var(--nmuted);font-size:.9rem}
+/* Navigation and checkpoint controls */
+.top,#mapmain{background:var(--night);color:var(--nink)}
+.top{border-bottom:1px solid var(--night3)}
+.row,.screens,#nav{display:flex;align-items:center;gap:10px 24px;flex-wrap:wrap}
+.brand{font:600 1.45rem/1 var(--head);display:flex;align-items:center;gap:9px}
+.brand svg{color:var(--crew)}
+.screens a,#nav a{text-decoration:none;padding:16px 0 13px;font-weight:600;border-bottom:3px solid transparent;color:var(--nmuted)}
+.screens a[aria-current],.screens a:hover{color:var(--nink);border-color:var(--crew)}
+#nav{gap:0 24px;border-bottom:1px solid var(--line)}
+#nav a{color:var(--muted)}
+#nav a[aria-current],#nav a:hover{color:var(--trained);border-color:currentColor}
+#mapmain{min-height:calc(100vh - 58px);padding:16px 0}
+.maphead{justify-content:space-between;margin-bottom:14px}
+.maphead h1{font-size:1.55rem}
+.maphead h1[style]{background:#fff;padding:8px}
+.maphead p{margin:4px 0 0;color:var(--nmuted)}
+.maphead .row{gap:10px}
+.maphead a.go{background:var(--crew);color:var(--night)}
+.maphead a.go:hover{background:#b2effb}
+.info{display:inline-grid;place-items:center;border:1px solid #799a9e;background:none;color:var(--crew);border-radius:50%;width:24px;height:24px;font:bold 16px Georgia,serif;padding:0}
+.info:hover,.info[aria-expanded=true]{background:var(--night3)}
+.popup{position:relative}
+.maphead .popup{padding-bottom:16px}
+#demo{position:absolute;top:calc(100% + 10px);left:0;z-index:5;max-width:calc(100vw - 36px);width:340px;padding:18px;border:1px solid #527478;border-radius:8px;background:var(--night2);box-shadow:0 12px 32px #0006}
+#demo p{margin-bottom:12px;color:var(--nink)}
+#empty{padding:64px 0}
+#empty h2{font-size:1.6rem}
+#empty a,#mapmain footer a{color:var(--crew)}
+#mapmain footer{padding:16px 0 0;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--nmuted);font-size:1rem}
+#mapmain footer a{margin-left:auto}
+.clock{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.clock select,.scenectl select{max-width:100%;background:var(--night2);border:1px solid #45676b;border-radius:6px;padding:7px;color:var(--nink)}
 .seg{display:inline-flex;border:1px solid #45676b;border-radius:6px;overflow:hidden}
 .seg button{border:0;background:none;padding:5px 12px;font-size:.93rem;border-left:1px solid #45676b}
 .seg button:first-child{border-left:0}
 .seg button[aria-pressed=true]{background:var(--nink);color:var(--night);font-weight:600}
-.track{display:flex;align-items:center;flex:1;min-width:260px;max-width:720px}
-.track button{flex:1;border:0;background:none;padding:4px 2px 0;position:relative;color:var(--nmuted);font-size:.86rem;line-height:1.3}
-.track button::before{content:"";display:block;height:3px;background:var(--night3);margin:7px -2px 8px}
-.track button::after{content:"";position:absolute;left:50%;top:5px;width:13px;height:13px;margin-left:-7px;border-radius:50%;background:var(--night2);border:2px solid #6c8c8e}
-.track button.past::before{background:#6c8c8e}
-.track button[aria-pressed=true]{color:var(--nink);font-weight:600}
-.track button[aria-pressed=true]::after{background:var(--nink);border-color:var(--nink)}
 .play{border:0;border-radius:6px;background:var(--nink);color:var(--night);font-weight:600;padding:6px 16px;min-width:88px}
 
 /* the stage */
-.stage{background:var(--night);color:var(--nink);position:relative;overflow:hidden}
-.stagegrid{display:grid;grid-template-columns:minmax(0,1fr) 372px;min-height:min(calc(100vh - 104px),860px)}
-.scene{position:relative;min-height:520px;min-width:0}
+.stagegrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(400px,32%);gap:16px;align-items:start}
+.mapbox,.side{min-width:0;border:1px solid var(--night3);border-radius:10px;overflow:hidden}
+.scene{position:relative;height:clamp(380px,calc(100vh - 390px),720px)}
 .scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #map{cursor:grab;touch-action:pan-y}
 #map.flat{cursor:crosshair}
-.sceneui{position:absolute;left:28px;right:16px;top:22px;pointer-events:none}
-.stage h1{color:var(--nmuted);font-weight:500;display:inline-block}
-.stage h1[style]{background:#fff;padding:6px 10px;border-radius:4px}
-#headline{font:600 clamp(1.5rem,2.5vw,2.4rem)/1.14 var(--head);max-width:21em;margin:6px 0 0;text-shadow:0 1px 14px var(--night)}
-#headline .f{color:#ff9a5c}#headline .s{color:#cfa9f5}#headline .c{color:var(--crew)}
-#trainedon{display:inline-block;margin-top:10px;font-size:.9rem;background:var(--warnbg);color:var(--warn);padding:3px 10px;border-radius:4px}
-.scenectl{position:absolute;left:28px;right:16px;bottom:18px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;pointer-events:none}
-.scenectl>*{pointer-events:auto}
-.scenectl select{background:var(--night2);border:1px solid #45676b;border-radius:6px;padding:6px 8px;color:var(--nink)}
-.scenectl label{font-size:.9rem;color:var(--nmuted);display:flex;gap:7px;align-items:center;background:var(--night);border-radius:6px;padding:2px 6px 2px 0}
-.scenectl .seg{background:var(--night2)}
-.legend{font-size:.86rem;color:var(--nmuted);background:var(--night);border-radius:6px;padding:6px 10px}
+.scenectl{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:12px 16px;background:var(--night2)}
+.scenectl label{display:flex;gap:7px;align-items:center;min-width:0}
+.scenectl input{width:18px;height:18px;accent-color:var(--crew);margin:0}
+.legend{color:var(--nink);padding:10px 16px;background:var(--night2)}
 .legend .keys{display:flex;flex-wrap:wrap;gap:3px 14px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 #ramp{height:12px;border-radius:2px;width:250px}
 .ticks{position:relative;height:18px;width:250px;font-variant-numeric:tabular-nums}
 .ticks span{position:absolute;transform:translateX(-50%)}
 .ticks span:first-child{transform:none}.ticks span:last-child{transform:translateX(-100%)}
-.side{border-left:1px solid var(--night3);padding:20px 22px;background:#0f1f21;font-size:.95rem}
-.side h3{font-size:1.1rem;margin:0 0 8px}
-.side section+section{margin-top:18px;border-top:1px solid var(--night3);padding-top:14px}
-.side .note{color:var(--nmuted);font-size:.86rem;margin-bottom:0}
-.readout{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;margin:0 0 8px}
-.readout b{display:block;font:600 1.65rem/1.05 var(--head)}
-.readout span{color:var(--nmuted);font-size:.86rem;line-height:1.25;display:block;margin-top:3px}
+.side{padding:16px 18px;background:#102124;font-size:1rem}
+.pipeline{margin:22px 0 28px;padding-top:4px;border-top:1px solid var(--line)}
+.pipeline h4{font-size:1.2rem;margin:22px 0 8px}
+.pipeline .tablewrap{max-height:none;margin-top:8px}
+.pipeline .files td:nth-child(3),.pipeline .files th:nth-child(3){white-space:nowrap}
+.pipeline .routing th:nth-child(1){width:24%}.pipeline .routing th:nth-child(2){width:19%}
+.pipeline .routing td,.pipeline .routing th{white-space:normal;overflow-wrap:anywhere}
+.pipeline .used{font-weight:600;margin-top:10px}
+.prof{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:12px 0 20px}
+.prof>div{padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.card .prof>div{background:var(--paper)}
+.prof b{display:block;font:600 1.35rem/1.2 var(--head)}
+.prof span{display:block;color:var(--muted);font-size:.95rem}
+.side h2,.side h3{font-size:1.22rem;margin-bottom:8px}
+.side .note,.stage .note{color:#bbceca;font-size:1rem;margin:8px 0 0}
+.side .tabs{gap:0 16px;border-color:#45676b;margin:12px 0}
+.side .tabs button{color:var(--nmuted)}
+.side .tabs button[aria-selected=true]{color:var(--crew);border-color:currentColor}
+.side .tablewrap{max-height:300px}
+.side .t th{background:#102124;color:var(--nmuted)}
+.side .t td,.side .t th{border-color:var(--night3);padding:8px 6px 8px 0}
+.side .t tr.pick:hover td,.side .t tr.selected td{background:var(--night3)}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.readout>div{padding:10px 16px;border-radius:8px;background:var(--night2)}
+.readout b{font:600 1.65rem/1.2 var(--head);font-variant-numeric:tabular-nums}
+.readout>div:first-child b{color:#ffaf7a}
+.readout>div:nth-child(n+3) b{color:#d8b7ff}
+.readout .info{float:right}
+.readout span{display:block;color:#c2d3d0;font-size:1rem}
+#meaning{margin:0 0 16px;padding:10px 16px;border-left:3px solid var(--crew);background:var(--night2)}
 .kvs{width:100%;border-collapse:collapse}
 .kvs td{padding:3px 0;border-bottom:1px solid var(--night3);vertical-align:top}
 .kvs td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
-.pickrow{display:grid;grid-template-columns:3.6em 1fr 2.8em 2.4em;gap:9px;align-items:center;width:100%;border:0;background:none;padding:4px 6px;border-radius:4px;text-align:left}
-.pickrow:hover{background:var(--night2)}
-.pickrow.selected{background:var(--night3)}
-.pickrow i{display:block;height:8px;border-radius:0 4px 4px 0;background:#b98af0}
-.pickrow span{font-variant-numeric:tabular-nums}
-.pickrow span:last-child{color:var(--crew)}
 .stage a{color:var(--crew)}
 
 /* evidence sections */
-main section.part,#uploadpanel{padding:72px 0 64px;border-bottom:1px solid var(--line)}
+section.part,#uploadpanel{padding:32px 0 48px}
+#uploadpanel .wrap{max-width:960px}
+#uploadpanel h2{margin-top:20px}
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px 48px}
 .split.wide{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
 .block{margin-top:56px;min-width:0}
@@ -182,17 +199,8 @@ table.t{border-collapse:collapse;width:100%;font-size:.94rem}
 .pseg button[aria-pressed=true]{background:var(--ink);color:#fff}
 .controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin:0 0 18px}
 .verdict{font:600 clamp(1.25rem,2vw,1.7rem)/1.25 var(--head);max-width:34em;margin:0 0 16px}
-.approve{display:grid;grid-template-columns:3em minmax(0,1fr) auto;gap:14px;align-items:center;padding:9px 0;border-bottom:1px solid var(--night3)}
-.approve b{font-family:var(--head);font-size:1.1rem}
-.approve .seg button[aria-pressed=true].no{background:#f1b2a8;color:#3d0d08}
-.approve .seg button[aria-pressed=true].yes{background:#a9dcb5;color:#0b2a15}
-.limits{columns:2;column-gap:48px;padding-left:1.1em;margin:0}
-.limits li{break-inside:avoid;margin:0 0 12px}
 
 /* upload page */
-.questions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;padding:0;margin:26px 0 40px;list-style:none}
-.questions li{border-top:3px solid var(--ink);padding-top:12px}
-.questions b{display:block;font:600 1.2rem/1.2 var(--head);margin-bottom:4px}
 .card{border:1px solid var(--line);border-radius:10px;padding:24px 26px;background:#fff;margin:0 0 24px}
 .drop{display:block;border:2px dashed #8fa398;border-radius:8px;padding:30px 20px;text-align:center;background:var(--paper);margin:14px 0 12px}
 .drop.over{border-color:var(--trained);background:#e2eff4}
@@ -202,33 +210,22 @@ table.t{border-collapse:collapse;width:100%;font-size:.94rem}
 .bar span{display:block;height:100%;width:0;background:var(--trained);transition:width .3s}
 .bar.indet span{width:35%;animation:slide 1.2s ease-in-out infinite}
 @keyframes slide{0%{margin-left:-35%}100%{margin-left:100%}}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:18px;margin:14px 0}
-.stat small{display:block;color:var(--muted);font-size:.9rem}
-.stat b{font:600 1.4rem/1.2 var(--head)}
 .alert{border-radius:6px;padding:12px 16px;margin:12px 0}
 .alert-bad{background:var(--badbg);color:var(--bad)}.alert-warn{background:var(--warnbg);color:var(--warn)}.alert-ok{background:var(--okbg);color:var(--ok)}
 .alert pre{white-space:pre-wrap;word-break:break-word;max-height:16em;overflow:auto;background:#fff;color:var(--ink);border-radius:4px;padding:8px;margin:8px 0 0;font-size:.85rem}
 .alert ul{margin:4px 0 0;padding-left:20px}
 a.go{display:inline-block;background:var(--trained);color:#fff;text-decoration:none;font-weight:600;border-radius:6px;padding:10px 20px}
-footer{padding:28px 0 60px;color:var(--muted);font-size:.92rem}
-
-@media (max-width:1180px){.stagegrid{grid-template-columns:minmax(0,1fr)}.scene{height:66vh}
-  .side{border-left:0;border-top:1px solid var(--night3);display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px 28px}
-  .side section+section{margin:0;border:0;padding:0}.relay{grid-template-columns:minmax(0,1fr)}
+@media (max-width:1180px){.relay{grid-template-columns:minmax(0,1fr)}
   .relaylist{display:flex;overflow-x:auto;padding:6px}.relaylist button{grid-template-columns:38px auto;padding:8px 12px;width:auto;align-items:center}
   .relaylist small,.relaylist li button::after{display:none!important}.relaylist b{white-space:nowrap}}
-@media (max-width:900px){.wrap{padding:0 16px}.split,.split.wide,.three,.questions{grid-template-columns:minmax(0,1fr);gap:26px}.limits{columns:1}
-  .top{position:static}html{scroll-padding-top:12px}.labels{margin:0;text-align:left}.sceneui,.scenectl{left:16px;right:10px}.relaybody{padding:20px 16px}
-  main section.part,#uploadpanel{padding:48px 0 44px}.top nav{flex-wrap:nowrap;overflow-x:auto;max-width:100%}.scene{height:auto;min-height:680px}}
+@media (max-width:960px){.wrap{padding:0 16px}.split,.split.wide,.three,.stagegrid{grid-template-columns:minmax(0,1fr)}.limits{columns:1}
+  .top .row{gap:4px 18px}.scene{height:clamp(310px,65vw,540px)}.relaybody{padding:20px 16px}
+  .readout{grid-template-columns:1fr 1fr}.card{padding:16px}.maphead .row{flex-wrap:wrap}
+  .maphead a.go{padding:8px 12px}.maphead{gap:12px}.readout>div{padding:10px}.side{padding:14px}}
+@media (max-width:600px){.top .row{justify-content:space-between}.screens{gap:14px}
+  .side .tabs{gap:0 12px}.move .seg button{padding:8px}.move{flex-wrap:wrap}.scenectl{padding:10px}.readout{gap:8px}
+  .maphead .row{gap:8px}.clock{gap:6px}.clock select{font-size:1rem}.maphead h1{font-size:1.3rem}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.bar span{transition:none}.bar.indet span{animation:none;width:100%;opacity:.4}}
-#uploadpanel{padding-top:0!important}
-.hero{background:var(--night);color:var(--nink);padding:56px 0 36px}
-.hero h2{font-size:clamp(2.4rem,5vw,4.2rem)}
-.hero .questions>li{border-color:#6c8c8e}
-.hero .muted{color:var(--nmuted)}
-.hero .go{background:var(--crew);color:var(--night)}
-.top nav{scrollbar-width:none}
-.top .wrap{max-width:none}
 .relaylist{scrollbar-width:none}
 @media (max-width:600px){.relaybody .minis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .satform{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 36px;align-items:start}
@@ -239,42 +236,74 @@ footer{padding:28px 0 60px;color:var(--muted);font-size:.92rem}
 .satkey i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:7px;vertical-align:-2px}
 .satkey .ramp{width:120px;margin:0 7px}
 @media (max-width:900px){.satform{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:600px){.screens{width:100%}.top .screens a{flex:1;text-align:center;padding:8px 4px;font-size:.9rem}}
+
+/* How it works: explanation workspace */
+#how{background:var(--paper);color:var(--ink)}
+#how .wrap{max-width:1280px}
+.howhero{padding:46px 0 34px;border-bottom:1px solid var(--line);background:linear-gradient(125deg,#edf3ee 0%,#f6f8f4 52%,#fbf5e9 100%)}
+.howhero h1{font-size:clamp(2.25rem,4.6vw,3.7rem);line-height:1.04;letter-spacing:-.02em;margin:8px 0 14px;max-width:20em}
+.howhero .lead{font-size:1.18rem;color:var(--muted);max-width:68ch;margin:0 0 24px}
+.eyebrow{font:700 .78rem/1.3 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--trained);margin:0 0 8px}
+.howstats{display:grid;grid-template-columns:repeat(4,minmax(0,180px));gap:12px;margin-top:24px}
+.howstats>div{background:rgba(255,255,255,.78);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.howstats b{display:block;font:600 1.55rem/1.15 var(--head);color:var(--ink)}
+.howstats span{display:block;color:var(--muted);font-size:.92rem;margin-top:3px}
+.howbar{position:sticky;top:0;z-index:18;background:rgba(246,248,244,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.howbar>.wrap{display:flex;align-items:center;justify-content:space-between;gap:8px 24px;flex-wrap:wrap;max-width:1280px;padding-top:10px;padding-bottom:10px}
+#how #nav{display:flex;gap:4px;overflow-x:auto;max-width:100%;border:0;scrollbar-width:none}
+#how #nav a{color:var(--muted);border:0;border-radius:999px;padding:8px 14px;font-size:.95rem;font-weight:600;white-space:nowrap}
+#how #nav a:hover{background:var(--wash);color:var(--ink)}
+#how #nav a[aria-current="page"]{background:var(--ink);color:#fff;border-color:transparent}
+.howbar #context{margin:0;font-size:.9rem;color:var(--muted);text-align:right}
+#how section.part{padding:42px 0 64px;border-bottom:1px solid var(--line)}
+#how section.part:last-of-type{border-bottom:0;padding-bottom:56px}
+.sectionhead{max-width:900px;margin-bottom:24px}
+.sectionhead .lead{font-size:1.12rem;color:var(--muted);max-width:72ch;margin:0}
+#how .block{margin-top:42px}
+#how .block:not(.howcards):not(.howpanel){border-top:1px solid var(--line);padding-top:32px}
+#how .block.howcards,#how .block.howpanel{border-top:0;padding-top:0}
+#how .howpanel,#how .howcards>div,#how .howcards>section,#follow,#ganttblock,#crewfigs>div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px 24px;min-width:0}
+#how .howpanel{margin-bottom:20px}
+#how .howcards>div,#how .howcards>section{margin:0}
+#modeldetails.howpanel{margin-top:0}
+#modeldetails .tablewrap{max-height:none}
+#modeldetails h3{margin-top:0}
+#follow{margin-top:24px}
+#follow .split.wide{align-items:start;gap:28px}
+#how .block h3{font-size:1.38rem;margin-bottom:10px}
+#how .block h3:first-child{margin-top:0}
+#how .pipeline{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px 24px;margin:24px 0 0}
+#how .pipeline h4{font-size:1.16rem;margin:24px 0 8px}
+#how .pipeline h4:first-child{margin-top:0}
+#how .pipeline .tablewrap{max-height:none}
+#ganttblock{margin-top:24px}
+#crewfigs>div h4{margin-top:0}
+#crewlead{margin-bottom:20px}
+.callout{background:#fff;border-left:4px solid var(--trained);border-radius:0 8px 8px 0;padding:14px 18px;margin:18px 0 22px;font-weight:500;color:var(--ink);max-width:82ch}
+.stresslevels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:22px 0 0}
+.stresslevel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.stresslevel.heavy{border-color:#d8a08e;background:#fff8f4}
+.stresslevel b{display:block;font:600 1.12rem/1.2 var(--head);margin-bottom:4px}
+.stresslevel span{display:block;color:var(--muted);font-size:.93rem;line-height:1.4}
+.totop{margin:26px 0 0;font-weight:600}
+.relaybody .stepno{color:var(--crew);margin-bottom:4px}
+@media (max-width:900px){.howhero{padding:32px 0 26px}.howstats{grid-template-columns:repeat(2,minmax(0,1fr))}.howbar #context{flex-basis:100%;text-align:left}.stresslevels{grid-template-columns:1fr}}
+@media (max-width:600px){#how .howpanel,#how .howcards>div,#how .howcards>section,#follow,#ganttblock,#crewfigs>div,#how .pipeline{padding:16px}.howhero h1{font-size:2.15rem}.sectionhead .lead{font-size:1.05rem}}
 </style>
 <header class="top" id="top">
 <div class="wrap row">
-<span class="brand">PS1 - The Blackout</span>
-<div class="screens" id="screens" role="navigation" aria-label="Screens"><a href="#fire">Fire</a><a href="#run">Run your files</a><a href="#satellite">Satellite</a></div>
-<nav id="nav" aria-label="Sections"></nav>
-<p class="labels" role="note"><span>Simulated scenario, not an operational forecast.</span>
-<span>Crew moves are advice only and need a person to approve.</span></p>
+<span class="brand"><svg width="24" height="28" viewBox="0 0 24 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M11 2c1 7-9 10-9 16a10 9 0 0 0 20 0c0-3-1-6-4-9 0 3-1 4-2 5 1-6-2-10-5-12Z"/><path d="M12 16c0 3-4 4-4 7a4 4 0 0 0 8 0c0-2-2-5-4-7Z"/></svg>Fireline</span>
+<nav class="screens" id="screens" aria-label="Main"><a href="#fire">Fire map</a><a href="#how">How it works</a></nav>
 </div>
-<div class="clock" id="clock" hidden><div class="wrap row">
-<div class="seg" id="scenarios" role="group" aria-label="Fire scenario"></div>
-<button type="button" class="play" id="play">Play</button>
-<div class="track" id="track" role="group" aria-label="Checkpoint"></div>
-<span id="whichrun" hidden>From your files</span>
-<span id="ranwith"></span>
-</div></div>
 </header>
 
-<section id="uploadpanel" hidden class="page"><div class="hero"><div class="wrap">
-<h2 id="hometitle">PS1 - The Blackout</h2>
-<p class="lead">Fire sensors failed during a simulated wildfire. From the readings that still arrived, this system answers
-three questions on a 64 x 64 grid of 100 m cells. A person decides what to do with the answers.</p>
-<ol class="questions">
-<li><b>State now</b>Which cells are burning, or already burnt, at the checkpoint?</li>
-<li><b>Forecast 30 and 60 min</b>Which cells are likely to be newly affected in the next 30 and 60 minutes?</li>
-<li><b>Where to send crews</b>Where could the six crews go first? Advice only, a person approves.</li>
-</ol>
-<p class="actions" id="lastrun" hidden><a class="go" href="/">Back to the demo fire</a>
-<span class="muted">The Fire tab now shows the files you uploaded.</span></p>
-</div></div><div class="wrap">
-<div class="card" style="margin-top:40px">
-<h3>Upload organizer files and start a run</h3>
+<section id="uploadpanel" hidden><div class="wrap">
+<a href="#fire">← Back to fire map</a>
+<h2>Use my own files</h2>
+<div class="card">
 <form id="uploadform">
 <label class="drop" id="dropzone" for="files">
-<b>Drop the organizer files here</b>, or choose them:
+<b>Drop your fire data here</b> or choose files:
 <input type="file" id="files" name="files" multiple accept=".csv,.tsv,.txt,.json,.jsonl,.parquet,.xlsx,.pdf,.png,.jpg,.jpeg,.bmp,.zip">
 </label>
 <p class="note">Accepted: .csv, .tsv, .txt, .json, .jsonl, .parquet, .xlsx, .pdf, .png, .jpg, .jpeg, .bmp, .zip. PDFs must hold real tables; a picture is used only when its name says thermal or heat. Any file names. Up to 20 files, 50 MB each, 100 MB total. Choose them all together.
@@ -292,7 +321,8 @@ Files go only to this local server and the run happens on this computer.</p>
 </form>
 </div>
 <div id="runpanel" class="card" hidden aria-live="polite">
-<h3>Run <code id="runid"></code></h3>
+<h3>Processing files</h3>
+<p class="note">Run ID: <code id="runid"></code></p>
 <p><span id="runstate" class="badge b-idle"></span> <span id="runphase"></span></p>
 <div class="bar" id="runbar" role="progressbar" aria-label="Checkpoints replayed" aria-valuemin="0" aria-valuemax="100"><span id="runbarfill"></span></div>
 <p><span id="runprogress"></span> · <span id="runelapsed"></span></p>
@@ -301,79 +331,136 @@ Files go only to this local server and the run happens on this computer.</p>
 <div id="runfinished" class="alert alert-ok" hidden></div>
 </div>
 <div id="results" class="card" hidden>
-<h3>Results of this run</h3>
-<div class="stats" id="resultstats"></div>
-<p class="actions" style="margin-bottom:22px"><a id="maplink" class="go">Open this fire</a>
+<h3>Processing summary</h3>
+<div id="runanalysis"></div>
+<p class="actions"><a id="maplink" class="go">Open fire map</a>
 <a id="jsonlink" target="_blank" rel="noopener">Results as JSON</a></p>
-<div class="tabs" role="tablist" aria-label="Run results" id="resulttabs">
-<button role="tab" data-tab="rtop" aria-controls="rtop">Top-risk cells</button>
-<button role="tab" data-tab="rplan" aria-controls="rplan">Crew plan</button>
-<button role="tab" data-tab="revidence" aria-controls="revidence">Model evidence</button>
-</div>
-<p id="resultfilterbar"><label>Scenario and checkpoint <select id="resultfilter"></select></label></p>
-<div id="rtop" role="tabpanel"><div class="tablewrap"><table class="t" id="resulttoprisk"></table></div></div>
-<div id="rplan" role="tabpanel"><p class="note">Advice only. A person approves or rejects each move.</p>
-<div class="tablewrap"><table class="t" id="resultplan"></table></div></div>
-<div id="revidence" role="tabpanel"><div class="tablewrap"><table class="t" id="resultmodel"></table></div>
-<h4 style="margin-top:22px">Model and time per checkpoint</h4>
-<div class="tablewrap"><table class="t" id="resultcheckpoints"></table></div></div>
 </div>
 </div></section>
 
-<main id="mapmain">
-<section class="stage" id="live" aria-label="Live fire">
-<div class="stagegrid">
-<div class="scene" id="scene">
-<canvas id="gl" aria-hidden="true"></canvas>
-<canvas id="map" tabindex="0" role="img" aria-label="Fire map, 64 by 64 cells. Click a cell, or use the arrow keys, to read its values."></canvas>
-<div class="sceneui">
-<h1>The Blackout: fire map</h1>
-<p id="headline" aria-live="polite"></p>
-<span id="trainedon" hidden>The shipped model was trained on this fire, so it looks better here than on a new one.</span>
+<main id="mapmain" hidden><div class="wrap">
+<div class="row maphead">
+<div class="popup">
+<div class="row"><h1>Fire map</h1>
+<button id="info" class="info" hidden aria-label="Map information and playback" aria-expanded="false" aria-controls="demo">i</button>
+<span id="source"></span></div>
+<p id="viewtime" aria-live="polite"></p>
+<div id="demo" hidden>
+<b id="demotitle"></b>
+<p>Playback steps through the saved forecasts. Select any square to see its estimated fire risk.</p>
+<div class="row"><button type="button" class="play" id="play">Play example</button><button class="btn" id="closeinfo">Close</button></div>
 </div>
+</div>
+<div class="row">
+<div class="clock" id="clock" hidden>
+<select id="scenarios" aria-label="Fire scenario"></select>
+<select id="track" aria-label="Time into fire"></select>
+</div>
+<a class="go" id="usefiles" href="#run" hidden>Use my own files</a>
+</div>
+</div>
+<section id="empty" hidden>
+<h2>No fire loaded.</h2>
+<button class="light" id="watch" hidden>Watch the example</button>
+<p id="offline" hidden>Open the local Fireline server to load files.</p>
+</section>
+<section class="stage" id="live" hidden>
+<div class="readout" id="readout"></div>
+<p id="meaning" hidden></p>
+<div class="stagegrid">
+<div>
+<div class="mapbox">
 <div class="scenectl">
 <div class="seg" id="viewmode" role="group" aria-label="View"><button type="button" data-v="3d">3D</button><button type="button" data-v="flat">Flat</button></div>
-<label>Show <select id="layer"></select></label>
-<label><input type="checkbox" id="crew" checked> Crews</label>
-<label><input type="checkbox" id="outline"> Top-risk cells</label>
+<label>Layer <select id="layer"></select></label>
+<label><input type="checkbox" id="crew" checked> Crew routes</label>
+<label><input type="checkbox" id="outline"> Top 20 outline</label>
+</div>
+<div class="scene" id="scene">
+<canvas id="gl" aria-hidden="true"></canvas>
+<canvas id="map" tabindex="0" role="img" aria-label="Fire map, 64 by 64 squares. Use arrow keys to select a square."></canvas>
+</div>
 <div class="legend" id="legend"></div>
 </div>
+<p class="note">Each square is about one hectare (100 × 100 m). Select a square to inspect it.</p>
 </div>
 <aside class="side">
-<section><h3>What the system says</h3>
-<div class="readout" id="readout"></div>
-<p class="note">Expected hectares: all the cell probabilities added up. One cell is one hectare. Forecasts, not observations.</p></section>
-<section><h3 id="celltitle">Selected cell</h3>
-<div id="celldetail" aria-live="polite"></div>
-<p class="note" style="margin-top:8px"><a href="#models">Follow this cell through every model</a></p></section>
-<section><h3>Highest risk in the next hour</h3>
-<div id="topfive"></div></section>
+<div id="maptabs">
+<div class="tabs" role="tablist" aria-label="Map details">
+<button role="tab" data-tab="tabdetail" aria-controls="tabdetail">Selected square</button>
+<button role="tab" data-tab="tabtop" aria-controls="tabtop">Top risk</button>
+<button role="tab" data-tab="tabplan" aria-controls="tabplan">Crew plan</button>
+</div>
+<div id="tabdetail" role="tabpanel">
+<h3 id="celltitle"></h3><div id="celldetail"></div>
+</div>
+<div id="tabtop" role="tabpanel" hidden>
+<h3>Highest risk in the next 60 min</h3>
+<p id="toprisknote" class="note"></p>
+<div class="tablewrap"><table class="t" id="toprisk"></table></div>
+</div>
+<div id="tabplan" role="tabpanel" hidden>
+<h3>Crew plan</h3>
+<div class="tablewrap"><table class="t" id="plan"></table></div>
+</div>
+</div>
 </aside>
 </div>
 </section>
+<footer><a id="returnexample" href="/" hidden>Return to example</a><a href="#honest">About this tool</a></footer>
+</div></main>
 
-<section class="part" id="agents"><div class="wrap">
-<h2>Six agents turn broken signals into a plan. A person decides.</h2>
-<p class="lead">Each agent is a program with one job. It reads what the agent before it produced, makes its own decision, and hands
-the result on. They are our own code and our own trained models, running offline on this computer. None of them is a chatbot.</p>
+<main id="how" hidden>
+<section class="howhero" aria-labelledby="howtitle">
+<div class="wrap">
+<p class="eyebrow">How it works</p>
+<h1 id="howtitle">Inside the Fireline forecast</h1>
+<p class="lead">From noisy sensor readings to a square-by-square fire forecast and suggested crew routes. Follow the six forecast stages, inspect the model evidence, and see what was tested.</p>
+<div class="howstats" aria-label="Forecast at a glance">
+<div><b>64 × 64</b><span>squares per forecast</span></div>
+<div><b>10 min</b><span>time step between checkpoints</span></div>
+<div><b>30 &amp; 60</b><span>minute new-fire forecasts</span></div>
+<div><b>6</b><span>stages from readings to routes</span></div>
+</div>
+</div>
+</section>
+<div class="howbar"><div class="wrap">
+<nav id="nav" aria-label="How it works">
+<a href="#agents">Forecast steps</a><a href="#models">Models</a><a href="#stress">Sensor tests</a>
+<a href="#crews">Crew planning</a><a href="#honest">About</a>
+</nav><p class="note" id="context"></p>
+</div></div>
+<section class="part" id="agents" hidden><div class="wrap">
+<div class="sectionhead">
+<p class="eyebrow">01 · Forecast steps</p>
+<h2>How the forecast is made</h2>
+<p class="lead">Files are read into structured tables, analysed for missing values and units, then passed through six stages: intake, state, spread, forecast, guard and crew planning.</p>
+</div>
 <div class="relay">
 <ol class="relaylist" id="relaylist"></ol>
 <div class="relaybody" id="relaybody"></div>
 </div>
-<p class="loop" id="looptext">The loop repeats at every checkpoint. New readings arrive, all six agents run again, and the crews continue from
+<p class="loop" id="looptext">The loop repeats at every checkpoint. New readings arrive, all six stages run again, and the crews continue from
 where they really are: a crew that is still resting cannot be sent out early.</p>
+<div class="pipeline" id="pipeline"></div>
 </div></section>
 
-<section class="part" id="models"><div class="wrap">
-<h2>How the models think, and how we got here</h2>
+<section class="part" id="models" hidden><div class="wrap">
+<div class="sectionhead">
+<p class="eyebrow">02 · Models &amp; evidence</p>
+<h2>Forecast models and evaluation</h2>
+<p class="lead">How the ensemble is built, what each architecture contributes, and how the forecast performs on retained data and controlled tests.</p>
+</div>
+<div class="howpanel" id="modeldetails"><h3>Model evidence for this checkpoint</h3>
+<div class="tablewrap"><table class="t" id="evidence"></table></div></div>
 <div id="follow">
-<h3 id="followtitle">One cell, every model</h3>
+<h3 id="followtitle">Model estimates for the selected square</h3>
+<div class="pseg" id="followtarget" role="group" aria-label="Forecast target" style="margin-bottom:14px"></div>
 <p class="lead" id="followlead"></p>
 <div class="split wide"><figure class="fig" id="followfig"></figure><div id="followtext"></div></div>
 </div>
 <div class="block" id="journey">
-<h3>Each step had to earn its place</h3>
-<p class="lead">We started with a guess and added one idea at a time. Every step was scored on a checkpoint the model had never seen.</p>
+<h3>Forecast accuracy by model component</h3>
 <div class="key" id="journeykey"></div>
 <figure class="fig" id="journeyfig"></figure>
 <p class="note">Score: PR-AUC, higher is better. CAL01, one checkpoint hidden at a time. New-fire scores here count only cells that were truly not affected yet.
@@ -386,78 +473,83 @@ CAL01 is one fire that was also used for tuning, so expect lower scores on a new
 <div class="minis big" id="heldmaps"></div>
 <p class="note" id="heldnote" style="margin-top:14px"></p>
 </div>
-<div class="block split">
+<div class="block split howcards">
 <div><h3>Trained model against physics alone</h3>
 <p class="note">CAL01, the only organizer fire that comes with answers. All burnable cells, one checkpoint hidden at a time.</p>
 <div class="key scorekey"></div>
 <figure class="fig" id="scorereal"></figure></div>
-<div><h3>The same recipe on fires it never saw</h3>
+<div><h3>Performance on unseen synthetic fires</h3>
 <p class="note">Synthetic fires from our own simulator, Trained on 6 fires, scored on 4 others.</p>
 <div class="key scorekey"></div>
 <figure class="fig" id="scoresyn"></figure></div>
 </div>
-<div class="block split">
+<div class="block split howcards">
 <div id="gainblock"><h3>What the decision trees look at</h3><div class="pseg" id="gainpick" role="group" aria-label="Question" style="margin-bottom:14px"></div>
 <figure class="fig" id="gainfig"></figure></div>
 <div><h3>When it says 30%, does it happen 30% of the time?</h3>
 <figure class="fig" id="relfig"></figure></div>
 </div>
-<div class="block"><h3>What we tried and did not ship</h3>
-<p class="lead">We tested these ideas and kept only what clearly helped. Knowing what does not work is part of the result.</p>
+<div class="block howpanel"><h3>Excluded model variants</h3>
 <div class="tablewrap" style="max-height:none"><table class="t" id="tested"></table></div></div>
-<div class="block" id="improved">
-<h3>What got better after more testing</h3>
+<div class="block howpanel" id="improved">
+<h3>External benchmark results</h3>
 <p class="lead">External benchmarks only: the first measured result and the best result after our work. None of these models is part of the PS1 forecast or crew plan.</p>
 <div class="tablewrap" style="max-height:none"><table class="t" id="improvedtable"></table></div>
-<p class="note" id="photolink" hidden>Try the experimental picture check on the <a href="/photo">photo page</a>. It is separate from the PS1 forecast.</p>
 </div>
 </div></section>
 
-<section class="part" id="stress"><div class="wrap">
-<h2>We broke the sensors on purpose</h2>
-<p class="lead">The mission is a blackout, so we damaged the readings and scored the system again. Heavy damage means half of the readings
-are lost, 30% are repeated and 25% are replaced with random values.</p>
+<section class="part" id="stress" hidden><div class="wrap">
+<div class="sectionhead">
+<p class="eyebrow">03 · Sensor resilience</p>
+<h2>What happens when readings are missing or wrong</h2>
+<p class="lead">The forecast is tested on CAL01 by deliberately dropping, repeating and corrupting sensor readings. These are the three damage levels used in the chart.</p>
+</div>
+<div class="stresslevels" id="stresslevels" aria-label="Sensor damage levels"></div>
+<p class="callout" id="stressheadline" hidden></p>
 <div class="key scorekey"></div>
 <figure class="fig" id="stressfig"></figure>
 <p class="note" id="stressnote"></p>
 </div></section>
 
-<section class="part" id="crews"><div class="wrap">
-<h2>Six crews against a fire that keeps moving</h2>
-<div id="ganttblock"><h3>Every crew, every move</h3>
+<section class="part" id="crews" hidden><div class="wrap">
+<div class="sectionhead">
+<p class="eyebrow">04 · Crew planning</p>
+<h2>How crew routes are chosen</h2>
+<p class="lead">The planner scores each crew's reachable squares by forecast risk, then carries position and rest time into the next checkpoint.</p>
+</div>
+<div id="ganttblock"><h3>Travel and rest times</h3>
 <figure class="fig" id="ganttfig"></figure>
 </div>
-<h3 style="margin-top:56px">Is our planner any good? It depends on the fire.</h3>
-<p class="lead" id="crewlead"></p>
+<h3 style="margin-top:40px">How the crew plan did on each fire</h3>
+<p class="callout" id="crewlead"></p>
 <div class="split" id="crewfigs"></div>
 <p class="note" style="margin-top:16px">Cells reached: treated cells that the fire truly entered within the next 60 minutes. Every policy gets the same six crews, travel speed,
 capacity and rest time. Thin lines show the lowest and highest of 10 random seeds.</p>
 </div></section>
 
-<section class="part" id="honest"><div class="wrap">
-<h2>What we do not claim</h2>
-<ul class="limits" id="caveats">
-<li>There is only one fire with known answers, CAL01, one fire that was also used for tuning. We cannot score the two blind fires.</li>
-<li>On CAL01 the trained model is better at finding current fire. For new fires, physics alone is slightly better when readings are undamaged.</li>
-<li>Scores on unseen fires were measured on synthetic fires only, made by our own simulator on the same ground.</li>
-<li>Our crew planner wins on CAL01 but came last on synthetic fires. We do not call it the best policy.</li>
-<li>Crew rules are our own assumptions. Crews travel in a straight line because the input has no roads.</li>
-<li>The organizer scoring metric is not confirmed. We report PR-AUC and say which cells are counted.</li>
-<li>Images are not read in this demo. The satellite model is separate and never changes the forecast.</li>
-<li>Crew moves are advice only and need a person to approve. The system has no way to dispatch anyone.</li>
-</ul>
-<div class="block split">
+<section class="part" id="honest" hidden><div class="wrap">
+<div class="sectionhead">
+<p class="eyebrow">05 · About</p>
+<h2>About this tool</h2>
+<p class="lead">Fireline estimates where a wildfire may spread from sensor readings, weather and terrain.
+The fire map shows forecasts and suggested crew routes at each checkpoint.</p>
+</div>
+<h3>Limitations</h3>
+<p>Model coverage: what runs in the forecast, what is planned, and what was tested but not connected. Tested improvements and failed model variants are listed under <a href="#models">Models</a>.</p>
+<div class="block split howcards">
 <section id="modelstatus" aria-labelledby="modelstatustitle">
-<h3 id="modelstatustitle">Model status in this demo</h3>
+<h3>Model status</h3>
 <table class="t" id="modelstatustable">
 <tr><th>Model</th><th>Status</th></tr>
-<tr><td>M1 physics</td><td><span class="badge b-ok">in the demo</span></td></tr>
-<tr><td>M2 trained blend + 30% CNN</td><td><span class="badge b-ok">in the demo</span></td></tr>
-<tr><td>M6 crew planner</td><td><span class="badge b-ok">in the demo</span></td></tr>
-<tr><td>M5 image reader</td><td><span class="badge b-idle">not connected</span></td></tr>
-<tr><td>M7 ResNet18 U-Net</td><td><span class="badge b-idle">not connected, synthetic-only experiment</span></td></tr>
-<tr><td>M3 ASUFM, M4 eitanlebras U-Net, FirePFN</td><td><span class="badge b-idle">not used (weights/scale mismatch)</span></td></tr>
-<tr><td>Satellite/CV (#18)</td><td><span class="badge b-idle">future work for PS1; app/vision external evidence only</span></td></tr>
+<tr><td>Physics spread model</td><td><span class="badge b-ok">in use</span></td></tr>
+<tr><td>LightGBM + MLP + ExtraTrees ensemble</td><td><span class="badge b-ok">in use</span></td></tr>
+<tr><td>U-Net re-ranker</td><td><span class="badge b-ok">in use</span></td></tr>
+<tr><td>Rule-based crew planner</td><td><span class="badge b-ok">in use</span></td></tr>
+<tr><td>YOLO26n photo check</td><td><span class="badge b-idle">separate check, not used in the forecast</span></td></tr>
+<tr><td>SegFormer-B0 thermal image reader</td><td><span class="badge b-idle">experimental, separate check</span></td></tr>
+<tr><td>Five-member U-Net satellite ensemble</td><td><span class="badge b-idle">separate check, next-day forecast</span></td></tr>
+<tr><td>ResNet18 U-Net</td><td><span class="badge b-idle">synthetic-only experiment, not connected</span></td></tr>
+<tr><td>ASUFM, eitanlebras U-Net, FirePFN</td><td><span class="badge b-idle">not used (weights or time-scale mismatch)</span></td></tr>
 </table>
 </section>
 <div><h3>Where every number comes from</h3>
@@ -472,24 +564,16 @@ capacity and rest time. Thin lines show the lowest and highest of 10 random seed
 <tr><td>Model improvements</td><td>result files in docs/vision and docs/ps1_blackout, read by app/ui/evidence.py</td></tr>
 <tr><td>Test scores</td><td>result files in docs/ps1_blackout, read by app/ui/evidence.py</td></tr></table></div>
 </div>
-<div class="block" id="tablesblock">
-<h3>The raw answers for this checkpoint</h3>
-<div class="tabs" role="tablist" aria-label="Tables" id="maptabs">
-<button role="tab" data-tab="tabtop" aria-controls="tabtop">Top-risk cells</button>
-<button role="tab" data-tab="tabplan" aria-controls="tabplan">Crew plan</button>
-<button role="tab" data-tab="tabevidence" aria-controls="tabevidence">Model evidence</button>
-</div>
-<div id="tabtop" role="tabpanel"><p class="note">Top risk cells (next 60 min), ranked by forecast probability. Click a row to show the cell on the map. <span id="toprisknote"></span></p>
-<div class="tablewrap"><table class="t" id="toprisk"></table></div></div>
-<div id="tabplan" role="tabpanel"><p class="note">Advice only. A person approves or rejects each move. Nothing is sent from this page.</p>
-<div class="tablewrap"><table class="t" id="plan"></table></div></div>
-<div id="tabevidence" role="tabpanel"><div class="tablewrap"><table class="t" id="evidence"></table></div></div>
-</div>
+<p class="note">Team 0TY141 · OOTY HACKS Mission 01 · PS1 — The Blackout. Saved maps work offline. File processing and photo checks require the local server.</p>
+<p class="totop"><a href="#how">↑ Back to top</a></p>
 </div></section>
+
 </main>
+<!-- Satellite and photo tools are parked here, unlinked from How it works, pending the upload/navigation update. -->
 <section class="part" id="satellite" hidden><div class="wrap">
-<h2>Fire seen from space: where could it be tomorrow?</h2>
-<p class="lead">A separate experiment. The model sees one day of satellite, weather and terrain data and gives every 1 km cell a chance of fire the next day.</p>
+<h2>Satellite and photo checks</h2>
+<p id="photolink" hidden><a href="/photo" target="_blank" rel="noopener">Open photo and thermal checks (new tab)</a></p>
+<h3>Next-day satellite forecast</h3>
 <p class="note" id="satlabel">Separate satellite evidence: next day, 1 km cells, model trained on US fires. Not used in the PS1 forecast or the crew plan.</p>
 <form id="satform" class="card satform" hidden>
 <div><h3>Run the model on your file</h3>
@@ -517,14 +601,15 @@ centred on a fire, so the model can show a false hot spot in the middle of a til
 </div>
 <div class="block split" id="satscore" hidden><div><h3>Finding new fire the next day</h3><figure class="fig" id="satfig"></figure></div><p class="note" id="satnote"></p></div>
 </div></section>
-<footer><div class="wrap">Team 0TY141, OOTY HACKS Mission 01. This page works offline and loads nothing from the internet.</div></footer>
 <div class="tip" id="tip" hidden></div>
 <svg id="ns" width="0" height="0" style="position:absolute" aria-hidden="true"></svg>
 <script>
-const D = /*DATA*/null, N = 64;
+let D = /*DATA*/null, N = 64;
+const sample = /*EXAMPLE*/null;
 const E = /*EVIDENCE*/null || {};
+const ROUTING = /*ROUTING*/null;
 const $ = id => document.getElementById(id);
-const LAYERS = {overview: "Everything at once", burning_now: "Burning now", affected_now: "Burnt or burning now",
+const LAYERS = {overview: "Overview", burning_now: "Burning now", affected_now: "Burnt or burning now",
   new_affected_3: "Newly affected within 30 min", new_affected_6: "Newly affected within 60 min",
   readings: "Sensor readings (last 30 min)"};
 const CALM = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -545,11 +630,18 @@ const table = (box, rows) => {
   return Array.from(box.rows).slice(1);
 };
 const options = (box, pairs) => box.replaceChildren(...pairs.map(([v, t]) => { const o = cell("option", t); o.value = v; return o; }));
-const num = (x, d = 3) => ({t: x === null || x === undefined || x === "" ? "n/a" : Number(x).toFixed(d), cls: "num"});
 const right = t => ({t, cls: "num"});
 const cid = i => "C" + String(i).padStart(4, "0");
 const badge = (text, kind) => { const e = cell("span", text); e.className = "badge b-" + kind; return e; };
 const modelKind = m => m === "trained_blend" ? "ok" : m === "physics_fallback" || m === "sensor_tracker" ? "warn" : "idle";
+const squareName = i => `Square ${Math.floor(i / N)}-${i % N}`;
+const coordinates = i => `row ${Math.floor(i / N)}, column ${i % N}`;
+const squareText = i => ({t: squareName(i), title: coordinates(i)});
+const crewName = id => String(id).replace(/^U(\d+)$/, "Crew $1");
+const scenarioName = s => uploaded ? s : `Scenario ${[...new Set(D.views.map(x => x.scenario))].indexOf(s) + 1}`;
+const modelName = m => m === "trained_blend" ? "LightGBM + MLP + ExtraTrees with U-Net re-ranker"
+  : m === "physics_fallback" ? "Physics spread model"
+  : m === "sensor_tracker" ? "Sensor tracker (unfamiliar fire)" : m;
 const whole = x => Math.round(x).toLocaleString("en-US");
 const chance = p => p > 0 && p < .01 ? "<1%" : p > .99 && p < 1 ? ">99%" : Math.round(p * 100) + "%";
 const clockText = min => `${Math.floor(min / 60)} h ${String(Math.round(min % 60)).padStart(2, "0")}`;
@@ -659,13 +751,13 @@ function mini(title, note, values, how, say) {
   paint(c, values, how);
   const at = e => { const r = c.getBoundingClientRect(); return Math.min(N - 1, Math.max(0, Math.floor((e.clientY - r.top) / r.height * N))) * N
     + Math.min(N - 1, Math.max(0, Math.floor((e.clientX - r.left) / r.width * N))); };
-  tip(c, e => { const i = at(e); return `${cid(i)}\n${say ? say(i) : chance(values[i])}`; });
+  tip(c, e => { const i = at(e); return `${squareName(i)} (${coordinates(i)})\n${say ? say(i) : chance(values[i])}`; });
   c.onclick = e => { if (D) select(at(e)); };
   return el("figure", "mini", c, el("figcaption", "", cell("b", title), note || ""));
 }
 
 /* ---------- The page clock: one scenario, one checkpoint, one cell ---------- */
-const now = {scenario: null, step: null, cell: null, playing: null, agent: 0, relay: null, approvals: {}};
+const now = {scenario: null, step: null, cell: null, playing: null, agent: 0, relay: null};
 const mine = () => D.views.filter(v => v.scenario === now.scenario);
 const view = () => D.views.find(v => v.scenario === now.scenario && v.step === now.step) || D.views[0];
 const trained = v => v.model === "trained_blend";
@@ -680,38 +772,48 @@ function go(scenario, step) {
 }
 function select(i, show) {
   now.cell = i; now.picked = true;
-  if (show) $("live").scrollIntoView({behavior: CALM ? "auto" : "smooth"});
-  render();
+  showTab("tabdetail");
+  detail(view());
+  if (show) $("celltitle").scrollIntoView({block: "nearest"});
+  requestDraw();
 }
-function stopPlay() { clearTimeout(now.playing); now.playing = null; $("play").textContent = "Play"; }
-function playOn() {
-  const have = mine(), at = have.findIndex(v => v.step === now.step);
-  if (at >= have.length - 1) { stopPlay(); return; }
-  now.playing = setTimeout(() => { go(now.scenario, have[at + 1].step); playOn(); }, 2600);
+function playbackLabel() {
+  const minutes = now.step * 10;
+  $("viewtime").textContent = now.playing
+    ? `Viewing: ${minutes} minutes into ${uploaded ? "your recording" : "the example"}`
+    : `${uploaded ? "Recording" : "Example fire"} — paused at ${minutes} minutes`;
+  $("play").textContent = now.playing ? "Pause" : uploaded ? "Play recording" : "Play example";
+}
+function stopPlay() {
+  clearTimeout(now.playing);
+  now.playing = null;
+  playbackLabel();
+  requestDraw();
 }
 function togglePlay() {
   if (now.playing) { stopPlay(); return; }
   const have = mine();
-  if (now.step === have[have.length - 1].step) go(now.scenario, have[0].step);
-  $("play").textContent = "Pause";
-  playOn();
+  let at = have.indexOf(view());
+  if (at === have.length - 1) at = 0;
+  function advance() {
+    if (at === have.length - 1) stopPlay();
+    else now.playing = setTimeout(() => { at++; advance(); }, 2600);
+    go(now.scenario, have[at].step);
+  }
+  advance();
 }
 function renderClock(v) {
-  const all = [...new Set(D.views.map(x => x.scenario))];
-  segmented($("scenarios"), all.map(s => [s, s]), now.scenario, s => { stopPlay(); go(s, now.step); });
-  const have = mine(), at = have.indexOf(v);
-  $("track").replaceChildren(...have.map((x, k) => {
-    const b = cell("button", clockText(x.step * 10)); b.type = "button"; b.title = `Checkpoint at step ${x.step}, ${x.step * 10} minutes`;
-    if (k <= at) b.className = "past";
-    b.setAttribute("aria-pressed", String(k === at));
-    b.onclick = () => { stopPlay(); go(now.scenario, x.step); };
-    return b;
-  }));
-  $("ranwith").textContent = (trained(v) ? "Trained model" : "Physics fallback") + (v.seconds ? `, answered in ${v.seconds} s` : "");
+  const have = mine();
+  $("scenarios").value = v.scenario;
+  options($("track"), have.map(x => [x.step, clockText(x.step * 10) + " min"]));
+  $("track").value = v.step;
+  $("play").disabled = have.length < 2;
+  playbackLabel();
 }
 
 /* ---------- Stage: the fire on its ground ---------- */
-const stage = {mode: "3d", yaw: .62, pitch: .66, zoom: 1, w: 0, h: 0, moved: 0, mix: 1, from: 0, wind: [], dirty: true, touched: false, top: 128, bottom: 92};
+const stage = {mode: "3d", yaw: .62, pitch: .66, zoom: 1, w: 0, h: 0, moved: 0, mix: 1, from: 0, wind: []};
+const animating = () => Boolean(now.playing) && !CALM;
 const RELIEF = 2;  // heights are drawn twice as tall as they are
 let heights = null, ground = null, corner = null, lift = 0, level = 0;
 function buildGround() {
@@ -826,7 +928,7 @@ function sendFire(v) {
   for (let i = 0; i < 256; i++) ramp.set([...rampAt(kind, i / 255), 255], i * 4);
   upload("R", 256, 1, ramp);
   upload("A", N, N, shown || px); upload("B", N, N, px);
-  stage.mix = shown && !CALM ? 0 : 1; stage.from = performance.now();
+  stage.mix = shown && animating() ? 0 : 1; stage.from = performance.now();
   shown = px;
 }
 const mul = (a, b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k]; return o; };
@@ -837,11 +939,10 @@ function camera() {
   const V = new Float32Array([cy, -sp * sy, cp * sy, 0, 0, cp, sp, 0, -sy, -sp * cy, cp * cy, 0, 0, -level * cp - 4, -dist - level * sp, 1]);
   matrix = mul(P, V);
 }
-const square = () => { const s = Math.max(220, Math.min(stage.w - 32, stage.h - stage.top - stage.bottom)); return {x: (stage.w - s) / 2, y: stage.top, s}; };
-function room() {  // the flat map fits between the headline and the controls
-  const at = q => document.querySelector(q).offsetHeight || 0;
-  stage.top = at(".sceneui") + 36; stage.bottom = at(".scenectl") + 32;
-}
+const square = () => {
+  const s = Math.min(stage.w, stage.h) - 24;
+  return {x: (stage.w - s) / 2, y: (stage.h - s) / 2, s};
+};
 function project(col, row, up) {  // grid position to screen, in either view
   if (stage.mode === "flat") { const q = square(); return [q.x + col / N * q.s, q.y + row / N * q.s, 0]; }
   const c = Math.min(N - 1, Math.max(0, Math.floor(col))), r = Math.min(N - 1, Math.max(0, Math.floor(row)));
@@ -881,7 +982,7 @@ function resize() {
   const box = $("scene").getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
   stage.w = Math.max(280, box.width || 960); stage.h = Math.max(320, box.height || 640); stage.d = d;
   for (const id of ["gl", "map"]) { $(id).width = Math.round(stage.w * d); $(id).height = Math.round(stage.h * d); }
-  stage.dirty = true;
+  requestDraw();
 }
 function overlay(time) {
   const c = $("map").getContext("2d"), v = view(); if (!c) return;
@@ -890,7 +991,7 @@ function overlay(time) {
   const quad = (i, grow) => { const [x, y] = middle(i), h = .5 + (grow || 0); c.beginPath();
     [[-h, -h], [h, -h], [h, h], [-h, h]].forEach(([a, b], k) => { const p = project(Math.min(63.99, Math.max(.01, x + a)), Math.min(63.99, Math.max(.01, y + b)), .15); c[k ? "lineTo" : "moveTo"](p[0], p[1]); }); c.closePath(); };
   const wind = v.intake && v.intake.wind, speed = wind ? Math.hypot(wind.u, wind.v) : 0;
-  if (speed > .3) {  // streaks drift with the measured mean wind
+  if (animating() && speed > .3) {
     c.lineWidth = 1.2; c.lineCap = "round";
     for (const s of stage.wind) {
       const x = ((s.x + wind.u / speed * time * .0035 * (1 + speed / 6)) % N + N) % N, y = ((s.y + wind.v / speed * time * .0035 * (1 + speed / 6)) % N + N) % N;
@@ -899,6 +1000,7 @@ function overlay(time) {
     }
   }
   if ($("outline").checked) { c.strokeStyle = "#fff"; c.lineWidth = 1.3; for (const r of v.top_risk || []) { quad(r.row * N + r.col); c.stroke(); } }
+  const placed = [];
   if ($("crew").checked) for (const m of v.crew) {
     c.fillStyle = "rgba(127,227,247,.26)"; c.strokeStyle = "#7fe3f7"; c.lineWidth = 1;
     for (const t of m.treated || []) { quad(+t.slice(1)); c.fill(); c.stroke(); }
@@ -909,11 +1011,17 @@ function overlay(time) {
       pts.push(project(x, y, stage.mode === "flat" ? 0 : Math.max(.6, ha + (hb - ha) * t + .6 + Math.sin(Math.PI * t) * Math.min(11, far * .3) - under)));
     }
     c.lineWidth = 2; c.strokeStyle = "#7fe3f7"; c.beginPath(); pts.forEach((p, k) => c[k ? "lineTo" : "moveTo"](p[0], p[1])); c.stroke();
-    if (!CALM && far > 1) { const p = pts[Math.floor(time / 45 + far * 7) % (n + 1)]; c.fillStyle = "#fff"; c.beginPath(); c.arc(p[0], p[1], 3.2, 0, 7); c.fill(); }
+    if (animating() && far > 1) { const p = pts[Math.floor(time / 45 + far * 7) % (n + 1)]; c.fillStyle = "#fff"; c.beginPath(); c.arc(p[0], p[1], 3.2, 0, 7); c.fill(); }
     c.fillStyle = "#7fe3f7"; c.fillRect(pts[0][0] - 4, pts[0][1] - 4, 8, 8);
     const e = pts[n]; c.beginPath(); c.arc(e[0], e[1], 5.5, 0, 7); c.fill(); c.strokeStyle = "#0d1a1c"; c.lineWidth = 2; c.stroke();
-    c.font = "600 14px Bahnschrift, Segoe UI, sans-serif"; const w = c.measureText(m.unit).width;
-    c.fillStyle = "#0d1a1c"; c.fillRect(e[0] + 9, e[1] - 21, w + 10, 19); c.fillStyle = "#7fe3f7"; c.fillText(m.unit, e[0] + 14, e[1] - 7);
+    const name = crewName(m.unit);
+    c.font = "600 16px Segoe UI, sans-serif";
+    const w = c.measureText(name).width + 10, x = e[0] + w + 9 > stage.w ? e[0] - w - 9 : e[0] + 9;
+    let y = Math.max(0, e[1] - 23);
+    for (const other of placed) if (Math.abs(other.x - x) < Math.max(other.w, w) && Math.abs(other.y - y) < 24) y = other.y + 26;
+    y = Math.min(stage.h - 24, y);
+    placed.push({x, y, w});
+    c.fillStyle = "#0d1a1c"; c.fillRect(x, y, w, 22); c.fillStyle = "#7fe3f7"; c.fillText(name, x + 5, y + 16);
   }
   const start = D.ignition && D.ignition[v.scenario];
   if (start !== undefined && start !== null) {
@@ -922,20 +1030,21 @@ function overlay(time) {
   }
   if (now.cell !== null) { quad(now.cell, .35); c.strokeStyle = "#0d1a1c"; c.lineWidth = 5; c.stroke(); c.strokeStyle = "#fff"; c.lineWidth = 2.4; c.stroke(); }
 }
-let visible = true;
+let pendingFrame = null;
+function requestDraw() {
+  if (!pendingFrame && !$("mapmain").hidden) pendingFrame = requestAnimationFrame(frame);
+}
 function frame(time) {
-  requestAnimationFrame(frame);
-  if (!visible && !stage.dirty) return;
-  if (CALM && !stage.dirty) return;
-  stage.dirty = false;
-  if (!stage.touched && !CALM && stage.mode === "3d") stage.yaw = .62 + .22 * Math.sin(time / 9000);
+  pendingFrame = null;
+  if ($("mapmain").hidden) return;
+  if (animating()) requestDraw();
   camera();
   if (gl && stage.mode === "3d") {
-    stage.mix = Math.min(1, CALM ? 1 : (performance.now() - stage.from) / 900);
+    stage.mix = !animating() ? 1 : Math.min(1, (time - stage.from) / 900);
     gl.viewport(0, 0, $("gl").width, $("gl").height); gl.clearColor(.051, .102, .11, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const u = n => gl.getUniformLocation(prog, n);
     gl.uniformMatrix4fv(u("m"), false, matrix); gl.uniform1f(u("t"), stage.mix); gl.uniform1f(u("time"), time / 1000 % 1000);
-    gl.uniform1i(u("mode"), stage.shaderMode); gl.uniform1f(u("calm"), CALM ? 0 : 1);
+    gl.uniform1i(u("mode"), stage.shaderMode); gl.uniform1f(u("calm"), animating() ? 1 : 0);
     gl.drawArrays(gl.TRIANGLES, 0, count);
   }
   overlay(time);
@@ -943,7 +1052,7 @@ function frame(time) {
 function setMode(m) {
   stage.mode = m; $("gl").hidden = m !== "3d"; $("map").classList.toggle("flat", m === "flat");
   for (const b of $("viewmode").children) b.setAttribute("aria-pressed", String(b.dataset.v === m));
-  stage.dirty = true;
+  requestDraw();
 }
 function startStage() {
   buildGround();
@@ -955,7 +1064,7 @@ function startStage() {
   if (!has3d) $("viewmode").hidden = true;
   for (const b of $("viewmode").children) b.onclick = () => setMode(b.dataset.v);
   $("layer").onchange = render;
-  for (const id of ["crew", "outline"]) $(id).onchange = () => { stage.dirty = true; };
+  for (const id of ["crew", "outline"]) $(id).onchange = () => { requestDraw(); };
   const m = $("map"); let drag = null;
   m.onpointerdown = e => { drag = {x: e.clientX, y: e.clientY, yaw: stage.yaw, pitch: stage.pitch}; stage.moved = 0; };
   addEventListener("pointerup", () => { drag = null; });
@@ -963,14 +1072,14 @@ function startStage() {
     if (!drag || stage.mode !== "3d") return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y; stage.moved = Math.max(stage.moved, Math.hypot(dx, dy));
     if (stage.moved < 4) return;
-    stage.touched = true; stage.yaw = drag.yaw + dx * .006; stage.pitch = Math.min(1.45, Math.max(.22, drag.pitch + dy * .005)); stage.dirty = true;
+    stage.yaw = drag.yaw + dx * .006; stage.pitch = Math.min(1.45, Math.max(.22, drag.pitch + dy * .005)); requestDraw();
   });
   m.onclick = e => { if (stage.moved > 4) return; const i = pick(e); if (i !== null) select(i); };
   tip(m, e => {
     if (e.buttons) return "";
     const i = pick(e); if (i === null) return "";
     const v = view(), r = v.readings ? v.readings[i] : undefined;
-    return `${cid(i)}\nBurning now ${chance(v.layers.burning_now[i])}\nNew within 60 min ${chance(v.layers.new_affected_6[i])}`
+    return `${squareName(i)} (${coordinates(i)})\nBurning now ${chance(v.layers.burning_now[i])}\nNew within 60 min ${chance(v.layers.new_affected_6[i])}`
       + (v.readings ? `\nSensor ${r === undefined ? "no reading" : Number(r).toFixed(2)}` : "");
   });
   m.onkeydown = e => {
@@ -981,20 +1090,28 @@ function startStage() {
     if (next < 0 || next >= N * N || (d === -1 && c === 0) || (d === 1 && c === N - 1)) return;
     select(next);
   };
-  if (typeof IntersectionObserver === "function") new IntersectionObserver(x => { visible = x[0].isIntersecting; }).observe($("scene"));
-  if (typeof ResizeObserver === "function") new ResizeObserver(() => { resize(); room(); }).observe($("scene"));  // the side panel can change its height
-  requestAnimationFrame(frame);
+  if (typeof ResizeObserver === "function") new ResizeObserver(resize).observe($("scene"));
 }
 function renderStage(v) {
   const L = v.layers, layer = $("layer").value, burn = sum(L.burning_now), soon3 = sum(L.new_affected_3), soon = sum(L.new_affected_6), gone = sum(L.affected_now);
-  const part = (t, cls) => { const s = cell("span", t); s.className = cls; return s; };
-  $("headline").replaceChildren(`At ${clockText(v.step * 10)}, `, part(`about ${whole(burn)} hectares are burning`, "f"), ". ",
-    part(`${whole(soon)} more`, "s"), " could catch fire within the hour. ",
-    part(v.crew.length ? `${v.crew.length} crew${v.crew.length === 1 ? " has" : "s have"} a suggested move` : "No crew can reach a useful cell in time", "c"), ".");
-  $("trainedon").hidden = !(trained(v) && v.scenario === "CAL01");
-  const stat = (n, t) => el("div", "", cell("b", n), cell("span", t));
-  $("readout").replaceChildren(stat(whole(burn), "hectares burning now"), stat(whole(gone), "hectares burnt or burning"),
-    stat("+" + whole(soon3), "new within 30 min"), stat("+" + whole(soon), "new within 60 min"));
+  const stat = (n, label, description) => {
+    const b = cell("button", "i"), note = $("meaning");
+    b.className = "info"; b.setAttribute("aria-label", `About ${label}`);
+    b.setAttribute("aria-controls", "meaning"); b.setAttribute("aria-expanded", "false");
+    b.onclick = () => {
+      const open = b.getAttribute("aria-expanded") === "false";
+      for (const btn of $("readout").querySelectorAll("button")) btn.setAttribute("aria-expanded", String(open && btn === b));
+      note.textContent = description + " One hectare (ha) is one map square. Estimates add up the probabilities for all squares.";
+      note.hidden = !open;
+    };
+    return el("div", "", b, cell("b", `${whole(n)} ha`), cell("span", label));
+  };
+  $("meaning").hidden = true;
+  $("readout").replaceChildren(
+    stat(burn, "Burning now", "Estimated area on fire at this checkpoint."),
+    stat(gone, "Burnt or burning", "Estimated total area affected so far, including active fire."),
+    stat(soon3, "New in 30 min", "Additional area expected to catch fire within 30 minutes."),
+    stat(soon, "New in 60 min", "Additional area expected to catch fire within an hour, including the first 30 minutes."));
   flatMap.width = flatMap.height = N;
   paint(flatMap, L.burning_now, (_, i) => cellColor(v, i, layer));
   sendFire(v);
@@ -1009,36 +1126,33 @@ function renderStage(v) {
     box.replaceChildren(cell("div", LAYERS[layer] + (layer === "readings" ? ", heat 0 to 1. Dark ground: no reading" : ", forecast probability")), r, t);
   }
   detail(v);
-  const top = (v.top_risk || []).slice(0, 5), most = top.length ? top[0].new_affected_6 || 1 : 1;
-  $("topfive").replaceChildren(...top.map(r => {
-    const i = r.row * N + r.col, b = document.createElement("i"), wrap = el("span", "", b); b.style.width = r.new_affected_6 / most * 100 + "%";
-    const row = el("button", "pickrow" + (i === now.cell ? " selected" : ""), cell("span", r.cell_id), wrap, cell("span", chance(r.new_affected_6)), cell("span", r.assigned_unit || ""));
-    row.type = "button"; row.title = r.assigned_unit ? `Treated by ${r.assigned_unit}` : "No crew treats this cell"; row.onclick = () => select(i);
-    return row;
-  }));
-  room();
-  if (!top.length) $("topfive").textContent = v.top_risk_note || "Not available.";
-  stage.dirty = true;
+  requestDraw();
 }
 function detail(v) {
   const i = now.cell;
-  $("celltitle").textContent = i === null ? "Selected cell" : `Cell ${cid(i)}`;
-  if (i === null) { $("celldetail").textContent = "Click a cell on the map to see its values here."; return; }
-  const top = (v.top_risk || []).find(r => r.row * N + r.col === i), treats = v.crew.filter(c => (c.treated || []).includes(cid(i))).map(c => c.unit);
-  const rows = [["Row, col", `${Math.floor(i / N)}, ${i % N}`]];
+  $("celltitle").textContent = i === null ? "Selected square" : squareName(i);
+  $("celltitle").title = i === null ? "" : coordinates(i);
+  if (i === null) { $("celldetail").textContent = "Select a square on the map."; return; }
+  const top = (v.top_risk || []).find(r => r.row * N + r.col === i);
+  const treats = v.crew.filter(c => (c.treated || []).includes(cid(i))).map(c => crewName(c.unit));
+  const rows = [];
   if (D.terrain) rows.push(["Ground", `${D.terrain.covers[bytes(D.terrain.cover)[i]]}, ${whole(D.terrain.low + bytes(D.terrain.height)[i] / 255 * (D.terrain.high - D.terrain.low))} m`]);
   rows.push(["Burning now", chance(v.layers.burning_now[i])], ["Burnt or burning now", chance(v.layers.affected_now[i])],
     ["Newly affected within 30 min", chance(v.layers.new_affected_3[i])], ["Newly affected within 60 min", chance(v.layers.new_affected_6[i])]);
   if (v.readings) rows.push(["Sensor, last 30 min", v.readings[i] === undefined ? "no reading" : `heat ${Number(v.readings[i]).toFixed(2)}`]);
-  rows.push(["Top-risk rank", top ? `${top.rank} of ${v.top_risk.length}` : "not in the top 20"], ["Assigned unit", treats.length ? treats.join(", ") : "none"]);
+  if (v.top_risk?.length) rows.push(["Risk rank", top ? `${top.rank} of ${v.top_risk.length}` : `Outside top ${v.top_risk.length}`]);
+  if (v.crew.length) rows.push(["Assigned crew", treats.join(", ") || "None"]);
   $("celldetail").replaceChildren(el("table", "kvs", ...rows.map(([k, x]) => el("tr", "", cell("td", k), cell("td", x)))));
 }
 
 /* ---------- Agents: what each one saw, decided and handed over ---------- */
 const TARGET = {burning_now: "Burning now", affected_now: "Burnt or burning now", new_affected_3: "New within 30 min", new_affected_6: "New within 60 min"};
-const VOTE = {lightgbm: ["LightGBM", .5, "5 bags of 300 small decision trees"], neural_net: ["Neural net", .3, "5 small networks, averaged"],
-  extra_trees: ["ExtraTrees", .2, "300 random trees"]};
+const VOTE = {lightgbm: ["LightGBM", .5, "5 LightGBM classifiers, averaged"], neural_net: ["MLP", .3, "5 multilayer perceptrons, averaged"],
+  extra_trees: ["ExtraTrees", .2, "300 randomized decision trees"]};
 const none = "Not recorded in this run.";
+const noVotes = v => v && v.model === "forecast_only" ? "Member estimates are not included in this saved preview."
+  : v && v.model === "sensor_tracker" ? "The sensor tracker answered this unfamiliar fire, so there are no ensemble member estimates here."
+  : "The physics fallback made this forecast, so there are no votes.";
 const blend = (v, target) => { const p = Object.entries(VOTE).map(([k, x]) => [traced(v, target, k), x[1]]);
   return p.every(x => x[0]) ? p[0][0].map((_, i) => p.reduce((s, [a, w]) => s + a[i] * w, 0)) : null; };
 const minis = (v, list) => el("div", "minis", ...list.filter(x => x[2]).map(x => mini(...x)));
@@ -1068,7 +1182,7 @@ const AGENTS = [
         });
         for (let i = 0; i < n; i += Math.ceil(n / 7)) s.append(label(36 + i * bw, 150, clockText(i * 10), "ax"));
       });
-      fig.append(cell("figcaption", "Readings by the time they were measured. The newest ones, which matter most, are the ones still missing. That is the blackout."));
+      fig.append(cell("figcaption", "Readings by the time they were measured. The newest readings are still in transit at the checkpoint."));
       const t = document.createElement("table"); t.className = "t"; t.style.marginTop = "18px";
       table(t, [["Source", "Type", right("Arrived"), right("Broken"), right("Average delay"), "Agrees with the others"],
         ...k.sources.map(x => [x.id, x.kind, right(whole(x.arrived)), right(whole(x.broken)), right(x.delay === null ? "n/a" : `${Math.round(x.delay)} min`), x.why.replace("agrees with other sources in ", "")])]);
@@ -1077,11 +1191,11 @@ const AGENTS = [
   {name: "State", job: "Decides what is burning right now, even where no sensor looked.", code: "app/ps1/models.py, forecast.py",
     sum: v => v ? `${whole(sum(v.layers.burning_now))} hectares burning` : "Estimates the fire now",
     sees: v => v && v.trace && v.trace.inputs ? `${v.trace.inputs.state} facts about each cell: heat, how old it is, who saw it, and what physics expects.` : "67 facts about each cell: heat, how old it is, who saw it, and what physics expects.",
-    does: () => "Three different models vote on every cell: LightGBM counts for 50%, a neural net for 30%, ExtraTrees for 20%.",
+    does: () => "Three architectures estimate each cell: LightGBM with 50% weight, a multilayer perceptron (MLP) with 30%, and ExtraTrees with 20%.",
     gives: v => v ? `A chance for all 4,096 cells. Added up: ${whole(sum(v.layers.burning_now))} hectares burning, ${whole(sum(v.layers.affected_now))} burnt or burning.` : "A chance of burning, and of being burnt, for all 4,096 cells.",
     safe: "If the trained models cannot load or fail, the physics agent answers alone and every row says so.",
     draw: (v, box) => {
-      if (!v || !traced(v, "burning_now", "lightgbm")) { if (v) box.append(cell("p", trained(v) ? none : "The physics fallback made this forecast, so there are no votes.")); return; }
+      if (!v || v.model === "sensor_tracker" || !traced(v, "burning_now", "lightgbm")) { if (v) box.append(cell("p", trained(v) ? none : noVotes(v))); return; }
       box.append(minis(v, [["Physics alone", "no learning", traced(v, "burning_now", "physics"), "fire"],
         ...Object.entries(VOTE).map(([k, x]) => [x[0], `counts for ${x[1] * 100}%`, traced(v, "burning_now", k), "fire"]),
         ["Agreed answer", "burning now", v.layers.burning_now, "fire"]]));
@@ -1094,6 +1208,7 @@ const AGENTS = [
     safe: "Needs no trained weights except the small ignition rule, so it is also our fallback.",
     draw: (v, box) => {
       if (!v) return;
+      if (v.model === "sensor_tracker") { box.append(cell("p", "The sensor tracker updates spread from its own cell states and readings, so this physics layer is not used as its explanation.")); return; }
       const p = traced(v, "new_affected_6", "physics"), k = v.intake;
       if (!p) { box.append(cell("p", none)); return; }
       const m = minis(v, [["Start: burning now", "from the State agent", v.layers.burning_now, "fire"], ["Physics, 60 minutes later", "newly reached cells", p, "soon"]]);
@@ -1113,117 +1228,130 @@ const AGENTS = [
   {name: "Forecast", job: "Decides which cells catch fire in the next 30 and 60 minutes.", code: "app/ps1/forecast.py",
     sum: v => v ? `+${whole(sum(v.layers.new_affected_6))} hectares in 60 min` : "Forecasts the next hour",
     sees: v => v && v.trace && v.trace.inputs ? `${v.trace.inputs.forecast} facts per cell: everything above, plus the state map and the physics forecast.` : "71 facts per cell: everything above, plus the state map and the physics forecast.",
-    does: () => "The same three models vote again. Calibration turns votes into honest chances. Then a CNN, which sees the fire as a picture, re-orders the cells with a 30% say.",
+    does: () => "The same ensemble runs again. Calibration aligns probabilities with observed outcomes. A U-Net then reorders cells using 30% weight.",
     gives: v => v ? `+${whole(sum(v.layers.new_affected_3))} hectares expected in 30 minutes, +${whole(sum(v.layers.new_affected_6))} in 60.` : "A 30-minute and a 60-minute chance for every cell.",
-    safe: "The CNN moves cells up or down the list. It cannot raise the highest chance or the total: it only shares out the chances the calibrated models gave.",
+    safe: "The U-Net changes the order of cells at a fixed 30% weight. It shares out the calibrated probabilities without changing their total.",
     draw: (v, box) => {
-      const b = v && blend(v, "new_affected_6");
-      if (!b) { if (v) box.append(cell("p", trained(v) ? none : "The physics fallback made this forecast, so there are no votes.")); return; }
+      const b = v && v.model !== "sensor_tracker" && blend(v, "new_affected_6");
+      if (!b) { if (v) box.append(cell("p", trained(v) ? none : noVotes(v))); return; }
       box.append(minis(v, [["1. Three-model vote", "before calibration", b, "soon"], ["2. Calibrated", "honest chances", traced(v, "new_affected_6", "calibrated"), "soon"],
-        ["3. CNN's opinion", "used for order only", traced(v, "new_affected_6", "cnn"), "soon"], ["4. Re-ordered", "70% vote, 30% CNN", traced(v, "new_affected_6", "reranked"), "soon"],
+        ["3. U-Net ranking", "used for order only", traced(v, "new_affected_6", "cnn"), "soon"], ["4. U-Net re-rank", "70% calibrated, 30% U-Net order", traced(v, "new_affected_6", "reranked"), "soon"],
         ["5. Final forecast", "already burnt removed", v.layers.new_affected_6, "soon"]]),
         Object.assign(cell("p", "Steps 1 to 4 answer: if this cell is not burnt yet, will it catch fire? Step 5 removes cells that already burnt."), {className: "note", style: "margin-top:14px"}));
     }},
   {name: "Guard", job: "Rejects answers that cannot be true.", code: "app/ps1/forecast.py, replay.py",
-    sum: v => v && v.trace && v.trace.guard ? `${whole(v.trace.guard.rock_set_to_zero + v.trace.guard.later_below_sooner + v.trace.guard.burning_above_affected)} corrections` : "Checks the answers",
+    sum: v => v && v.model === "sensor_tracker" ? "Sensor tracker output" : v && v.trace && v.trace.guard ? `${whole(v.trace.guard.rock_set_to_zero + v.trace.guard.later_below_sooner + v.trace.guard.burning_above_affected)} corrections` : "Checks the answers",
     sees: () => "All four chances for all 4,096 cells, and the land cover.",
     does: () => "Applies rules that no model may break. Every correction is counted.",
-    gives: v => v ? `A forecast that is possible in the real world, signed with the model that made it: ${trained(v) ? "trained blend" : "physics fallback"}.` : "A forecast that is possible in the real world, signed with the model that made it.",
+    gives: v => `A checked forecast for all four outputs, labelled with the model that made it: ${v ? modelName(v.model) : "the ensemble or the physics spread model"}.`,
     safe: "If the trained models fail at a checkpoint, the guard switches to physics for that checkpoint and labels every row.",
     draw: (v, box) => {
+      if (v && v.model === "sensor_tracker") { box.append(cell("p", "The sensor tracker answered this unfamiliar fire; ensemble guard counts do not apply to its final map.")); return; }
       const k = v && v.trace && v.trace.guard;
-      if (!k) { if (v) box.append(cell("p", trained(v) ? none : `The physics fallback was used${v.fallback ? ": " + v.fallback : ""}.`)); return; }
+      if (!k) { if (v) box.append(cell("p", trained(v) ? none : v.model === "forecast_only" ? "Guard corrections were not included in this saved preview." : `The physics fallback was used${v.fallback ? ": " + v.fallback : ""}.`)); return; }
       const row = (n, t) => el("li", "", cell("b", whole(n)), cell("span", t));
-      box.append(el("ul", "checks", row(k.rock_set_to_zero, "rock cells set to zero, because rock does not burn"),
-        row(k.later_below_sooner, "cells where the 60-minute chance was below the 30-minute chance, raised to match"),
-        row(k.burning_above_affected, "cells where burning was more likely than burnt or burning, raised to match"),
+      box.append(el("ul", "checks", row(k.rock_set_to_zero, "rock squares set to zero, because rock does not burn"),
+        row(k.later_below_sooner, "squares where the 60-minute chance was below the 30-minute chance, raised to match"),
+        row(k.burning_above_affected, "squares where burning was more likely than burnt or burning, raised to match"),
         row(k.out_of_range, "chances below 0% or above 100%"), row(0, trained(v) ? "fallbacks at this checkpoint, the trained models answered" : "")));
     }},
   {name: "Crew", job: "Decides where each crew does the most good.", code: "app/ps1/tactical.py",
     sum: v => v ? `${v.crew.length} move${v.crew.length === 1 ? "" : "s"} suggested` : "Plans the crews",
     sees: v => D && D.units && v ? `The 60-minute forecast, and ${D.units.length} crews with their position, speed, capacity and remaining rest.` : "The 60-minute forecast, and each crew's position, speed, capacity and remaining rest.",
     does: () => "For every crew, tries every cell it can reach within 36 minutes and picks the spot that covers the most risk. No two crews get credit for the same cell.",
-    gives: v => v ? `${v.crew.length} suggested moves covering ${whole(sum(v.crew.map(c => (c.treated || []).length)))} cells. Expected new fire in those cells: ${sum(v.crew.map(c => c.cells)).toFixed(1)}.` : "Suggested moves, for a person to approve.",
+    gives: v => v ? `${v.crew.length} suggested moves covering ${whole(sum(v.crew.map(c => (c.treated || []).length)))} cells. Expected new fire in those cells: ${sum(v.crew.map(c => c.cells)).toFixed(1)}.` : "Suggested moves for each crew.",
     safe: "Rules, not a trained model. A crew that is resting or too far away stays where it is.",
     draw: (v, box) => {
       if (!v) return;
       const t = document.createElement("table"); t.className = "t";
       const steps = (v.trace && v.trace.crew) || [], by = Object.fromEntries(v.crew.map(c => [c.unit, c])), units = steps.length ? steps.map(s => s.unit) : v.crew.map(c => c.unit);
-      table(t, [["Crew", right("Cells in reach"), right("Worth going to"), "Decision", right("Arrives"), right("Expected fire there"), right("Typical choice")],
+      table(t, [["Crew", right("Cells in reach"), right("Worth going to"), "Suggested move", right("Arrives"), right("Expected fire there"), right("Typical choice")],
         ...units.slice().sort().map(u => { const s = steps.find(x => x.unit === u) || {}, m = by[u];
-          return [u, right(s.in_reach === undefined ? "n/a" : whole(s.in_reach)), right(s.worth_it === undefined ? "n/a" : whole(s.worth_it)),
-            m ? `${cid(m.from)} to ${cid(m.to)}, treat ${(m.treated || []).length} cells` : `Stay: ${s.why || "no useful target"}`,
+          return [crewName(u), right(s.in_reach === undefined ? "n/a" : whole(s.in_reach)), right(s.worth_it === undefined ? "n/a" : whole(s.worth_it)),
+            m ? `${squareName(m.from)} to ${squareName(m.to)}; treat ${(m.treated || []).length} squares` : `Stay: ${s.why || "no useful target"}`,
             right(m ? clockText(m.arrive) : ""), right(m ? m.cells.toFixed(1) + " cells" : ""), right(s.typical === undefined ? "" : s.typical.toFixed(1))]; })]);
       box.append(el("div", "tablewrap", t), Object.assign(cell("p", "Typical choice is the median over all the cells that crew could have gone to. The gap to it is what planning adds."), {className: "note", style: "margin-top:12px"}));
-    }},
-  {name: "You", job: "Nothing moves until a person says yes.", code: "",
-    sum: v => { if (!v) return "Approve or reject"; const n = v.crew.filter(c => now.approvals[key(v, c)]).length; return `${n} of ${v.crew.length} moves reviewed`; },
-    sees: () => "The map, the forecast, and why each crew was given its target.",
-    does: () => "Approve or reject each move. You know things the sensors do not: roads, people, fatigue.",
-    gives: () => "Your decision. The system has no way to dispatch a crew, on purpose.",
-    safe: "Choices on this page stay on this page. Nothing is sent or saved.",
-    draw: (v, box) => {
-      if (!v) return;
-      if (!v.crew.length) box.append(cell("p", "No moves were suggested at this checkpoint."));
-      for (const c of v.crew) {
-        const k = key(v, c), s = el("div", "seg"), put = (name, text) => { const b = cell("button", text); b.type = "button"; b.className = name; b.setAttribute("aria-pressed", String(now.approvals[k] === name));
-          b.onclick = () => { now.approvals[k] = now.approvals[k] === name ? undefined : name; renderAgents(v); }; return b; };
-        s.append(put("yes", "Approve"), put("no", "Reject"));
-        box.append(el("div", "approve", cell("b", c.unit), cell("span", `${cid(c.from)} to ${cid(c.to)}. Leaves ${c.depart === null ? "n/a" : clockText(c.depart)}, arrives ${clockText(c.arrive)}, treats ${(c.treated || []).length} cells.`), s));
-      }
     }}];
-const key = (v, c) => `${v.scenario}|${v.step}|${c.unit}`;
 function renderAgents(v) {
+  const last = AGENTS.length - 1;
+  now.agent = Math.min(now.agent, last);
   $("relaylist").replaceChildren(...AGENTS.map((a, i) => {
-    const b = el("button", "", el("span", "no", i < 6 ? String(i + 1) : "✓"), el("span", "", cell("b", a.name), cell("small", a.sum(v)))); b.type = "button";
+    const b = el("button", "", el("span", "no", String(i + 1)), el("span", "", cell("b", a.name), cell("small", a.sum(v)))); b.type = "button";
     b.setAttribute("aria-pressed", String(i === now.agent));
     b.onclick = () => { stopRelay(); now.agent = i; renderAgents(v); };
     return el("li", i === now.agent ? "on" : i < now.agent ? "done" : "", b);
   }));
   const a = AGENTS[now.agent], box = $("relaybody"), part = (h, t) => el("div", "", cell("h4", h), cell("p", t)), figure = el("div", "");
-  const next = cell("button", now.agent < 6 ? `Next: ${AGENTS[now.agent + 1].name}` : "Start again"), auto = cell("button", now.relay ? "Pause" : "Watch one decision, start to end");
+  const next = cell("button", now.agent < last ? `Next: ${AGENTS[now.agent + 1].name}` : "Start again"), auto = cell("button", now.relay ? "Pause" : "Play forecast steps");
   next.type = auto.type = "button"; next.className = "btn"; auto.className = "light"; auto.id = "relayplay";
-  next.onclick = () => { stopRelay(); now.agent = (now.agent + 1) % 7; renderAgents(v); };
-  auto.onclick = () => { if (now.relay) { stopRelay(); renderAgents(v); } else { now.agent = now.agent === 6 ? 0 : now.agent; runRelay(v); } };
-  const last = now.agent === 6;
-  box.replaceChildren(cell("h3", last ? "You decide" : a.name + " agent"), Object.assign(cell("p", a.job), {className: "lead"}),
-    el("div", "three", part(last ? "You see" : "It sees", a.sees(v)), part(last ? "You do" : "It decides", a.does(v)), part(last ? "Result" : "It hands over", a.gives(v))), figure);
+  next.onclick = () => { stopRelay(); now.agent = (now.agent + 1) % AGENTS.length; renderAgents(v); };
+  auto.onclick = () => { if (now.relay) { stopRelay(); renderAgents(v); } else { now.agent = now.agent === last ? 0 : now.agent; runRelay(v); } };
+  box.replaceChildren(Object.assign(cell("p", `Stage ${now.agent + 1} of ${AGENTS.length}`), {className: "eyebrow stepno"}), cell("h3", a.name), Object.assign(cell("p", a.job), {className: "lead"}),
+    el("div", "three", part("It sees", a.sees(v)), part("It decides", a.does(v)), part("It hands over", a.gives(v))), figure);
   a.draw(v, figure);
-  box.append(Object.assign(cell("p", `Safety: ${a.safe}${a.code ? ` Code: ${a.code}` : ""}`), {className: "note", style: "margin-top:20px"}), el("div", "relaybar", auto, next));
+  box.append(Object.assign(cell("p", `Rule: ${a.safe}${a.code ? ` Code: ${a.code}` : ""}`), {className: "note", style: "margin-top:20px"}), el("div", "relaybar", auto, next));
 }
 function stopRelay() { clearTimeout(now.relay); now.relay = null; }
 function runRelay(v) {
-  now.relay = setTimeout(() => { if (now.agent < 6) { now.agent++; if (now.agent < 6) runRelay(v); else now.relay = null; } else now.relay = null; renderAgents(D ? view() : null); }, 5200);
+  const last = AGENTS.length - 1;
+  now.relay = setTimeout(() => {
+    if (now.agent < last) {
+      now.agent++;
+      if (now.agent < last) runRelay(v); else now.relay = null;
+    } else now.relay = null;
+    renderAgents(D ? view() : null);
+  }, 5200);
   renderAgents(v);
 }
 
-/* ---------- One cell through every model ---------- */
+/* ---------- One square through every model ---------- */
+const FOLLOW = {
+  burning_now: {label: "Burning now", question: "What is the chance this square is burning now?", later: false, physics: true},
+  affected_now: {label: "Burnt or burning", question: "What is the chance this square is burnt or burning now?", later: false, physics: false},
+  new_affected_3: {label: "New in 30 min", question: "What is the chance this square newly catches fire within 30 minutes?", later: true, physics: true},
+  new_affected_6: {label: "New in 60 min", question: "What is the chance this square newly catches fire within 60 minutes?", later: true, physics: true}
+};
+const follow = {target: "new_affected_6"};
 function renderFollow(v) {
-  const i = now.cell, b = blend(v, "new_affected_6");
+  const key = follow.target, cfg = FOLLOW[key];
+  segmented($("followtarget"), Object.entries(FOLLOW).map(([k, c]) => [k, c.label]), key, k => { follow.target = k; renderFollow(v); });
+  const i = now.cell, b = blend(v, key);
   $("follow").hidden = false;
-  if (i === null || !b) { $("followlead").textContent = i === null ? "Click a cell on the map first." : trained(v) ? none : "The physics fallback made this forecast, so there are no model votes to follow."; $("followfig").replaceChildren(); $("followtext").replaceChildren(); return; }
-  const at = n => traced(v, "new_affected_6", n)[i], L = v.layers, cnn = traced(v, "new_affected_6", "cnn"), better = cnn.reduce((n, x) => n + (x > cnn[i]), 0);
-  $("followtitle").textContent = `Cell ${cid(i)}, every model`;
-  $("followlead").textContent = `Will this cell catch fire within 60 minutes? Follow the answer from the first vote to the final forecast. Click another cell on the map and this changes.`;
-  const rows = [["Physics simulation", at("physics"), CSS.physics, "an input, not a vote"], ["LightGBM", at("lightgbm"), CSS.trained, "50% of the vote"], ["Neural net", at("neural_net"), CSS.trained, "30% of the vote"],
-    ["ExtraTrees", at("extra_trees"), CSS.trained, "20% of the vote"], ["Vote together", b[i], CSS.trained, "weighted average"], ["Calibrated", at("calibrated"), CSS.trained, "matched to how often it really happens"],
-    ["After the CNN", at("reranked"), CSS.trained, "CNN re-orders the cells"], ["Final forecast", L.new_affected_6[i], CSS.later, "times the chance it is not burnt yet"]];
+  if (i === null || v.model === "sensor_tracker" || !b) {
+    $("followlead").textContent = i === null ? "Click a square on the map first." : v.model === "forecast_only" ? "Member estimates are not included in this saved preview." : v.model === "sensor_tracker" ? "The sensor tracker answered this unfamiliar fire, so ensemble member estimates are not available." : trained(v) ? "Member estimates were not recorded for this target in this run." : "The physics fallback made this forecast, so there are no ensemble member estimates.";
+    $("followfig").replaceChildren(); $("followtext").replaceChildren(); return;
+  }
+  const at = n => traced(v, key, n)[i], L = v.layers, later = cfg.later, cnn = later ? traced(v, key, "cnn") : null, better = later ? cnn.reduce((n, x) => n + (x > cnn[i]), 0) : 0;
+  $("followtitle").textContent = `Model estimates for ${squareName(i)}: ${cfg.label}`;
+  $("followlead").textContent = `${cfg.question} Compare each architecture's estimate, the weighted ensemble, and the final output. Click another square on the map to update this chart.`;
+  const rows = [
+    ...(cfg.physics ? [["Physics simulation", at("physics"), CSS.physics, "input feature; not part of the weighted ensemble"]] : []),
+    ["LightGBM", at("lightgbm"), CSS.trained, "50% of the weighted ensemble"],
+    ["MLP", at("neural_net"), CSS.trained, "30% of the weighted ensemble"],
+    ["ExtraTrees", at("extra_trees"), CSS.trained, "20% of the weighted ensemble"],
+    ["Weighted ensemble", b[i], CSS.trained, "0.5 LightGBM + 0.3 MLP + 0.2 ExtraTrees"],
+    ...(later ? [["Calibrated", at("calibrated"), CSS.trained, "isotonic calibration of the ensemble score"],
+      ["U-Net ranking", at("cnn"), "#7c8580", "spatial ordering only; not a probability"],
+      ["U-Net re-rank", at("reranked"), CSS.trained, "70% calibrated estimate + 30% U-Net order"]] : []),
+    ["Final forecast", L[key][i], CSS.later, later ? "after the already-affected factor and rule guard" : "after the rule guard"]
+  ];
   const top = Math.max(.1, ...rows.map(r => r[1]));
-  svg($("followfig"), rows.length * 40 + 12, `Model answers for cell ${cid(i)}`, (s, w) => {
-    const x0 = Math.max(126, Math.min(150, w * .3)), span = w - x0 - 60;
+  svg($("followfig"), rows.length * 40 + 12, `Model answers for ${squareName(i)}, ${cfg.label}`, (s, w) => {
+    const x0 = Math.max(158, Math.min(174, w * .32)), span = w - x0 - 60;
     rows.forEach(([name, p, c, why], k) => {
       const y = k * 40 + 6, q = g("g", {});
-      q.append(label(x0 - 12, y + 18, name, k === 7 ? "val" : "", "end"), line(x0, y - 4, x0, y + 34, CSS.grid), bar(x0, y + 3, Math.max(2, p / top * span), 20, c),
-        label(x0 + p / top * span + 9, y + 18, chance(p), "val"), g("rect", {x: 0, y: y - 4, width: w, height: 38, fill: "transparent"}));
-      s.append(tip(q, `${name}: ${(p * 100).toFixed(1)}%\n${why}`));
+      const score = name === "U-Net ranking" ? `score ${p.toFixed(2)}` : chance(p);
+      q.append(label(x0 - 12, y + 18, name, k === rows.length - 1 ? "val" : "", "end"), line(x0, y - 4, x0, y + 34, CSS.grid), bar(x0, y + 3, Math.max(2, p / top * span), 20, c),
+        label(x0 + p / top * span + 9, y + 18, score, "val"), g("rect", {x: 0, y: y - 4, width: w, height: 38, fill: "transparent"}));
+      s.append(tip(q, `${name}: ${name === "U-Net ranking" ? `score ${p.toFixed(2)}` : (p * 100).toFixed(1) + "%"}\n${why}`));
     });
   });
   const votes = ["lightgbm", "neural_net", "extra_trees"].map(at), gap = Math.max(...votes) - Math.min(...votes), li = t => cell("li", t), read = v.readings ? v.readings[i] : undefined;
   $("followtext").replaceChildren(cell("h4", "In plain words"), el("ul", "",
-    li(read === undefined ? "No sensor saw this cell in the last 30 minutes. The models work from its neighbours and from physics." : `A sensor saw this cell in the last 30 minutes: heat ${Number(read).toFixed(2)} on a 0 to 1 scale.`),
-    li(gap < .05 ? "The three models agree closely." : `The three models disagree by ${Math.round(gap * 100)} points. That is why we do not trust a single model.`),
-    li(`The CNN ranks this cell ${whole(better + 1)} of 4,096.`),
-    li(`There is a ${chance(L.affected_now[i])} chance it is already burnt or burning, so ${L.affected_now[i] > .3 ? "much of" : "little of"} the forecast is taken away at the end.`)));
+    li(read === undefined ? "No sensor saw this square in the last 30 minutes. The models use its neighbours and the physics simulation." : `A sensor saw this square in the last 30 minutes: heat ${Number(read).toFixed(2)} on a 0 to 1 scale.`),
+    li(gap < .05 ? "The three architectures agree closely; the ensemble keeps their fixed weights." : `The three architectures differ by ${Math.round(gap * 100)} points; the weighted ensemble combines their estimates.`),
+    ...(later ? [li(`The U-Net ranks this square ${whole(better + 1)} of 4,096 by spatial pattern. It changes the order, not the total probability.`),
+      li(`The final forecast also accounts for the ${chance(L.affected_now[i])} chance that this square is already affected.`)] : [])));
 }
 
 /* ---------- Evidence figures ---------- */
@@ -1308,8 +1436,14 @@ function drawReliability() {
   $("relfig").append(k, cell("figcaption", "On the dashed line the chance is exactly right. CAL01, one checkpoint hidden at a time. Dots with few cells jump around."));
 }
 function drawStress() {
-  const S = E.damage; if (!S) { missing($("stressfig")); return; }
+  const S = E.damage;
+  if (!S) { $("stresslevels").replaceChildren(); $("stressheadline").hidden = true; missing($("stressfig")); return; }
   const levels = Object.keys(S.pr_auc), names = {clean: "No damage", light: "Light", heavy: "Heavy"}, T = Object.keys(TARGET), box = $("stressfig"), w = box.clientWidth || 640, cols = w > 1000 ? 4 : w > 520 ? 2 : 1;
+  $("stresslevels").replaceChildren(...Object.entries(S.levels || {}).map(([key, v]) => {
+    const card = el("div", "stresslevel" + (key === "heavy" ? " heavy" : ""));
+    card.append(cell("b", names[key] || key), cell("span", `${Math.round(v[0] * 100)}% lost, ${Math.round(v[1] * 100)}% repeated, ${Math.round(v[2] * 100)}% replaced with random values`));
+    return card;
+  }));
   svg(box, Math.ceil(T.length / cols) * 270, "Score at each damage level", s => {
     const W = w / cols;
     T.forEach((t, k) => {
@@ -1327,13 +1461,15 @@ function drawStress() {
     });
   });
   const a = S.pr_auc.clean.trained, b = S.pr_auc.heavy.trained;
+  $("stressheadline").hidden = false;
+  $("stressheadline").textContent = `With heavy damage, the trained ensemble keeps ${Math.round(b.burning_now / a.burning_now * 100)}% of its current-fire PR-AUC and ${Math.round(b.new_affected_6 / a.new_affected_6 * 100)}% of its new-fire-in-60-minutes PR-AUC.`;
   $("stressnote").textContent = `Score: PR-AUC, higher is better. With heavy damage the trained model keeps ${Math.round(b.burning_now / a.burning_now * 100)}% of its score for current fire and ${Math.round(b.new_affected_6 / a.new_affected_6 * 100)}% for new fire within 60 minutes. For new fires, physics alone is about as good, so it is a safe fallback. CAL01 only, one checkpoint hidden at a time, all burnable cells.`;
 }
 function drawCrews() {
   const C = E.crew; if (!C) { $("crewlead").textContent = ""; missing($("crewfigs")); return; }
   const pickOne = (t, f) => C.find(x => x.test === t && x.forecast === f), A = pickOne("CAL01", "physics"), B = pickOne("Synthetic", "trained"), get = (c, n) => c.policies.find(p => p[0] === n)[1];
   if (!A || !B) { missing($("crewfigs")); return; }
-  $("crewlead").textContent = `Replanning at every checkpoint (Adaptive, the one in the demo) reached ${whole(get(A, "Adaptive"))} burning cells on CAL01, against ${whole(get(A, "Random"))} for random moves and ${whole(get(A, "Greedy"))} for Greedy. On synthetic fires it came last, with ${whole(get(B, "Adaptive"))} against ${whole(get(B, "Greedy"))} for Greedy. We show both.`;
+  $("crewlead").textContent = `Replanning at every checkpoint (Adaptive) reached ${whole(get(A, "Adaptive"))} burning cells on CAL01, against ${whole(get(A, "Random"))} for random moves and ${whole(get(A, "Greedy"))} for Greedy. On four synthetic fires it reached ${whole(get(B, "Adaptive"))}, against ${whole(get(B, "Greedy"))} for Greedy.`;
   const make = (c, title, note) => {
     const f = el("figure", "fig"), holder = el("div", "", cell("h4", title), Object.assign(cell("p", note), {className: "note"}), f); $("crewfigs").append(holder);
     const rows = c.policies.filter(p => p[0] !== "No Action"), top = Math.max(...rows.map(p => p[3]));
@@ -1346,30 +1482,30 @@ function drawCrews() {
   };
   $("crewfigs").replaceChildren();
   make(A, "On CAL01, the calibration fire", `Physics forecast. ${whole(A.cells)} cells caught fire. Also used for tuning.`);
-  make(B, "On four synthetic fires", `Trained forecast. ${whole(B.cells)} cells caught fire. Our own simulator.`);
+  make(B, "On four synthetic fires", `Trained forecast. ${whole(B.cells)} cells caught fire.`);
 }
 function renderGantt(v) {
   const all = mine(), units = D.units ? D.units.map(u => u.unit) : [...new Set(all.flatMap(x => x.crew.map(c => c.unit)))].sort();
   $("ganttblock").hidden = !units.length; if (!units.length) return;
   const lo = all[0].step * 10, hi = all[all.length - 1].step * 10 + 90;
-  svg($("ganttfig"), units.length * 44 + 66, `Crew timeline for ${v.scenario}`, (s, w) => {
-    const l = 46, X = m => l + (m - lo) / (hi - lo) * (w - l - 10), base = units.length * 44 + 26;
+  svg($("ganttfig"), units.length * 44 + 66, `Crew timeline for ${scenarioName(v.scenario)}`, (s, w) => {
+    const l = 68, X = m => l + (m - lo) / (hi - lo) * (w - l - 10), base = units.length * 44 + 26;
     for (const x of all) { const on = x === v; s.append(line(X(x.step * 10), 22, X(x.step * 10), base, on ? "#14211f" : CSS.grid, on ? 2 : 1), label(X(x.step * 10), 14, clockText(x.step * 10), on ? "val" : "ax", "middle")); }
     units.forEach((u, k) => {
       const y = k * 44 + 48, rest = D.units && (D.units.find(q => q.unit === u) || {}).rest;
-      s.append(label(0, y + 5, u, "val"), line(l, y + 20, w - 10, y + 20, "#e2e8e1"));
+      s.append(label(0, y + 5, crewName(u), "val"), line(l, y + 20, w - 10, y + 20, "#e2e8e1"));
       for (const x of all) for (const c of x.crew) if (c.unit === u) {
         const a = X(c.depart === null ? x.step * 10 : c.depart), b = X(c.arrive), q = g("g", {});
         if (rest) q.append(g("rect", {x: b, y: y - 5, width: Math.max(1, X(Math.min(hi, c.arrive + rest)) - b), height: 10, fill: "#d3dcd2"}));
         q.append(line(a, y, b, y, CSS.trained, 4), g("circle", {cx: b, cy: y, r: 7, fill: CSS.trained, stroke: "#f6f8f4", "stroke-width": 2}),
           g("rect", {x: a - 6, y: y - 16, width: Math.max(22, b - a + 14), height: 32, fill: "transparent"}));
-        s.append(tip(q, `${u}: ${cid(c.from)} to ${cid(c.to)}\n${c.depart === null ? "" : `Leaves ${clockText(c.depart)}, `}arrives ${clockText(c.arrive)}\nTreats ${(c.treated || []).length} cells${rest ? `, then rests ${rest} min` : ""}`));
+        s.append(tip(q, `${crewName(u)}: ${squareName(c.from)} to ${squareName(c.to)}\n${c.depart === null ? "" : `Leaves ${clockText(c.depart)}, `}arrives ${clockText(c.arrive)}\nTreats ${(c.treated || []).length} cells${rest ? `, then rests ${rest} min` : ""}`));
       }
     });
   });
   const box = $("ganttfig"); box.querySelectorAll(".key, figcaption").forEach(x => x.remove());
   box.append(el("div", "key", keyed(CSS.trained, "travelling, dot: arrives and treats"), ...(D.units ? [keyed("#d3dcd2", "resting")] : [])),
-    cell("figcaption", `${v.scenario}. ${D.units ? "Speed " + D.units.map(u => `${u.unit} ${u.speed}`).join(", ") + " m/min. " : ""}A crew keeps its position between checkpoints.`));
+    cell("figcaption", `${scenarioName(v.scenario)}. ${D.units ? "Speed " + D.units.map(u => `${crewName(u.unit)} ${u.speed}`).join(", ") + " m/min. " : ""}A crew keeps its position between checkpoints.`));
 }
 
 /* ---------- Forecast against truth ---------- */
@@ -1445,33 +1581,36 @@ async function initSatellite() {
 }
 
 /* ---------- Tables, and drawing everything ---------- */
-function renderTables2(v) {
-  const top = v.top_risk || [], p3 = x => num(x);
-  $("toprisknote").textContent = top.length ? "" : (v.top_risk_note || "Top risk list not available.");
-  const trs = table($("toprisk"), [["Rank", "Cell", "Row, col", right("Burning now"), right("Affected now"), right("New 30 min"), right("New 60 min"), "Model", "Assigned unit"],
-    ...top.map(r => [r.rank, r.cell_id, `${r.row}, ${r.col}`, p3(r.burning_now), p3(r.affected_now), p3(r.new_affected_3), p3(r.new_affected_6), r.model, r.assigned_unit || "none"])]);
+function renderTables(v) {
+  const top = v.top_risk || [];
+  $("toprisknote").textContent = top.length ? "" : "No ranked squares available.";
+  const trs = table($("toprisk"), [["Rank", "Square", "Risk", "Crew"],
+    ...top.map(r => [r.rank, squareText(r.row * N + r.col), chance(r.new_affected_6), r.assigned_unit ? crewName(r.assigned_unit) : "None"])]);
   trs.forEach((tr, k) => {
     const i = top[k].row * N + top[k].col;
     tr.className = "pick" + (i === now.cell ? " selected" : ""); tr.tabIndex = 0;
     tr.onclick = () => select(i, true);
     tr.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(i, true); } };
   });
-  table($("plan"), [["Unit", "Scenario, checkpoint", "From, to", right("Depart (min)"), right("Arrive (min)"), right("Expected cells"), "Treated cells"],
-    ...(v.crew.length ? v.crew.map(c => [c.unit, `${v.scenario}, step ${v.step}`, `${cid(c.from)}, ${cid(c.to)}`, num(c.depart, 0), num(c.arrive, 0), num(c.cells, 1),
-      {t: (c.treated || []).length ? `${c.treated.length}: ${c.treated.join(" ")}` : "not recorded", cls: "cells"}]) : [["No crew sent", "", "", "", "", "", ""]])]);
+  table($("plan"), [["Crew", "From", "To", "Arrive"],
+    ...v.crew.map(c => [crewName(c.unit), squareText(c.from), squareText(c.to), clockText(c.arrive)])]);
+}
+function modelEvidence(v) {
   const s = m => D.scores && D.scores[m] ? Object.entries(D.scores[m]).map(([k, x]) => `${TARGET[k] || k} ${Number(x).toFixed(2)}`).join("; ") : "not supplied";
-  table($("evidence"), [["Item", "This view"], ["Model that ran", v.model], ["Fallback", v.fallback ? `used: ${v.fallback}` : trained(v) ? "not used" : "used"],
-    ["Weights", trained(v) ? D.weights_note : v.model === "sensor_tracker" ? "Sensor tracker: the saved model did not recognise this fire. No trained weights." : "Physics model only, no learned weights."], ["Trained blend, PR-AUC on synthetic fires", s("trained_blend")], ["Physics only, PR-AUC on synthetic fires", s("physics_baseline")],
+  table($("evidence"), [["Item", "This view"], ["Model that ran", modelName(v.model)],
+    ["Fallback", v.fallback ? `used: ${v.fallback}` : v.model === "sensor_tracker" ? "sensor tracker used for unfamiliar fire" : trained(v) ? "not used" : "used"],
+    ["Weights", trained(v) ? D.weights_note : v.model === "sensor_tracker" ? "Sensor tracker: the saved model did not recognise this fire. No trained weights." : "Physics model only, no learned weights."], ["Ensemble, PR-AUC on synthetic fires", s("trained_blend")], ["Physics only, PR-AUC on synthetic fires", s("physics_baseline")],
+    ...(v.trace && v.trace.tracker ? [["Sensor tracker overlap", `${Math.round(v.trace.tracker.agreement * 100)}% · ${v.trace.tracker.used ? "below 48%, tracker used" : "48% or above, saved ensemble kept"}`]] : []),
     ["Replay time for this checkpoint", v.seconds === null || v.seconds === undefined ? "not recorded" : `${v.seconds} s`]]);
 }
 function render() {
   const v = view();
-  renderClock(v); renderStage(v); renderAgents(v); renderFollow(v); renderGantt(v); renderTables2(v);
+  renderClock(v); renderStage(v); renderTables(v);
 }
 function drawEvidence() {
   for (const k of document.querySelectorAll(".scorekey")) k.replaceChildren(keyed(CSS.trained, "Trained model"), keyed(CSS.physics, "Physics only"),
     ...(k.nextElementSibling && k.nextElementSibling.id === "scoresyn" ? [keyed("#7c8580", "no skill")] : []));
-  drawJourney(); drawReliability(); drawStress(); drawCrews(); drawGain();
+  drawJourney(); drawReliability(); drawGain();
   if (E.damage) drawPairs($("scorereal"), E.damage.pr_auc.clean.trained, E.damage.pr_auc.clean.physics, null, "CAL01 scores"); else missing($("scorereal"));
   if (E.synthetic) drawPairs($("scoresyn"), E.synthetic.trained, E.synthetic.physics, E.synthetic.no_skill, "Synthetic scores"); else missing($("scoresyn"));
   table($("tested"), [["Idea", "What it is", "What we measured", "Decision"], ...(E.tested || []).map(t => [t.name, t.what, {t: t.result, title: t.source}, t.verdict])]);
@@ -1479,71 +1618,153 @@ function drawEvidence() {
   table($("improvedtable"), [["Model", "Dataset / protocol", "First measured", "Best after our work", "Change", "Decision", "Source"],
     ...(improved.length ? improved.map(t => [t.model, t.dataset, t.initial, t.best, t.change, t.verdict, {t: t.source, title: t.source}])
       : [["not available", "", "", "", "", "", ""]])]);
-  $("photolink").hidden = !SERVED;
 }
-function startNav(parts) {
-  $("nav").replaceChildren(...parts.map(([id, text]) => { const a = cell("a", text); a.href = "#" + id; return a; }));
-  if (typeof IntersectionObserver !== "function") return;
-  const seen = new IntersectionObserver(list => { for (const x of list) if (x.isIntersecting) for (const a of $("nav").children) { const on = a.getAttribute("href") === "#" + x.target.id; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); } }, {rootMargin: "-30% 0px -65% 0px"});
-  for (const [id] of parts) seen.observe($(id));
+function renderPipeline(box, data, showInput = true) {
+  box.replaceChildren();
+  if (!showInput) {
+    // The built-in example uses the weighting section only; uploaded runs also show their file audit.
+  } else if (!data) {
+    box.append(Object.assign(cell("p", "No uploaded dataset profile is attached to this view."), {className: "note"}));
+  } else {
+    box.append(cell("h4", "1. Files read"), Object.assign(cell("p", data.files_note || ""), {className: "note"}));
+    if ((data.files || []).length) {
+      const t = document.createElement("table"); t.className = "t files";
+      table(t, [["File", "Read as", "How", "Note"], ...data.files.map(f => [f.file, f.role, f.method || "—", f.reason || ""])]);
+      box.append(el("div", "tablewrap", t));
+    } else {
+      box.append(cell("p", "The uploaded file list was not recorded for this run.", "note"));
+    }
+    box.append(cell("h4", "2. Dataset profile"));
+    if ((data.dataset || []).length) {
+      box.append(el("div", "prof", ...data.dataset.map(d => el("div", "", cell("b", d.value), cell("span", d.label)))));
+    } else {
+      box.append(cell("p", "No dataset counts were recorded.", "note"));
+    }
+  }
+  const r = (data && data.routing) || ROUTING;
+  if (r) {
+    box.append(cell("h4", showInput ? "3. Model weighting" : "Model weighting"));
+    box.append(Object.assign(cell("p", r.selection), {className: "note"}));
+    if (r.used) box.append(cell("p", `Models used for this run: ${r.used}.`, "used"));
+    const t = document.createElement("table"); t.className = "t routing";
+    table(t, [["Model", "Weight", "Why"], ...r.rows.map(row => [row.model, row.weight, row.why])]);
+    box.append(el("div", "tablewrap", t), Object.assign(cell("p", `Fallback: ${r.fallback}`), {className: "note"}));
+  }
+  if (data) {
+    box.append(cell("h4", showInput ? "4. Unified forecast" : "Unified forecast"));
+    box.append(Object.assign(cell("p", "The final map combines four outputs for every square: burning now, burnt or burning, new in 30 minutes, and new in 60 minutes. Open Models and select a square to compare the member estimates."), {className: "note"}));
+  }
 }
-let redraw = null;
-function redrawAll() { if (D) { resize(); render(); } drawEvidence(); drawSatelliteScore(); }
-
-/* ---------- One page, three screens. The part after # in the address says which one is open ---------- */
-const SERVED = location.protocol.startsWith("http"), SCREENS = {fire: "mapmain", run: "uploadpanel", satellite: "satellite"};
-let screen_ = null;
+const SERVED = location.protocol.startsWith("http");
+const uploaded = D?.uploaded || (SERVED && (new URLSearchParams(location.search).has("run") || location.pathname.startsWith("/v1/runs/")));
+let showTab, satelliteStarted = false;
+function popup(open) {
+  $("demo").hidden = !open;
+  $("info").setAttribute("aria-expanded", String(open));
+}
 function showScreen() {
-  const id = location.hash.slice(1), part = id && !SCREENS[id] ? $(id) : null;
-  let name = SCREENS[id] ? id : part && $("mapmain").contains(part) ? "fire" : D ? "fire" : "run";
-  if (name === "run" && !SERVED) name = "fire";
-  if (name === screen_) { if (id === name) scrollTo(0, 0); return; }
-  screen_ = name;
-  for (const [k, box] of Object.entries(SCREENS)) $(box).hidden = k !== name;
-  for (const a of $("screens").children) if (a.getAttribute("href") === "#" + name) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
-  $("clock").hidden = !D || name !== "fire"; $("nav").hidden = name !== "fire"; $("tip").hidden = true;
-  if (D && name !== "fire") stopPlay();
-  redrawAll();  // a hidden figure has no width, so everything is measured again when it is shown
-  if (part && name === "fire") part.scrollIntoView({behavior: "auto"}); else scrollTo(0, 0);
+  const id = location.hash.slice(1), upload = SERVED && id === "run";
+  const topic = id === "how" ? "agents" : id;
+  const how = Array.from($("nav").children).some(a => a.hash === "#" + topic);
+  $("mapmain").hidden = upload || how;
+  $("uploadpanel").hidden = !upload;
+  $("how").hidden = !how;
+  $("tip").hidden = true;
+  popup(false);
+  stopRelay();
+  for (const a of $("screens").children) {
+    if (a.hash === (how ? "#how" : "#fire")) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  }
+  for (const a of $("nav").children) {
+    const active = a.hash === "#" + topic;
+    $(a.hash.slice(1)).hidden = !active;
+    if (active) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  }
+  document.title = "Fireline — " + (how ? "How it works" : upload ? "Use my own files" : "Fire map");
+  if (D) stopPlay();
+  if (how) {
+    const v = D && view();
+    $("context").textContent = v ? `${$("source").textContent} · ${scenarioName(v.scenario)} · ${v.step * 10} minutes` : "";
+    if (topic === "agents") { renderAgents(v); renderPipeline($("pipeline"), v ? D.analysis : null, uploaded); }
+    if (topic === "satellite" && !satelliteStarted) { satelliteStarted = true; initSatellite(); }
+    drawTopic();
+  } else if (!upload && D) { resize(); render(); }
+  if (how && id !== "how") scrollToTopic(topic); else scrollTo(0, 0);
+}
+function scrollToTopic(topic) {
+  const target = $(topic), bar = document.querySelector(".howbar");
+  if (!$("how").hidden && target) scrollTo(0, Math.max(0, target.getBoundingClientRect().top + scrollY - (bar ? bar.offsetHeight : 0) - 8));
+}
+function drawTopic() {
+  if (!$("models").hidden) {
+    drawEvidence();
+    if (D) { modelEvidence(view()); renderFollow(view()); renderHeld(); }
+  }
+  if (!$("crews").hidden) {
+    drawCrews();
+    if (!$("ganttblock").hidden) renderGantt(view());
+  }
+  if (!$("stress").hidden) drawStress();
+  if (!$("satellite").hidden) drawSatelliteScore();
+}
+function initMap() {
+  $("live").hidden = $("clock").hidden = $("info").hidden = false;
+  $("empty").hidden = true;
+  $("source").textContent = uploaded ? "From your files" : "Example fire: The Blackout";
+  $("returnexample").hidden = !(uploaded && SERVED);
+  $("demotitle").textContent = uploaded ? "Your recording" : "Example playback";
+  now.scenario = D.views[0].scenario; now.step = D.views[0].step;
+  const all = [...new Set(D.views.map(x => x.scenario))];
+  options($("scenarios"), all.map(s => [s, scenarioName(s)]));
+  $("scenarios").hidden = all.length === 1;
+  $("scenarios").onchange = e => { stopPlay(); go(e.target.value, now.step); };
+  $("track").onchange = e => { stopPlay(); go(now.scenario, Number(e.target.value)); };
+  const first = D.views[0].top_risk?.[0];
+  if (first) now.cell = first.row * N + first.col;
+  const hasCrew = D.views.some(v => v.crew.length);
+  $("crew").parentElement.hidden = !hasCrew;
+  $("outline").parentElement.hidden = !D.views.some(v => v.top_risk?.length);
+  $("maptabs").querySelector('[data-tab="tabplan"]').hidden = !hasCrew;
+  $("play").onclick = togglePlay;
+  $("info").onclick = () => popup($("demo").hidden);
+  $("closeinfo").onclick = () => { popup(false); $("info").focus(); };
+  document.addEventListener("click", e => { if (!e.target.closest(".popup")) popup(false); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("demo").hidden) $("closeinfo").click(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) stopPlay(); });
+  showTab = tabs($("maptabs"));
+  startStage();
 }
 function startScreens() {
-  const [fire, run] = $("screens").children;
-  if (!D) fire.textContent = "How it works";
-  run.hidden = !SERVED;
-  initSatellite();
-  showScreen();
-  addEventListener("hashchange", showScreen);
-  addEventListener("resize", onResize);
-}
-function onResize() {
-  clearTimeout(redraw);
-  redraw = setTimeout(() => { redrawAll(); }, 150);
-}
-const PARTS = [["agents", "Agents"], ["models", "Models"], ["stress", "Stress test"], ["crews", "Crews"]];
-function initMap() {
-  $("mapmain").hidden = false;
-  now.scenario = D.views[0].scenario; now.step = D.views[0].step;
-  startStage();
-  tabs($("maptabs"));
-  const first = (D.views[0].top_risk || [])[0];
-  if (first) now.cell = first.row * N + first.col;
-  $("play").onclick = togglePlay;
-  render(); renderHeld();
-  startNav([["live", "Live"], ...PARTS, ["honest", "Limits"]]);
-  const uploaded = SERVED && (/[?&]run=/.test(location.search) || location.pathname.startsWith("/v1/runs/"));
-  $("whichrun").hidden = $("lastrun").hidden = !uploaded;
+  $("usefiles").hidden = $("photolink").hidden = !SERVED;
+  $("empty").hidden = Boolean(D);
+  $("watch").hidden = !sample;
+  $("offline").hidden = SERVED;
+  $("watch").onclick = () => {
+    D = {preview: true, views: sample.checkpoints.map(c => ({
+      scenario: sample.scenario, step: c.cutoff_step, model: "forecast_only", crew: [],
+      layers: Object.fromEntries(Object.entries(c.layers).map(([k, text]) => [k, shares(text)]))
+    }))};
+    initMap();
+    showScreen();
+    popup(true);
+    togglePlay();
+  };
+  for (const id of ["follow", "modeldetails", "ganttblock"]) $(id).hidden = !D;
+  if (D) initMap();
   if (SERVED) initRun();
-  startScreens();
-}
-
-/* ---------- No run yet: explain and measure, and let someone start one ---------- */
-function initUpload() {
-  // no run is loaded: explain the agents and show the measured evidence, hide what needs a run
-  for (const id of ["live", "follow", "ganttblock", "tablesblock", "gainblock"]) $(id).hidden = true;
-  renderAgents(null);
-  startNav([...PARTS, ["honest", "Limits"]]);
-  initRun();
-  startScreens();
+  showScreen();
+  // Direct links such as #models should land on that section after first paint too.
+  requestAnimationFrame(() => {
+    const first = location.hash.slice(1);
+    if (first && first !== "how" && first !== "fire" && !$("how").hidden && $(first)) scrollToTopic(first);
+  });
+  addEventListener("hashchange", showScreen);
+  addEventListener("resize", () => {
+    if (!$("how").hidden) drawTopic();
+    else if (D && !$("mapmain").hidden) resize();
+  });
 }
 
 /* ---------- Run your files: upload, progress, results ---------- */
@@ -1551,7 +1772,7 @@ function initRun() {
   const MAX_FILE = 50 * 1024 * 1024, MAX_TOTAL = 100 * 1024 * 1024, MAX_COUNT = 20, EXT = /\.(csv|tsv|txt|json|jsonl|parquet|xlsx|pdf|png|jpg|jpeg|bmp|zip)$/i;
   const PHASE = {queued: "Waiting for a free worker.", replay: "Replaying checkpoints.", map: "Building the offline map.",
     done: "Finished.", failed: "Stopped with an error."};
-  let chosen = [], current = null, misses = 0, startedAt = 0, ticker = null, running = false, results = null;
+  let chosen = [], current = null, misses = 0, startedAt = 0, ticker = null, running = false;
   const size = b => b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : b >= 1024 ? `${Math.round(b / 1024)} KB` : `${b} B`;
   const show = (id, on) => { $(id).hidden = !on; };
   function problems(files) {
@@ -1600,10 +1821,7 @@ function initRun() {
   }
   function clearRun() {
     for (const id of ["runwarnings", "runerror", "runfinished", "results"]) show(id, false);
-    for (const id of ["resultmodel", "resulttoprisk", "resultplan", "resultcheckpoints"]) $(id).replaceChildren();
-    $("resultstats").replaceChildren();
-    $("resultfilter").replaceChildren();
-    results = null;
+    $("runanalysis").replaceChildren();
   }
   function finish() {
     running = false; clearInterval(ticker); ticker = null;
@@ -1630,64 +1848,6 @@ function initRun() {
     box.replaceChildren(cell("strong", "Run failed. No results from this run are shown."), pre); box.hidden = false;
     show("results", false);
   }
-  function filterRows(rows) {
-    const key = $("resultfilter").value;
-    return key === "all" ? rows : rows.filter(x => `${x.scenario_id}|${x.cutoff_step}` === key);
-  }
-  function renderTables() {
-    const r = results; if (!r) return;
-    const top = filterRows(r.top_risk || []), plan = filterRows(r.crew_plan || []);
-    table($("resulttoprisk"), [[{t: "Rank", cls: "num"}, "Scenario", {t: "Step", cls: "num"}, "Cell", "Row, col",
-        {t: "Burning now", cls: "num"}, {t: "Affected now", cls: "num"}, {t: "New 30 min", cls: "num"},
-        {t: "New 60 min", cls: "num"}, "Model", "Assigned unit"],
-      ...(top.length ? top.map(x => [{t: x.rank, cls: "num"}, x.scenario_id, {t: x.cutoff_step, cls: "num"}, x.cell_id,
-        `${x.row}, ${x.col}`, num(x.burning_now), num(x.affected_now), num(x.new_affected_3), num(x.new_affected_6),
-        x.model, x.assigned_unit || "none"]) : [["No rows", "", "", "", "", "", "", "", "", "", ""]])]);
-    table($("resultplan"), [["Unit", "Scenario, checkpoint", "From, to", {t: "Depart (min)", cls: "num"},
-        {t: "Arrive (min)", cls: "num"}, {t: "Expected cells", cls: "num"}, "Treated cells"],
-      ...(plan.length ? plan.map(x => [x.unit_id, `${x.scenario_id}, step ${x.cutoff_step}`, `${x.from_cell}, ${x.target_cell}`,
-        num(x.depart_min, 0), num(x.arrive_min, 0), num(x.expected_cells, 1),
-        {t: (x.treated_cells || []).length ? `${x.treated_cells.length}: ${x.treated_cells.join(" ")}` : "none", cls: "cells"}])
-        : [["No crew sent", "", "", "", "", "", ""]])]);
-  }
-  async function renderResults(id) {
-    const r = await getJson(`/v1/runs/${encodeURIComponent(id)}/results`);
-    if (id !== current) return;
-    results = r;
-    const cps = r.checkpoints || [], secs = cps.map(c => c.elapsed_seconds).filter(x => typeof x === "number");
-    const total = secs.reduce((a, x) => a + x, 0), models = r.models && r.models.length ? r.models : [r.model];
-    $("runfinished").textContent = "Finished. These results come from this run only. They are advice, not an operational forecast, and need a person to approve.";
-    show("runfinished", true);
-    const stat = (label, val, kind) => {
-      const d = document.createElement("div"); d.className = "stat"; d.append(cell("small", label));
-      if (kind) d.append(badge(val, kind)); else d.append(cell("b", val));
-      return d;
-    };
-    $("resultstats").replaceChildren(
-      stat("Model used", models.join(", "), r.fallback_used ? "warn" : "ok"),
-      stat("Fallback used", r.fallback_used ? "yes" : "no", r.fallback_used ? "bad" : "ok"),
-      stat("Checkpoints", String(cps.length)),
-      stat("Warnings", String((r.warnings || []).length), (r.warnings || []).length ? "warn" : "ok"),
-      stat("Model time, all checkpoints", secs.length ? `${total.toFixed(1)} s` : "not recorded"));
-    $("maplink").href = "/?run=" + encodeURIComponent(id); $("jsonlink").href = r.results_url;
-    table($("resultcheckpoints"), [["Scenario", {t: "Step", cls: "num"}, "Model", "Fallback reason", {t: "Units sent", cls: "num"},
-        {t: "Seconds", cls: "num"}],
-      ...cps.map(c => [c.scenario_id, {t: c.cutoff_step, cls: "num"}, c.model, c.fallback_reason || "none",
-        {t: c.units_sent === null || c.units_sent === undefined ? "n/a" : c.units_sent, cls: "num"},
-        num(c.elapsed_seconds, 1)])]);
-    options($("resultfilter"), [...cps.map(c => [`${c.scenario_id}|${c.cutoff_step}`, `${c.scenario_id}, step ${c.cutoff_step}`]),
-      ["all", "All checkpoints"]]);
-    const reasons = [...new Set(cps.map(c => c.fallback_reason).filter(Boolean))];
-    table($("resultmodel"), [["Item", "This run"],
-      ["Model(s) that ran", models.join(", ")],
-      ["Fallback used", r.fallback_used ? `yes${reasons.length ? ": " + reasons.join("; ") : ""}` : "no"],
-      ["Checkpoints by model", models.map(m => `${m}: ${cps.filter(c => c.model === m).length}`).join("; ")],
-      ["Warnings", (r.warnings || []).length ? r.warnings.join("; ") : "none"],
-      ["Weights", "Blend 0.5 LightGBM, 0.3 neural net, 0.2 ExtraTrees, then 0.3 CNN; chosen on CAL01, one fire also used for tuning."]]);
-    renderTables();
-    show("results", true);
-    $("results").scrollIntoView({behavior: "smooth", block: "start"});
-  }
   async function poll(id) {
     if (id !== current) return;
     let s;
@@ -1705,18 +1865,26 @@ function initRun() {
     renderStatus(s);
     if (s.state === "failed") { showFailure(s.error); finish(); return; }
     if (s.state === "succeeded") {
-      try { await renderResults(id); } catch (error) { showFailure("Results could not be loaded: " + error.message); }
+      let detail = null;
+      try { detail = await getJson(`/v1/runs/${encodeURIComponent(id)}/results`); } catch (error) { detail = null; }
+      if (id !== current) return;
+      $("runfinished").textContent = "Forecast ready.";
+      show("runfinished", true);
+      $("maplink").href = "/?run=" + encodeURIComponent(id);
+      $("jsonlink").href = s.results_url;
+      renderPipeline($("runanalysis"), detail && detail.analysis);
+      if (!detail || !detail.analysis) $("runanalysis").append(Object.assign(cell("p", "No processing summary was recorded for this run."), {className: "note"}));
+      show("results", true);
+      if (!$("uploadpanel").hidden) $("results").scrollIntoView({block: "start"});
       finish();
       return;
     }
     setTimeout(() => poll(id), 1000);
   }
-  $("resultfilter").onchange = renderTables;
-  tabs($("resulttabs"), id => show("resultfilterbar", id === "rtop" || id === "rplan"));
   $("uploadform").onsubmit = async event => {
     event.preventDefault();
     const {out} = problems(chosen);
-    if (!chosen.length) { fail("Choose at least one organizer file (.csv, .xlsx, .zip and others listed above)."); return; }
+    if (!chosen.length) { fail("Choose at least one file (.csv, .xlsx, .zip and others listed above)."); return; }
     if (out.length) { listMessages("uploaderror", "Fix these before uploading:", out); return; }
     fail("");
     const form = new FormData();
@@ -1741,6 +1909,6 @@ function initRun() {
   };
   renderChosen();
 }
-if (D) initMap(); else initUpload();
+startScreens();
 </script>
 </html>

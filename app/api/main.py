@@ -19,6 +19,7 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
 from app.api.runs import RunManager, parse_upload
+from app.ps1 import analysis as pipeline
 from app.ui import evidence
 from app.vision.upload import router as satellite_router
 
@@ -26,7 +27,7 @@ SCHEMA_VERSION = "1.0"
 FILES = ("forecasts.csv", "crew_plan.csv", "run_info.json")
 TOP_RISK = "top_risk.csv"
 MAP_TEMPLATE = Path(__file__).resolve().parents[1] / "ui" / "map.html"
-ONE_PAGE = 'id="screens"'  # in every page built from the current template
+ONE_PAGE = 'id="runanalysis"'  # require the current dashboard template, not an earlier layout
 NO_STORE = {"Cache-Control": "no-store"}  # a browser must never show an old page or status as current
 
 
@@ -201,7 +202,7 @@ def create_app(run_dir=None, runs_dir=None, runner=None, builder=None, max_concu
 
     @app.get("/", response_class=HTMLResponse)
     def one_page(run: str | None = None):
-        """The whole interface: fire, upload and satellite. `?run=` shows an uploaded run instead of the default one."""
+        """Fire map and technical reference. `?run=` opens a finished upload."""
         if run is not None:
             try:
                 return FileResponse(runs.map_file(run), media_type="text/html", headers=NO_STORE)
@@ -210,9 +211,14 @@ def create_app(run_dir=None, runs_dir=None, runner=None, builder=None, max_concu
         page = folder / "map.html"
         if page.is_file():
             text = page.read_text(encoding="utf-8")
-            if ONE_PAGE in text:  # a page built before the screens were joined has no way to the upload form
+            if ONE_PAGE in text:
                 return HTMLResponse(text, headers=NO_STORE)
         page = MAP_TEMPLATE.read_text(encoding="utf-8").replace("/*EVIDENCE*/null", evidence.as_script_json())
+        page = page.replace("/*ROUTING*/null", json.dumps(pipeline.routing(), separators=(",", ":")).replace("<", "\\u003c"))
+        # The saved CAL01 checkpoints support a forecast-only example when there is no local replay.
+        example = evidence.OUTPUTS / "cal01_left_out.json"
+        if example.is_file():
+            page = page.replace("/*EXAMPLE*/null", example.read_text(encoding="utf-8").replace("<", "\\u003c"))
         return HTMLResponse(page, headers=NO_STORE)
 
     @app.get("/mission", include_in_schema=False)

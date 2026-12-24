@@ -6,8 +6,12 @@ import base64
 
 import numpy as np
 
-LAYERS = {"burning_now": ("physics", "lightgbm", "neural_net", "extra_trees"),
-          "new_affected_6": ("physics", "lightgbm", "neural_net", "extra_trees", "calibrated", "cnn", "reranked")}
+LAYERS = {
+    "burning_now": ("physics", "lightgbm", "neural_net", "extra_trees"),
+    "affected_now": ("lightgbm", "neural_net", "extra_trees"),
+    "new_affected_3": ("physics", "lightgbm", "neural_net", "extra_trees", "calibrated", "cnn", "reranked"),
+    "new_affected_6": ("physics", "lightgbm", "neural_net", "extra_trees", "calibrated", "cnn", "reranked"),
+}
 TOP_INPUTS = 12
 
 
@@ -20,7 +24,7 @@ def checkpoint(scenario, cutoff, steps, crew) -> dict:
     """`steps` is what forecast.predict_snapshot traced, or {} when the physics fallback made the forecast."""
     layers = {t: {k: pack(steps[t][k]) for k in names if k in steps[t]} for t, names in LAYERS.items() if t in steps}
     return {"scenario_id": scenario, "cutoff_step": cutoff, "layers": layers, "inputs": steps.get("inputs"),
-            "guard": steps.get("guard"), "crew": crew}
+            "guard": steps.get("guard"), "tracker": steps.get("tracker"), "crew": crew}
 
 
 def feature_gain(bundle) -> dict:

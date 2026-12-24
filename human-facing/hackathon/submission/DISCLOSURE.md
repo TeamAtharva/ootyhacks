@@ -4,6 +4,7 @@ Submit this with the project. Add a row when you start using anything. Times are
 
 | Type | Name and version | Source | Licence | Used for | Added by | Time |
 |---|---|---|---|---|---|---|
+| AI model | DeepSeek V4.1 Flash (`openrouter/deepseek/deepseek-v4.1-flash-1214`) | OpenRouter via OpenCode | Terms: TODO: confirm | Fireline dashboard, playback, pipeline summary and navigation changes; UI checks | TODO: confirm | 24 Dec 2026 |
 | AI assistant | GitHub Copilot (GPT-6 Luna) | VS Code | Terms: TODO: confirm | Corpus classification, editorial consolidation, folder organization, and repository-path updates | TODO: confirm | 20 Dec 2026 |
 | AI model | Claude Sonnet 5.5 (`claude-sonnet-5-5`) | Anthropic | Proprietary; terms TODO: confirm | Repo docs and config; code | Sai Reddy | 19 Dec 19:50 |
 | AI model | Claude Opus (Mission 01 work), version TODO: confirm | Anthropic | Proprietary; terms TODO: confirm | Plans, repeated errors, final checks | TODO: confirm | TODO: confirm |

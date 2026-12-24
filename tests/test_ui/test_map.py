@@ -50,9 +50,11 @@ def test_missing_scores_and_readings_are_not_invented(run_dir):
 def test_page_is_offline_and_labelled(run_dir, tmp_path):
     build_map.build(run_dir, tmp_path / "map.html")
     page = (tmp_path / "map.html").read_text(encoding="utf-8")
-    assert "not an operational forecast" in page and "need a person to approve" in page
+    assert "Fireline" in page and "How it works" in page
+    assert "Practice tool" not in page and "need a person to approve" not in page
+    assert 'id="movecount"' not in page and "decisionButtons" not in page
     assert "http://" not in page and "https://" not in page
-    assert "/*DATA*/" not in page and page.count("</script>") == 1
+    assert "/*DATA*/" not in page and "/*ROUTING*/" not in page and page.count("</script>") == 1
 
 
 def test_top_risk_rows_come_from_run(run_dir):
@@ -76,9 +78,9 @@ def test_missing_top_risk_is_noted_not_invented(run_dir):
 def test_generated_page_contains_top_risk_table(run_dir, tmp_path):
     build_map.build(run_dir, tmp_path / "map.html")
     page = (tmp_path / "map.html").read_text(encoding="utf-8")
-    assert "Top risk cells (next 60 min)" in page and 'id="toprisk"' in page
+    assert "Highest risk in the next 60 min" in page and 'id="toprisk"' in page
     assert "top_risk.csv from replay.py" in page
-    start = page.index("const D = ") + len("const D = ")
+    start = page.index("let D = ") + len("let D = ")
     end = page.index(", N = 64", start)
     data = json.loads(page[start:end])
     rows = data["views"][0]["top_risk"]
@@ -92,27 +94,44 @@ def test_page_has_upload_form_and_offline_status_view(run_dir, tmp_path):
     build_map.build(run_dir, tmp_path / "map.html")
     page = (tmp_path / "map.html").read_text(encoding="utf-8")
     for marker in ('id="uploadform"', 'id="files"', 'id="runstate"', 'id="runprogress"',
-                   'id="runwarnings"', 'id="resultmodel"', 'id="resulttoprisk"', 'id="resultplan"',
-                   "/v1/runs", "setTimeout"):
+                   'id="runwarnings"', 'id="runanalysis"', 'id="results"',
+                   "/v1/runs", "renderPipeline", "setTimeout"):
         assert marker in page, marker
-    assert "if (D) initMap(); else initUpload();" in page
-    assert "not an operational forecast" in page and "need a person to approve" in page
+    assert "startScreens();" in page
+    assert "Practice tool" not in page and "need a person to approve" not in page
     assert "http://" not in page and "https://" not in page and "//cdn" not in page
     assert "src=\"http" not in page and "href=\"http" not in page
 
 
-def test_template_without_data_shows_upload_mode():
+def test_template_without_data_shows_empty_dashboard():
     page = (Path(__file__).resolve().parents[2] / "app" / "ui" / "map.html").read_text(encoding="utf-8")
-    assert "const D = /*DATA*/null" in page
-    assert 'id="uploadpanel" hidden' in page and 'id="mapmain"' in page
-    assert "accepted" not in page.lower() or ".csv" in page
-    assert "http://" not in page and "https://" not in page
+    assert "let D = /*DATA*/null" in page and "const sample = /*EXAMPLE*/null" in page
+    assert 'id="uploadpanel" hidden' in page and '<main id="mapmain" hidden>' in page
+    assert "No fire loaded." in page and 'id="watch" hidden' in page
+    assert "id=\"usefiles\" href=\"#run\" hidden" in page
+    assert ".csv" in page and "http://" not in page and "https://" not in page
+
+
+def test_how_it_works_is_explanation_only():
+    page = TEMPLATE.read_text(encoding="utf-8")
+    nav = page.split('<nav id="nav" aria-label="How it works">', 1)[1].split("</nav>", 1)[0]
+    assert "About" in nav and "Forecast steps" in nav
+    assert "satellite" not in nav and "photo" not in nav
+    how_start = page.index('<main id="how" hidden>')
+    how_end = page.index("</main>", how_start)
+    how_body = page[how_start:how_end]
+    assert 'type="file"' not in how_body
+    assert 'id="satellite"' not in how_body and 'id="photolink"' not in how_body
+    # The separate tools are parked, hidden and unlinked until the upload/navigation update.
+    parked = page[how_end:]
+    assert '<section class="part" id="satellite" hidden>' in parked
+    assert 'id="satform"' in parked and 'id="satfile"' in parked
 
 
 def test_satellite_section_is_labelled_and_separate(run_dir, tmp_path):
     build_map.build(run_dir, tmp_path / "map.html")
     page = (tmp_path / "map.html").read_text(encoding="utf-8")
-    sat = json.loads(page.split("const D = ")[1].split(", N = 64")[0])["satellite"]
+    sat = json.loads(page.split("let D = ")[1].split(", N = 64")[0])["satellite"]
     assert "Not used in the PS1 forecast or the crew plan" in sat["label"]
     assert '<section class="part" id="satellite" hidden>' in page
     assert len(sat["tiles"]) == 3
@@ -135,16 +154,16 @@ def test_map_still_builds_without_the_satellite_file(run_dir, tmp_path, monkeypa
 ROOT = Path(__file__).resolve().parents[2]
 TEMPLATE = ROOT / "app" / "ui" / "map.html"
 MODEL_STATUS = [
-    ("M1 physics", "in the demo"),
-    ("M2 trained blend + 30% CNN", "in the demo"),
-    ("M6 crew planner", "in the demo"),
-    ("M5 image reader", "not connected"),
-    ("M7 ResNet18 U-Net", "not connected, synthetic-only experiment"),
-    ("M3 ASUFM, M4 eitanlebras U-Net, FirePFN", "not used (weights/scale mismatch)"),
-    ("Satellite/CV (#18)", "future work for PS1; app/vision external evidence only"),
+    ("Physics spread model", "in use"),
+    ("LightGBM + MLP + ExtraTrees ensemble", "in use"),
+    ("U-Net re-ranker", "in use"),
+    ("Rule-based crew planner", "in use"),
+    ("YOLO26n photo check", "separate check, not used in the forecast"),
+    ("SegFormer-B0 thermal image reader", "experimental, separate check"),
+    ("Five-member U-Net satellite ensemble", "separate check, next-day forecast"),
+    ("ResNet18 U-Net", "synthetic-only experiment, not connected"),
+    ("ASUFM, eitanlebras U-Net, FirePFN", "not used (weights or time-scale mismatch)"),
 ]
-LABELS = ("Simulated scenario, not an operational forecast.",
-          "Crew moves are advice only and need a person to approve.")
 
 
 def built_page(run_dir, tmp_path):
@@ -190,11 +209,15 @@ def test_remapped_cell_ids_also_map_treated_cells(run_dir):
     assert v["crew"][0]["to"] == 130 and v["crew"][0]["treated"] == ["C0130", "C0131"]
 
 
-def test_home_screen_explains_the_demo_and_keeps_the_labels():
+def test_home_screen_has_fireline_navigation_and_empty_state():
     page = TEMPLATE.read_text(encoding="utf-8")
-    assert '<h2 id="hometitle">PS1 - The Blackout</h2>' in page
-    for text in ("State now", "Forecast 30 and 60 min", "Where to send crews", *LABELS):
+    assert "<title>Fireline — Fire map</title>" in page
+    assert 'href="#fire">Fire map</a><a href="#how">How it works</a>' in page
+    assert "<h1>Fire map</h1>" in page
+    for text in ("No fire loaded.", "Use my own files", "Watch the example"):
         assert text in page, text
+    assert "Practice tool" not in page and "No live forecast or crew dispatch" not in page
+    assert not re.search(r"\b(Approve|Reject)\b", page)
     assert_offline(page)
 
 
@@ -203,17 +226,17 @@ def test_model_status_panel_is_exactly_the_team_table(run_dir, tmp_path):
         assert model_status_rows(page) == MODEL_STATUS
         body = page.split('id="modelstatustable">', 1)[1].split("</table>", 1)[0]
         assert not re.search(r"\d\.\d", body), "no scores in the status table"
+        assert not re.search(r"\bM[1-7]\b", body), "use architecture names, not internal model codes"
 
 
-def test_upload_screen_has_file_list_validation_progress_and_result_tabs():
+def test_upload_screen_has_file_list_validation_progress_and_summary():
     page = TEMPLATE.read_text(encoding="utf-8")
     for marker in ('id="dropzone"', 'id="filelist"', 'id="filetotals"', 'id="uploaderror"', 'id="clearfiles"',
                    ">Upload and run</button>", 'id="runbar"', 'id="runbarfill"', 'id="runphase"', 'id="runelapsed"',
-                   'id="runerror"', 'id="results"', 'id="resultstats"', 'id="resultcheckpoints"', 'id="resultfilter"',
-                   'id="maplink"', 'id="jsonlink"', 'id="resulttabs"', 'id="lastrun" hidden'):
+                   'id="runerror"', 'id="results"', 'id="runanalysis"', 'id="maplink"', 'id="jsonlink"'):
         assert marker in page, marker
-    for tab in ("rtop", "rplan", "revidence"):
-        assert f'data-tab="{tab}" aria-controls="{tab}"' in page and f'<div id="{tab}" role="tabpanel">' in page
+    assert "/results`" in page and "renderPipeline($(\"runanalysis\")" in page
+    assert "id=\"resulttabs\"" not in page
     # client-side limits match the server's limits in app/api/runs.py
     pytest.importorskip("fastapi")
     sys.path.insert(0, str(ROOT))
@@ -231,15 +254,18 @@ def test_page_has_every_section_and_keeps_its_labels(run_dir, tmp_path):
     page = built_page(run_dir, tmp_path)
     for section in ("live", "agents", "models", "stress", "crews", "satellite", "honest"):
         assert re.search(rf'<section class="(stage|part)" id="{section}"', page), section
-    for tab, name in (("tabtop", "Top-risk cells"), ("tabplan", "Crew plan"), ("tabevidence", "Model evidence")):
+    for tab, name in (("tabdetail", "Selected square"), ("tabtop", "Top risk"), ("tabplan", "Crew plan")):
         assert f'data-tab="{tab}" aria-controls="{tab}">{name}</button>' in page
-    for marker in ('id="celldetail"', 'id="topfive"', 'id="layer"', 'id="crew"', 'id="outline"', 'id="relaylist"',
-                   'id="followfig"', 'id="journeyfig"', 'id="improvedtable"', 'id="heldmaps"', 'id="ganttfig"', 'id="evidence"', 'id="caveats"'):
+    for marker in ('id="celldetail"', 'id="toprisk"', 'id="plan"', 'id="layer"', 'id="crew"', 'id="outline"',
+                   'id="relaylist"', 'id="followfig"', 'id="journeyfig"', 'id="improvedtable"', 'id="heldmaps"',
+                   'id="ganttfig"', 'id="evidence"', 'id="pipeline"', 'id="modelstatustable"',
+                   'id="howtitle"', 'class="howbar"', 'id="stresslevels"', 'id="stressheadline"'):
         assert marker in page, marker
-    assert "Forecasts, not observations." in page and "None of them is a chatbot." in page
-    assert "one fire that was also used for tuning" in page and "synthetic fires only" in page
-    for text in LABELS:
-        assert text in page
+    assert "Inside the Fireline forecast" in page and "01 · Forecast steps" in page
+    assert '<h3>Limitations</h3>' in page and 'id="caveats"' not in page
+    assert not re.search(r"\b(Approve|Reject)\b", page) and "Practice tool" not in page
+    assert "U-Net re-ranker" in page and "Multilayer perceptron (MLP)" in page
+    assert "one fire that was also used for tuning" in page
     assert_offline(page)
     assert page.count("<script>") == 1 and page.count("</script>") == 1
     assert "/*EVIDENCE*/null" not in page and "/*DATA*/null" not in page
@@ -257,7 +283,7 @@ def test_script_only_uses_elements_that_exist_and_never_writes_html():
 def test_top_risk_rows_feed_the_detail_panel():
     page = TEMPLATE.read_text(encoding="utf-8")
     assert "tr.onclick = () => select(i, true)" in page
-    for label in ("Top-risk rank", "Assigned unit", "Row, col", "Burning now", "Newly affected within 60 min"):
+    for label in ("Risk rank", "Assigned crew", "Burning now", "Newly affected within 60 min", "squareName"):
         assert label in page, label
 
 

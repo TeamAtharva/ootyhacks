@@ -29,7 +29,7 @@ def test_tested_ideas_equal_their_reports():
     assert ".5195 to .5285" in said["Local wind"] and ".3291 to .3183" in said["Local wind"]
     assert "+.013/+.014" in (DOCS / "m2_ml_blend" / "RESULTS.md").read_text(encoding="utf-8")
     assert "| 60 minutes | 0.178208 | 0.200047 |" in (DOCS / "neural_spread" / "RESULTS.md").read_text(encoding="utf-8")
-    assert ".178 against .200" in said["M7 ResNet18 U-Net"]
+    assert ".178 against .200" in said["ResNet18 U-Net"]
     crew = json.loads((DOCS / "outputs" / "crew_policies.json").read_text(encoding="utf-8"))["forecasts"]["physics_only"]["policies"]
     assert f"{crew['CVaR']['cells_reached_mean']:.1f} cells against {crew['Adaptive']['cells_reached_mean']:.0f}" in said["CVaR crew planner"]
     assert all((ROOT / t["source"]).exists() for t in evidence.TESTED)

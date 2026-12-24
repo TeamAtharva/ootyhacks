@@ -219,7 +219,7 @@ def replay_runner(data_dir, out_dir, progress):
 def build_map_runner(data_dir, out_dir, map_path):
     """Build the single-file offline map for a finished run."""
     command = [sys.executable, str(BUILD_MAP), "--run", str(out_dir), "--html", str(map_path),
-               "--data", str(data_dir)]
+               "--data", str(data_dir), "--uploaded"]
     done = subprocess.run(command, cwd=str(ROOT), capture_output=True, text=True,
                           encoding="utf-8", errors="replace")
     if done.returncode != 0:
@@ -448,6 +448,13 @@ class RunManager:
             "run_info": str(out_dir / "run_info.json"),
             "map": str(r["map_path"]),
         }
+        processing = None
+        analysis_path = out_dir / "analysis.json"
+        if analysis_path.is_file():
+            try:
+                processing = json.loads(analysis_path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                processing = None
         return {
             "run_id": run_id,
             "state": "succeeded",
@@ -457,6 +464,7 @@ class RunManager:
             "models": models,
             "fallback_used": any(m != "trained_blend" for m in models),
             "warnings": warnings,
+            "analysis": processing,
             "map_path": str(r["map_path"]),
             "map_url": f"/v1/runs/{run_id}/map",
             "results_url": f"/v1/runs/{run_id}/results",

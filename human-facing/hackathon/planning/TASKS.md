@@ -1,5 +1,9 @@
 # Tasks
 
+- [x] Fireline dashboard: Fire map and How it works destinations, opt-in example playback, empty state, upload processing summary, architecture names, and removal of crew approvals, repeated disclaimers and holistic limitations; verified with unit/API tests and browser walkthrough on the example and a real uploaded run.
+- [x] How it works: removed Satellite & photos from its navigation and section content so the page has no upload controls; satellite/photo block parked hidden until Praneeth's upload/navigation changes.
+- [x] How it works enhancement: added hero overview and at-a-glance facts, sticky section switcher with section-aware scrolling, design-system section headings, card layouts for evidence and bench charts, six-stage counter, damage-level cards and measured heavy-damage headline; verified in live browser and UI tests.
+
 ## Done
 
 - [x] [#14 forecast checks](../../../docs/ps1_blackout/README.md) — weight manifest with version warning, damaged-sensor scores, source trust, local wind, calibration and Wildfire-FM measured. None kept; shipped weights unchanged.

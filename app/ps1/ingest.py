@@ -105,20 +105,28 @@ def _recognise(df):
     return None
 
 
-def collect(root):
-    """-> ({table: DataFrame or None}, warnings)."""
-    named, guessed, images, mapping, warn = {}, {}, [], {}, []
+def collect(root, audit=None):
+    """-> ({table: DataFrame or None}, warnings). Optional audit records how each file was read."""
+    named, guessed, images, mapping, warn, records = {}, {}, [], {}, [], []
+
+    def note(file, table="", method="", reason="", kind=""):
+        if audit is not None:
+            records.append({"file": file, "table": table, "method": method, "reason": reason, "_kind": kind})
+
     files = list(_files(Path(root)))
     for name, data in files:
         if PurePosixPath(name).name.lower() == "mapping.json":
             try:
                 mapping.update(json.loads(data.decode("utf-8-sig")))
+                note(name, "mapping", "JSON", "Applied to column names", "mapping")
             except (ValueError, TypeError) as e:
+                note(name, reason="Not a JSON object of column names", kind="ignored")
                 warn.append(f"{name}: ignored, not a JSON object of column names ({str(e)[:80]})")
     for name, data in files:
         pure = PurePosixPath(name)
         ext = pure.suffix.lower()
         if "truth" in pure.name.lower():
+            note(name, reason="Answer data is excluded from forecasting", kind="ignored")
             warn.append(f"{name}: not read, it holds answers")
             continue
         if pure.name.lower() == "mapping.json":
@@ -127,42 +135,64 @@ def collect(root):
             try:
                 df = formats.heat_image(name, data, warn)
             except Exception as e:
+                note(name, reason="Image could not be read", kind="ignored")
                 warn.append(f"{name}: could not be read ({type(e).__name__}: {str(e)[:100]})")
                 continue
             if df is not None:
                 images.append((name, df))
+                note(name, "thermal_packets", "Heat image", "Brighter pixels read as higher heat; top read as north", "image")
+            else:
+                note(name, reason="Not used as a heat image", kind="ignored")
             continue
         if ext not in EXTENSIONS:
+            note(name, reason="File type is not read", kind="ignored")
             warn.append(f"{name}: not read, unsupported type")
             continue
         try:
             frames = _parse(name, data)
         except Exception as e:  # one bad file must not stop the run
+            note(name, reason="File could not be read", kind="ignored")
             warn.append(f"{name}: could not be read ({type(e).__name__}: {str(e)[:100]})")
             continue
         if not frames:
+            note(name, reason="No table found", kind="ignored")
             warn.append(f"{name}: no table found (a scanned page is a picture, not a table)")
         for stem, label, df in frames:
             df = formats.clean_columns(df, label, mapping, warn)
             if stem in SIGNATURES:
+                method = "Sheet name" if ext == ".xlsx" and "[" in label else "File name"
+                note(label, stem, method, kind="named")
                 # core_reference never overrides a file the user put at the top level
                 named.setdefault(stem, []).append(("core_reference" in pure.parts, EXTENSIONS.index(ext), label, df))
                 continue
             table = _recognise(df)
             if table:
                 guessed.setdefault(table, []).append(df)
+                note(label, table, "Column signatures", "Matched by column names", "guessed")
                 warn.append(f"{label}: read as {table} (recognised from its columns)")
             else:
+                note(label, reason="Column names not recognised", kind="ignored")
                 warn.append(f"{label}: not used, columns not recognised: {', '.join(map(str, df.columns))[:150]}. "
                             "Name them in a mapping.json file")
-    tables = {}
+    tables, winners = {}, {}
     for table in SIGNATURES:
         if table == "weather":
             continue
         if table in named:
-            tables[table] = min(named[table], key=lambda x: x[:3])[3]
+            chosen = min(named[table], key=lambda x: x[:3])
+            tables[table], winners[table] = chosen[3], chosen[2]
         else:
             tables[table] = pd.concat(guessed[table], ignore_index=True) if table in guessed else None
+    if audit is not None:
+        for record in records:
+            kind, table = record.pop("_kind"), record["table"]
+            if table == "weather":
+                record.update(table="", method="", reason="Recognized as weather observations, which this pipeline does not use")
+            elif kind == "named" and (table not in tables or winners.get(table) != record["file"]):
+                record.update(table="", method="", reason="Duplicate source for the same table; not selected")
+            elif kind == "guessed" and (tables.get(table) is None or table in named):
+                record.update(table="", method="", reason="A file-name match took precedence; not selected")
+        audit["files"] = records
     formats.attach_images(tables, images, warn)
     formats.positions(tables, warn)
     return tables, warn

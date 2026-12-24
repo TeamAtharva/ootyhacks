@@ -342,10 +342,18 @@ def test_trace_explains_the_forecast_without_changing_it(tmp_path, weights):
     saved = json.loads((tmp_path / "out" / "trace.json").read_text(encoding="utf-8"))
     assert [c["cutoff_step"] for c in saved["checkpoints"]] == [6, 12]
     one, names = saved["checkpoints"][0], {"physics", "lightgbm", "neural_net", "extra_trees"}
+    assert set(one["layers"]) == {"burning_now", "affected_now", "new_affected_3", "new_affected_6"}
     assert set(one["layers"]["burning_now"]) == names
+    assert set(one["layers"]["affected_now"]) == {"lightgbm", "neural_net", "extra_trees"}
+    assert set(one["layers"]["new_affected_3"]) == names | {"calibrated", "cnn", "reranked"}
     assert set(one["layers"]["new_affected_6"]) == names | {"calibrated", "cnn", "reranked"}
     assert all(len(base64.b64decode(x)) == 4096 for layer in one["layers"].values() for x in layer.values())
+    assert one["tracker"]["used"] is False
     assert {c["unit"] for c in one["crew"]} == {"U1", "U2"} and one["guard"]["rock_cells"] == 2
+    summary = json.loads((tmp_path / "out" / "analysis.json").read_text(encoding="utf-8"))
+    assert any(f["file"] == "thermal_packets.csv" and f["role"] == "Thermal readings" for f in summary["files"])
+    assert summary["dataset"] and summary["routing"]["rows"][0]["model"] == "Physics spread model"
+    assert "LightGBM" in summary["routing"]["used"] and "U-Net re-ranker" in summary["routing"]["used"]
 
     bundle, snap, trace = train.load(weights), clean.build_snapshot(clean.read_tables(tmp_path / "in"), "TEST_A", 6), {}
     plain, traced = forecast.predict_snapshot(snap, bundle), forecast.predict_snapshot(snap, bundle, trace=trace)

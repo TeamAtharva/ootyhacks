@@ -20,7 +20,7 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-TITLE = "<h1>The Blackout: fire map</h1>"
+TITLE = "<h1>Fire map</h1>"
 SCORES = ROOT / "docs/ps1_blackout/synthetic_scores.json"  # measured scores shown on the map
 EARLIER = "EARLIER RUN: the latest replay failed, this map is not from the current input"
 

@@ -26,8 +26,8 @@ JOURNEY = [
     ["Physics only", "Wind, slope and fuel decide the spread", 0.321, 0.434, 0.602],
     ["LightGBM", "Decision trees learn from sensors and physics together", 0.417, 0.448, 0.632],
     ["+ heat history", "How strong, how recent and how near each hot reading was", 0.443, 0.496, 0.648],
-    ["Three-model blend", "LightGBM, a neural net and ExtraTrees vote", 0.450, 0.522, 0.666],
-    ["+ 30% CNN", "An image model re-orders the cells by fire shape", 0.448, 0.554, 0.696],
+    ["Three-model blend", "LightGBM, an MLP and ExtraTrees vote", 0.450, 0.522, 0.666],
+    ["+ 30% U-Net re-rank", "A U-Net reorders cells by fire shape", 0.448, 0.554, 0.696],
 ]
 
 TESTED = [
@@ -46,7 +46,7 @@ TESTED = [
     {"name": "Physics in the blend", "what": "Let the spread simulation vote as a fourth model",
      "result": "At most +.013 and +.014. Our rule asks for at least +.02.", "verdict": "Fallback only",
      "source": "docs/ps1_blackout/m2_ml_blend/RESULTS.md"},
-    {"name": "M7 ResNet18 U-Net", "what": "A larger image model, trained on synthetic fires",
+    {"name": "ResNet18 U-Net", "what": "A larger image model, trained on synthetic fires",
      "result": "60-minute score .178 against .200 for the blend, over three synthetic runs.", "verdict": "Not connected",
      "source": "docs/ps1_blackout/neural_spread/RESULTS.md"},
     {"name": "CVaR crew planner", "what": "Plan for the worst 10% of 200 sampled fires",
@@ -130,7 +130,7 @@ def _improved():
         no_fire = int(round(sum(next(iter(gate["summary"]["by_seed"].values()))["no_fire_pictures"]["values"])))
         rows.append({
             "id": "m5",
-            "model": "M5 thermal picture reader",
+            "model": "SegFormer-B0 thermal image reader",
             "dataset": "FLAME 3 thermal pictures, one Oregon burn (external; not PS1 evidence)",
             "initial": f"Brightness rule: F1 {old['f1']:.3f}; false fire in {old['false_fire_pictures']}/{old['no_fire_pictures']} no-fire pictures",
             "best": f"Fresh 4-fold capture-time CV: F1 {c['f1']['mean']:.3f} ± {c['f1']['std']:.3f}; false fire {false_fire}/{no_fire} ({false_fire / no_fire:.1%})",
@@ -144,7 +144,7 @@ def _improved():
         blend = best["models"]["trained_blend"]["mean_pr_auc"]
         rows.append({
             "id": "m7",
-            "model": "M7 ResNet18 U-Net",
+            "model": "ResNet18 U-Net",
             "dataset": "Our synthetic PS1 fires (synthetic only; not real-fire evidence)",
             "initial": f"Three-run follow-up: PR-AUC 30/60 min {old['new_affected_3']:.6f} / {old['new_affected_6']:.6f}",
             "best": f"Best bounded attempt (OneCycleLR + EMA): {new['new_affected_3']:.6f} / {new['new_affected_6']:.6f}; refitted blend {blend['new_affected_3']:.6f} / {blend['new_affected_6']:.6f}",
@@ -174,12 +174,12 @@ def _improved():
         ref, m = m4["comparisons"]["reference"], m4["metrics"]
         rows.append({
             "id": "m4_proxy",
-            "model": "M4/SFSU U-Net proxy + R5 blend",
+            "model": "SFSU U-Net proxy + R5 U-Net ensemble",
             "dataset": "NDWS test split, 1,689 tiles (external; US-only 1 km next-day, not PS1/CAL01 evidence)",
             "initial": f"SFSU U-Net 3-seed mean: {ref['sfsu_mean']['pr_auc_all']:.4f} / {ref['sfsu_mean']['pr_auc_spread']:.4f}",
             "best": f"Eval-frozen blend (0.3 proxy + 0.7 R5): {m['selected_blend']['pr_auc_all']:.4f} / {m['selected_blend']['pr_auc_spread']:.4f}",
             "change": f"+{m['selected_blend']['pr_auc_all'] - ref['sfsu_mean']['pr_auc_all']:.4f} / +{m['selected_blend']['pr_auc_spread'] - ref['sfsu_mean']['pr_auc_spread']:.4f} over SFSU; +{m['selected_blend']['pr_auc_all'] - ref['r5_unet']['pr_auc_all']:.4f} / +{m['selected_blend']['pr_auc_spread'] - ref['r5_unet']['pr_auc_spread']:.4f} over R5 ({ref['r5_unet']['pr_auc_all']:.4f} / {ref['r5_unet']['pr_auc_spread']:.4f})",
-            "verdict": "External NDWS benchmark only; not original M4, not wired into PS1",
+            "verdict": "External NDWS benchmark only; proxy not wired into PS1",
             "source": "docs/vision/m4_proxy_eval_v2.json",
         })
     asufm = _read(ASUFM)
@@ -187,7 +187,7 @@ def _improved():
         agg = asufm["multi_seed_summary"]["aggregates"]
         rows.append({
             "id": "asufm",
-            "model": "M3 ASUFM",
+            "model": "ASUFM",
             "dataset": "NDWS test split, 1,689 tiles (external; US-only 1 km next-day, not PS1/CAL01 evidence)",
             "initial": "Official weights not obtainable; model not run",
             "best": f"Implemented from paper, 2-seed mean: {agg['pr_auc_all']['mean']:.6f} / {agg['pr_auc_spread']['mean']:.6f}",

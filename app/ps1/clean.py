@@ -55,16 +55,16 @@ TABLES = ("scenario_catalog", "checkpoints", "thermal_packets", "weather_packets
           "resources", "historical_transitions", "sensor_sources")
 
 
-def read_tables(data_dir=None) -> dict:
+def read_tables(data_dir=None, audit=None) -> dict:
     """Read the input tables and fit them to the expected shape. Truth is deliberately not one of them.
 
     Two extra keys: `warnings` lists every change or assumption, `cell_names` maps grid ids back to the
-    input's own cell ids (None when they are the same).
+    input's own cell ids (None when they are the same). Optional `audit` records how files were recognised.
     """
     root = Path(data_dir) if data_dir else DATA
     if not root.is_dir():
         raise FileNotFoundError(f"{root} is not a folder")
-    found, notes = ingest.collect(root)
+    found, notes = ingest.collect(root, audit=audit)
     out, warnings, names = adapt.adapt(ingest.fill_required(found, notes))
     warnings = notes + warnings
     return {**out, "warnings": warnings, "cell_names": names}

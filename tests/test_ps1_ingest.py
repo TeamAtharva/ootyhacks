@@ -46,3 +46,28 @@ def test_nothing_usable_is_refused(tmp_path):
     tables, warn = ingest.collect(tmp_path)
     with pytest.raises(ValueError, match="No usable data"):
         ingest.fill_required(tables, warn)
+
+
+def test_audit_records_file_roles_and_exclusions(tmp_path):
+    import json
+    import analysis
+    THERMAL.to_csv(tmp_path / "sensor-dump.txt", sep="|", index=False)
+    with zipfile.ZipFile(tmp_path / "stuff.zip", "w") as z:
+        z.writestr("x/blow.csv", WIND.to_csv(index=False))
+        z.writestr("calibration_truth.csv", THERMAL.to_csv(index=False))
+    (tmp_path / "notes.csv").write_text("a,b\n1,2\n", encoding="utf-8")
+    audit = {}
+    tables, _ = ingest.collect(tmp_path, audit=audit)
+    records = {r["file"]: r for r in audit["files"]}
+    assert records["sensor-dump.txt"]["table"] == "thermal_packets"
+    assert records["sensor-dump.txt"]["method"] == "Column signatures"
+    assert records["stuff.zip/x/blow.csv"]["table"] == "weather_packets"
+    assert records["stuff.zip/calibration_truth.csv"]["table"] == ""
+    assert "Answer data" in records["stuff.zip/calibration_truth.csv"]["reason"]
+    assert records["notes.csv"]["table"] == ""
+    summary = analysis.build(tables, audit, [{"model": "trained_blend"}])
+    files = {f["file"]: f["role"] for f in summary["files"]}
+    assert files["sensor-dump.txt"] == "Thermal readings" and files["notes.csv"] == "Not used"
+    assert summary["routing"]["rows"][1]["model"] == "LightGBM"
+    assert "Fixed weighting" in summary["routing"]["selection"]
+    assert "U-Net re-ranker" in summary["routing"]["used"]

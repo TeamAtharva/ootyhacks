@@ -2,19 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Photo and thermal checks</title>
+<title>Fireline — Photo and thermal checks</title>
 <style>
-body{font:16px/1.5 system-ui,sans-serif;max-width:720px;margin:24px auto;padding:0 16px;color:#1a1a1a}
-section{border:1px solid #ccc;border-radius:8px;padding:16px;margin:16px 0}
-canvas{max-width:100%;margin-top:8px}.note{color:#555;font-size:14px}.result{font-weight:600}
+body{font:16px/1.5 "Segoe UI",sans-serif;max-width:800px;margin:24px auto;padding:0 16px;color:#14211f;background:#f6f8f4}
+section{border:1px solid #cbd5cc;border-radius:8px;padding:20px;margin:16px 0;background:white}
+h2{margin:0 0 12px;font-size:1.25rem}a{color:#006659}input{font:inherit;max-width:100%}
+canvas{max-width:100%;margin-top:8px}.note{color:#51605b}.result{font-weight:600}
 </style>
 </head>
 <body>
-<p><a href="/">Back to the main page</a></p>
+<p><a href="/#satellite">← Fireline · Satellite and photo checks</a></p>
 <h1>Photo and thermal checks</h1>
-<p class="note">Separate evidence only. Neither check changes the PS1 forecast or the crew plan.</p>
+<p class="note">These checks run separately from the fire forecast and crew plan.</p>
 <section>
-<h2>Fire and smoke in a photo</h2>
+<h2><label for="photo">Fire and smoke in a photo</label></h2>
 <input type="file" id="photo" accept=".jpg,.jpeg,.png">
 <p class="result" id="photoOut" role="status"></p>
 <canvas id="view" hidden></canvas>
@@ -24,10 +25,10 @@ Model: D-Fire YOLO26n, licence AGPL-3.0.
 <a href="https://github.com/TeamAtharva/ootyhacks">Source code of this system</a> (AGPL-3.0).</p>
 </section>
 <section>
-<h2>Heat in a thermal file</h2>
+<h2><label for="thermal">Heat in a thermal file</label></h2>
 <input type="file" id="thermal" accept=".tif,.tiff,.jpg,.jpeg,.png">
 <p class="result" id="thermalOut" role="status"></p>
-<p class="note">A temperature .tif (&deg;C): heat means at least 20 pixels at 80 &deg;C or more. Or a thermal picture (.jpg, .png): read by an experimental model that can raise false fire.</p>
+<p class="note">For a temperature TIFF, the threshold is 20 pixels at or above 80 &deg;C. For JPG and PNG images, the experimental model can produce false alarms.</p>
 </section>
 <script>
 async function send(url, file) {
