@@ -86,7 +86,7 @@ def _files(root):
         if not path.is_file():
             continue
         name = path.relative_to(root).as_posix()
-        if path.suffix.lower() != ".zip":
+        if path.suffix.lower() != ".zip" or not zipfile.is_zipfile(path):  # a broken zip is reported as unsupported
             yield name, check_workbook(name, path.read_bytes())
             continue
         with zipfile.ZipFile(path) as z:

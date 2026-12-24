@@ -334,3 +334,12 @@ def test_served_page_and_run_map_stay_offline_with_the_new_ui(tmp_path):
     assert 'id="celldetail"' in page and 'id="relaylist"' in page and "const D = {" in page
     for text in (home, page):
         assert "http://" not in text and "https://" not in text and "<link" not in text
+
+
+def test_failed_replay_shows_the_reason_without_the_code_dump(tmp_path):
+    from app.api.runs import replay_runner
+    with pytest.raises(RunFailed) as failure:
+        replay_runner(tmp_path, tmp_path / "out", lambda done: None)  # empty folder: replay fails
+    shown = failure.value.tail
+    assert shown.startswith("ValueError: No usable data")
+    assert "Traceback" not in shown and str(ROOT) not in shown

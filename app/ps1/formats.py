@@ -104,7 +104,7 @@ def heat_image(name, data, warn):
         raise ValueError(f"picture is larger than {MAX_PIXELS} pixels")
     img = img.convert("L").resize((GRID, GRID), Image.BOX)
     value = np.flipud(np.asarray(img, float) / 255.0)
-    step = re.search(r"(?:step|t)[_\- ]?(\d+)", stem)
+    step = re.search(r"(?<![a-z])(?:step|t)[_\- ]?(\d+)", stem)
     minute = re.search(r"(\d+)[_\- ]?min", stem)
     step = int(step.group(1)) if step else int(np.ceil(int(minute.group(1)) / 10)) if minute else None
     warn.append(f"{name}: read as a heat map over a {GRID}x{GRID} area (brighter = hotter, top = north). "

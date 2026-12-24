@@ -16,7 +16,7 @@ def visible(packets: pd.DataFrame, cutoff: int) -> pd.DataFrame:
 
 def clean_thermal(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
-    df["thermal_value"] = pd.to_numeric(df["thermal_value"], errors="coerce")
+    df["thermal_value"] = pd.to_numeric(df["thermal_value"], errors="coerce").astype(float)
     pct = df["thermal_unit"].str.lower().eq("pct")
     df.loc[pct, "thermal_value"] = df.loc[pct, "thermal_value"] / 100.0
     df = df[df["thermal_value"].between(0, 1)]  # drops NaN and out-of-range

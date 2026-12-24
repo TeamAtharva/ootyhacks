@@ -209,6 +209,10 @@ def replay_runner(data_dir, out_dir, progress):
     code = proc.wait()
     if code != 0:
         text = "\n".join(tail) or f"replay.py exited with code {code}"
+        if "Traceback (most recent call last):" in text:
+            print(text, file=sys.stderr)  # the full dump stays in the server window
+            text = text.rsplit("\n  File ", 1)[-1]
+            text = re.sub(r"(?s)^.*?\n(?=\S)", "", text)  # keep the error, drop the code lines
         raise RunFailed(text[-ERROR_TAIL_CHARS:], text[-ERROR_TAIL_CHARS:])
 
 
