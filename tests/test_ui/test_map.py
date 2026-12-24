@@ -112,6 +112,17 @@ def test_template_without_data_shows_empty_dashboard():
     assert ".csv" in page and "http://" not in page and "https://" not in page
 
 
+def test_forecast_steps_do_not_show_fake_numbers_without_data():
+    page = TEMPLATE.read_text(encoding="utf-8")
+    assert 'id="dataNotice" hidden' in page
+    assert "No forecast data loaded." in page
+    assert "This saved preview contains forecasts only." in page
+    assert "Feature counts appear when forecast data is loaded" in page
+    assert "67 facts about each cell" not in page
+    assert "71 facts per cell" not in page
+    assert 'for all 4,096 cells." :' not in page
+
+
 def test_how_it_works_is_explanation_only():
     page = TEMPLATE.read_text(encoding="utf-8")
     nav = page.split('<nav id="nav" aria-label="How it works">', 1)[1].split("</nav>", 1)[0]
