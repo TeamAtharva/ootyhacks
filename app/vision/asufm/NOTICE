@@ -1,0 +1,37 @@
+ASUFM (Attention Swin U-Net with Focal Modulation)
+==================================================
+
+This implementation in app/vision/asufm/ is adapted from the Apache-2.0
+reference code:
+
+  https://github.com/bronteee/fire-asufm
+  commit 688dda94dec9e3b22f149f2b9335d3b38fd2277f (2024-08-10)
+  Copyright Bronte Sihan Li, 2023/2024
+  Licensed under the Apache License, Version 2.0 (see LICENSE in this folder).
+
+Upstream paper:
+  B. Li and R. Rad, "Wildfire Spread Prediction in North America Using
+  Satellite Imagery and Vision Transformer," 2024 IEEE Conference on
+  Artificial Intelligence (CAI), Singapore, 2024, pp. 1536-1541.
+  doi: 10.1109/CAI59869.2024.00278
+
+Upstream acknowledgements (from the reference repository README):
+  - Attention Swin U-Net: https://github.com/NITR098/AttSwinUNet
+  - Next Day Wildfire Spread: https://github.com/google-research/google-research/tree/master/simulation_research/next_day_wildfire_spread
+  - Focal Modulation Networks: https://github.com/microsoft/FocalNet
+  - Face Parsing: https://github.com/Jo-dsa/SemanticSeg/tree/master
+
+Significant modifications made for this repository:
+  - Ported to pure PyTorch without timm, einops, ml_collections or TensorFlow;
+    the module layout and parameter names follow the reference so state_dict
+    keys/shapes match the upstream ASUFM implementation.
+  - Added a NumPy adapter for the local NDWS zarr splits, implementing the
+    upstream INPUT_FEATURES order and DATA_STATS clip + z-score preprocessing.
+  - Added masked weighted BCE and masked PR-AUC/Brier evaluation that ignore
+    FireMask == -1 pixels, and an eval-selected training loop with one test
+    scoring pass.
+  - Fixed the paper-brief/README citations and documented verified config
+    details in docs/vision/ASUFM_RESEARCH.md.
+
+DATA_STATS in app/vision/asufm/data.py follows the Next Day Wildfire Spread
+statistics from Google Research (Apache-2.0) as carried in the reference repo.
