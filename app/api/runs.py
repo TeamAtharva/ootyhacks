@@ -451,7 +451,7 @@ class RunManager:
             "needs_human_confirmation": True,
             "model": models[0] if len(models) == 1 else ("mixed" if models else "unknown"),
             "models": models,
-            "fallback_used": "physics_fallback" in models,
+            "fallback_used": any(m != "trained_blend" for m in models),
             "warnings": warnings,
             "map_path": str(r["map_path"]),
             "map_url": f"/v1/runs/{run_id}/map",

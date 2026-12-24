@@ -364,3 +364,9 @@ def test_unfamiliar_fire_is_answered_by_the_tracker_and_labelled(tmp_path, weigh
     assert {i["model"] for i in info} == {replay.TRACKER} and set(f.model) == {replay.TRACKER}
     assert f[forecast.OUT_COLS].apply(lambda c: c.between(0, 1).all()).all()
 
+
+
+def test_huge_checkpoints_are_refused():
+    import clean
+    with pytest.raises(ValueError, match="outside"):
+        clean.build_snapshot(ps1_fixtures.make_tables(), "TEST_A", 10**9)

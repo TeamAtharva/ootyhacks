@@ -146,8 +146,8 @@ if __name__ == "__main__":
     ap.add_argument("--data", required=True, help="folder with the organizer CSVs")
     ap.add_argument("--out", required=True, help="folder for the results")
     ap.add_argument("--require-trained", action="store_true",
-                    help="exit with code 2 if any checkpoint used the physics fallback")
+                    help="exit with code 2 if any checkpoint was not answered by the saved model")
     a = ap.parse_args()
     results = run(a.data, a.out)
-    if a.require_trained and any(i["model"] == FALLBACK for i in results):
+    if a.require_trained and any(i["model"] != TRAINED for i in results):
         sys.exit(2)

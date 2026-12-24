@@ -86,6 +86,9 @@ def _check_grid(terrain):
                          f"{len(expected - got)} cells missing, {len(got - expected)} unknown")
 
 
+MAX_CUTOFF_STEP = 1000  # sample scenarios end at step 72
+
+
 def build_snapshot(tables: dict, scenario_id: str, cutoff_step: int) -> dict:
     """Everything known at one checkpoint, from in-memory tables.
 
@@ -93,6 +96,8 @@ def build_snapshot(tables: dict, scenario_id: str, cutoff_step: int) -> dict:
     earlier packet. Cells with no reading have no thermal row: missing is not zero.
     `report` lists dropped unknown units and conflicting terrain duplicates.
     """
+    if not 0 <= cutoff_step <= MAX_CUTOFF_STEP:  # the forecast allocates and loops per step
+        raise ValueError(f"checkpoint {cutoff_step} is outside 0..{MAX_CUTOFF_STEP}")
     cat = tables["scenario_catalog"]
     cat = cat[cat["scenario_id"] == scenario_id]
     if cat.empty:
