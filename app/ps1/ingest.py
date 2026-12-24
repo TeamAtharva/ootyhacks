@@ -76,7 +76,7 @@ def _files(root):
         return b"".join(parts)
 
     def check_workbook(name, data):  # an .xlsx is itself a zip
-        if name.lower().endswith(".xlsx") and zipfile.is_zipfile(io.BytesIO(data)):
+        if PurePosixPath(name).suffix.lower() == ".xlsx" and zipfile.is_zipfile(io.BytesIO(data)):
             with zipfile.ZipFile(io.BytesIO(data)) as z:
                 for m in z.infolist():
                     unpack(z, m, name)
