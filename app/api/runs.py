@@ -31,10 +31,10 @@ REPLAY = ROOT / "app" / "ps1" / "replay.py"
 BUILD_MAP = ROOT / "app" / "ui" / "build_map.py"
 
 ALLOWED_EXTENSIONS = {".csv", ".tsv", ".txt", ".json", ".jsonl", ".parquet", ".xlsx", ".zip",
-                      ".pdf", ".png", ".jpg", ".jpeg", ".bmp"}
+                      ".pdf", ".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff"}
 MAX_FILE_BYTES = 50 * 1024 * 1024
 MAX_TOTAL_BYTES = 100 * 1024 * 1024
-MAX_FILES = 20
+MAX_FILES = 200
 MAX_CONCURRENT_RUNS = 2
 ERROR_TAIL_CHARS = 2000
 REQUIRED_OUTPUTS = ("forecasts.csv", "crew_plan.csv", "top_risk.csv", "run_info.json", "map.html")
@@ -65,7 +65,7 @@ def _safe_name(name) -> str:
 def validate_files(files) -> list[tuple[str, bytes]]:
     """Check count, names, extensions and sizes before anything is written to disk."""
     if not files:
-        raise HTTPException(400, "No files uploaded. Add at least one .csv, .tsv, .txt, .json, .jsonl, .parquet, .xlsx, .pdf, .png, .jpg, .jpeg, .bmp or .zip file.")
+        raise HTTPException(400, "No files uploaded. Add at least one .csv, .tsv, .txt, .json, .jsonl, .parquet, .xlsx, .pdf, .png, .jpg, .jpeg, .bmp, .tif, .tiff or .zip file.")
     if len(files) > MAX_FILES:
         raise HTTPException(400, f"Too many files: {len(files)} uploaded, the maximum is {MAX_FILES}.")
     seen, total = set(), 0
@@ -77,7 +77,7 @@ def validate_files(files) -> list[tuple[str, bytes]]:
         ext = Path(safe).suffix.lower()
         if ext not in ALLOWED_EXTENSIONS:
             raise HTTPException(415, f"Unsupported file type for '{safe}'. Accepted formats: "
-                                     ".csv, .tsv, .txt, .json, .jsonl, .parquet, .xlsx, .pdf, .png, .jpg, .jpeg, .bmp, .zip.")
+                                     ".csv, .tsv, .txt, .json, .jsonl, .parquet, .xlsx, .pdf, .png, .jpg, .jpeg, .bmp, .tif, .tiff, .zip.")
         if len(data) > MAX_FILE_BYTES:
             raise HTTPException(413, f"'{safe}' is {len(data)} bytes; the per-file limit is "
                                      f"{MAX_FILE_BYTES} bytes (50 MB).")

@@ -15,7 +15,7 @@ GRID = 64
 CELL_M = 100.0
 MAX_PIXELS = 25_000_000
 MAX_PDF_PAGES = 200
-IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp")
+IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff")
 HEAT_WORDS = re.compile(r"thermal|heat|infra|hotspot|(^|[^a-z])ir([^a-z]|$)")
 # unit written inside a column name -> (unit column, spelling)
 UNITS = {"kmh": ("speed_unit", "km/h"), "km/h": ("speed_unit", "km/h"), "kmph": ("speed_unit", "km/h"),
@@ -99,11 +99,16 @@ def heat_image(name, data, warn):
     if not HEAT_WORDS.search(stem):
         warn.append(f"{name}: picture not used. Put 'thermal' or 'heat' in its name if it is a heat map of the area")
         return None
-    img = Image.open(io.BytesIO(data), formats=("PNG", "JPEG", "BMP"))
+    img = Image.open(io.BytesIO(data), formats=("PNG", "JPEG", "BMP", "TIFF"))
     if img.width * img.height > MAX_PIXELS:
         raise ValueError(f"picture is larger than {MAX_PIXELS} pixels")
-    img = img.convert("L").resize((GRID, GRID), Image.BOX)
-    value = np.flipud(np.asarray(img, float) / 255.0)
+    if img.mode in ("1", "L", "LA", "P", "RGB", "RGBA", "CMYK"):
+        img, top = img.convert("L"), 255.0
+    elif img.mode == "F" and 0 <= img.getextrema()[0] and img.getextrema()[1] <= 1:
+        top = 1.0  # already a 0-1 heat fraction
+    else:  # 16-bit counts or temperatures: the scale is unknown, so refuse instead of guessing
+        raise ValueError("needs an 8-bit picture or 0-1 values; raw temperatures or counts are not converted")
+    value = np.flipud(np.asarray(img.resize((GRID, GRID), Image.BOX), float) / top)
     step = re.search(r"(?<![a-z])(?:step|t)[_\- ]?(\d+)", stem)
     minute = re.search(r"(\d+)[_\- ]?min", stem)
     step = int(step.group(1)) if step else int(np.ceil(int(minute.group(1)) / 10)) if minute else None

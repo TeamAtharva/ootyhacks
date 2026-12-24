@@ -44,7 +44,7 @@ Unknown scenario/cutoff returns 404 with the available steps or scenarios. Non-i
 | Upload input | `multipart/form-data` field `files`, or JSON `{"files": [{"name", "content_b64"}]}`; accepted extensions `.csv`, `.json`, `.jsonl`, `.parquet` |
 | Environment | `PS1_RUN_DIR` (default `out`); `PS1_RUNS_DIR` (default system temp `ps1-runs`); `PS1_MAX_CONCURRENT_RUNS` (default 2) |
 | Outputs | JSON/HTML HTTP responses; uploaded runs write only inside their own new `<PS1_RUNS_DIR>/<run_id>/` folder (removed on failure) |
-| Limits | Basename-only filenames (separators, `..`, `:` and absolute paths rejected); max 20 files; 10 MB per file; 50 MB total; default 2 concurrent runs |
+| Limits | Basename-only filenames (separators, `..`, `:` and absolute paths rejected); max 200 files; 50 MB per file; 100 MB total; default 2 concurrent runs |
 | OpenAPI docs | `http://127.0.0.1:8000/docs` when run with uvicorn. The page needs the internet (it loads its scripts from a CDN); the `/v1/...` endpoints and `/` upload page do not |
 
 ## Commands

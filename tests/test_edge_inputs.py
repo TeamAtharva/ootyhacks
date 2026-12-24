@@ -281,3 +281,24 @@ def test_empty_thermal_without_ignition_says_so():
 def test_checkpoint_out_of_range(step):
     with pytest.raises(ValueError):
         clean.build_snapshot(adapt.adapt(base_tables())[0], "nope", step)
+
+
+def tiff(mode, value):
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new(mode, (10, 10), value).save(buf, "TIFF")
+    return buf.getvalue()
+
+
+@pytest.mark.parametrize("name,mode,value,expected", [
+    ("thermal.tif", "L", 255, 1.0), ("heat.tiff", "RGB", (255, 255, 255), 1.0), ("thermal_f.tif", "F", 0.5, 0.5),
+])
+def test_tiff_heat_picture_is_read(name, mode, value, expected):
+    out = formats.heat_image(name, tiff(mode, value), [])
+    assert len(out) == 4096 and out["thermal_value"].iloc[0] == expected
+
+
+@pytest.mark.parametrize("mode,value", [("F", 310.0), ("I;16", 40000)])
+def test_tiff_with_unknown_scale_is_refused(mode, value):
+    with pytest.raises(ValueError):
+        formats.heat_image("thermal.tif", tiff(mode, value), [])

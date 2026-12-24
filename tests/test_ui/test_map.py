@@ -252,9 +252,9 @@ def test_upload_screen_has_file_list_validation_progress_and_summary():
     pytest.importorskip("fastapi")
     sys.path.insert(0, str(ROOT))
     from app.api import runs
-    assert runs.MAX_FILES == 20 and runs.MAX_FILE_BYTES == 50 * 1024 * 1024 and runs.MAX_TOTAL_BYTES == 100 * 1024 * 1024
-    assert "MAX_FILE = 50 * 1024 * 1024, MAX_TOTAL = 100 * 1024 * 1024, MAX_COUNT = 20" in page
-    assert "EXT = /\\.(csv|tsv|txt|json|jsonl|parquet|xlsx|pdf|png|jpg|jpeg|bmp|zip)$/i" in page
+    assert runs.MAX_FILES == 200 and runs.MAX_FILE_BYTES == 50 * 1024 * 1024 and runs.MAX_TOTAL_BYTES == 100 * 1024 * 1024
+    assert "MAX_FILE = 50 * 1024 * 1024, MAX_TOTAL = 100 * 1024 * 1024, MAX_COUNT = 200" in page
+    assert "EXT = /\\.(csv|tsv|txt|json|jsonl|parquet|xlsx|pdf|png|jpg|jpeg|bmp|tif|tiff|zip)$/i" in page
     # polls once per second, stops on success or failure, never reuses another run's answers
     assert "setTimeout(() => poll(id), 1000)" in page and 'if (s.state === "failed")' in page
     assert 'if (s.state === "succeeded")' in page and "if (id !== current) return;" in page

@@ -74,7 +74,7 @@ code{font-family:Consolas,ui-monospace,monospace;font-size:.92em}
 /* the stage */
 .stagegrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(400px,32%);gap:16px;align-items:start}
 .mapbox,.side{min-width:0;border:1px solid var(--night3);border-radius:10px;overflow:hidden}
-.scene{position:relative;height:clamp(380px,calc(100vh - 390px),720px)}
+.scene{position:relative;height:clamp(360px,calc(100vh - 430px),720px)}
 .scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #map{cursor:grab;touch-action:pan-y}
 #map.flat{cursor:crosshair}
@@ -290,6 +290,37 @@ a.go{display:inline-block;background:var(--trained);color:#fff;text-decoration:n
 .relaybody .stepno{color:var(--crew);margin-bottom:4px}
 @media (max-width:900px){.howhero{padding:32px 0 26px}.howstats{grid-template-columns:repeat(2,minmax(0,1fr))}.howbar #context{flex-basis:100%;text-align:left}.stresslevels{grid-template-columns:1fr}}
 @media (max-width:600px){#how .howpanel,#how .howcards>div,#how .howcards>section,#follow,#ganttblock,#crewfigs>div,#how .pipeline{padding:16px}.howhero h1{font-size:2.15rem}.sectionhead .lead{font-size:1.05rem}}
+/* How it works uses the fire map's dark theme */
+#samplebadge{position:absolute;top:10px;right:10px;z-index:4;pointer-events:none;background:#fbeec6;color:#4a3200;border:2px solid #b07a10;border-radius:8px;padding:6px 12px;font-size:.85rem;line-height:1.3;text-align:right}
+#samplebadge b{display:block;font:700 1.05rem/1.2 var(--head);letter-spacing:.06em}
+#how,#uploadpanel{--paper:var(--night);--ink:var(--nink);--muted:var(--nmuted);--line:var(--night3);--wash:var(--night3);--trained:#4cc3ee;color-scheme:dark;background:var(--night);color:var(--nink)}
+#how .howhero{background:none;padding:28px 0 22px}
+#how .howhero h1{font-size:clamp(1.8rem,3vw,2.4rem)}
+#how .howstats{display:none}
+#how .howbar{background:rgba(13,26,28,.96)}
+#how .howpanel,#how .howcards>div,#how .howcards>section,#how #follow,#how #ganttblock,#how #crewfigs>div,#how .pipeline,#how .callout,#how .stresslevel{background:var(--night2)}
+#how .stresslevel.heavy{background:#2a1c18}
+#how #nav a[aria-current="page"]{background:var(--nink);color:var(--night)}
+/* How page: no repeated hero, smaller headings, selected toggles stay readable */
+/* banner hidden from view, its heading kept for screen readers */
+#how .howhero{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+#how .howhero a,#how .howhero button{display:none}
+#how h2{font-size:clamp(1.6rem,2.4vw,2.1rem)}
+#how .seg button[aria-pressed=true],#how .pseg button[aria-pressed=true]{background:#e9f2ee;color:#0d1a1c!important}
+#how .callout.hownotice{background:#2a2418;color:#f2e7c9}
+/* comfortable click and touch targets, readable small labels */
+label:has(>input[type=checkbox]){display:inline-flex;align-items:center;gap:.3rem;min-height:32px}
+#how a,a[href='#fire']{display:inline-block;padding:4px 0}
+@media (pointer:coarse){button,select,summary{min-height:44px}label:has(>input[type=checkbox]){min-height:44px}}
+/* upload screen matches the fire map */
+#uploadpanel{min-height:calc(100vh - 58px);box-sizing:border-box;padding:8px 0 0}
+#uploadpanel a{color:var(--crew)}
+#uploadpanel .card,#uploadpanel .t th{background:var(--night2)}
+#uploadpanel .drop{background:var(--night);border-color:#6c8c8e;padding:44px 20px;cursor:pointer}
+#uploadpanel .drop:hover,#uploadpanel .drop.over{border-color:var(--crew);background:#122629}
+#uploadpanel .drop input::file-selector-button{background:var(--night3);color:var(--nink);border:1px solid #6c8c8e;border-radius:6px;padding:8px 16px;margin-right:10px;cursor:pointer;font:inherit}
+#uploadpanel .primary{background:var(--crew);border-color:var(--crew);color:var(--night)}
+#uploadpanel .primary:disabled{background:var(--night3);border-color:var(--night3);color:var(--nmuted);opacity:1;cursor:not-allowed}
 </style>
 <header class="top" id="top">
 <div class="wrap row">
@@ -305,9 +336,9 @@ a.go{display:inline-block;background:var(--trained);color:#fff;text-decoration:n
 <form id="uploadform">
 <label class="drop" id="dropzone" for="files">
 <b>Drop your fire data here</b> or choose files:
-<input type="file" id="files" name="files" multiple accept=".csv,.tsv,.txt,.json,.jsonl,.parquet,.xlsx,.pdf,.png,.jpg,.jpeg,.bmp,.zip">
+<input type="file" id="files" name="files" multiple accept=".csv,.tsv,.txt,.json,.jsonl,.parquet,.xlsx,.pdf,.png,.jpg,.jpeg,.bmp,.tif,.tiff,.zip">
 </label>
-<p class="note">Accepted: .csv, .tsv, .txt, .json, .jsonl, .parquet, .xlsx, .pdf, .png, .jpg, .jpeg, .bmp, .zip. PDFs must hold real tables; a picture is used only when its name says thermal or heat. Any file names. Up to 20 files, 50 MB each, 100 MB total. Choose them all together.
+<p class="note">Accepted: .csv, .tsv, .txt, .json, .jsonl, .parquet, .xlsx, .pdf, .png, .jpg, .jpeg, .bmp, .tif, .tiff, .zip. PDFs must hold real tables; a picture is used only when its name says thermal or heat. Any file names. Up to 200 files, 50 MB each, 100 MB total. Choose them all together, or put them in one .zip.
 Files go only to this local server and the run happens on this computer.</p>
 <div id="chosen" hidden>
 <h4>Chosen files</h4>
@@ -378,6 +409,7 @@ Files go only to this local server and the run happens on this computer.</p>
 <label><input type="checkbox" id="outline"> Top 20 outline</label>
 </div>
 <div class="scene" id="scene">
+<div id="samplebadge" role="note"><b>SAMPLE DEMO</b><span>Simulated fire, not real-time data</span></div>
 <canvas id="gl" aria-hidden="true"></canvas>
 <canvas id="map" tabindex="0" role="img" aria-label="Fire map, 64 by 64 squares. Use arrow keys to select a square."></canvas>
 </div>
@@ -936,9 +968,9 @@ function sendFire(v) {
 const mul = (a, b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k]; return o; };
 function camera() {
   const asp = stage.w / stage.h, f = 1 / Math.tan(.36), near = 5, far = 400;
-  const dist = Math.max(122, 134 / Math.min(asp, 1.1)) / stage.zoom, cy = Math.cos(stage.yaw), sy = Math.sin(stage.yaw), cp = Math.cos(stage.pitch), sp = Math.sin(stage.pitch);
+  const dist = Math.max(96, 118 / Math.min(asp, 1.1)) / stage.zoom, cy = Math.cos(stage.yaw), sy = Math.sin(stage.yaw), cp = Math.cos(stage.pitch), sp = Math.sin(stage.pitch);
   const P = new Float32Array([f / asp, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0]);
-  const V = new Float32Array([cy, -sp * sy, cp * sy, 0, 0, cp, sp, 0, -sy, -sp * cy, cp * cy, 0, 0, -level * cp - 4, -dist - level * sp, 1]);
+  const V = new Float32Array([cy, -sp * sy, cp * sy, 0, 0, cp, sp, 0, -sy, -sp * cy, cp * cy, 0, 0, -level * cp + 4, -dist - level * sp, 1]);
   matrix = mul(P, V);
 }
 const square = () => {
@@ -1721,6 +1753,8 @@ function initMap() {
   $("live").hidden = $("clock").hidden = $("info").hidden = false;
   $("empty").hidden = true;
   $("source").textContent = uploaded ? "From your files" : "Example fire: The Blackout";
+  $("samplebadge").firstElementChild.textContent = uploaded ? "YOUR FILES" : "SAMPLE DEMO";
+  $("samplebadge").lastChild.textContent = uploaded ? "Recorded data, not a live feed" : "Simulated fire, not real-time data";
   $("returnexample").hidden = !(uploaded && SERVED);
   $("demotitle").textContent = uploaded ? "Your recording" : "Example playback";
   now.scenario = D.views[0].scenario; now.step = D.views[0].step;
@@ -1777,7 +1811,7 @@ function startScreens() {
 
 /* ---------- Run your files: upload, progress, results ---------- */
 function initRun() {
-  const MAX_FILE = 50 * 1024 * 1024, MAX_TOTAL = 100 * 1024 * 1024, MAX_COUNT = 20, EXT = /\.(csv|tsv|txt|json|jsonl|parquet|xlsx|pdf|png|jpg|jpeg|bmp|zip)$/i;
+  const MAX_FILE = 50 * 1024 * 1024, MAX_TOTAL = 100 * 1024 * 1024, MAX_COUNT = 200, EXT = /\.(csv|tsv|txt|json|jsonl|parquet|xlsx|pdf|png|jpg|jpeg|bmp|tif|tiff|zip)$/i;
   const PHASE = {queued: "Waiting for a free worker.", replay: "Replaying checkpoints.", map: "Building the offline map.",
     done: "Finished.", failed: "Stopped with an error."};
   let chosen = [], current = null, misses = 0, startedAt = 0, ticker = null, running = false;
