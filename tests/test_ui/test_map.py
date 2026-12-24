@@ -234,7 +234,7 @@ def test_page_has_every_section_and_keeps_its_labels(run_dir, tmp_path):
     for tab, name in (("tabtop", "Top-risk cells"), ("tabplan", "Crew plan"), ("tabevidence", "Model evidence")):
         assert f'data-tab="{tab}" aria-controls="{tab}">{name}</button>' in page
     for marker in ('id="celldetail"', 'id="topfive"', 'id="layer"', 'id="crew"', 'id="outline"', 'id="relaylist"',
-                   'id="followfig"', 'id="journeyfig"', 'id="heldmaps"', 'id="ganttfig"', 'id="evidence"', 'id="caveats"'):
+                   'id="followfig"', 'id="journeyfig"', 'id="improvedtable"', 'id="heldmaps"', 'id="ganttfig"', 'id="evidence"', 'id="caveats"'):
         assert marker in page, marker
     assert "Forecasts, not observations." in page and "None of them is a chatbot." in page
     assert "one fire that was also used for tuning" in page and "synthetic fires only" in page

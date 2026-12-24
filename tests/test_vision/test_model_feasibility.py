@@ -10,23 +10,25 @@ def _registry():
         return {m["id"]: m for m in json.load(f)["models"]}
 
 
-def test_asufm_eval_records_unavailability_without_inventing_score():
+def test_asufm_eval_records_external_ndws_only_after_from_scratch_training():
+    # ASUFM is no longer only a feasibility note: it was reimplemented from the
+    # Apache-2.0 reference code, trained from scratch on local NDWS train, selected
+    # on eval and scored once on test. Official weights remain unused/unavailable.
     with open(ROOT / "docs" / "vision" / "asufm_eval.json", encoding="utf-8") as f:
         doc = json.load(f)
-    assert doc["evaluated"] is False
-    assert doc["run"] is False
-    assert doc["obtainable"] is False
-    assert doc["metrics"] is None
-    assert doc["ndws_test_split_metrics"] is None
+    assert doc["evaluated"] is True
+    assert doc["run"] is True
     assert doc["external_dataset_only"] is True
     assert doc["not_ps1_data"] is True
     assert doc["not_ps1_cal01_evidence"] is True
     assert "not PS1 CAL01 evidence" in doc["label"]
-    assert doc["evidence"]["kaggle_model_page"]["http_status"] == 404
-    assert doc["evidence"]["kaggle_api_model_get"]["http_status"] == 403
-    assert doc["evidence"]["kaggle_api_models_list"]["totalResults"] == 0
-    assert doc["evidence"]["github_repo"]["releases"] == []
-    assert doc["evidence"]["github_repo"]["tree_has_checkpoint_files"] is False
+    assert doc["tiles_evaluated"] == 1689
+    assert isinstance(doc["pr_auc_all"], float)
+    assert isinstance(doc["pr_auc_spread"], float)
+    assert doc["config"]["in_ch"] == 12
+    assert doc["provenance"]["weights_committed"] is False
+    assert doc["provenance"]["completed_in_one_run"] is True
+    assert "did not touch PS1" in doc["limitations"][-1].lower() or "not wired" in doc["limitations"][-1].lower()
 
 
 def test_registry_skips_carry_exact_triage_evidence():

@@ -405,6 +405,12 @@ CAL01 is one fire that was also used for tuning, so expect lower scores on a new
 <div class="block"><h3>What we tried and did not ship</h3>
 <p class="lead">We tested these ideas and kept only what clearly helped. Knowing what does not work is part of the result.</p>
 <div class="tablewrap" style="max-height:none"><table class="t" id="tested"></table></div></div>
+<div class="block" id="improved">
+<h3>What got better after more testing</h3>
+<p class="lead">External benchmarks only: the first measured result and the best result after our work. None of these models is part of the PS1 forecast or crew plan.</p>
+<div class="tablewrap" style="max-height:none"><table class="t" id="improvedtable"></table></div>
+<p class="note" id="photolink" hidden>Try the experimental picture check on the <a href="/photo">photo page</a>. It is separate from the PS1 forecast.</p>
+</div>
 </div></section>
 
 <section class="part" id="stress"><div class="wrap">
@@ -463,6 +469,7 @@ capacity and rest time. Thin lines show the lowest and highest of 10 random seed
 <tr><td>Top risk cells</td><td>top_risk.csv from replay.py</td></tr>
 <tr><td>Crew plan</td><td>crew_plan.csv from replay.py</td></tr>
 <tr><td>Model that ran, fallback, time</td><td>run_info.json from replay.py</td></tr>
+<tr><td>Model improvements</td><td>result files in docs/vision and docs/ps1_blackout, read by app/ui/evidence.py</td></tr>
 <tr><td>Test scores</td><td>result files in docs/ps1_blackout, read by app/ui/evidence.py</td></tr></table></div>
 </div>
 <div class="block" id="tablesblock">
@@ -1468,6 +1475,11 @@ function drawEvidence() {
   if (E.damage) drawPairs($("scorereal"), E.damage.pr_auc.clean.trained, E.damage.pr_auc.clean.physics, null, "CAL01 scores"); else missing($("scorereal"));
   if (E.synthetic) drawPairs($("scoresyn"), E.synthetic.trained, E.synthetic.physics, E.synthetic.no_skill, "Synthetic scores"); else missing($("scoresyn"));
   table($("tested"), [["Idea", "What it is", "What we measured", "Decision"], ...(E.tested || []).map(t => [t.name, t.what, {t: t.result, title: t.source}, t.verdict])]);
+  const improved = E.improved || [];
+  table($("improvedtable"), [["Model", "Dataset / protocol", "First measured", "Best after our work", "Change", "Decision", "Source"],
+    ...(improved.length ? improved.map(t => [t.model, t.dataset, t.initial, t.best, t.change, t.verdict, {t: t.source, title: t.source}])
+      : [["not available", "", "", "", "", "", ""]])]);
+  $("photolink").hidden = !SERVED;
 }
 function startNav(parts) {
   $("nav").replaceChildren(...parts.map(([id, text]) => { const a = cell("a", text); a.href = "#" + id; return a; }));

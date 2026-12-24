@@ -11,6 +11,13 @@ ROOT = Path(__file__).resolve().parents[2]
 OUTPUTS = ROOT / "docs" / "ps1_blackout" / "outputs"
 SYNTHETIC = ROOT / "docs" / "ps1_blackout" / "synthetic_scores.json"
 R5 = ROOT / "docs" / "vision" / "r5_eval.json"
+M5_GATE = ROOT / "docs" / "vision" / "m5_gate_eval.json"
+M5_EVAL = ROOT / "docs" / "vision" / "m5_eval.json"
+M7_FOLLOWUP = OUTPUTS / "neural_spread_followup.json"
+M7_BEST = OUTPUTS / "neural_spread_schedule_ema.json"
+WILDFIRE_FM = ROOT / "docs" / "vision" / "wildfire_fm_eval.json"
+M4_PROXY = ROOT / "docs" / "vision" / "m4_proxy_eval_v2.json"
+ASUFM = ROOT / "docs" / "vision" / "asufm_eval.json"
 TARGETS = ("burning_now", "affected_now", "new_affected_3", "new_affected_6")
 
 # docs/ps1_blackout/README.md, "Headline numbers": mean PR-AUC for burning now / new in 30 / new in 60 min.
@@ -108,9 +115,93 @@ def _satellite():
             "fire_stays_put": m["persistence"]["pr_auc_spread"]}
 
 
+def _improved():
+    """First measured result -> best result after our work, read from the evidence JSON files.
+
+    Every row is an external benchmark (FLAME 3, synthetic PS1 fires or NDWS), never a PS1
+    forecast model. Missing files drop that row; nothing is invented.
+    """
+    rows = []
+    gate, first = _read(M5_GATE), _read(M5_EVAL)
+    if gate and first:
+        c, old = gate["summary"]["combined"], first["results"]["brightness_rule"]
+        false_fire = int(round(sum(c["false_fire_pictures"]["values"])))
+        # No-fire pictures are counted once per seed; the first seed's fold values give the unique count.
+        no_fire = int(round(sum(next(iter(gate["summary"]["by_seed"].values()))["no_fire_pictures"]["values"])))
+        rows.append({
+            "id": "m5",
+            "model": "M5 thermal picture reader",
+            "dataset": "FLAME 3 thermal pictures, one Oregon burn (external; not PS1 evidence)",
+            "initial": f"Brightness rule: F1 {old['f1']:.3f}; false fire in {old['false_fire_pictures']}/{old['no_fire_pictures']} no-fire pictures",
+            "best": f"Fresh 4-fold capture-time CV: F1 {c['f1']['mean']:.3f} ± {c['f1']['std']:.3f}; false fire {false_fire}/{no_fire} ({false_fire / no_fire:.1%})",
+            "change": f"Passed all {c['runs_passed']}/{c['runs']} fold-seed runs (F1 >= .70, gain >= .05, false fire <= 5%).",
+            "verdict": "Experimental; separate /photo page only, not in the PS1 forecast or crew plan",
+            "source": "docs/vision/m5_gate_eval.json",
+        })
+    before, best = _read(M7_FOLLOWUP), _read(M7_BEST)
+    if before and best:
+        old, new = before["models"]["m7"]["mean_pr_auc"], best["models"]["m7"]["mean_pr_auc"]
+        blend = best["models"]["trained_blend"]["mean_pr_auc"]
+        rows.append({
+            "id": "m7",
+            "model": "M7 ResNet18 U-Net",
+            "dataset": "Our synthetic PS1 fires (synthetic only; not real-fire evidence)",
+            "initial": f"Three-run follow-up: PR-AUC 30/60 min {old['new_affected_3']:.6f} / {old['new_affected_6']:.6f}",
+            "best": f"Best bounded attempt (OneCycleLR + EMA): {new['new_affected_3']:.6f} / {new['new_affected_6']:.6f}; refitted blend {blend['new_affected_3']:.6f} / {blend['new_affected_6']:.6f}",
+            "change": f"Improved by +{new['new_affected_3'] - old['new_affected_3']:.6f} / +{new['new_affected_6'] - old['new_affected_6']:.6f}; still below the +0.020 rule",
+            "verdict": "Failed the promotion rule; registry skip, not in replay",
+            "source": "docs/ps1_blackout/outputs/neural_spread_followup.json; docs/ps1_blackout/outputs/neural_spread_schedule_ema.json",
+        })
+    wf = _read(WILDFIRE_FM)
+    if wf:
+        b0, aft = wf["before_zero_shot"], wf["after_fine_tuned"]
+        weight, bestv = max(((k, v) for k, v in aft.items() if k != "0"),
+                             key=lambda kv: kv[1]["new_affected_6"])
+        gain = max(bestv["new_affected_3"] - aft["0"]["new_affected_3"],
+                   bestv["new_affected_6"] - aft["0"]["new_affected_6"])
+        rows.append({
+            "id": "wildfire_fm",
+            "model": "Wildfire-FM",
+            "dataset": "External California 5 km / 12 h comparator; CAL01 LOCO, one fire also used for tuning; not PS1 evidence",
+            "initial": f"Zero-shot alone: {b0['1.0']['new_affected_3']:.6f} / {b0['1.0']['new_affected_6']:.6f}; blend only (w0): {b0['0']['new_affected_3']:.6f} / {b0['0']['new_affected_6']:.6f}",
+            "best": f"Fine-tuned alone: {aft['1.0']['new_affected_3']:.6f} / {aft['1.0']['new_affected_6']:.6f}; best nonzero weight (w{weight}): {bestv['new_affected_3']:.6f} / {bestv['new_affected_6']:.6f}",
+            "change": f"Model alone improved by +{aft['1.0']['new_affected_3'] - b0['1.0']['new_affected_3']:.6f} / +{aft['1.0']['new_affected_6'] - b0['1.0']['new_affected_6']:.6f}; best blend gain over w0: 0.000000 (no nonzero weight beat w0; best nonzero {gain:.6f})",
+            "verdict": "Gate failed (+0.020); retired for PS1, registry skip",
+            "source": "docs/vision/wildfire_fm_eval.json",
+        })
+    m4 = _read(M4_PROXY)
+    if m4:
+        ref, m = m4["comparisons"]["reference"], m4["metrics"]
+        rows.append({
+            "id": "m4_proxy",
+            "model": "M4/SFSU U-Net proxy + R5 blend",
+            "dataset": "NDWS test split, 1,689 tiles (external; US-only 1 km next-day, not PS1/CAL01 evidence)",
+            "initial": f"SFSU U-Net 3-seed mean: {ref['sfsu_mean']['pr_auc_all']:.4f} / {ref['sfsu_mean']['pr_auc_spread']:.4f}",
+            "best": f"Eval-frozen blend (0.3 proxy + 0.7 R5): {m['selected_blend']['pr_auc_all']:.4f} / {m['selected_blend']['pr_auc_spread']:.4f}",
+            "change": f"+{m['selected_blend']['pr_auc_all'] - ref['sfsu_mean']['pr_auc_all']:.4f} / +{m['selected_blend']['pr_auc_spread'] - ref['sfsu_mean']['pr_auc_spread']:.4f} over SFSU; +{m['selected_blend']['pr_auc_all'] - ref['r5_unet']['pr_auc_all']:.4f} / +{m['selected_blend']['pr_auc_spread'] - ref['r5_unet']['pr_auc_spread']:.4f} over R5 ({ref['r5_unet']['pr_auc_all']:.4f} / {ref['r5_unet']['pr_auc_spread']:.4f})",
+            "verdict": "External NDWS benchmark only; not original M4, not wired into PS1",
+            "source": "docs/vision/m4_proxy_eval_v2.json",
+        })
+    asufm = _read(ASUFM)
+    if asufm:
+        agg = asufm["multi_seed_summary"]["aggregates"]
+        rows.append({
+            "id": "asufm",
+            "model": "M3 ASUFM",
+            "dataset": "NDWS test split, 1,689 tiles (external; US-only 1 km next-day, not PS1/CAL01 evidence)",
+            "initial": "Official weights not obtainable; model not run",
+            "best": f"Implemented from paper, 2-seed mean: {agg['pr_auc_all']['mean']:.6f} / {agg['pr_auc_spread']['mean']:.6f}",
+            "change": "Below compact U-Net and R5 on both PR-AUCs; D4 augmentation rejected",
+            "verdict": "External benchmark only; registry skip, not wired into PS1",
+            "source": "docs/vision/asufm_eval.json",
+        })
+    return rows or None
+
+
 def collect() -> dict:
-    return {"journey": JOURNEY, "tested": TESTED, "damage": _damage(), "reliability": _reliability(),
-            "synthetic": _synthetic(), "crew": _crew(), "satellite": _satellite()}
+    return {"journey": JOURNEY, "tested": TESTED, "improved": _improved(), "damage": _damage(),
+            "reliability": _reliability(), "synthetic": _synthetic(), "crew": _crew(),
+            "satellite": _satellite()}
 
 
 def as_script_json() -> str:

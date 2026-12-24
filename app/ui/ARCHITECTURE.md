@@ -30,7 +30,7 @@ One clock (scenario and checkpoint, with Play) sits at the top. Every figure tha
 |---|---|---|
 | `#live` | 3D ground from the organizer terrain (heights drawn 2x), fire, forecast, crew moves, treated cells, wind; a flat map; six layers; values of the selected cell; top five risks. Without WebGL 2 only the flat map is offered | `forecasts.csv`, `crew_plan.csv`, `top_risk.csv`, input tables |
 | `#agents` | Intake, State, Spread, Forecast, Guard, Crew, then a person. For each: what it sees, decides and hands over, its safety rule, its code file and its real numbers at this checkpoint. "Watch one decision" plays all seven. Approve/Reject stays in the page and is not sent or saved | `trace.json`, input tables |
-| `#models` | One cell through every model; score after each step of the recipe; CAL01 forecast against truth; trained against physics; most used inputs; reliability; ideas we rejected | `trace.json`, `evidence.py`, `cal01_left_out.json` |
+| `#models` | One cell through every model; score after each step of the recipe; CAL01 forecast against truth; trained against physics; most used inputs; reliability; ideas we rejected; external model improvements (first vs best result, from `evidence.py` and `docs/vision/*.json`) | `trace.json`, `evidence.py`, `cal01_left_out.json` |
 | `#stress` | Scores with damaged sensors | `damaged_sensors.json` |
 | `#crews` | Timeline of every crew; crew policies compared on CAL01 and on synthetic fires, including where ours came last | `crew_plan.csv`, `crew_policies*.json` |
 | `#satellite` (its own screen) | Separate satellite evidence (#18), never an input to the forecast: saved test tiles, a live run on one file, and the score over all test tiles | `demo_tiles.json`, `evidence.py`, `POST /v1/satellite` |
@@ -82,7 +82,7 @@ The page is about 2.6 MB for the 15 PS1 checkpoints.
 ## Evidence and verification
 
 - `tests/test_ui/test_map.py`: values come from the run; older runs without new files show nothing invented; intake counts add up on known damage; truth needs the exact organizer files; every id used by the script exists; both modes are offline with one `<script>`.
-- `tests/test_ui/test_page_evidence.py`: the numbers typed in `evidence.py` equal the reports they come from.
+- `tests/test_ui/test_page_evidence.py`: the numbers typed in or read by `evidence.py` equal the reports they come from, including the external model improvement table (`improved`).
 - `tests/test_ps1_replay.py`: the trace does not change the forecast, and the three votes add up to the answer.
 - `tests/test_api/`: upload to map flow, one address with three screens, redirects from the old links, `no-store`, no dispatch endpoint.
 - Checked by hand on 23 Dec 2026 (scratch scripts, not committed): every control of both modes in jsdom, and headless Edge screenshots at 1920 px, 1440 px and in a 375 px frame.
