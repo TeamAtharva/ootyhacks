@@ -1,0 +1,25 @@
+{
+  "region": "uttarakhand",
+  "events": {
+    "train": 1349,
+    "val": 497,
+    "test": 40
+  },
+  "results": {
+    "grown buffer": {
+      "iou": 0.05537366373674355
+    },
+    "learned, no physics": {
+      "iou": 0.05327318406176779,
+      "pr_auc": 0.11314248313560199,
+      "threshold": 0.05,
+      "trees": 383
+    },
+    "learned + physics": {
+      "iou": 0.05375502651334528,
+      "pr_auc": 0.10304915519907938,
+      "threshold": 0.05,
+      "trees": 374
+    }
+  }
+}

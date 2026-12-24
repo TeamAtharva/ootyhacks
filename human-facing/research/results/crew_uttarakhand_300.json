@@ -1,0 +1,35 @@
+{
+  "region": "uttarakhand",
+  "days": 60,
+  "crews": 5,
+  "scenarios_per_day": 300,
+  "optimised_damage_in_sample": 91.26977777777778,
+  "greedy_damage_in_sample": 89.72005555555556,
+  "assumptions": {
+    "road_kmh": 25.0,
+    "foot_kmh": 3.0,
+    "response_min": 45.0,
+    "built_weight": 20.0
+  },
+  "real_fire_cells": 785,
+  "real_fires_within_reach": {
+    "optimised": 0.20636942675159237,
+    "greedy on today's risk": 0.33121019108280253,
+    "fixed hotspots": 0.2535031847133758,
+    "random": 0.10573248407643313
+  },
+  "simulated_damage_mean": {
+    "optimised": 102.43622222222223,
+    "greedy on today's risk": 90.50144444444445,
+    "fixed hotspots": 102.12777777777778,
+    "random": 115.94977777777778,
+    "no crews": 133.6565
+  },
+  "simulated_damage_worst10pct": {
+    "optimised": 263.6933333333333,
+    "greedy on today's risk": 258.31388888888887,
+    "fixed hotspots": 264.5577777777778,
+    "random": 273.7988888888889,
+    "no crews": 282.59
+  }
+}

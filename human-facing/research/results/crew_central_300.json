@@ -1,0 +1,35 @@
+{
+  "region": "central",
+  "days": 60,
+  "crews": 5,
+  "scenarios_per_day": 300,
+  "optimised_damage_in_sample": 94.9525,
+  "greedy_damage_in_sample": 99.77377777777778,
+  "assumptions": {
+    "road_kmh": 25.0,
+    "foot_kmh": 3.0,
+    "response_min": 45.0,
+    "built_weight": 20.0
+  },
+  "real_fire_cells": 807,
+  "real_fires_within_reach": {
+    "optimised": 0.11152416356877323,
+    "greedy on today's risk": 0.15737298636926889,
+    "fixed hotspots": 0.10780669144981413,
+    "random": 0.04584882280049566
+  },
+  "simulated_damage_mean": {
+    "optimised": 104.1275,
+    "greedy on today's risk": 99.37561111111111,
+    "fixed hotspots": 105.37266666666666,
+    "random": 114.15866666666666,
+    "no crews": 119.7935
+  },
+  "simulated_damage_worst10pct": {
+    "optimised": 228.01,
+    "greedy on today's risk": 226.52,
+    "fixed hotspots": 228.61944444444444,
+    "random": 232.15222222222224,
+    "no crews": 234.32611111111112
+  }
+}

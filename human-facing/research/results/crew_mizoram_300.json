@@ -1,0 +1,35 @@
+{
+  "region": "mizoram",
+  "days": 60,
+  "crews": 5,
+  "scenarios_per_day": 300,
+  "optimised_damage_in_sample": 84.74972222222222,
+  "greedy_damage_in_sample": 87.07011111111112,
+  "assumptions": {
+    "road_kmh": 25.0,
+    "foot_kmh": 3.0,
+    "response_min": 45.0,
+    "built_weight": 20.0
+  },
+  "real_fire_cells": 1129,
+  "real_fires_within_reach": {
+    "optimised": 0.15589016829052257,
+    "greedy on today's risk": 0.224977856510186,
+    "fixed hotspots": 0.19486271036315322,
+    "random": 0.11160318866253321
+  },
+  "simulated_damage_mean": {
+    "optimised": 96.31772222222222,
+    "greedy on today's risk": 88.25566666666667,
+    "fixed hotspots": 98.56894444444444,
+    "random": 106.42405555555555,
+    "no crews": 123.23233333333333
+  },
+  "simulated_damage_worst10pct": {
+    "optimised": 239.275,
+    "greedy on today's risk": 235.885,
+    "fixed hotspots": 240.1161111111111,
+    "random": 243.48444444444445,
+    "no crews": 250.72166666666666
+  }
+}
